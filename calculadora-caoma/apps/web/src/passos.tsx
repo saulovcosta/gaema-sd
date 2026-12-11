@@ -4,7 +4,7 @@
  */
 import { AJUDA_RESTAURACAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -324,6 +324,7 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
         />
       </Grupo>
       <CamposCorrecaoIpca valor={caso.correcaoCustos} alterar={(f) => mudar((c) => f(c.correcaoCustos))} />
+      <CamposRestauracaoAtiva valor={caso.restauracaoAtiva} resultado={calculo.restauracao} fonte="NT 026/2026, seção 5.4" alterar={(f) => mudar((c) => f(c.restauracaoAtiva))} />
       {calculo.cenarios ? (
         <Razao titulo="Obrigação de fazer na área atingida">
           {calculo.cenarios.fazerParcelas.slice(0, 1).map((n) => (
@@ -409,11 +410,15 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
         <CampoParametro rotulo="Garantia" unidade="R$" comDataBase modo="completo" parametro={caso.compensacao.custosAdicionais.garantia} onChange={(n) => mudar((c) => void (c.compensacao.custosAdicionais.garantia = n))} />
         <CampoParametro rotulo="Monitoramento" unidade="R$" comDataBase modo="completo" parametro={caso.compensacao.custosAdicionais.monitoramento} onChange={(n) => mudar((c) => void (c.compensacao.custosAdicionais.monitoramento = n))} />
       </Grupo>
-      <Grupo titulo="Compensação do SNUC já cumprida (se houver)" ajuda="O que foi compensado no licenciamento não se cobra duas vezes, mas só na medida da prestação efetivamente cumprida e da perda que ela satisfez; o dano fora da licença segue a reparação integral (NT 026/2026, seção 3.7).">
+      <details className="situacoes-particulares" open={caso.compensacao.snuc.areaCumpridaHa !== null}>
+        <summary>Situações particulares: compensação do SNUC já cumprida</summary>
+        <p className="nota-lateral">Só em empreendimento licenciado de significativo impacto (Lei nº 9.985/2000, art. 36).</p>
+        <Grupo titulo="Compensação do SNUC já cumprida (se houver)" ajuda="O que foi compensado no licenciamento não se cobra duas vezes, mas só na medida da prestação efetivamente cumprida e da perda que ela satisfez; o dano fora da licença segue a reparação integral (NT 026/2026, seção 3.7).">
         <CampoNumero rotulo="Área de projeto equivalente já cumprida" unidade="ha" valor={caso.compensacao.snuc.areaCumpridaHa} onChange={(v) => mudar((c) => void (c.compensacao.snuc.areaCumpridaHa = v))} />
         <CampoTexto rotulo="Que perda ela satisfez" valor={caso.compensacao.snuc.perdaSatisfeita} onChange={(v) => mudar((c) => void (c.compensacao.snuc.perdaSatisfeita = v))} linhas={2} />
         <CampoTexto rotulo="Prova do cumprimento" valor={caso.compensacao.snuc.prova} onChange={(v) => mudar((c) => void (c.compensacao.snuc.prova = v))} />
-      </Grupo>
+        </Grupo>
+      </details>
       {comp ? (
         <>
           <Razao titulo={comp.adotada === "desconto" ? "Fator de compensação adotado (com desconto)" : "Fator de compensação adotado (simples)"}>

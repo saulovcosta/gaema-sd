@@ -12,7 +12,7 @@ import { dataBR } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
-import { blocosAtribuicao, blocosParcelas, blocosResumo, blocosRito } from "./docmodulos";
+import { blocosAtribuicao, blocosParcelas, blocosRestauracao, blocosResumo, blocosRito } from "./docmodulos";
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
 import { NOME_RESPOSTA } from "./comum";
 import { NOME_ESFERA } from "./apoio";
@@ -438,6 +438,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
 
   b.push(h(2, "16. Forma de reparação e hipóteses de revisão"));
   b.push(...tabelaCenarios(c));
+  b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 026/2026, seção 5.4"));
   if (c.revisoes.length) {
     b.push(h(3, "Revisões nos marcos de trajetória"));
     b.push(

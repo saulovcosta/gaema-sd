@@ -5,7 +5,7 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
-import { NOME_ESFERA, rotuloParcela, type DeducaoOutraEsfera, type Parcela, type ResultadoDeducoes } from "./apoio";
+import { NOME_ESFERA, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
 import { valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
@@ -183,6 +183,31 @@ function blocosDanoMoral(dm: DanoMoral, extra: string[][], lista: CircunstanciaD
 // Incêndio
 // ---------------------------------------------------------------------------
 
+/**
+ * Restauração ativa (NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, seção 3.2): o que o investimento
+ * cumpre em espécie. Nunca é abatimento do dano.
+ */
+export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: ResultadoRestauracao | null | undefined, fonte: string): Bloco[] {
+  if (!r || !res || !temRestauracaoAtiva(r)) return [];
+  const b: Bloco[] = [h(3, "Restauração ativa (plantio, semeadura, enriquecimento)")];
+  b.push(
+    tabela("Restauração ativa informada", ["Campo", "Conteúdo"], [
+      ["Técnica", r.tecnica ? NOME_TECNICA_ATIVA[r.tecnica] : "não informada"],
+      ["Área restaurada na própria área atingida", r.areaLesadaHa === null ? "não informada" : hectares(r.areaLesadaHa)],
+      ["Área restaurada em área receptora adicional", r.areaReceptoraHa === null ? "não informada" : hectares(r.areaReceptoraHa)],
+      ["Custo comprovado", r.custoComprovado.valor === null ? "não informado" : `${reais(r.custoComprovado.valor)}${r.custoComprovado.fonte ? ` (${r.custoComprovado.fonte})` : ""}`],
+      ["Diagnóstico da área receptora", r.diagnosticoReceptora || "não informado"],
+      ["A área receptora pede intervenção ativa", circ(r.receptoraPedeIntervencao)],
+      ["Marcos de verificação", r.marcos || "não informados"],
+      ["Ganho maior demonstrado em parecer", r.ganhoRelativo === null ? "não informado" : `${numCurto(r.ganhoRelativo, 2)} vez(es) o da conta; parecer: ${r.parecerGanho || "não informado"}`],
+    ]),
+  );
+  b.push(tabela("O que a restauração ativa cumpre em espécie", ["Parcela", "Situação", "Detalhe"], res.quitacao.map((q) => [q.parcela, q.situacao, q.detalhe])));
+  if (res.custo) b.push(...blocosNumeros([res.custo]));
+  b.push(p(`O investimento em restauração ativa não reduz a medida do dano e cumpre em espécie as parcelas a que corresponde (${fonte}). O que ele cumpre aparece como quitado em espécie, nunca como abatido do dano, e não alcança a perda passada, as sanções nem o dano moral coletivo (regra de aplicação da calculadora, a partir da NT 026/2026, seção 5.4).`));
+  return b;
+}
+
 export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento): Documento {
   const b: Bloco[] = [...blocosResumo(c.parcelas, c.problemas.filter((x) => x.nivel === "erro").length), ...blocosAvisos(c.problemas)];
   if (!c.imputacao.permitida) b.push(aviso("Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo));
@@ -273,6 +298,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
   b.push(...blocosDanoMoral(caso.danoMoral, [["Poluição atmosférica relevante demonstrada", circ(caso.danoMoral.poluicaoAtmosferica)]], CIRCUNSTANCIAS_DM_INCENDIO, "NT 027/2026, seção 3.7"));
   b.push(h(2, "7. Formas de cumprir"));
   b.push(...blocosCenarios(c.cenarios));
+  b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 027/2026, seções 3.2 e 3.5"));
   b.push(h(2, "8. Rito por faixas"));
   b.push(...blocosRito(c.rito));
   b.push(h(2, "9. Atribuição sugerida"));
@@ -328,6 +354,7 @@ export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, me
 export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, meta: MetaDocumento): Documento {
   const b: Bloco[] = [...blocosResumo(c.parcelas, c.problemas.filter((x) => x.nivel === "erro").length), ...blocosAvisos(c.problemas)];
   for (const a of c.alertaUniao) b.push(aviso(a));
+  if (c.piso) b.push(aviso(c.piso));
   b.push(h(2, "1. Identificação e lavra"));
   b.push(
     tabela("Lavra", ["Campo", "Conteúdo"], [
@@ -415,6 +442,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
   b.push(...blocosDanoMoral(caso.danoMoral, [], CIRCUNSTANCIAS_DM_MINERACAO, "NT 028/2026, seção 3.8"));
   b.push(h(2, "7. Formas de cumprir"));
   b.push(...blocosCenarios(c.cenarios));
+  b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 028/2026, seções 3.2 e 3.6"));
   b.push(h(2, "8. Rito por faixas"));
   b.push(...blocosRito(c.rito));
   b.push(h(2, "9. Atribuição sugerida"));

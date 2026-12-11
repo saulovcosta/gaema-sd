@@ -32,11 +32,25 @@ import {
   marcoCarbonoVazio,
   precoMinimoDaTabela,
   type Caso,
+  type RestauracaoAtiva,
 } from "@caoma/core";
 import { describe, expect, it } from "vitest";
 import { TABELAS } from "../src/index";
 
 const META = { dataEmissao: "2026-12-11", versaoAplicativo: "teste" };
+
+/** Restauração ativa preenchida, para que cada campo do bloco chegue à saída (versão 1.3.0). */
+const ATIVA = (areaLesadaHa: number, areaReceptoraHa: number): RestauracaoAtiva => ({
+  tecnica: "plantio",
+  areaLesadaHa,
+  areaReceptoraHa,
+  custoComprovado: { valor: 50000, fonte: "notas fiscais (exemplo)", dataBase: "2026-09-30", tabela: null },
+  diagnosticoReceptora: "pastagem sem regenerantes (exemplo)",
+  receptoraPedeIntervencao: { resposta: "sim", evidencia: "parecer (exemplo)" },
+  marcos: "3, 5 e 10 anos (exemplo)",
+  ganhoRelativo: 1.25,
+  parecerGanho: "parecer técnico (exemplo)",
+});
 
 /** Só identificam o arquivo; não são entradas do cálculo. */
 const SEM_EFEITO_ESPERADO = new Set(["schemaVersion", "modulo", "nota", "id"]);
@@ -150,7 +164,10 @@ function situacoes(): { nome: string; caso: Caso }[] {
   const troca = exemploRevisao92();
   for (const rv of troca.revisoes) rv.trocaTecnica = { nova: "plantio", custoPorHa: 16000, motivo: "indicadores hipotéticos não atingidos" };
 
+  const restauracao = exemploSupressao91();
+  restauracao.restauracaoAtiva = ATIVA(10, 3);
   return [
+    { nome: "1.3.0: restauração ativa", caso: restauracao },
     { nome: "1.2.0: situações particulares", caso: particulares },
     { nome: "1.2.0: autorização posterior", caso: autorizada },
     { nome: "1.2.0: início antecipado", caso: antecipada },
@@ -289,8 +306,11 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   informados.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const orcamento = exemploIncendioResidual();
   orcamento.recuperacao.orcamentoTotal = { valor: 9000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null };
+  const ativaI = exemploIncendioNT027();
+  ativaI.restauracaoAtiva = ATIVA(10, 3);
   const ef = efeitos(
     [
+      { nome: "restauração ativa", caso: ativaI },
       { nome: "exemplo NT 027", caso: exemploIncendioNT027() },
       { nome: "completo", caso: completo },
       { nome: "queima restrita", caso: restrita },
@@ -335,6 +355,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   garimpo.rito.agregadosCeuAberto = { resposta: "nao", evidencia: "garimpo" };
   garimpo.rito.garimpo = { resposta: "sim", evidencia: "vistoria" };
   garimpo.rito.beneficiamentoDocumentado = { resposta: "sim", evidencia: "triagem" };
+  garimpo.atividade.substancia = "ouro";
   garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const duasLinhas = exemploMineracaoNT028();
   duasLinhas.linhas[0]!.peso = 0.5;
@@ -345,8 +366,11 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   const lago = exemploMineracaoNT028();
   lago.componentes[0]!.tipo = "cava_alagada";
   lago.cavaAlagada = { estabilidadeMargens: { resposta: "sim", evidencia: "laudo hipotético" }, seguranca: { resposta: "nao", evidencia: "vistoria hipotética" }, semContaminacaoLencol: { resposta: "sim", evidencia: "análise hipotética" } };
+  const ativaM = exemploMineracaoNT028();
+  ativaM.restauracaoAtiva = ATIVA(1, 1);
   const ef = efeitos(
     [
+      { nome: "restauração ativa", caso: ativaM },
       { nome: "cava alagada", caso: lago },
       { nome: "custos corrigidos até outubro de 2026 (índice hipotético)", caso: corrigido },
       { nome: "exemplo NT 028", caso: exemploMineracaoNT028() },

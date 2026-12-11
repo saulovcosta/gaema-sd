@@ -6,7 +6,7 @@
  * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
-import { areaParaPerda, areaParaResiduo, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
+import { areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
@@ -108,7 +108,7 @@ export interface CasoMineracao {
   datas: { inicioLavra: DataISO | null; fonteInicio: string; acordo: DataISO | null; tipoT1: "acordo" | "ajuizamento"; fonteAcordo: string };
   /** D: anos entre o acordo e a conclusão da reconformação com a implantação da revegetação. */
   reconformacao: { DAnos: number | null; fonte: string };
-  atividade: { descricao: string; licenca: Circunstancia; tituloMinerario: Circunstancia; condicaoInfringida: string };
+  atividade: { descricao: string; licenca: Circunstancia; tituloMinerario: Circunstancia; condicaoInfringida: string; substancia: "agregados" | "ouro" | "outra" | null };
   componentes: ComponenteLavra[];
   linhas: LinhaPerda[];
   /** Regra de agregação quando um componente tem mais de um atributo. */
@@ -167,6 +167,8 @@ export interface CasoMineracao {
     descricao: { extensaoDireta: string; extensaoIndireta: string; volume: string; frentes: string; magnitude: string };
   };
   multaInformada: number | null;
+  /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 028/2026, seção 3.2). */
+  restauracaoAtiva: RestauracaoAtiva;
 }
 
 function par(valor: number | null = null, fonte = "", dataBase: string | null = null): Parametro {
@@ -211,7 +213,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
     datas: { inicioLavra: null, fonteInicio: "", acordo: null, tipoT1: "acordo", fonteAcordo: "" },
     reconformacao: { DAnos: null, fonte: "" },
-    atividade: { descricao: "", licenca: c(), tituloMinerario: c(), condicaoInfringida: "" },
+    atividade: { descricao: "", licenca: c(), tituloMinerario: c(), condicaoInfringida: "", substancia: null },
     componentes: [componenteVazio("c1", "cava")],
     linhas: [linhaVazia("l1", "c1", "cava")],
     agregacao: { regra: "maior_por_componente", justificativa: "" },
@@ -249,6 +251,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
       descricao: { extensaoDireta: "", extensaoIndireta: "", volume: "", frentes: "", magnitude: "" },
     },
     multaInformada: null,
+    restauracaoAtiva: restauracaoAtivaVazia(),
   };
 }
 
@@ -267,7 +270,7 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.identificacao = { procedimento: "EXEMPLO NT 028 (hipotético)", poligono: "P-01", versaoCalculo: "1", observacoes: "Exemplo da seção 6 da NT 028/2026, com valores hipotéticos. As datas são do aplicativo (dois anos de lavra até o acordo)." };
   caso.datas = { inicioLavra: "2024-09-01", fonteInicio: "Data hipotética do aplicativo", acordo: "2026-09-01", tipoT1: "acordo", fonteAcordo: "Data hipotética do aplicativo" };
   caso.reconformacao = { DAnos: 0, fonte: "NT 028/2026, seção 6: reconformação logo após o acordo (D = 0)" };
-  caso.atividade = { descricao: "Cascalheira aberta sem licença, cava de 1,5 m de profundidade média (exemplo)", licenca: nao("Sem licença (exemplo)"), tituloMinerario: nao("Exemplo hipotético"), condicaoInfringida: "Lavra sem licença" };
+  caso.atividade = { descricao: "Cascalheira aberta sem licença, cava de 1,5 m de profundidade média (exemplo)", licenca: nao("Sem licença (exemplo)"), tituloMinerario: nao("Exemplo hipotético"), condicaoInfringida: "Lavra sem licença", substancia: "agregados" };
   caso.componentes = [{ id: "c1", tipo: "cava", nome: "Cava da cascalheira", areaHa: 2, vegetacaoSuprimidaHa: 2, fonte: HIP }];
   caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, peso: null, inicioLavra: null, confianca: "media", fonte: HIP }];
   caso.volumes = { movimentadoM3: null, aproveitavelM3: null, vendidoM3: 30000, metodo: "Exemplo: 30.000 m³ extraídos", conversoes: "", incerteza: "" };
@@ -380,6 +383,10 @@ export interface CalculoMineracao {
   rito: ResultadoRito;
   atribuicao: ResultadoAtribuicao;
   alertaUniao: string[];
+  /** Ouro ou indício de mercúrio: o resultado é piso (NT 028/2026, seção 3.5). */
+  piso: string | null;
+  /** O que a restauração ativa cumpre em espécie (NT 028/2026, seção 3.2). */
+  restauracao: ResultadoRestauracao;
 }
 
 const S = {
@@ -800,6 +807,17 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const rito = ritoMineracao(caso);
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
 
+  const piso =
+    caso.atividade.substancia === "ouro" || caso.agua.toxico.resposta === "sim"
+      ? "O valor calculado é piso: o roteiro simplificado não estima a contaminação, que fica pendente de perícia, e não como zero (NT 028/2026, seção 3.5). A Calculadora de Impactos do Garimpo, do Ministério Público Federal, é referência de estrutura; seus parâmetros, construídos para a Amazônia, não se transpõem ao Cerrado tocantinense (NT 028/2026, seção 3.5)."
+      : null;
+  if (piso) L.aviso("resultado", "piso.ouro", piso, S.agua);
+  const restauracao = avaliarRestauracaoAtiva(L, "recuperar", S.plano, caso.restauracaoAtiva, {
+    areaRecuperar: area,
+    areaCompensacao: compensacao?.areaTotal.valor ?? null,
+    tecnicaCompensacao: caso.compensacao.tecnica,
+    climaSoCo2Adicional: false,
+  });
   return {
     problemas: L.lista,
     areaDegradada: area,
@@ -815,6 +833,8 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     rito,
     atribuicao: atribuicaoMineracao(caso),
     alertaUniao,
+    piso,
+    restauracao,
   };
 }
 

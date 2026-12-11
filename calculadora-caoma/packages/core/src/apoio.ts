@@ -374,3 +374,128 @@ export function conciliarDeducoes(
   if (total) L.info(passo, "deducoes.aceitas", `Abatidos ${reais(soma)} já pagos ou executados pelo mesmo objeto em outra esfera.`, secao);
   return { aceitas, recusadas, total, porParcela };
 }
+
+// ---------------------------------------------------------------------------
+// Restauração ativa (NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, seção 3.2)
+// ---------------------------------------------------------------------------
+
+export type TecnicaAtiva = "plantio" | "semeadura" | "enriquecimento";
+
+export const NOME_TECNICA_ATIVA: Record<TecnicaAtiva, string> = { plantio: "plantio total de mudas", semeadura: "semeadura direta", enriquecimento: "enriquecimento" };
+
+export interface RestauracaoAtiva {
+  tecnica: TecnicaAtiva | null;
+  /** Área restaurada na própria área atingida (ha). */
+  areaLesadaHa: number | null;
+  /** Área restaurada em área receptora adicional (ha). */
+  areaReceptoraHa: number | null;
+  /** Custo comprovado do investimento (R$ total, com data-base e fonte). */
+  custoComprovado: Parametro;
+  /** Diagnóstico da área receptora e se ele indica intervenção ativa (regeneração insuficiente). */
+  diagnosticoReceptora: string;
+  receptoraPedeIntervencao: import("./comum").Circunstancia;
+  /** Marcos de verificação do projeto. */
+  marcos: string;
+  /** Ganho do projeto maior que o da conta, demonstrado em parecer (1,25 = 25% maior). */
+  ganhoRelativo: number | null;
+  parecerGanho: string;
+}
+
+export function restauracaoAtivaVazia(): RestauracaoAtiva {
+  return {
+    tecnica: null,
+    areaLesadaHa: null,
+    areaReceptoraHa: null,
+    custoComprovado: { valor: null, fonte: "", dataBase: null, tabela: null },
+    diagnosticoReceptora: "",
+    receptoraPedeIntervencao: { resposta: "nao_apurado", evidencia: "" },
+    marcos: "",
+    ganhoRelativo: null,
+    parecerGanho: "",
+  };
+}
+
+export interface QuitacaoEmEspecie {
+  parcela: string;
+  situacao: "quitada em espécie" | "quitada em parte" | "a verificar nos marcos" | "não alcançada";
+  detalhe: string;
+}
+
+export interface ResultadoRestauracao {
+  /** O que o investimento cumpre em espécie, na ordem da nota. Nunca abate a medida do dano. */
+  quitacao: QuitacaoEmEspecie[];
+  /** Divisor da área exigida da compensação (1 = sem efeito). */
+  fatorGanho: number;
+  custo: Numero | null;
+}
+
+/** Há restauração ativa informada? */
+export function temRestauracaoAtiva(r: RestauracaoAtiva | null | undefined): boolean {
+  return !!r && (r.tecnica !== null || r.areaLesadaHa !== null || r.areaReceptoraHa !== null);
+}
+
+/**
+ * Avalia a restauração ativa: o que ela cumpre em espécie (recuperação, compensação em área receptora
+ * adicional e clima por medição nos marcos) e, com parecer, o ganho maior que reduz a área exigida.
+ */
+type RegistroQualquer = {
+  erro(passo: never, codigo: string, mensagem: string, secao?: string): void;
+  aviso(passo: never, codigo: string, mensagem: string, secao?: string): void;
+  info(passo: never, codigo: string, mensagem: string, secao?: string): void;
+};
+
+export function avaliarRestauracaoAtiva(
+  L0: RegistroQualquer,
+  passo: string,
+  secao: string,
+  r: RestauracaoAtiva | null | undefined,
+  e: { areaRecuperar: number | null; areaCompensacao: number | null; tecnicaCompensacao: string | null; climaSoCo2Adicional: boolean },
+): ResultadoRestauracao {
+  const L = L0 as unknown as Registro;
+  const vazioR: ResultadoRestauracao = { quitacao: [], fatorGanho: 1, custo: null };
+  if (!r || !temRestauracaoAtiva(r)) return vazioR;
+  if (r.tecnica === null) L.aviso(passo, "restauracao.tecnica", "Restauração ativa: escolha a técnica (plantio, semeadura ou enriquecimento).", secao);
+  if (vazio(r.marcos)) L.aviso(passo, "restauracao.marcos", "Restauração ativa: informe os marcos de verificação; o cumprimento em espécie se confirma neles.", secao);
+  const custoV = r.custoComprovado.valor;
+  let custo: Numero | null = null;
+  if (custoV !== null) {
+    if (vazio(r.custoComprovado.fonte)) L.aviso(passo, "restauracao.custoFonte", "Restauração ativa: informe a comprovação do custo (notas, contratos, relatório).", secao);
+    if (r.custoComprovado.dataBase === null) L.aviso(passo, "restauracao.custoData", "Restauração ativa: informe a data-base do custo comprovado.", secao);
+    custo = numero("restauracao.custo", "Investimento comprovado em restauração ativa", custoV, "R$", "Custo comprovado", reais(custoV), [entP("Custo comprovado", r.custoComprovado, reais(custoV))], secao, "Cumpre em espécie as parcelas a que corresponde; não reduz a medida do dano.");
+  }
+  // Ganho maior demonstrado em parecer: a área de projeto exigida diminui na proporção (NT 026/2026, seção 5.4).
+  let fatorGanho = 1;
+  if (r.ganhoRelativo !== null) {
+    if (!(r.ganhoRelativo > 0)) L.aviso(passo, "restauracao.ganho", "Restauração ativa: o ganho relativo deve ser positivo (1,25 = 25% maior que o da conta). O valor foi desconsiderado.", secao);
+    else if (vazio(r.parecerGanho)) L.aviso(passo, "restauracao.parecer", "Restauração ativa: o ganho maior só vale com parecer que o demonstre. Sem o parecer, o ganho foi desconsiderado e a área exigida não muda.", secao);
+    else {
+      fatorGanho = r.ganhoRelativo;
+      if (fatorGanho < 1) L.aviso(passo, "restauracao.ganhoMenor", "Restauração ativa: ganho relativo menor que 1 aumenta a área exigida; confira o parecer.", secao);
+    }
+  } else if (r.receptoraPedeIntervencao.resposta === "nao") {
+    L.info(passo, "restauracao.semCredito", "A área receptora não pede intervenção ativa: plantio onde a regeneração bastaria não aumenta os hectares de crédito, salvo parecer que demonstre ganho mais rápido ou maior (NT 026/2026, seção 5.4).", secao);
+  }
+  if (r.receptoraPedeIntervencao.resposta === "sim" && e.tecnicaCompensacao === "conducao") {
+    L.aviso(passo, "restauracao.orcamento", "O diagnóstico da área receptora indica intervenção ativa: a compensação é orçada pelo custo da técnica indicada, e não pela condução da regeneração natural (NT 026/2026, seção 5.4).", secao);
+  }
+  const quitacao: QuitacaoEmEspecie[] = [];
+  const lesada = r.areaLesadaHa ?? 0;
+  if (e.areaRecuperar !== null && lesada > 0) {
+    const ok = lesada + 1e-9 >= e.areaRecuperar;
+    quitacao.push({ parcela: "Recuperação da área atingida", situacao: ok ? "quitada em espécie" : "quitada em parte", detalhe: ok ? `${hectares(lesada)} restaurados na própria área.` : `${hectares(lesada)} de ${hectares(e.areaRecuperar)}; faltam ${hectares(e.areaRecuperar - lesada)}.` });
+  } else quitacao.push({ parcela: "Recuperação da área atingida", situacao: "não alcançada", detalhe: "Sem restauração informada na própria área." });
+  const receptora = r.areaReceptoraHa ?? 0;
+  if (e.areaCompensacao !== null && receptora > 0) {
+    const exigida = e.areaCompensacao / fatorGanho;
+    const ok = receptora + 1e-9 >= exigida;
+    quitacao.push({ parcela: "Compensação (área receptora adicional)", situacao: ok ? "quitada em espécie" : "quitada em parte", detalhe: (ok ? `${hectares(receptora)} em área receptora adicional, para ${hectares(exigida)} exigidos` : `${hectares(receptora)} de ${hectares(exigida)} exigidos; faltam ${hectares(exigida - receptora)}`) + (fatorGanho !== 1 ? ` (área da conta, ${hectares(e.areaCompensacao)}, ÷ ganho demonstrado em parecer, ${num(fatorGanho, 2)}).` : ".") });
+    if (vazio(r.diagnosticoReceptora)) L.aviso(passo, "restauracao.diagnostico", "Restauração ativa: informe o diagnóstico da área receptora (potencial de regeneração).", secao);
+  } else quitacao.push({ parcela: "Compensação (área receptora adicional)", situacao: "não alcançada", detalhe: "Sem restauração informada em área receptora adicional." });
+  quitacao.push({
+    parcela: "Dano climático",
+    situacao: "a verificar nos marcos",
+    detalhe: e.climaSoCo2Adicional ? "Só o ganho de CO₂ adicional à rebrota, medido nos marcos, com parecer (NT 027/2026, seção 3.5)." : "Na medida do carbono fixado e verificado nos marcos.",
+  });
+  L.info(passo, "restauracao.naoAbate", "A restauração ativa cumpre em espécie, mas não reduz a medida do dano: nunca abate a perda passada, as sanções nem o dano moral coletivo.", secao);
+  return { quitacao, fatorGanho, custo };
+}

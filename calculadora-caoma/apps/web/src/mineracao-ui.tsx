@@ -29,7 +29,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -75,6 +75,16 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
       </Grupo>
       <Grupo titulo="A atividade">
         <CampoTexto rotulo="Descrição" valor={caso.atividade.descricao} onChange={(v) => mudar((c) => void (c.atividade.descricao = v))} exemplo="Cascalheira, areal, garimpo em aluvião, pedreira" />
+        <Escolha
+          rotulo="Substância lavrada"
+          valor={caso.atividade.substancia}
+          onChange={(v) => mudar((c) => void (c.atividade.substancia = v))}
+          opcoes={[
+            { valor: "agregados", rotulo: "Agregados (areia, cascalho, brita)" },
+            { valor: "ouro", rotulo: "Ouro", detalhe: "O resultado é piso: a contaminação fica pendente de perícia (NT 028/2026, seção 3.5)." },
+            { valor: "outra", rotulo: "Outra" },
+          ]}
+        />
         <CampoResposta rotulo="Havia licença ambiental?" valor={caso.atividade.licenca} onChange={(v) => mudar((c) => void (c.atividade.licenca = v))} />
         <CampoResposta rotulo="Havia título minerário?" valor={caso.atividade.tituloMinerario} onChange={(v) => mudar((c) => void (c.atividade.tituloMinerario = v))} />
         <CampoTexto rotulo="Em que a atividade se afastou da licença ou do título" valor={caso.atividade.condicaoInfringida} onChange={(v) => mudar((c) => void (c.atividade.condicaoInfringida = v))} />
@@ -269,6 +279,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           <LinhaNumero numero={calc.compensacao?.custo} />
         </Razao>
       ) : null}
+      <CamposRestauracaoAtiva valor={caso.restauracaoAtiva} resultado={calc.restauracao} fonte="NT 028/2026, seções 3.2 e 3.6" alterar={(f) => mudar((c) => f(c.restauracaoAtiva))} />
       <Avisos calc={calc} passo="recuperar" casoId={casoId} />
     </>
   );
@@ -568,6 +579,11 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
           {x}
         </p>
       ))}
+      {calc.piso ? (
+        <p className="nota-lateral" data-aviso="piso">
+          {calc.piso}
+        </p>
+      ) : null}
       <BlocoCenarios
         titulo="Três formas de cumprir"
         explica="O plano de recuperação e o proveito são iguais nos três. Muda a forma de cumprir a compensação e a parcela do clima."

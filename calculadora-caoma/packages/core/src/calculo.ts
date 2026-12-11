@@ -4,7 +4,7 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
-import { conferirCorrecao } from "./apoio";
+import { avaliarRestauracaoAtiva, conferirCorrecao } from "./apoio";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
@@ -1436,7 +1436,14 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     }
   }
 
-  return { problemas: L.problemas, perda, compensacao, clima, contaCarbono: conta, proveito, cenarios, conferencia, revisoes };
+  const restauracao = avaliarRestauracaoAtiva(L, "recuperar", "NT 026/2026, seção 5.4", caso.restauracaoAtiva, {
+    areaRecuperar: caso.area.hectares,
+    areaCompensacao: compensacao?.areaExigida.valor ?? null,
+    tecnicaCompensacao: caso.compensacao.tecnica,
+    climaSoCo2Adicional: false,
+  });
+
+  return { problemas: L.problemas, perda, compensacao, clima, contaCarbono: conta, proveito, cenarios, conferencia, revisoes, restauracao };
 }
 
 /** Há erro bloqueante? */

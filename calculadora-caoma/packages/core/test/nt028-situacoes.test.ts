@@ -25,3 +25,27 @@ describe("Cava convertida em lago (seção 3.4)", () => {
     expect(t).toContain("laudo (exemplo)");
   });
 });
+
+describe("Ouro ou indício de mercúrio: o resultado é piso (NT 028/2026, seção 3.5)", () => {
+  const meta = { dataEmissao: "2026-12-11", versaoAplicativo: "teste" };
+  it("agregados sem produto tóxico: sem aviso de piso", () => {
+    const r = calc(exemploMineracaoNT028());
+    expect(r.piso).toBeNull();
+    expect(r.problemas.map((p) => p.codigo)).not.toContain("piso.ouro");
+  });
+  it("ouro: avisa que o resultado é piso e cita a Calculadora de Impactos do Garimpo do MPF", () => {
+    const c = exemploMineracaoNT028();
+    c.atividade.substancia = "ouro";
+    const r = calc(c);
+    expect(r.piso).toContain("é piso");
+    expect(r.piso).toContain("Calculadora de Impactos do Garimpo");
+    expect(r.piso).toContain("não se transpõem ao Cerrado tocantinense");
+    expect(r.problemas.map((p) => p.codigo)).toContain("piso.ouro");
+    expect(JSON.stringify(gerarMemoriaMineracao(aplicarReferenciasMineracao(c, TABELAS), r, meta).blocos)).toContain("Calculadora de Impactos do Garimpo");
+  });
+  it("indício de produto tóxico, mesmo sem ouro: avisa que o resultado é piso", () => {
+    const c = exemploMineracaoNT028();
+    c.agua.toxico = { resposta: "sim", evidencia: "mercúrio na triagem (exemplo)" };
+    expect(calc(c).piso).toContain("pendente de perícia");
+  });
+});

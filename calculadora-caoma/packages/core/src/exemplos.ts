@@ -3,6 +3,7 @@
  * Os exemplos usam VALORES HIPOTÉTICOS, escolhidos pela nota apenas para mostrar
  * a mecânica do método. Nenhum deles é parâmetro de referência.
  */
+import { restauracaoAtivaVazia } from "./apoio";
 import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { circunstancia } from "./comum";
@@ -43,6 +44,7 @@ export function casoVazio(id: string): Caso {
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
     correcaoCustos: { mesFinal: null, indiceFinal: null },
+    restauracaoAtiva: restauracaoAtivaVazia(),
     compensacao: {
       forma: "especie",
       contabilidade: "desconto",

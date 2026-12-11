@@ -2,8 +2,8 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { deducaoVazia, NOME_ESFERA, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, NOME_ESFERA, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
@@ -584,5 +584,81 @@ export function CamposCorrecaoIpca(p: { valor: CorrecaoIpca; alterar: (f: (c: Co
       <CampoTexto rotulo="Mês da data-base (AAAA-MM)" valor={p.valor.mesFinal ?? ""} onChange={(v) => p.alterar((x) => void (x.mesFinal = v.trim() === "" ? null : v.trim()))} exemplo="2026-11" />
       <CampoNumero rotulo="Número-índice do IPCA nesse mês" valor={p.valor.indiceFinal} onChange={(v) => p.alterar((x) => void (x.indiceFinal = v))} />
     </Grupo>
+  );
+}
+
+/**
+ * Restauração ativa (NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, seção 3.2): cumpre em espécie a recuperação,
+ * a compensação em área receptora adicional e o clima por medição nos marcos. Nunca reduz a medida do dano.
+ */
+export function CamposRestauracaoAtiva(p: {
+  valor: RestauracaoAtiva;
+  resultado: ResultadoRestauracao | null | undefined;
+  fonte: string;
+  incendio?: boolean;
+  alterar: (f: (r: RestauracaoAtiva) => void) => void;
+}): ReactNode {
+  const r = p.valor;
+  const opcoes = (Object.keys(NOME_TECNICA_ATIVA) as TecnicaAtiva[]).map((k) => ({ valor: k, rotulo: NOME_TECNICA_ATIVA[k] }));
+  return (
+    <details className="situacoes-particulares" open={temRestauracaoAtiva(r)}>
+      <summary>Restauração ativa (plantio, semeadura, enriquecimento)</summary>
+      <p className="nota-lateral">
+        O investimento em restauração ativa cumpre em espécie, nesta ordem, a recuperação da área atingida, a compensação feita em área receptora adicional e
+        {p.incendio ? " o ganho de CO₂ adicional à rebrota, medido nos marcos" : " o clima, na medida do carbono fixado e verificado nos marcos"} ({p.fonte}). Não reduz a medida do dano: aparece como quitado em espécie, nunca como abatido do dano, e não alcança a perda passada, as sanções nem o dano moral coletivo.
+      </p>
+      <Grupo titulo="Projeto de restauração ativa">
+        <Escolha rotulo="Técnica" valor={r.tecnica} opcoes={opcoes} onChange={(v) => p.alterar((x) => void (x.tecnica = v))} />
+        <CampoNumero rotulo="Área restaurada na própria área atingida" unidade="ha" valor={r.areaLesadaHa} onChange={(v) => p.alterar((x) => void (x.areaLesadaHa = v))} />
+        <CampoNumero rotulo="Área restaurada em área receptora adicional" unidade="ha" valor={r.areaReceptoraHa} onChange={(v) => p.alterar((x) => void (x.areaReceptoraHa = v))} />
+        <CampoParametro
+          rotulo="Custo comprovado do projeto"
+          unidade="R$"
+          comDataBase
+          modo="completo"
+          parametro={r.custoComprovado}
+          onChange={(novo) => p.alterar((x) => void (x.custoComprovado = novo))}
+          ajuda="Notas, contratos ou relatório de execução. O custo mostra o investimento; não é abatido de nenhuma parcela."
+        />
+        <CampoTexto rotulo="Diagnóstico da área receptora" valor={r.diagnosticoReceptora} onChange={(v) => p.alterar((x) => void (x.diagnosticoReceptora = v))} linhas={2} ajuda="Potencial de regeneração do lugar: regenerantes por hectare, espécies, gramíneas exóticas, fogo e gado." />
+        <CampoResposta
+          rotulo="O diagnóstico da área receptora indica intervenção ativa?"
+          valor={r.receptoraPedeIntervencao}
+          onChange={(c) => p.alterar((x) => void (x.receptoraPedeIntervencao = c))}
+          ajuda="Se indicar, a compensação é orçada pela técnica indicada. Se a regeneração bastaria, o plantio não aumenta os hectares de crédito, salvo parecer com ganho demonstrado."
+        />
+        <CampoTexto rotulo="Marcos de verificação" valor={r.marcos} onChange={(v) => p.alterar((x) => void (x.marcos = v))} linhas={2} ajuda="Datas e indicadores em que o cumprimento em espécie será conferido." />
+        <CampoNumero
+          rotulo="Ganho do projeto em relação ao da conta (opcional)"
+          valor={r.ganhoRelativo}
+          onChange={(v) => p.alterar((x) => void (x.ganhoRelativo = v))}
+          ajuda="Só com parecer que demonstre ganho mais rápido ou maior. Exemplo: 1,25 para um ganho 25% maior; a área de projeto exigida é dividida por esse número."
+        />
+        <CampoTexto rotulo="Parecer que demonstra o ganho" valor={r.parecerGanho} onChange={(v) => p.alterar((x) => void (x.parecerGanho = v))} ajuda="Obrigatório para usar o ganho acima. Sem o parecer, a área exigida não muda." />
+      </Grupo>
+      {p.resultado && p.resultado.quitacao.length ? (
+        <div className="rolagem" tabIndex={0} role="group" aria-label="O que a restauração ativa cumpre em espécie">
+        <table>
+          <caption>O que a restauração ativa cumpre em espécie</caption>
+          <thead>
+            <tr>
+              <th scope="col">Parcela</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Detalhe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.resultado.quitacao.map((q) => (
+              <tr key={q.parcela}>
+                <th scope="row">{q.parcela}</th>
+                <td>{q.situacao}</td>
+                <td>{q.detalhe}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+      ) : null}
+    </details>
   );
 }

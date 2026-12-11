@@ -10,6 +10,10 @@
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
 import {
+  avaliarRestauracaoAtiva,
+  restauracaoAtivaVazia,
+  type RestauracaoAtiva,
+  type ResultadoRestauracao,
   areaParaPerda,
   areaParaResiduo,
   compensacaoVazia,
@@ -206,6 +210,8 @@ export interface CasoIncendio {
    * só o dano excedente, não previsto ou causado por falha de execução ou de contenção, entra no cálculo.
    */
   queimaAutorizada: { resposta: Circunstancia; documento: string; excedente: string };
+  /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 027/2026, seção 3.2). */
+  restauracaoAtiva: RestauracaoAtiva;
 }
 
 // ---------------------------------------------------------------------------
@@ -299,6 +305,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     reparacaoOutraEsfera: "",
     deducoes: [],
     queimaAutorizada: { resposta: c("nao_apurado"), documento: "", excedente: "" },
+    restauracaoAtiva: restauracaoAtivaVazia(),
   };
 }
 
@@ -325,7 +332,7 @@ export function exemploIncendioNT027(): CasoIncendio {
   caso.estratos = [
     {
       ...estratoVazio("e1"),
-      nome: "Cerrado, severidade baixa",
+      nome: "Cerrado",
       atributo: "Serviços da vegetação (exemplo)",
       formacao: "savanica",
       areaHa: 10,
@@ -453,6 +460,8 @@ export interface CalculoIncendio {
   imputacao: { permitida: boolean; motivo: string };
   /** Pagamentos ou execuções pelo mesmo objeto em outra esfera, na extensão demonstrada (NT 027/2026, seção 2.2). */
   deducoes: ResultadoDeducoes;
+  /** O que a restauração ativa cumpre em espécie (NT 027/2026, seção 3.2). */
+  restauracao: ResultadoRestauracao;
 }
 
 const S = {
@@ -970,6 +979,13 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     else L.aviso("estratos", "queimaAutorizada.estratos", "Queima autorizada ou prescrita: os estratos, as áreas e as emissões devem conter só o dano excedente; os efeitos previstos no plano ou na autorização não são tratados como ilícitos (NT 027/2026, seção 1).", S.objeto);
   }
 
+  const restauracao = avaliarRestauracaoAtiva(L, "recuperar", S.recuperacao, caso.restauracaoAtiva, {
+    areaRecuperar: caso.recuperacao.areaIntervencaoHa ?? (restrita ? null : areaEfetiva),
+    areaCompensacao: compensacao?.areaTotal.valor ?? null,
+    tecnicaCompensacao: caso.compensacao.tecnica,
+    climaSoCo2Adicional: true,
+  });
+
   const rito = ritoIncendio(caso);
   const atribuicao = atribuicaoIncendio(caso);
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
@@ -981,6 +997,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     anosAteAcordo,
     estratos,
     deducoes,
+    restauracao,
     perda,
     compensacao,
     clima,

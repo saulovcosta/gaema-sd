@@ -170,6 +170,8 @@ export interface Caso {
   deducoes: import("./apoio").DeducaoOutraEsfera[];
   /** Data-base dos custos da Portaria Ibama nº 118/2022 corrigidos pelo IPCA (vazio = a da tabela). */
   correcaoCustos: import("./apoio").CorrecaoIpca;
+  /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 026/2026, seção 5.4). */
+  restauracaoAtiva: import("./apoio").RestauracaoAtiva;
   compensacao: {
     forma: FormaCompensacao;
     contabilidade: Contabilidade;
@@ -514,4 +516,6 @@ export interface Calculo {
   cenarios: ResultadoCenarios | null;
   conferencia: ResultadoConferencia | null;
   revisoes: ResultadoRevisao[];
+  /** O que a restauração ativa cumpre em espécie (NT 026/2026, seção 5.4). */
+  restauracao: import("./apoio").ResultadoRestauracao;
 }

@@ -9,7 +9,7 @@
 import { deducaoVazia, type DeducaoOutraEsfera } from "./apoio";
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
-import type { CompensacaoModulo, CorrecaoIpca } from "./apoio";
+import type { CompensacaoModulo, CorrecaoIpca, RestauracaoAtiva } from "./apoio";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
 import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
@@ -168,6 +168,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.compensacao.snuc.areaCumpridaHa = numeroOuNulo(c.compensacao.snuc.areaCumpridaHa);
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
+  c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
   c.recuperacao.custoPorHa = trocarTabelaAntiga(c.recuperacao.custoPorHa, avisos, "da recuperação");
   c.compensacao.custoPorHa = trocarTabelaAntiga(c.compensacao.custoPorHa, avisos, "da restauração adicional");
   c.conferencia.custoPlantioPorHa = trocarTabelaAntiga(c.conferencia.custoPlantioPorHa, avisos, "do plantio (conferência)");
@@ -494,6 +495,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   c.datas.fogo = textoOuNulo(c.datas.fogo);
   c.datas.acordo = textoOuNulo(c.datas.acordo);
   c.datas.tipoT1 = escolher(c.datas.tipoT1, ["acordo", "ajuizamento"] as const, "acordo");
+  c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
   normalizarCircunstancias(c);
   normalizarParametros(c);
   return c;
@@ -537,6 +539,8 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   numerosOuNulo(c, ["multaInformada"]);
   c.datas.inicioLavra = textoOuNulo(c.datas.inicioLavra);
   c.datas.acordo = textoOuNulo(c.datas.acordo);
+  c.atividade.substancia = escolher(c.atividade.substancia, ["agregados", "ouro", "outra"] as const, null);
+  c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
   normalizarCircunstancias(c);
   normalizarParametros(c);
   return c;
@@ -571,6 +575,14 @@ function trocarTabelaAntiga(p: Parametro, avisos: string[], onde: string): Param
   if (!p.tabela || !TABELAS_ANTIGAS.includes(p.tabela.id)) return p;
   avisos.push(`O custo por hectare ${onde} vinha de uma tabela anterior; a referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA. Confira a técnica e a formação.`);
   return { valor: null, fonte: "", dataBase: null, tabela: null };
+}
+
+/** Restauração ativa (versão 1.3.0): arquivo sem o bloco recebe o bloco vazio pelo molde. */
+function normalizarRestauracao(r: RestauracaoAtiva): RestauracaoAtiva {
+  r.tecnica = escolher(r.tecnica, ["plantio", "semeadura", "enriquecimento"] as const, null);
+  numerosOuNulo(r, ["areaLesadaHa", "areaReceptoraHa", "ganhoRelativo"]);
+  for (const k of ["diagnosticoReceptora", "marcos", "parecerGanho"] as const) r[k] = typeof r[k] === "string" ? r[k] : "";
+  return r;
 }
 
 function normalizarCorrecao(x: unknown): CorrecaoIpca {

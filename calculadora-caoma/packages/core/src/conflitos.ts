@@ -91,6 +91,13 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     regra: "Na falta de regra própria no parecer, entra em cada componente a linha do atributo de maior perda. A agregação, quando justificada, usa pesos declarados que somam 1; o cálculo para se os pesos não somarem 1 ou se faltar justificativa.",
     fonte: "NT 028/2026, seção 3.3",
   },
+  {
+    id: "restauracao-ativa",
+    modulos: ["desmatamento", "incendio", "mineracao"],
+    tema: "Restauração ativa",
+    regra: "O investimento em plantio, semeadura ou enriquecimento não muda nenhuma parcela. Cumpre em espécie, nesta ordem, a recuperação da área atingida, a compensação feita em área receptora adicional e o clima por medição nos marcos (no incêndio, só o ganho de CO₂ adicional à rebrota). Com parecer que demonstre ganho maior, a área de projeto exigida é dividida pelo ganho relativo (1,25 = 25% maior); sem parecer, o ganho é desconsiderado. Não alcança a perda passada, as sanções nem o dano moral coletivo.",
+    fonte: "NT 026/2026, seção 5.4; NT 027/2026, seções 3.2 e 3.5; NT 028/2026, seção 3.2",
+  },
 ];
 
 /** Regras de aplicação de um módulo. */
