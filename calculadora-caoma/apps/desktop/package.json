@@ -1,6 +1,6 @@
 {
   "name": "@caoma/desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Invólucro de computador (Tauri) da Calculadora CAOMA. Não tem lógica própria: empacota apps/web/dist.",
   "scripts": {

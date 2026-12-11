@@ -50,7 +50,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       <section className="abertura">
         <h1>Quanto custa reparar o dano?</h1>
         <p>
-          A calculadora segue três notas técnicas do CAOMA, uma por tipo de dano. Ela faz as contas e mostra de onde vem cada número. As respostas vêm do parecer técnico, salvo as que dependem de escolha jurídica do órgão de execução.
+          A calculadora segue três notas técnicas do CAOMA, uma por tipo de dano. Ela faz as contas e mostra de onde vem cada número. As respostas vêm do parecer técnico e seguem os critérios técnicos de cada nota.
         </p>
         <h2 className="titulo-modulos">Começar um caso novo</h2>
         <ul className="modulos">

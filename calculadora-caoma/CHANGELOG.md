@@ -2,6 +2,13 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.0.1 (2026-12-11)
+
+- Texto corrido justificado, com hifenização em português (parágrafos, ajudas, explicações, memória na tela, glossário).
+- Topo compacto: no celular na vertical, marca e "Meus casos" numa linha e Voltar, Avançar e "Palavras usadas" na outra; no celular na horizontal, topo e títulos menores, para o conteúdo aparecer logo; em tablet e notebook, a informação das notas fica numa linha própria.
+- Tela inicial: "as respostas vêm do parecer técnico e seguem os critérios técnicos de cada nota" (saiu "escolha jurídica").
+- `npm run e2e:artefato` confere seis tamanhos de tela (celular e tablet na vertical e na horizontal, notebook e monitor): sem rolagem lateral, texto justificado e topo com no máximo um terço da altura.
+
 ## 1.0.0 (2026-12-11)
 
 Correções da auditoria (preparadas como 0.3.1 e publicadas como 1.0.0 a pedido do usuário; o número não significa conferência do CAOMA). Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.

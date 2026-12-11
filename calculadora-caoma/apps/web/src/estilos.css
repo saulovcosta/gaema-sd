@@ -211,6 +211,11 @@ h1:focus-visible {
 }
 
 .topo-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  box-sizing: border-box;
   color: var(--mata);
   background: var(--sol);
   text-decoration: none;
@@ -2124,4 +2129,117 @@ tbody th {
   text-indent: 0;
   font-size: 0.85rem;
   margin: 0.2rem 0 0.9rem;
+}
+
+/* Texto corrido justificado, com hifenização em português (preferência do usuário).
+   :where() mantém a especificidade baixa: blocos com alinhamento próprio (números, faixas) não mudam. */
+:where(.conteudo, .rodape, .palavras, .papel) :where(p, li, figcaption, dd),
+.ajuda,
+.opcao-detalhe,
+.explicacao {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* Topo: em telas menores que um monitor largo, a informação das notas desce para a própria linha,
+   e os botões ficam juntos. */
+@media (max-width: 69.99rem) {
+  .topo {
+    gap: 0.5rem 0.6rem;
+  }
+
+  .topo-info {
+    order: 10;
+    flex-basis: 100%;
+    margin: 0;
+    text-align: left;
+    font-size: 0.75rem;
+  }
+}
+
+/* Celular na vertical: marca e "Meus casos" na primeira linha; Voltar, Avançar e "Palavras usadas" na segunda. */
+@media (max-width: 39.99rem) {
+  .topo {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .marca-app {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .topo > .topo-link:not(.discreto) {
+    order: 2;
+  }
+
+  .topo-historico {
+    order: 3;
+    flex: 2 1 0;
+  }
+
+  .topo-historico .topo-link {
+    flex: 1 1 0;
+  }
+
+  .topo > .topo-link.discreto {
+    order: 4;
+    flex: 1 1 auto;
+  }
+
+  .topo-link {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.85rem;
+    text-align: center;
+  }
+
+  .faixa-teste {
+    font-size: 0.78rem;
+    padding: 0.25rem 0.75rem;
+  }
+}
+
+/* Celular na horizontal (tela baixa): topo e títulos mais compactos, para o conteúdo aparecer logo. */
+@media (max-height: 32rem) and (orientation: landscape) {
+  .faixa-teste {
+    padding: 0.2rem 1rem;
+    font-size: 0.78rem;
+  }
+
+  .topo {
+    padding: 0.35rem 1rem;
+  }
+
+  .topo-info {
+    font-size: 0.72rem;
+  }
+
+  .marca-sub {
+    display: none;
+  }
+
+  .topo-link,
+  .topo-historico .topo-link,
+  .topo-link.discreto {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.6rem;
+  }
+
+  .trilho-caso {
+    padding-top: 0.35rem;
+  }
+
+  .conteudo {
+    padding-top: 0.75rem;
+  }
+
+  .conteudo h1 {
+    font-size: 1.6rem;
+  }
+
+  .explicacao {
+    margin-bottom: 0.9rem;
+  }
 }

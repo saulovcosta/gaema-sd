@@ -10,7 +10,7 @@ Aplicativo de apoio ao cálculo do dano ambiental conforme três notas técnicas
 
 Funciona no navegador, pode ser instalado e trabalha sem internet. Os dados ficam só no aparelho. Nos três módulos, a faixa do rito e a atribuição sugerida aparecem separadas, cada uma com a regra e a fonte, e a memória de cálculo sai junto com o resultado, com cada fórmula, conta, entrada e fonte.
 
-A calculadora faz as contas e mostra de onde vem cada número. Ela não substitui o parecer técnico: as respostas vêm do diagnóstico, salvo as que dependem de escolha jurídica do órgão de execução.
+A calculadora faz as contas e mostra de onde vem cada número. Ela não substitui o parecer técnico: as respostas vêm do diagnóstico e seguem os critérios técnicos de cada nota.
 
 ## 1. Nível de pronto
 
@@ -18,10 +18,10 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 231 testes aprovados (versão 1.0.0) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 231 testes aprovados (versão 1.0.1) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
 | Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 114 de 114 conferências aprovadas |
-| Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar | NAVEGADOR AUTOMATIZADO | 12 de 12 conferências aprovadas |
+| Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar; seis tamanhos de tela, na vertical e na horizontal | NAVEGADOR AUTOMATIZADO | 30 de 30 conferências aprovadas |
 | Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
 | Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 109 itens, nenhum divergente; pendências listadas na matriz |
 | Criação do projeto Android (Capacitor) e do projeto de computador (Tauri) pelos scripts | UNITÁRIO (só a criação dos projetos) | executada |
