@@ -41,7 +41,7 @@ export const CONFLITOS: Conflito[] = [
     tema: "Faixa 3 do incêndio",
     nota: "NT 027/2026, seção 5, c: faixa 3 inclui UC de proteção integral, APP de curso d’água principal, vereda, mata de galeria e vegetação nativa a partir de 2.000 ha. Só parte desses critérios coincide com o art. 3º, XIV, da Resolução CPJ nº 003/2026.",
     pedido: "Faixa 3 = critérios do art. 3º, XIV.",
-    tratamento: "Tratado: segue-se a NT 027/2026, que é mais exigente; vereda e mata de galeria levam à faixa 3 sem mudar a atribuição (Promotoria local, com apoio do CAOMA). Decisão confirmada pelo usuário na versão 0.3.1.",
+    tratamento: "Tratado: segue-se a NT 027/2026, que é mais exigente; vereda e mata de galeria levam à faixa 3 sem mudar a atribuição (Promotoria local, com apoio do CAOMA). Decisão confirmada pelo usuário na versão 1.0.0.",
     pendente: false,
   },
   {

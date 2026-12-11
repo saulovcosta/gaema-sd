@@ -18,7 +18,7 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 231 testes aprovados (versão 0.3.1) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 231 testes aprovados (versão 1.0.0) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
 | Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 114 de 114 conferências aprovadas |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar | NAVEGADOR AUTOMATIZADO | 12 de 12 conferências aprovadas |

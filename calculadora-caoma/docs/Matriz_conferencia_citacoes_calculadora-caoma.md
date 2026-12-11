@@ -1,6 +1,6 @@
-# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 0.3.1
+# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 1.0.0
 
-Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026. Substitui a matriz da versão 0.3.0 (a 0.3.1 troca os custos de 2018 pela Portaria Ibama nº 118/2022 e trata três conflitos).
+Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026. Substitui a matriz da versão 0.3.0 (a 1.0.0 troca os custos de 2018 pela Portaria Ibama nº 118/2022 e trata três conflitos).
 
 Objeto: todo texto que o aplicativo apresenta como literal das NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal), o precedente, os dispositivos, os atos normativos e os parâmetros citados em tela, em documento gerado ou em tabela.
 
@@ -163,5 +163,5 @@ Textos do pedido do usuário, que não são citação de nota: o rótulo "Restau
 3. Leis e Constituição foram lidas na publicação original do portal da Câmara (o portal do Planalto não respondeu). Conferir a redação vigente no Planalto antes de citar em peça. [AÇÃO HUMANA]
 4. A Medida Provisória nº 1.276/2024 alterou a Lei nº 14.944/2024; não foi conferido se alterou o art. 45 nem se a medida foi convertida em lei. [VERIFICAR]
 5. A NT 026/2026 cita o REsp 2.215.534/MT e outros julgados que a calculadora não usa em tela; não foram conferidos.
-6. Os conflitos entre as notas e a especificação estão registrados no próprio aplicativo (lista "Conflitos registrados") e em `packages/core/src/conflitos.ts`. Na versão 0.3.1 nenhum depende de decisão: a soma da supressão irregular (NT 026/2026, seção 8.7), a agregação por pesos (NT 028/2026, seção 3.3) e a faixa 3 do incêndio foram tratadas conforme as notas revisadas.
+6. Os conflitos entre as notas e a especificação estão registrados no próprio aplicativo (lista "Conflitos registrados") e em `packages/core/src/conflitos.ts`. Na versão 1.0.0 nenhum depende de decisão: a soma da supressão irregular (NT 026/2026, seção 8.7), a agregação por pesos (NT 028/2026, seção 3.3) e a faixa 3 do incêndio foram tratadas conforme as notas revisadas.
 7. Floresta de transição Cerrado-Amazônia: opção nova na lista de vegetação, sem estoque de carbono nem formação sugerida, porque as notas não trazem esses valores; o estoque vem do parecer.

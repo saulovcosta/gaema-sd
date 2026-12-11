@@ -16,7 +16,7 @@ import { blocosAtribuicao, blocosConflitos, blocosParcelas, blocosRito } from ".
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
 import { NOME_RESPOSTA } from "./comum";
 
-/** Origem dos custos de referência do desmatamento (versão 0.3.1). */
+/** Origem dos custos de referência do desmatamento (versão 1.0.0). */
 export const NOTA_CUSTOS_DESMATAMENTO =
   "Custos de referência do desmatamento: são os valores da NT 026/2026 (Quadro A7), que correspondem aos da Portaria Ibama nº 118/2022 (Tabela 3, Cerrado) multiplicados por 1,201, conforme a orientação do CAOMA. A NT 026 não escreve o fator; a razão confere item a item (R$ 1.898 ÷ R$ 1.580,50 = 1,201), e a orientação do CAOMA não foi aberta pela calculadora. Nos módulos de incêndio e de mineração, a referência é a própria Portaria, sem atualização. O orçamento do caso prevalece.";
 

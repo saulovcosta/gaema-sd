@@ -419,7 +419,8 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Conflitos:** registrados na tela, na memória e em `conflitos.ts`; nenhum escolhido em silêncio. Dois aguardam decisão.
 - **Limite:** atribuição conferida só contra as notas; os atos do MPTO não foram abertos.
 
-## DEC-041 — Calculadora CAOMA, versão 0.3.1: correções da auditoria (11/12/2026)
+## DEC-041 — Calculadora CAOMA, versão 1.0.0: correções da auditoria (11/12/2026)
+- **Número:** preparada como 0.3.1 e publicada como 1.0.0 a pedido do usuário. O número não indica conferência do CAOMA nem uso em caso real; a faixa "Versão de teste" continua.
 - **Downloads:** no build de artefato, sem `window.claude` ou sem resposta do canal "downloads" em 6 s, usa-se o download comum do navegador; recusa ("declined") no Claude não cai no download comum. Teste `apps/web/e2e/artefato.mjs`.
 - **Custos de referência:** incêndio e mineração usam a Portaria Ibama nº 118/2022 (DOU, seção 1, n. 193, p. 71, 10/10/2022), Tabela 3, Cerrado, sem atualização, tabela `custos-ibama-118-cerrado`; técnica (condução, plantio total, semeadura) e formação (savânica, florestal) separadas; atualização monetária só com índice e período. Desmatamento mantém os valores da NT 026/2026 (Portaria × 1,201, conforme a orientação do CAOMA informada pelo usuário). Esquema dos módulos de incêndio e de mineração = 2.
 - **Desmatamento, pisos (NT 026/2026, seção 8.7):** soma de toda a supressão irregular do evento, cada hectare uma vez; limite da área de preservação permanente como hipótese adicional; Gaema pela soma das supressões irregulares do imóvel (campo `areaIrregularImovelHa`), pendente sem ela.

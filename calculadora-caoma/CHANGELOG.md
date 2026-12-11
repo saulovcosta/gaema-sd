@@ -2,9 +2,9 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
-## 0.3.1 (2026-12-11)
+## 1.0.0 (2026-12-11)
 
-Correções da auditoria. Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.
+Correções da auditoria (preparadas como 0.3.1 e publicadas como 1.0.0 a pedido do usuário; o número não significa conferência do CAOMA). Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.
 
 - Downloads fora do Claude: sem `window.claude` ou sem resposta do canal "downloads" em 6 s, Word, PDF e "Salvar o caso em arquivo" usam o download comum do navegador. Dentro do Claude, o canal continua; se a pessoa recusar o salvamento, não há download comum. Teste novo `npm run e2e:artefato`.
 - Custos de referência do incêndio e da mineração: Portaria Ibama nº 118/2022, Tabela 3, Cerrado, sem atualização (condução, plantio total de mudas e semeadura direta, formação savânica ou florestal), com o rótulo "Portaria Ibama nº 118/2022, dados de 2016 a 2019, sem atualização; o orçamento do caso prevalece". Atualização monetária opcional, só com índice e período. A tabela de 2018 saiu; casos antigos são convertidos (esquema 2 desses módulos), com aviso.
