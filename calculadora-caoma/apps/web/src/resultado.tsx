@@ -1,15 +1,21 @@
 /** Passo 9: três cenários lado a lado, separando obrigações de fazer, pecúnia e esforço total; documentos de saída. */
-import { AJUDA_RESTAURACAO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
+import { AJUDA_RESTAURACAO, aplicarTriagem, calcularCaso, clonarCaso, INDICADORES_DESMATAMENTO, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Problema } from "@caoma/core";
-import { useMemo, type ReactNode } from "react";
+import { TABELAS } from "@caoma/params";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { hojeISO } from "./armazenamento";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, Conflitos, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
 import { FiguraDaPerda } from "./figura";
 import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
 import type { PropsPasso } from "./passos";
 
 export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__ }), []);
+  const quadro = useCallback(
+    (v: number) =>
+      quadroSensibilidade(caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso, (c) => calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, v),
+    [caso],
+  );
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoria(caso, calculo, meta) },
@@ -161,6 +167,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
       <ListaProblemas problemas={problemasDoPasso(calculo, "resultado")} titulo="Avisos do resultado" />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "resultado")} titulo="Avisos do resultado (rito e viabilidade)" />
 
+      <QuadroSensibilidadeBloco calcularQuadro={quadro} />
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarCaso(caso)} />
     </>
   );

@@ -3,6 +3,12 @@
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
 import {
+  aplicarReferenciasIncendio,
+  calcularIncendio,
+  INDICADORES_INCENDIO,
+  quadroSensibilidade,
+  VARIAVEIS_INCENDIO,
+  CIRCUNSTANCIAS_DM_INCENDIO,
   dataBR,
   estratoVazio,
   exportarQualquer,
@@ -18,10 +24,11 @@ import {
   valorFormatado,
 } from "@caoma/core";
 import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate } from "@caoma/core";
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
+import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, Conflitos, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -399,6 +406,7 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         <CampoNumero rotulo="Valor arbitrado" unidade="R$" valor={dm.valorArbitrado} onChange={(v) => mudar((c) => void (c.danoMoral.valorArbitrado = v))} ajuda="Em reais, com data-base. Não use salários mínimos." />
         <CampoData rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
+      <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_INCENDIO} valor={dm.circunstancias} fonte="NT 027/2026, seção 3.7" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
         <CampoNumero rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} ajuda="Sanção: não abate a reparação nem serve de teto ou de piso." />
         <CampoTexto rotulo="Reparação já paga pelo mesmo objeto em outra esfera" valor={caso.reparacaoOutraEsfera} onChange={(v) => mudar((c) => void (c.reparacaoOutraEsfera = v))} linhas={2} ajuda="É conciliada na memória." />
@@ -447,6 +455,10 @@ function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
 
 function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__ }), []);
+  const quadroInc = useCallback(
+    (v: number) => quadroSensibilidade(aplicarReferenciasIncendio(caso, TABELAS), calcularIncendio, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_INCENDIO, INDICADORES_INCENDIO, v),
+    [caso],
+  );
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaIncendio(caso, calc, meta) },
@@ -492,6 +504,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       </div>
       <Conflitos modulo="incendio" />
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
+      <QuadroSensibilidadeBloco calcularQuadro={quadroInc} />
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
     </>
   );

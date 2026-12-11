@@ -294,7 +294,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   };
   completo.proveito.pagamentosFederais = [{ id: "p1", tipo: "restituicao", objeto: "mesma lavra", periodo: "2024-2026", quantidade: "1.000 m³", valor: 5000, documento: "acordo", identidadeReconhecida: true, decisao: "decisão" }];
   completo.clima.contaCarbono = { fixacaoPrevistaTCO2: 100, protecaoPermanente: { resposta: "sim", evidencia: "servidão" }, declaracaoNaoDuplaImputacao: true, metodo: "inventário" };
-  completo.danoMoral = { contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
+  completo.danoMoral = { ...completo.danoMoral, contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
   completo.atribuicao = { grandePorte: { resposta: "nao", evidencia: "licenciador" }, supressaoAppHa: 0, supressaoSemAutorizacaoHa: 2, grandeEscala: { resposta: "sim", evidencia: "relatório" }, anuenciaPromotorNatural: { resposta: "sim", evidencia: "despacho" }, descricao: { extensaoDireta: "2 ha", extensaoIndireta: "5 ha", volume: "30.000 m³", frentes: "1", magnitude: "média" } };
   completo.uniao.rioFederal = { resposta: "sim", evidencia: "rio Tocantins" };
   completo.volumes = { movimentadoM3: 40000, aproveitavelM3: 32000, vendidoM3: 30000, metodo: "topografia", conversoes: "densidade 1,6", incerteza: "10%" };

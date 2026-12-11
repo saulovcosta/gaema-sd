@@ -2,8 +2,8 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { conflitosDoModulo, ROTULO_PORTARIA_118, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { conflitosDoModulo, haAno, hectares, reais, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { baixarArquivo } from "./armazenamento";
 import { CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo } from "./campos";
@@ -453,5 +453,81 @@ export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar
         <CampoTexto rotulo="Período" valor={c.atualizacao.periodo} onChange={(v) => p.alterar((x) => void (x.atualizacao.periodo = v))} exemplo="mês inicial a mês final" />
       </Grupo>
     </>
+  );
+}
+
+/** Circunstâncias do dano moral coletivo que a nota admite considerar, sem peso numérico. */
+export function CircunstanciasDanoMoral(p: { lista: CircunstanciaDanoMoral[]; valor: Record<string, Circunstancia>; fonte: string; onChange: (id: string, c: Circunstancia) => void }): ReactNode {
+  return (
+    <Grupo titulo="Circunstâncias que podem ser consideradas" ajuda={`Se pertinentes e motivadas, sem redução automática (${p.fonte}). Não têm peso numérico: entram na fundamentação do valor arbitrado e na memória.`}>
+      {p.lista.map((x) => (
+        <CampoResposta key={x.id} rotulo={`${x.texto.charAt(0).toUpperCase()}${x.texto.slice(1)}?`} valor={p.valor[x.id] ?? { resposta: "nao_apurado", evidencia: "" }} onChange={(c) => p.onChange(x.id, c)} />
+      ))}
+    </Grupo>
+  );
+}
+
+function sinal(valor: number | null, unidade: EfeitoSensibilidade["unidade"]): string {
+  if (valor === null) return "não fecha";
+  if (Math.abs(valor) < 1e-9) return "sem mudança";
+  const s = valor > 0 ? "+" : "−";
+  const a = Math.abs(valor);
+  if (unidade === "R$") return `${s} ${reais(a)}`;
+  if (unidade === "ha-ano") return `${s} ${haAno(a, 1)}`;
+  if (unidade === "ha") return `${s} ${hectares(a, 2)}`;
+  return `${s} ${a.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${unidade}`;
+}
+
+/**
+ * Quadro "o que move o resultado". O núcleo recalcula; a tela só mostra. A porcentagem de teste é
+ * convenção de exibição (AUTORAL), editável, e não muda o caso.
+ */
+export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number) => QuadroSensibilidade }): ReactNode {
+  const [pct, setPct] = useState<number | null>(VARIACAO_TESTE_PADRAO * 100);
+  const variacao = pct !== null && pct > 0 && pct < 100 ? pct / 100 : VARIACAO_TESTE_PADRAO;
+  const { calcularQuadro } = p;
+  const quadro = useMemo(() => calcularQuadro(variacao), [calcularQuadro, variacao]);
+  const rotuloPct = `${(quadro.variacao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+  return (
+    <section className="sensibilidade" aria-labelledby="titulo-sensibilidade">
+      <h2 id="titulo-sensibilidade">O que move o resultado</h2>
+      <p className="ajuda">{quadro.nota}</p>
+      <CampoNumero rotulo="Variação de teste" unidade="%" valor={pct} onChange={setPct} ajuda="Convenção da calculadora para comparar o peso de cada variável; não é parâmetro das notas e não altera o caso." />
+      {quadro.linhas.length === 0 ? (
+        <p className="ajuda">Ainda não há variável com valor informado para testar.</p>
+      ) : (
+        <div className="rolagem" tabIndex={0} role="group" aria-label="Efeito de cada variável">
+          <table>
+            <caption>Efeito de cada variável, da que mais move reais para a que menos move</caption>
+            <thead>
+              <tr>
+                <th scope="col">Variável (fonte)</th>
+                <th scope="col">Resultado</th>
+                <th scope="col">Se cair {rotuloPct}</th>
+                <th scope="col">Se subir {rotuloPct}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {quadro.linhas.flatMap((l) =>
+                l.efeitos.map((e, n) => (
+                  <tr key={`${l.variavel}-${e.indicador}`} data-variavel={l.variavel} data-indicador={e.indicador}>
+                    {n === 0 ? (
+                      <th scope="rowgroup" rowSpan={l.efeitos.length}>
+                        {l.rotulo}
+                        <span className="sensibilidade-fonte">{l.secao}</span>
+                      </th>
+                    ) : null}
+                    <td>{e.rotulo}</td>
+                    <td>{sinal(e.menos, e.unidade)}</td>
+                    <td>{sinal(e.mais, e.unidade)}</td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {quadro.semValor.length > 0 ? <p className="ajuda">Sem valor informado, fora do quadro: {quadro.semValor.join("; ")}.</p> : null}
+    </section>
   );
 }

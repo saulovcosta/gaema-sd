@@ -11,8 +11,8 @@ import { conflitosDoModulo } from "./conflitos";
 import { dataBR } from "./datas";
 import { valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, numCurto, porcento, reais } from "./formato";
-import type { CalculoIncendio, CasoIncendio } from "./incendio";
-import { NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mineracao";
+import { CIRCUNSTANCIAS_DM_INCENDIO, type CalculoIncendio, type CasoIncendio, type CircunstanciaDanoMoral, type DanoMoral } from "./incendio";
+import { CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mineracao";
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
 import type { Numero } from "./tipos";
 
@@ -135,7 +135,7 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
   ];
 }
 
-function blocosDanoMoral(dm: { contribuicaoCausal: string; situacaoSocioeconomica: string; extensaoPerenidade: string; gravidadeCulpa: string; proveitoObtido: string; valorArbitrado: number | null; dataBase: string | null }, extra: string[][]): Bloco[] {
+function blocosDanoMoral(dm: DanoMoral, extra: string[][], lista: CircunstanciaDanoMoral[], fonteLista: string): Bloco[] {
   return [
     h(3, "Dano moral coletivo"),
     tabela("Critérios do REsp 2.200.069/MT e motivação", ["Critério", "Motivação"], [
@@ -147,6 +147,11 @@ function blocosDanoMoral(dm: { contribuicaoCausal: string; situacaoSocioeconomic
       ["Proveito obtido", dm.proveitoObtido || "a preencher"],
       ["Valor arbitrado", dm.valorArbitrado !== null ? `${reais(dm.valorArbitrado)} (data-base: ${dataBR(dm.dataBase)})` : "a arbitrar"],
     ]),
+    tabela(`Circunstâncias que podem ser consideradas, se pertinentes e motivadas (${fonteLista})`, ["Circunstância", "Resposta", "Evidência"], lista.map((x) => {
+      const c = dm.circunstancias[x.id];
+      return [x.texto.charAt(0).toUpperCase() + x.texto.slice(1), c ? NOME_RESPOSTA[c.resposta] : "não apurado", c?.evidencia || "não informada"];
+    })),
+    p(`As circunstâncias acima não têm peso numérico na nota: entram na fundamentação do arbitramento, sem redução automática (${fonteLista}).`),
     p("Arbitrado com motivação própria, sem fração automática das demais parcelas. Não entra nos subtotais."),
   ];
 }
@@ -242,7 +247,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     b.push(tabela("Custos de combate", ["Item", "Data", "Valor", "Já ressarcido", "Quem suportou", "Tipo", "Fonte"], c.combate.aceitos.map((i) => [i.item, dataBR(i.data), reais(i.valor ?? 0), reais(i.jaRessarcido ?? 0), i.quemSuportou || "não informado", i.tipo === "direto" ? "direto" : `rateio (${i.metodoRateio})`, i.fonte])));
   b.push(h(2, "6. Parcelas"));
   b.push(...blocosParcelas(c.parcelas));
-  b.push(...blocosDanoMoral(caso.danoMoral, [["Poluição atmosférica relevante demonstrada", circ(caso.danoMoral.poluicaoAtmosferica)]]));
+  b.push(...blocosDanoMoral(caso.danoMoral, [["Poluição atmosférica relevante demonstrada", circ(caso.danoMoral.poluicaoAtmosferica)]], CIRCUNSTANCIAS_DM_INCENDIO, "NT 027/2026, seção 3.7"));
   b.push(h(2, "7. Formas de cumprir"));
   b.push(...blocosCenarios(c.cenarios));
   b.push(h(2, "8. Rito por faixas"));
@@ -377,7 +382,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
   );
   b.push(h(2, "6. Parcelas"));
   b.push(...blocosParcelas(c.parcelas));
-  b.push(...blocosDanoMoral(caso.danoMoral, []));
+  b.push(...blocosDanoMoral(caso.danoMoral, [], CIRCUNSTANCIAS_DM_MINERACAO, "NT 028/2026, seção 3.8"));
   b.push(h(2, "7. Formas de cumprir"));
   b.push(...blocosCenarios(c.cenarios));
   b.push(h(2, "8. Rito por faixas"));

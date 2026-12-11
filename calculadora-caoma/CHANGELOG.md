@@ -2,6 +2,12 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.1.0 (2026-12-11)
+
+- Quadro "O que move o resultado" no Resultado dos três módulos: recalcula o caso com cada variável técnica (área, déficit, horizonte, estoque, fatores do fogo, preço, câmbio, custo por hectare, ganho e prazo do projeto) para cima e para baixo numa porcentagem de teste (10% por padrão, convenção da calculadora e editável) e mostra a diferença em hectares-ano, hectares e reais, com a seção da nota. Não muda o caso. Conduta, colaboração e circunstâncias do dano moral coletivo ficam fora, porque não reduzem parcela material (NT 026/2026, seção 2, i).
+- Dano moral coletivo no incêndio e na mineração: circunstâncias que as notas admitem considerar "se pertinentes e motivados, [...] sem redução automática" (NT 027/2026, seção 3.7: 7; NT 028/2026, seção 3.8: 8), em sim, não ou não apurado, com evidência; entram na memória, sem peso numérico. Fumaça marcada gera o aviso de delimitação da nota. Esquema dos dois módulos = 3, com migração.
+- Mapa dos critérios técnicos das três notas na calculadora (docs/Mapa_criterios_tecnicos_calculadora-caoma.docx e .tsv).
+
 ## 1.0.1 (2026-12-11)
 
 - Texto corrido justificado, com hifenização em português (parágrafos, ajudas, explicações, memória na tela, glossário).

@@ -14,7 +14,7 @@ describe("Arquivos da 0.3.0 com a referência de 2018 (esquema 1)", () => {
   it("incêndio: plantio_savanico vira plantio + savânica, o custo de 2018 sai e a Portaria entra", () => {
     const r = importarQualquer(arquivoAntigo(exemploIncendioNT027(), "plantio_savanico"));
     const c = r.caso as CasoIncendio;
-    expect(c.schemaVersion).toBe(2);
+    expect(c.schemaVersion).toBe(3);
     expect(c.compensacao.tecnica).toBe("plantio");
     expect(c.compensacao.formacao).toBe("savanica");
     expect(r.avisos.some((a) => a.includes("Portaria Ibama nº 118/2022"))).toBe(true);

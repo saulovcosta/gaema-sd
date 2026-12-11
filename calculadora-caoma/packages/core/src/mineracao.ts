@@ -24,11 +24,11 @@ import {
 import { FATOR_C_PARA_CO2 } from "./constantes";
 import { anosEntre, dataValida } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
-import type { DanoMoral, EstadoProveito, Confianca } from "./incendio";
+import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, type EstadoProveito, type Confianca } from "./incendio";
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 2 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 3 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -171,6 +171,18 @@ export function componenteVazio(id: string, tipo: TipoComponente = "cava"): Comp
   return { id, tipo, nome: "", areaHa: null, vegetacaoSuprimidaHa: null, fonte: "" };
 }
 
+/** NT 028/2026, seção 3.8, na ordem e nas palavras da nota. */
+export const CIRCUNSTANCIAS_DM_MINERACAO: CircunstanciaDanoMoral[] = [
+  { id: "mercurio", texto: "o uso de mercúrio" },
+  { id: "appLeito", texto: "a lavra em área de preservação permanente ou em leito" },
+  { id: "cavaAbandonada", texto: "o abandono da cava sem isolamento" },
+  { id: "reincidencia", texto: "a reincidência" },
+  { id: "escalaComercial", texto: "a escala comercial" },
+  { id: "paralisacao", texto: "a paralisação imediata" },
+  { id: "contencao", texto: "a contenção dos sedimentos" },
+  { id: "adesao", texto: "a adesão ao compromisso" },
+];
+
 export function linhaVazia(id: string, componenteId: string, tipo: TipoComponente = "cava"): LinhaPerda {
   return { id, componenteId, atributo: "", d: tipo === "cava" ? 1 : null, T: null, r: null, peso: null, inicioLavra: null, confianca: null, fonte: "" };
 }
@@ -203,7 +215,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     agua: { atingida: c(), fichas: [], toxico: c(), rejeitos: c(), contaminacao: c() },
     clima: { estoqueC: par(), preco: par(), cambio: par(), contaCarbono: { fixacaoPrevistaTCO2: null, protecaoPermanente: c(), declaracaoNaoDuplaImputacao: false, metodo: "" } },
     proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
-    danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null },
+    danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null, circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_MINERACAO) },
     uniao: { rioFederal: c(), terraIndigena: c(), ucFederal: c() },
     rito: {
       agregadosCeuAberto: c(),

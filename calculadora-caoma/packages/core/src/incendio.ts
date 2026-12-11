@@ -50,7 +50,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 2 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 3 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -107,6 +107,32 @@ export interface DanoMoral {
   proveitoObtido: string;
   valorArbitrado: number | null;
   dataBase: DataISO | null;
+  /**
+   * Circunstâncias que a nota admite considerar no arbitramento, "se pertinentes e motivados, [...] sem
+   * redução automática" (NT 027/2026, seção 3.7; NT 028/2026, seção 3.8). Sem peso numérico: entram na
+   * fundamentação.
+   */
+  circunstancias: Record<string, Circunstancia>;
+}
+
+export interface CircunstanciaDanoMoral {
+  id: string;
+  texto: string;
+}
+
+/** NT 027/2026, seção 3.7, na ordem e nas palavras da nota. */
+export const CIRCUNSTANCIAS_DM_INCENDIO: CircunstanciaDanoMoral[] = [
+  { id: "fumaca", texto: "a fumaça sobre núcleos urbanos" },
+  { id: "ucTerritorio", texto: "o atingimento de unidade de conservação ou de território tradicional" },
+  { id: "reincidencia", texto: "a reincidência" },
+  { id: "proibicao", texto: "o fogo em período de proibição" },
+  { id: "comunicacao", texto: "a comunicação imediata do fogo" },
+  { id: "apoioCombate", texto: "o apoio ao combate" },
+  { id: "adesao", texto: "a adesão ao compromisso" },
+];
+
+export function circunstanciasDmVazias(lista: CircunstanciaDanoMoral[]): Record<string, Circunstancia> {
+  return Object.fromEntries(lista.map((x) => [x.id, circunstancia()]));
 }
 
 export interface RitoIncendio {
@@ -230,6 +256,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
       gravidadeCulpa: "",
       proveitoObtido: "",
       valorArbitrado: null,
+      circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_INCENDIO),
       dataBase: null,
       poluicaoAtmosferica: c(),
     },
@@ -838,6 +865,9 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   if (dm.valorArbitrado !== null && criteriosDm.some(vazio)) L.erro("dano_moral", "dm.criterios", "O dano moral coletivo é arbitrado com motivação: explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
   if (restrita && dm.poluicaoAtmosferica.resposta !== "sim") {
     L.aviso("dano_moral", "dm.poluicao", "Na queima restrita a pastagem ou palhada, o dano moral coletivo só cabe se demonstrada poluição atmosférica relevante.", S.objeto);
+  }
+  if (dm.circunstancias.fumaca?.resposta === "sim") {
+    L.aviso("dano_moral", "dm.fumaca", "A fumaça exige delimitação, para não confundir o dano extrapatrimonial com o dano material de terceiros ou com efeitos sanitários que pedem avaliação própria (NT 027/2026, seção 3.7).", S.danoMoral);
   }
   const dmOk = dm.valorArbitrado !== null && !criteriosDm.some(vazio) && (!restrita || dm.poluicaoAtmosferica.resposta === "sim");
   P({

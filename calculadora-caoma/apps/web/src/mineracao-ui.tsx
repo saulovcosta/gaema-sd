@@ -3,6 +3,12 @@
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
 import {
+  aplicarReferenciasMineracao,
+  calcularMineracao,
+  INDICADORES_MINERACAO,
+  quadroSensibilidade,
+  VARIAVEIS_MINERACAO,
+  CIRCUNSTANCIAS_DM_MINERACAO,
   componenteVazio,
   dataBR,
   exportarQualquer,
@@ -19,10 +25,11 @@ import {
   valorFormatado,
 } from "@caoma/core";
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
+import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, Conflitos, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -454,6 +461,9 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoTexto rotulo="Proveito obtido" valor={dm.proveitoObtido} onChange={(v) => mudar((c) => void (c.danoMoral.proveitoObtido = v))} linhas={2} />
         <CampoNumero rotulo="Valor arbitrado" unidade="R$" valor={dm.valorArbitrado} onChange={(v) => mudar((c) => void (c.danoMoral.valorArbitrado = v))} />
         <CampoData rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
+      </Grupo>
+      <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_MINERACAO} valor={dm.circunstancias} fonte="NT 028/2026, seção 3.8" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
+      <Grupo titulo="Outras esferas">
         <CampoNumero rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} />
       </Grupo>
       <Avisos calc={calc} passo="dano_moral" casoId={casoId} />
@@ -525,6 +535,10 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
 
 function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__ }), []);
+  const quadroMin = useCallback(
+    (v: number) => quadroSensibilidade(aplicarReferenciasMineracao(caso, TABELAS), calcularMineracao, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_MINERACAO, INDICADORES_MINERACAO, v),
+    [caso],
+  );
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaMineracao(caso, calc, meta) },
@@ -574,6 +588,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
       </div>
       <Conflitos modulo="mineracao" />
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
+      <QuadroSensibilidadeBloco calcularQuadro={quadroMin} />
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
     </>
   );

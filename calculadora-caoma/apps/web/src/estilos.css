@@ -2243,3 +2243,48 @@ tbody th {
     margin-bottom: 0.9rem;
   }
 }
+
+/* Quadro "o que move o resultado" */
+.sensibilidade {
+  margin: 2rem 0;
+}
+
+.sensibilidade-fonte {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--texto-3);
+}
+
+.sensibilidade td:nth-last-child(-n + 2) {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.sensibilidade th[scope="col"]:nth-last-child(-n + 2) {
+  text-align: right;
+}
+
+@media (max-width: 39.99rem) {
+  .sensibilidade table {
+    font-size: 0.8rem;
+  }
+
+  .sensibilidade th,
+  .sensibilidade td {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+}
+
+@media (max-width: 23rem) {
+  .sensibilidade table {
+    font-size: 0.74rem;
+  }
+
+  .sensibilidade th,
+  .sensibilidade td {
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+}

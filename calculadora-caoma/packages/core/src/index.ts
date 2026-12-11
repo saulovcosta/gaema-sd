@@ -19,3 +19,4 @@ export * from "./desmatamento";
 export * from "./conflitos";
 export * from "./quesitos";
 export * from "./docmodulos";
+export * from "./sensibilidade";
