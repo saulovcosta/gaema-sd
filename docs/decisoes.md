@@ -387,3 +387,12 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **GPS:** o limite de 10 m (`gps_precisao_maxima_m`) foi listado em `docs/pendencias.md`, seção 5, como valor provisório sem fonte, a validar.
 - **Menu:** os itens não quebram mais por dentro (`white-space:nowrap`); a lista continua quebrando entre itens. Medido a 360 e 1280 px.
 - **Achado na captura a 360 px:** a situação inicial dizia "Área indicada por satélite", mas não existe triagem por satélite (DEC-035). Passou a "Área indicada (sem conclusão)", com teste.
+
+## DEC-038 — Calculadora CAOMA de Dano Ambiental em subpasta própria (11/12/2026)
+- **Onde fica:** `calculadora-caoma/`, como projeto separado dentro deste repositório, porque é o único repositório e a única branch em que a sessão podia gravar. Pode ser movida para repositório próprio sem alteração: não depende de nada do GAEMA SD.
+- **Arquitetura:** `packages/core` (TypeScript puro; único lugar onde existe conta; datas entram como parâmetro), `packages/params` (tabelas de triagem versionadas em JSON), `apps/web` (React + Vite, PWA), `apps/mobile` (Capacitor) e `apps/desktop` (Tauri) só com scripts e README.
+- **Fonte:** Nota Técnica CAOMA sobre quantificação do dano ambiental, versão 8.2 (minuta entregue pelo usuário; não foi copiada para o repositório). Tabelas de triagem transcrevem os Quadros A5 e A7 e a seção 5.7; a data-base dos custos do Quadro A7 ficou PENDENTE; câmbio e material combustível não têm padrão.
+- **Método:** testes primeiro. Os valores dos exemplos das seções 9.1 a 9.3 foram reproduzidos sem ajuste de constante. Achado relatado: no Quadro A5, a célula "1 ano, recuperação em 10 anos" (com desconto) dá 0,3449 pela fórmula e a nota traz 0,35.
+- **Escolhas de implementação** (prazo fracionário no desconto, déficit inicial diferente de 100% no fator simples, perda passada por intervalos e outras): listadas no README da pasta, seção 7, para conferência do CAOMA.
+- **Identidade:** paleta e tipografia do sistema visual indicado pelo usuário; sem a marca do MPTO e sem o símbolo desse sistema; ícone próprio e provisório.
+- **Só dados sintéticos:** os exemplos são os hipotéticos da própria nota.

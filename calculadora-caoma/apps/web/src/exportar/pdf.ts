@@ -66,7 +66,7 @@ export function definicaoPdf(doc: Documento): Conteudo {
       t1: { fontSize: 14, bold: true, color: "#12352A", margin: [0, 12, 0, 5] },
       t2: { fontSize: 12, bold: true, color: "#12352A", margin: [0, 10, 0, 4] },
       t3: { fontSize: 10.5, bold: true, margin: [0, 8, 0, 3] },
-      corpo: { margin: [0, 0, 0, 6], alignment: "justify" },
+      corpo: { margin: [0, 0, 0, 6] },
       destaque: { bold: true, margin: [0, 0, 0, 6] },
       aviso: { bold: true, fontSize: 10 },
       legenda: { bold: true, fontSize: 9.5, margin: [0, 0, 0, 3] },

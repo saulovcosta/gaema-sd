@@ -1,0 +1,17 @@
+{
+  "name": "@caoma/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Invólucro de computador (Tauri) da Calculadora CAOMA. Não tem lógica própria: empacota apps/web/dist.",
+  "scripts": {
+    "web": "npm --prefix ../.. run build",
+    "criar": "tauri init --ci --app-name calculadora-caoma --window-title \"Calculadora CAOMA de Dano Ambiental\" --frontend-dist ../../web/dist --dev-url http://localhost:5173 --before-dev-command \"npm --prefix ../.. run dev\" --before-build-command \"npm --prefix ../.. run build\" && node ajustar.mjs && npm run icones",
+    "icones": "tauri icon ../web/public/icone-512.png",
+    "dev": "tauri dev",
+    "gerar": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  },
+  "type": "module"
+}

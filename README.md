@@ -146,3 +146,7 @@ python -m gaema_sd.backup verificar PASTA_DO_BACKUP   # confere um backup
 ```
 
 Requer Python 3.11+. Dependências fixadas em `requirements-dev.txt`.
+
+## Subprojeto: Calculadora CAOMA de Dano Ambiental
+
+A pasta [`calculadora-caoma/`](calculadora-caoma/README.md) abriga um projeto separado do GAEMA SD: a calculadora do dano ambiental conforme a Nota Técnica CAOMA v8.2 (TypeScript; aplicativo web instalável, que funciona sem internet). Ela não usa o código Python nem o banco do GAEMA SD e não é coberta por `scripts/testar.sh`. Comandos, nível de pronto e pendências estão no README da pasta. Nível de pronto: protótipo funcional verificado por testes automáticos, sem conferência do CAOMA.

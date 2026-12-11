@@ -173,6 +173,16 @@ Fase 6, em 03/10/2026:
 
 **NÃO EXECUTADOS:** teste da interface e do relatório com **leitor de tela** e com **pessoas usuárias** (campo e escritório); **autenticação real**; uso fora de 127.0.0.1; **abertura, validação e publicação do XLSForm no Survey123 Connect**; formato real de exportação do Survey123; qualquer acesso a ArcGIS, Radar Ambiental ou Painel do art. 18; sincronização em rede ou aparelho reais (GPS real); mapa base offline; carga e desempenho; backup agendado, retenção e guarda institucional da âncora; **revisão independente humana ou de terceiros**; capacitação de turma; varredura de dependências em rotina automática; teste em navegadores além do Chromium e em celular físico.
 
+## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038)
+
+Atualizado em 11/12/2026. Projeto separado, em `calculadora-caoma/`. Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+
+- UNITÁRIO: `npm test` → 112 testes aprovados (fórmulas da Nota Técnica CAOMA v8.2, travas, esquema e migração do arquivo, tabelas, documentos, exportação). `npm run typecheck` sem erros.
+- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 70 de 70 conferências aprovadas no Chromium (números dos exemplos, digitação campo a campo, PDF, DOCX, JSON, importação do esquema 1, uso sem internet, teclado, 390 px, axe-core sem violações nas telas percorridas, nenhum pedido a endereço externo).
+- Criação dos projetos de celular (Capacitor) e de computador (Tauri) pelos scripts: executada numa cópia de teste.
+- NÃO EXECUTADOS: compilação e uso dos aplicativos de celular e de computador; salvamento de arquivos dentro deles; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência dos números e dos textos pelo CAOMA.
+- Pendências: data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5 (ver README da pasta); identificador, ícone e assinatura institucionais.
+
 ## Falta
 
 - Os itens NÃO EXECUTADOS acima e o checklist de `docs/homologacao.md` (nenhum item aprovado).

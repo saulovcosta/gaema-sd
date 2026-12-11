@@ -1,0 +1,9 @@
+{
+  "appId": "app.calculadoracaoma.danoambiental",
+  "appName": "Calculadora CAOMA",
+  "webDir": "../web/dist",
+  "backgroundColor": "#EEF2EE",
+  "server": {
+    "androidScheme": "https"
+  }
+}

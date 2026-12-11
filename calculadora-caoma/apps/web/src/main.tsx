@@ -5,8 +5,10 @@ import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 
-// Guarda o aplicativo no aparelho para funcionar sem internet.
-registerSW({ immediate: true });
+// No navegador, guarda o aplicativo no aparelho para funcionar sem internet.
+// Dentro dos invólucros de celular (Capacitor) e de computador (Tauri) os arquivos já vão no pacote.
+const empacotado = "Capacitor" in window || "__TAURI_INTERNALS__" in window;
+if (!empacotado) registerSW({ immediate: true });
 
 const raiz = document.getElementById("raiz");
 if (raiz) {
