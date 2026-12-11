@@ -181,7 +181,7 @@ Atualizado em 11/12/2026, versão 1.0.0 (correções da auditoria, preparadas co
 - NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações em 19 telas e nenhum pedido externo).
 - NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → 12 de 12 (build de artefato aberto fora do Claude: Word, PDF e caso baixados pelo navegador; canal do Claude simulado, aceito e recusado, sem download comum; botões Voltar e Avançar).
 - Python (`scripts/testar.sh`): 593 aprovados, 1 pulado.
-- Página de artefato pública: segue com a 0.3.0 até confirmação do usuário para republicar. Uso dentro do Claude: NÃO EXECUTADO.
+- Página de artefato pública republicada com a 1.0.0 em 11/12/2026 (versão do artefato 1797003571-ba2b), com confirmação do usuário; arquivos publicados conferidos por hash com o build. Uso dentro do Claude: NÃO EXECUTADO.
 - Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (109 itens, nenhum divergente; Portaria Ibama nº 118/2022 conferida em cópia da página do DOU).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.
 - Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas pela calculadora (dispositivos vêm das notas revisadas e da releitura informada pelo usuário); orientação do CAOMA sobre o fator 1,201 não aberta; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; estoque de carbono da floresta de transição Cerrado-Amazônia sem referência nas notas.
