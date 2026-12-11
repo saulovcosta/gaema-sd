@@ -1,6 +1,6 @@
 {
   "name": "@caoma/params",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Tabelas de triagem versionadas da Calculadora CAOMA: cada valor com fonte, data-base e versão.",
   "type": "module",

@@ -24,7 +24,7 @@ import { PASSOS_INCENDIO } from "./incendio-ui";
 import { Ligacao } from "./ligacao";
 import { PASSOS_MINERACAO } from "./mineracao-ui";
 import { Palavras } from "./palavras";
-import { assinarRota, irPara, lerRotaBruta, NO_ARTEFATO } from "./rota";
+import { assinarRota, avancar, irPara, lerRotaBruta, NO_ARTEFATO, podeAvancar, podeVoltar, voltar } from "./rota";
 import { PASSO_MARCOS, PASSOS, type DefinicaoPasso } from "./passos";
 import { Resultado } from "./resultado";
 
@@ -297,6 +297,14 @@ export function App(): ReactNode {
           {semRede && !NO_ARTEFATO ? "Sem internet: tudo continua funcionando. " : ""}
           NT 026, 027 e 028/2026. {NO_ARTEFATO ? "Nada é enviado a servidor." : "Dados só neste aparelho."}
         </p>
+        <nav className="topo-historico" aria-label="Histórico de telas">
+          <button type="button" className="topo-link" onClick={voltar} disabled={!podeVoltar()} title={podeVoltar() ? "Volta à tela anterior" : "Não há tela anterior nesta visita"}>
+            Voltar
+          </button>
+          <button type="button" className="topo-link" onClick={avancar} disabled={!podeAvancar()} title={podeAvancar() ? "Vai à tela seguinte do histórico" : "Não há tela seguinte no histórico"}>
+            Avançar
+          </button>
+        </nav>
         <button type="button" className="topo-link discreto" onClick={() => setPalavras(true)}>
           Palavras usadas
         </button>

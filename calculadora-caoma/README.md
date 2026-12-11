@@ -18,12 +18,12 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 221 testes aprovados |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 231 testes aprovados (versão 0.3.1) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
-| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 113 de 113 conferências aprovadas |
-| Versão para página de artefato do Claude (`npm run build:artefato`), aberta por servidor local a 1280 e a 390 px | NAVEGADOR AUTOMATIZADO | 18 de 18 conferências aprovadas |
+| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 114 de 114 conferências aprovadas |
+| Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar | NAVEGADOR AUTOMATIZADO | 12 de 12 conferências aprovadas |
 | Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
-| Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 107 itens, nenhum divergente; pendências listadas na matriz |
+| Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 109 itens, nenhum divergente; pendências listadas na matriz |
 | Criação do projeto Android (Capacitor) e do projeto de computador (Tauri) pelos scripts | UNITÁRIO (só a criação dos projetos) | executada |
 | Compilação e uso do aplicativo de celular e do aplicativo de computador | NÃO EXECUTADO | exige Android Studio, Xcode ou as bibliotecas do Tauri |
 | Leitor de tela e teste com pessoas usuárias | NÃO EXECUTADO | |
@@ -39,8 +39,8 @@ A versão 0.2.0 passou por duas leituras críticas feitas por agentes de IA (fid
 | Módulo | Valores da nota | Teste |
 |---|---|---|
 | Desmatamento (NT 026/2026) | Os da versão anterior: 112,5 ha-ano; fatores 0,67 e 0,50; R$ 40.370; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; marco 101,7 ha-ano; e os novos: referência de arbitramento de R$ 8.756, R$ 6.567 e R$ 5.691; R1 entre 0,15 e 0,85 | `nota-8.2.test.ts`, `nt026-complementos.test.ts` |
-| Incêndio (NT 027/2026) | 9 ha-ano; 0,444 ha; 235,5 tCO₂; 249,6 tCO₂e; R$ 6.865 (câmbio de R$ 5,50); com r = 0,2: 12 ha-ano e 2,22 ha | `nt027-incendio.test.ts` |
-| Mineração (NT 028/2026) | 4 + 26 = 30 ha-ano; 1,4815 + 0,6667 = 2,148 ha; 293,6 tCO₂; R$ 8.074 (C = 40) | `nt028-mineracao.test.ts` |
+| Incêndio (NT 027/2026) | 9 ha-ano; 0,444 ha; R$ 702 (Portaria Ibama nº 118/2022); 235,5 tCO₂; 249,6 tCO₂e; R$ 6.865 (câmbio de R$ 5,50); com r = 0,2: 12 ha-ano e 2,22 ha | `nt027-incendio.test.ts` |
+| Mineração (NT 028/2026) | 4 + 26 = 30 ha-ano; 1,4815 + 0,6667 = 2,148 ha; R$ 3.395 (condução) e R$ 34.655 (plantio total savânico), Portaria Ibama nº 118/2022; 293,6 tCO₂; R$ 8.074 (C = 40) | `nt028-mineracao.test.ts` |
 
 ### Formatação dos documentos gerados
 
@@ -68,6 +68,14 @@ npm run build
 
 ```bash
 npm run e2e
+```
+
+```bash
+npm run build:artefato
+```
+
+```bash
+npm run e2e:artefato
 ```
 
 Para só abrir a calculadora, sem os comandos acima, há um script que instala, gera e serve em `http://127.0.0.1:4173/`:

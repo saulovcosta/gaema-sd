@@ -10,7 +10,7 @@ export function lerNumero(texto: string): number | null {
   let normal: string;
   if (limpo.includes(",")) {
     normal = limpo.replace(/\./g, "").replace(",", ".");
-  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(limpo)) {
+  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(limpo)) {
     normal = limpo.replace(/\./g, "");
   } else {
     normal = limpo;

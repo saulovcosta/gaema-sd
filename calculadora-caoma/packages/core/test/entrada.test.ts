@@ -11,6 +11,11 @@ describe("Números digitados no padrão brasileiro", () => {
     expect(lerNumero(" 40 ")).toBe(40);
     expect(lerNumero("1.613")).toBe(1613);
   });
+  it("zero antes do ponto é sempre decimal: 0.444 é 0,444 ha, nunca 444", () => {
+    expect(lerNumero("0.444")).toBe(0.444);
+    expect(lerNumero("0,444")).toBe(0.444);
+    expect(lerNumero("2,148")).toBe(2.148);
+  });
   it("recusa o que não é número", () => {
     for (const t of ["", "abc", "1,2,3", "10 ha", "R$ 5", "1e3"]) expect(lerNumero(t), t).toBeNull();
   });

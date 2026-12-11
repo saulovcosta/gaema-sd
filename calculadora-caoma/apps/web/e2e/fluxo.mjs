@@ -424,7 +424,7 @@ try {
   const custo = grupo(page, "Custo da recuperação por hectare");
   conferir("triagem: custo da condução vem da tabela (1.898)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1898"));
   conferir("triagem: valor da tabela fica travado", (await custo.getByLabel("Valor", { exact: true }).getAttribute("readonly")) !== null);
-  conferir("triagem: mostra tabela e versão", /custos-recuperacao, versão 2026\.12-nt026-027-028/.test(await custo.innerText()));
+  conferir("triagem: mostra tabela e versão", /custos-recuperacao, versão 2026\.12-nt026-portaria-118/.test(await custo.innerText()));
   await irAoPasso(page, "Clima e carbono");
   conferir("triagem: estoque de 39,92 tC/ha", await aguardarValor(grupo(page, "Estoque de carbono").getByLabel("Valor", { exact: true }), "39,92"));
   conferir("triagem: câmbio sem padrão", (await grupo(page, "Câmbio").getByLabel("Valor", { exact: true }).inputValue()) === "");
@@ -444,7 +444,9 @@ try {
   conferir("incêndio: nenhuma caixa para creditar a rebrota espontânea", (await page.getByRole("checkbox", { name: /rebrota/i }).count()) === 0);
   await axe(page, "incêndio, clima");
   await irAoPasso(page, "Recuperar e compensar");
-  conferir("incêndio: 0,4444 ha de compensação a R$ 1.522/ha (2018)", (await page.locator("#conteudo").innerText()).includes("0,44 ha"));
+  const textoCompI = await page.locator("#conteudo").innerText();
+  conferir("incêndio: 0,4444 ha × R$ 1.580,50/ha (Portaria Ibama nº 118/2022) = R$ 702", textoCompI.includes("0,44 ha") && textoCompI.includes("R$ 702"), "");
+  conferir("incêndio: rótulo da Portaria Ibama nº 118/2022 na tela", textoCompI.includes("Portaria Ibama nº 118/2022, dados de 2016 a 2019, sem atualização"));
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   const textoResI = await page.locator("#conteudo").innerText();

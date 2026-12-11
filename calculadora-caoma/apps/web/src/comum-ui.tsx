@@ -2,10 +2,11 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { conflitosDoModulo, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { conflitosDoModulo, ROTULO_PORTARIA_118, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { baixarArquivo } from "./armazenamento";
+import { CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo } from "./campos";
 import { Ligacao } from "./ligacao";
 import { Proveniencia } from "./numeros";
 
@@ -291,7 +292,7 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
     try {
       const blob = tipo === "pdf" ? await (await import("./exportar/pdf")).gerarPdf(doc) : await (await import("./exportar/docx")).gerarDocx(doc);
       const r = await baixarArquivo(blob, p.nomeArquivo(atual.sufixo, tipo));
-      setEstado(r === "baixado" ? `Arquivo ${nome} baixado.` : r === "recusado" ? `O arquivo ${nome} não foi salvo.` : SEM_SALVAR);
+      setEstado(r === "baixado" ? `Arquivo ${nome} baixado.` : r === "navegador" ? `Arquivo ${nome} enviado ao navegador. Se ele não aparecer nos downloads, abra a calculadora pelo navegador ou pelo aplicativo instalado.` : r === "recusado" ? `O arquivo ${nome} não foi salvo.` : SEM_SALVAR);
     } catch (erro) {
       setEstado(`Não foi possível gerar o arquivo ${nome}. ${erro instanceof Error ? erro.message : ""}`);
     }
@@ -303,6 +304,9 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
       if (r === "indisponivel") {
         setTexto(t);
         setEstado("Aqui não é possível salvar arquivos. O texto do caso está logo abaixo: copie e guarde em um arquivo com final .json.");
+      } else if (r === "navegador") {
+        setTexto(t);
+        setEstado("Arquivo do caso (JSON) enviado ao navegador. Se ele não aparecer nos downloads, o texto do caso está logo abaixo: copie e guarde em um arquivo com final .json.");
       } else setEstado(r === "baixado" ? "Arquivo do caso (JSON) baixado." : "O arquivo do caso não foi salvo.");
     } catch (erro) {
       setEstado(erro instanceof Error ? erro.message : "Não foi possível salvar o arquivo do caso.");
@@ -411,5 +415,43 @@ export function Conflitos({ modulo }: { modulo: ModuloId }): ReactNode {
         ))}
       </ul>
     </details>
+  );
+}
+
+/**
+ * Técnica, formação e atualização monetária da compensação nos módulos de incêndio e de mineração.
+ * Referência: Portaria Ibama nº 118/2022, Tabela 3, Cerrado, sem atualização; o orçamento do caso prevalece.
+ */
+const TECNICAS_PORTARIA: { valor: TecnicaRef; rotulo: string; detalhe?: string }[] = [
+  { valor: "conducao", rotulo: "Condução da regeneração natural", detalhe: "R$ 1.580,50/ha (savânica) ou R$ 2.905,00/ha (florestal). Só se o diagnóstico demonstrar suficiência." },
+  { valor: "plantio", rotulo: "Plantio total de mudas", detalhe: "R$ 16.132,50/ha (savânica) ou R$ 15.106,00/ha (florestal)." },
+  { valor: "semeadura", rotulo: "Semeadura direta", detalhe: "R$ 15.561,00/ha (savânica) ou R$ 17.948,50/ha (florestal)." },
+  { valor: "outra", rotulo: "Outra técnica, com orçamento do caso" },
+];
+
+export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar: (f: (c: CompensacaoModulo) => void) => void }): ReactNode {
+  const c = p.valor;
+  const comTabela = c.tecnica !== null && c.tecnica !== "outra";
+  return (
+    <>
+      <Escolha rotulo="Técnica do projeto" valor={c.tecnica} opcoes={TECNICAS_PORTARIA} onChange={(v) => p.alterar((x) => void (x.tecnica = v))} ajuda={`${ROTULO_PORTARIA_118}. Valores editáveis.`} />
+      {comTabela ? (
+        <Escolha
+          rotulo="Formação da área de compensação"
+          valor={c.formacao}
+          onChange={(v) => p.alterar((x) => void (x.formacao = v))}
+          opcoes={[
+            { valor: "savanica", rotulo: "Savânica" },
+            { valor: "florestal", rotulo: "Florestal" },
+          ]}
+        />
+      ) : null}
+      <CampoParametro rotulo="Custo por hectare do projeto" unidade="R$/ha" comDataBase modo="completo" parametro={c.custoPorHa} onChange={(n) => p.alterar((x) => void (x.custoPorHa = n))} />
+      <Grupo titulo="Atualização monetária (opcional)" ajuda="A Portaria não traz índice nem fórmula de atualização. Se aplicar fator, informe o índice e o período: sem eles o cálculo para.">
+        <CampoNumero rotulo="Fator de atualização" valor={c.atualizacao.fator} onChange={(v) => p.alterar((x) => void (x.atualizacao.fator = v))} ajuda="Vazio ou 1 = sem atualização." />
+        <CampoTexto rotulo="Índice" valor={c.atualizacao.indice} onChange={(v) => p.alterar((x) => void (x.atualizacao.indice = v))} exemplo="IPCA" />
+        <CampoTexto rotulo="Período" valor={c.atualizacao.periodo} onChange={(v) => p.alterar((x) => void (x.atualizacao.periodo = v))} exemplo="mês inicial a mês final" />
+      </Grupo>
+    </>
   );
 }

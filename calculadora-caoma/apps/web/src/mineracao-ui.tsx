@@ -18,11 +18,11 @@ import {
   trajetoriaSimples,
   valorFormatado,
 } from "@caoma/core";
-import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TecnicaRef, TipoComponente } from "@caoma/core";
+import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
 import { useMemo, type ReactNode } from "react";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -56,12 +56,6 @@ const CONFIANCAS = [
   { valor: "alta", rotulo: "Alta" },
   { valor: "media", rotulo: "Média" },
   { valor: "baixa", rotulo: "Baixa" },
-];
-const TECNICAS: { valor: TecnicaRef; rotulo: string; detalhe?: string }[] = [
-  { valor: "conducao", rotulo: "Condução da regeneração natural", detalhe: "R$ 1.522/ha (2018, sem atualização). Só se o diagnóstico demonstrar suficiência." },
-  { valor: "plantio_savanico", rotulo: "Plantio total, formação savânica", detalhe: "R$ 11.177/ha (2018, sem atualização)." },
-  { valor: "plantio_florestal", rotulo: "Plantio total, formação florestal", detalhe: "R$ 8.095/ha (2018, sem atualização)." },
-  { valor: "outra", rotulo: "Outra técnica, com orçamento do caso" },
 ];
 
 function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
@@ -191,6 +185,7 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
               <CampoNumero rotulo="Horizonte de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(i, (x) => void (x.T = v))} />
               <CampoNumero rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(i, (x) => void (x.r = v))} />
               <CampoData rotulo="Início da lavra neste componente (se por etapa)" valor={l.inicioLavra} onChange={(v) => mudarL(i, (x) => void (x.inicioLavra = v))} />
+              {caso.agregacao.regra === "pesos" ? <CampoNumero rotulo="Peso do atributo no componente" valor={l.peso} onChange={(v) => mudarL(i, (x) => void (x.peso = v))} ajuda="Entre 0 e 1; os pesos do componente somam 1." /> : null}
               <Selecao rotulo="Grau de confiança" valor={l.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarL(i, (x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
               <CampoTexto rotulo="Fonte (parecer)" valor={l.fonte} onChange={(v) => mudarL(i, (x) => void (x.fonte = v))} />
             </div>
@@ -210,10 +205,11 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           onChange={(v) => mudar((c) => void (c.agregacao.regra = v))}
           opcoes={[
             { valor: "maior_por_componente", rotulo: "Entra a linha de maior perda", detalhe: "As demais ficam registradas e não se somam." },
-            { valor: "soma", rotulo: "Somar os atributos", detalhe: "Exige justificativa." },
+            { valor: "pesos", rotulo: "Agregar com pesos declarados", detalhe: "Os pesos de cada componente devem somar 1; exige justificativa no parecer (NT 028/2026, seção 3.3)." },
           ]}
+          ajuda="Na falta de regra própria no parecer, entra em cada componente a linha do atributo de maior perda (NT 028/2026, seção 3.3)."
         />
-        {caso.agregacao.regra === "soma" ? <CampoTexto rotulo="Justificativa da soma" valor={caso.agregacao.justificativa} onChange={(v) => mudar((c) => void (c.agregacao.justificativa = v))} linhas={2} /> : null}
+        {caso.agregacao.regra === "pesos" ? <CampoTexto rotulo="Justificativa dos pesos" valor={caso.agregacao.justificativa} onChange={(v) => mudar((c) => void (c.agregacao.justificativa = v))} linhas={2} /> : null}
       </Grupo>
       <FiguraTrajetoria t={fig} titulo={primeira ? `A perda ao longo do tempo: ${primeira.nome}` : undefined} texto={calc.perda ? `: ${valorFormatado(calc.perda.passada)} até o acordo e ${valorFormatado(calc.perda.futura)} depois.` : "."} vazio="O desenho aparece quando houver as datas, D e uma linha completa." />
       {calc.perda ? (
@@ -248,8 +244,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
             { valor: "dinheiro", rotulo: "Em dinheiro, pelo custo do projeto" },
           ]}
         />
-        <Escolha rotulo="Técnica do projeto" valor={caso.compensacao.tecnica} opcoes={TECNICAS} onChange={(v) => mudar((c) => void (c.compensacao.tecnica = v))} ajuda="Valores de 2018, sem atualização, editáveis; o orçamento do caso prevalece." />
-        <CampoParametro rotulo="Custo por hectare do projeto" unidade="R$/ha" comDataBase modo="completo" parametro={caso.compensacao.custoPorHa} onChange={(n) => mudar((c) => void (c.compensacao.custoPorHa = n))} />
+        <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
       </Grupo>
       {calc.compensacao || calc.recuperacao ? (
         <Razao titulo="Recuperação e compensação">

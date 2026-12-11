@@ -16,6 +16,9 @@ import { NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mi
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
 import type { Numero } from "./tipos";
 
+/** Rótulo do grau de confiança; o valor interno continua sem acento. */
+const NOME_CONFIANCA: Record<"alta" | "media" | "baixa", string> = { alta: "alta", media: "média", baixa: "baixa" };
+
 const NOME_APLICATIVO = "Calculadora CAOMA de Dano Ambiental";
 
 const h = (nivel: 1 | 2 | 3, texto: string): Bloco => ({ tipo: "titulo", nivel, texto });
@@ -205,7 +208,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
         numCurto(e.esperaAnos ?? 0, 2),
         e.T === null ? "não informado" : numCurto(e.T, 2),
         e.r === null ? "não informado" : porcento(e.r, 1),
-        e.confianca ?? "não informada",
+        (e.confianca ? NOME_CONFIANCA[e.confianca] : "não informada"),
         e.fonte || "não informada",
       ]),
     ),
@@ -325,11 +328,11 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Componente e atributo", "d", "t (anos)", "T (anos)", "r", "Entra na soma", "Confiança", "Fonte"],
       caso.linhas.map((l) => {
         const r = c.linhas.find((x) => x.id === l.id);
-        return [r?.nome ?? l.id, l.d === null ? "não informado" : porcento(l.d, 1), r?.t === null || r?.t === undefined ? "não informado" : numCurto(r.t, 3), l.T === null ? "não informado" : numCurto(l.T, 2), l.r === null ? "não informado" : porcento(l.r, 1), r?.usada ? "sim" : "não (regra de agregação)", l.confianca ?? "não informada", l.fonte || "não informada"];
+        return [r?.nome ?? l.id, l.d === null ? "não informado" : porcento(l.d, 1), r?.t === null || r?.t === undefined ? "não informado" : numCurto(r.t, 3), l.T === null ? "não informado" : numCurto(l.T, 2), l.r === null ? "não informado" : porcento(l.r, 1), r?.usada ? (r.peso === 1 ? "sim" : `sim, peso ${numCurto(r.peso, 4)}`) : "não (regra de agregação)", (l.confianca ? NOME_CONFIANCA[l.confianca] : "não informada"), l.fonte || "não informada"];
       }),
     ),
   );
-  b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. Regra de agregação: ${caso.agregacao.regra === "soma" ? `soma dos atributos (${caso.agregacao.justificativa || "sem justificativa"})` : "em cada componente, a linha de maior perda"}. ${TEXTO_CONVENCAO}`));
+  b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. Regra de agregação (seção 3.3): ${caso.agregacao.regra === "pesos" ? `pesos declarados que somam 1 em cada componente, PI do componente = Σ peso × PI da linha (${caso.agregacao.justificativa || "sem justificativa"})` : "em cada componente, a linha do atributo de maior perda, sem somar atributos"}. ${TEXTO_CONVENCAO}`));
   b.push(h(2, "4. Números: fórmula, conta, entradas e fonte"));
   b.push(
     ...blocosNumeros([

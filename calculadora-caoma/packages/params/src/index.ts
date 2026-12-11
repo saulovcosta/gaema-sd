@@ -4,7 +4,7 @@
  * versão: o código de cálculo não muda.
  */
 import custos from "../tabelas/custos-recuperacao.json";
-import custos2018 from "../tabelas/custos-referencia-2018.json";
+import custosIbama from "../tabelas/custos-ibama-118-cerrado.json";
 import estoques from "../tabelas/estoques-carbono.json";
 import fogo from "../tabelas/fatores-fogo.json";
 import preco from "../tabelas/preco-carbono.json";
@@ -37,8 +37,8 @@ export interface Tabelas {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
-  /** Custos de referência de 2018 (sem atualização), usados nos módulos de incêndio e de mineração. */
-  custos2018: Tabela;
+  /** Portaria Ibama nº 118/2022, Tabela 3 (Cerrado), sem atualização: módulos de incêndio e de mineração. */
+  custosIbama: Tabela;
 }
 
 export const TABELAS: Tabelas = {
@@ -47,10 +47,10 @@ export const TABELAS: Tabelas = {
   preco: preco as Tabela,
   fogo: fogo as Tabela,
   premissas: premissas as Tabela,
-  custos2018: custos2018 as Tabela,
+  custosIbama: custosIbama as Tabela,
 };
 
-export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas, TABELAS.custos2018];
+export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas, TABELAS.custosIbama];
 
 /** Confere a forma de uma tabela. Devolve a lista de defeitos (vazia = tabela válida). */
 export function validarTabela(t: unknown): string[] {

@@ -1,6 +1,6 @@
-# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 0.3.0
+# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 0.3.1
 
-Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026. Substitui a matriz da versão 0.2.0.
+Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026. Substitui a matriz da versão 0.3.0 (a 0.3.1 troca os custos de 2018 pela Portaria Ibama nº 118/2022 e trata três conflitos).
 
 Objeto: todo texto que o aplicativo apresenta como literal das NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal), o precedente, os dispositivos, os atos normativos e os parâmetros citados em tela, em documento gerado ou em tabela.
 
@@ -21,8 +21,8 @@ Limite: conferência feita por agente de IA. Não equivale a revisão humana nem
 | Perguntas dos passos (roteiro em linguagem simples) | 27 | 0 | 16 idêntico; 11 adaptação declarada |
 | Precedente | 1 | 0 | REsp 2.200.069/MT, inteiro teor no portal do STJ |
 | Dispositivos e atos normativos | 12 | 0 | 9 lidos em portal oficial; 3 com texto não aberto (pendências 1 a 3) |
-| Parâmetros numéricos | 10 | 0 | Protocolo do CNJ (PDF do Anexo II) e estudo de custos de 2018 (PDF da TNC) |
-| Total | 107 | 0 | |
+| Parâmetros numéricos | 12 | 0 | Protocolo do CNJ (PDF do Anexo II) e Portaria Ibama nº 118/2022 (cópia da página do DOU) |
+| Total | 109 | 0 | |
 
 ## 2. Textos apresentados como literais das notas
 
@@ -147,17 +147,21 @@ Textos do pedido do usuário, que não são citação de nota: o rótulo "Restau
 | FC savanas e campos / florestas | 0,73 / 0,32 | "de 0.73" / "é de 0.32" | Idem; NT 027/2026, seção 3.5 | confere |
 | FE savanas e campos / florestas | 1.613 / 1.580 g/kg | "1613 para formações de savanas e campos" / "1580 para formações florestais" | Idem | confere |
 | Acréscimo dos demais gases | 6% | "sugere-se um acréscimo de 6%" | Idem | confere |
-| Condução da regeneração natural (2018) | R$ 1.522/ha | Tabela 1, Cerrado, condução, cenário CAF: 1.522 | TNC, Restauração da vegetação nativa no Brasil, 2018, PDF, p. 3 | confere |
-| Plantio total, formação florestal (2018) | R$ 8.095/ha | Tabela 1, Cerrado (formações florestais), plantio total (mudas), CAF: 8.095 | Idem | confere (o valor não está no texto das notas) |
-| Plantio total, formação savânica (2018) | R$ 11.177/ha | Tabela 1, Cerrado (formações savânicas), plantio total (mudas), CAF: 11.177 | Idem | confere |
+| Condução da regeneração natural, savânica / florestal | R$ 1.580,50/ha / R$ 2.905,00/ha | "Condução da regeneração natural (formações savânicas) R$1.580,50/ha." / "(formações florestais) R$2.905,00/ha." | Portaria Ibama nº 118/2022, Tabela 3 (Bioma Cerrado); DOU, seção 1, ed. 193, p. 71, 10/10/2022 (cabeçalho "Publicado em: 10/10/2022, Edição: 193, Seção: 1, Página: 71"), lida em cópia impressa da página do DOU hospedada em car.agricultura.sp.gov.br; a página in.gov.br não exibiu o texto | confere |
+| Plantio total de mudas, savânica / florestal | R$ 16.132,50/ha / R$ 15.106,00/ha | "Plantio total de mudas (formações savânicas) R$16.132,50/ha." / "(formações florestais) R$15.106,00/ha." | Idem | confere |
+| Semeadura direta, savânica / florestal | R$ 15.561,00/ha / R$ 17.948,50/ha | "Semeadura direta (formações savânicas) R$15.561,00/ha." / "(formações florestais) R$17.948,50/ha." | Idem | confere |
+| Período dos dados da Portaria | 2016 a 2019, sem atualização | "dados e informações coletados referentes ao período de 2016 a 2019" | Idem; o texto não traz índice nem fórmula de atualização monetária | confere |
+| Custos do desmatamento (Quadro A7 da NT 026/2026) | Portaria × 1,201 | R$ 1.898 ÷ R$ 1.580,50 = 1,2009; os seis itens conferem com arredondamento ao real | NT 026/2026, Quadro A7; a NT 026 não escreve o fator; a orientação do CAOMA não foi aberta | confere por conta; fator conforme o usuário |
+| Exemplos refeitos | incêndio R$ 702; mineração R$ 3.395 e R$ 34.655 | 0,4444 × 1.580,50 = 702,4; 2,1481 × 1.580,50 = 3.395,2; 2,1481 × 16.132,50 = 34.655,0 | NT 027/2026 e NT 028/2026 revisadas (exemplos) | confere; testes `nt027-incendio.test.ts` e `nt028-mineracao.test.ts` |
 | Convenção de compensação | 20,25 ha-ano por ha | 15 anos de subida até 90% e 15 no patamar: 6,75 + 13,5 | NT 027/2026 e NT 028/2026, seção 3.3 (texto idêntico nas duas) | confere; teste reproduz 20,25 |
 | Limites de faixa e de atribuição | 2.000 ha (incêndio); 2 ha (mineração); 5, 20 e 100 ha (desmatamento) | Seções 5 e quadros de atribuição | As três notas | confere com as notas; atos normativos não abertos (pendência 1) |
 
 ## 6. Pendências e limites
 
-1. Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026: abrir os atos e conferir os artigos e os limites usados na atribuição sugerida (5, 20, 100, 1.000 e 2.000 ha; frentes do Gaema; anuência do promotor natural). [AÇÃO HUMANA]
-2. Portaria Ibama nº 118/2022: o sítio do Ibama não abriu o texto e o anexo. [AÇÃO HUMANA]
+1. Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026: o usuário informa ter relido os dois atos (art. 3º, I, "b", e XIV, da Resolução; art. 4º, caput e I a IV, da Portaria). A calculadora não os abriu: os dispositivos citados na atribuição vêm das notas revisadas e da informação do usuário. [AÇÃO HUMANA: conferir no texto publicado]
+2. Portaria Ibama nº 118/2022: conferida na cópia da página do DOU (ver seção 5); a página oficial in.gov.br não exibiu o texto nesta sessão.
 3. Leis e Constituição foram lidas na publicação original do portal da Câmara (o portal do Planalto não respondeu). Conferir a redação vigente no Planalto antes de citar em peça. [AÇÃO HUMANA]
 4. A Medida Provisória nº 1.276/2024 alterou a Lei nº 14.944/2024; não foi conferido se alterou o art. 45 nem se a medida foi convertida em lei. [VERIFICAR]
 5. A NT 026/2026 cita o REsp 2.215.534/MT e outros julgados que a calculadora não usa em tela; não foram conferidos.
-6. Os conflitos entre as notas e a especificação estão registrados no próprio aplicativo (lista "Conflitos registrados") e em `packages/core/src/conflitos.ts`; dois dependem de decisão: a soma da reserva legal com a supressão sem autorização nos limites do desmatamento e a regra de agregação de atributos na mineração.
+6. Os conflitos entre as notas e a especificação estão registrados no próprio aplicativo (lista "Conflitos registrados") e em `packages/core/src/conflitos.ts`. Na versão 0.3.1 nenhum depende de decisão: a soma da supressão irregular (NT 026/2026, seção 8.7), a agregação por pesos (NT 028/2026, seção 3.3) e a faixa 3 do incêndio foram tratadas conforme as notas revisadas.
+7. Floresta de transição Cerrado-Amazônia: opção nova na lista de vegetação, sem estoque de carbono nem formação sugerida, porque as notas não trazem esses valores; o estoque vem do parecer.

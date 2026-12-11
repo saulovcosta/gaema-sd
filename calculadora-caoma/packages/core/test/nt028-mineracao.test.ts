@@ -28,7 +28,7 @@ describe("Exemplo da cascalheira (seção 6 e Quadro 3)", () => {
   it("compensação da perda: 30 ÷ 20,25 = 1,4815 ha", () => perto(r.compensacao?.areaPerda.valor ?? NaN, 1.4815, 0.00005));
   it("residual: 0,6 ha ÷ 0,9 = 0,6667 ha", () => perto(r.compensacao?.areaResiduo.valor ?? NaN, 0.6667, 0.00005));
   it("compensação total: 2,148 ha", () => perto(r.compensacao?.areaTotal.valor ?? NaN, 2.148, 0.0005));
-  it("cerca de R$ 3.270 por condução (R$ 1.522/ha, valor de 2018)", () => perto(r.compensacao?.custo?.valor ?? NaN, 3270, 1));
+  it("cerca de R$ 3.395 por condução (2,148 ha × R$ 1.580,50/ha, Portaria Ibama nº 118/2022, sem atualização)", () => perto(r.compensacao?.custo?.valor ?? NaN, 3395, 1));
   it("plano: R$ 30.000/ha × 2 ha = R$ 60.000 (obrigação de fazer)", () => perto(r.recuperacao?.valor ?? NaN, 60000, 1e-9));
   it("clima: 2 × 40 × 3,67 = 293,6 tCO₂", () => perto(r.clima?.emissao.valor ?? NaN, 293.6, 1e-9));
   it("a US$ 5,00 e câmbio de R$ 5,50: cerca de R$ 8.074", () => perto(r.clima?.valorIntegral.valor ?? NaN, 8074, 1));
@@ -44,11 +44,12 @@ describe("Exemplo da cascalheira (seção 6 e Quadro 3)", () => {
   });
 });
 
-describe("Plantio savânico na compensação (Quadro 3)", () => {
-  it("2,148 ha × R$ 11.177 = cerca de R$ 24.010", () => {
+describe("Plantio total savânico na compensação (Quadro 3)", () => {
+  it("2,148 ha × R$ 16.132,50 = cerca de R$ 34.655", () => {
     const c = exemploMineracaoNT028();
-    c.compensacao.tecnica = "plantio_savanico";
-    perto(calc(c).compensacao?.custo?.valor ?? NaN, 24010, 1);
+    c.compensacao.tecnica = "plantio";
+    c.compensacao.formacao = "savanica";
+    perto(calc(c).compensacao?.custo?.valor ?? NaN, 34655, 1);
   });
 });
 
@@ -91,11 +92,39 @@ describe("Componentes, atributos e travas", () => {
     c.linhas.push({ ...linhaVazia("l2", "c1"), atributo: "relevo", d: 1, T: 5, r: 0, fonte: "x" });
     perto(calc(c).perda?.interina.valor ?? NaN, 30, 1e-12);
   });
-  it("somar atributos exige a regra de agregação declarada", () => {
+  it("pesos exigem justificativa e peso em cada linha", () => {
     const c = exemploMineracaoNT028();
     c.linhas.push({ ...linhaVazia("l2", "c1"), atributo: "relevo", d: 1, T: 5, r: 0, fonte: "x" });
-    c.agregacao.regra = "soma";
+    c.agregacao.regra = "pesos";
+    const r = calc(c);
+    expect(r.perda).toBeNull();
+    expect(r.problemas.some((p) => p.codigo === "agregacao.justificativa")).toBe(true);
+    expect(r.problemas.some((p) => p.codigo === "agregacao.peso.c1")).toBe(true);
+  });
+  it("pesos que passam de 1 bloqueiam o cálculo", () => {
+    const c = exemploMineracaoNT028();
+    c.linhas[0]!.peso = 0.7;
+    c.linhas.push({ ...linhaVazia("l2", "c1"), atributo: "relevo", d: 1, T: 5, r: 0, peso: 0.4, fonte: "x" });
+    c.agregacao = { regra: "pesos", justificativa: "parecer (exemplo)" };
+    const r = calc(c);
+    expect(r.perda).toBeNull();
+    expect(r.problemas.some((p) => p.codigo === "agregacao.soma.c1" && p.nivel === "erro")).toBe(true);
+  });
+  it("pesos que somam menos de 1 também bloqueiam", () => {
+    const c = exemploMineracaoNT028();
+    c.linhas[0]!.peso = 0.5;
+    c.linhas.push({ ...linhaVazia("l2", "c1"), atributo: "relevo", d: 1, T: 5, r: 0, peso: 0.3, fonte: "x" });
+    c.agregacao = { regra: "pesos", justificativa: "parecer (exemplo)" };
     expect(calc(c).perda).toBeNull();
+  });
+  it("pesos 0,6 e 0,4: PI = 0,6 × 30 + 0,4 × 14 = 23,6 ha-ano; residual = 0,6 × 0,6 = 0,36 ha", () => {
+    const c = exemploMineracaoNT028();
+    c.linhas[0]!.peso = 0.6;
+    c.linhas.push({ ...linhaVazia("l2", "c1"), atributo: "relevo", d: 1, T: 10, r: 0, peso: 0.4, fonte: "x" });
+    c.agregacao = { regra: "pesos", justificativa: "parecer (exemplo)" };
+    const r = calc(c);
+    perto(r.perda?.interina.valor ?? NaN, 23.6, 1e-12);
+    perto(r.perda?.residualEquivalente.valor ?? NaN, 0.36, 1e-12);
   });
   it("indício de mercúrio: faixa 3 e parcela pendente de perícia", () => {
     const c = exemploMineracaoNT028();

@@ -12,6 +12,10 @@
 import {
   areaParaPerda,
   areaParaResiduo,
+  compensacaoVazia,
+  custoDaCompensacao,
+  itemPortaria,
+  type CompensacaoModulo,
   ent,
   entP,
   numero,
@@ -46,12 +50,11 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 1 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 2 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
 export type EstadoProveito = "inexistente" | "nao_apurado" | "comprovado";
-export type TecnicaRef = "conducao" | "plantio_florestal" | "plantio_savanico" | "outra";
 export type Confianca = "alta" | "media" | "baixa";
 
 export interface EstratoIncendio {
@@ -139,7 +142,7 @@ export interface CasoIncendio {
   nexo: { origem: OrigemIgnicao | null; fundamentacao: string; propagacao: string; deverDeAgir: string; provasPrevencao: string };
   estratos: EstratoIncendio[];
   recuperacao: { tecnica: string; areaIntervencaoHa: number | null; custoPorHa: Parametro; orcamentoTotal: Parametro };
-  compensacao: { forma: "especie" | "dinheiro"; tecnica: TecnicaRef | null; custoPorHa: Parametro };
+  compensacao: CompensacaoModulo;
   clima: {
     preco: Parametro;
     cambio: Parametro;
@@ -208,7 +211,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     nexo: { origem: null, fundamentacao: "", propagacao: "", deverDeAgir: "", provasPrevencao: "" },
     estratos: [estratoVazio("e1")],
     recuperacao: { tecnica: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par() },
-    compensacao: { forma: "especie", tecnica: null, custoPorHa: par() },
+    compensacao: compensacaoVazia(),
     clima: {
       preco: par(),
       cambio: par(),
@@ -290,7 +293,7 @@ export function exemploIncendioNT027(): CasoIncendio {
     },
   ];
   caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par() };
-  caso.compensacao = { forma: "especie", tecnica: "conducao", custoPorHa: par() };
+  caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 027/2026, seção 3.5");
   caso.clima.cambio = par(5.5, "NT 027/2026, Quadro 3 (câmbio hipotético)");
   caso.clima.acrescimoDemaisGases = true;
@@ -344,9 +347,9 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
       if ((vazioP(e.fatorEmissao) || (e.fatorEmissao.tabela && e.fatorEmissao.tabela.item !== fe?.tabela?.item)) && fe) e.fatorEmissao = fe;
     }
   }
-  if (tabelas.custos2018) {
-    const t = c.compensacao.tecnica;
-    const ref = t && t !== "outra" ? parametroDaTabela(tabelas.custos2018, t) : null;
+  if (tabelas.custosIbama) {
+    const item = itemPortaria(c.compensacao);
+    const ref = item ? parametroDaTabela(tabelas.custosIbama, item) : null;
     if ((vazioP(c.compensacao.custoPorHa) || (c.compensacao.custoPorHa.tabela && c.compensacao.custoPorHa.tabela.item !== ref?.tabela?.item)) && ref) c.compensacao.custoPorHa = ref;
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
@@ -532,7 +535,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   }
   const imputacao = nexoFundamentado
     ? { permitida: true, motivo: "Nexo registrado como " + (caso.nexo.origem === "confirmada" ? "confirmado" : "provável") + ", com fundamentação." }
-    : { permitida: false, motivo: "O documento que atribua responsabilidade a alguém só é emitido com o nexo fundamentado (Lei nº 14.944/2024, art. 45, § 2º; NT 027/2026, seção 2.2). A memória preliminar estima a extensão do dano sem imputá-lo." };
+    : { permitida: false, motivo: "O documento que atribua responsabilidade a alguém só é emitido com o nexo fundamentado (Lei nº 14.944/2024, art. 45, § 2º; NT 027/2026, seção 2.2)." };
 
   // Estratos
   const estratos: ResultadoEstrato[] = [];
@@ -660,16 +663,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     const areaPerda = numero("comp.perda", "Projeto para a perda interina", aPerda, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aPerda, 4)} ha`, [ent("Perda interina", haAno(tot, 2)), ent("Ganho por hectare de projeto (convenção do CAOMA)", `${num(HA_ANO_POR_HA_PROJETO, 2)} ha-ano`, S.perda)], S.perda);
     const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aRes, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aRes, 4)} ha`, [ent("Dano residual", `${num(res, 2)} ha equivalentes`), ent("Ganho permanente", "90%", S.residuo)], S.residuo);
     const areaTotal = numero("comp.total", "Compensação total", aPerda + aRes, "ha", "Projeto da perda interina + projeto do residual", `${num(aPerda, 4)} + ${num(aRes, 4)} = ${num(aPerda + aRes, 4)} ha`, [], S.perda);
-    let custo: Numero | null = null;
-    const cph = caso.compensacao.custoPorHa;
-    if (cph.valor === null) {
-      L.erro("recuperar", "comp.custo", "Informe o custo por hectare do projeto de compensação (há referência de 2018, sem atualização, para a condução e o plantio).", S.recuperacao);
-    } else {
-      const v = (aPerda + aRes) * cph.valor;
-      custo = numero("comp.custo", "Custo do projeto de compensação", v, "R$", "Área de compensação × custo por hectare", `${num(aPerda + aRes, 4)} ha × ${reais(cph.valor)} = ${reais(v)}`, [ent("Área de compensação", hectares(aPerda + aRes, 4)), entP("Custo por hectare", cph, reais(cph.valor))], S.recuperacao, cph.tabela?.id === "custos-referencia-2018" ? "Valor de 2018, sem atualização; o orçamento do caso prevalece." : undefined);
-      if (cph.tabela?.id === "custos-referencia-2018") L.aviso("recuperar", "comp.2018", "O custo por hectare é de 2018, sem atualização. O orçamento do caso prevalece.", S.recuperacao);
-      if (cph.tabela === null && vazio(cph.fonte)) L.aviso("recuperar", "comp.fonte", "Informe a fonte do custo por hectare do projeto de compensação.", S.recuperacao);
-    }
+    const custo = custoDaCompensacao(L, "recuperar", S.recuperacao, aPerda + aRes, caso.compensacao);
     compensacao = { areaPerda, areaResiduo, areaTotal, custo };
   }
 

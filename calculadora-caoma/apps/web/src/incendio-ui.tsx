@@ -17,11 +17,11 @@ import {
   trajetoriaSimples,
   valorFormatado,
 } from "@caoma/core";
-import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate, TecnicaRef } from "@caoma/core";
+import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate } from "@caoma/core";
 import { useMemo, type ReactNode } from "react";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, Conflitos, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -48,12 +48,6 @@ function Avisos({ calc, passo, casoId }: { calc: CalculoIncendio; passo: string;
   return <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === passo)} casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />;
 }
 
-const TECNICAS: { valor: TecnicaRef; rotulo: string; detalhe?: string }[] = [
-  { valor: "conducao", rotulo: "Condução da regeneração natural", detalhe: "Referência de 2018: R$ 1.522/ha, sem atualização." },
-  { valor: "plantio_savanico", rotulo: "Plantio total, formação savânica", detalhe: "Referência de 2018: R$ 11.177/ha, sem atualização." },
-  { valor: "plantio_florestal", rotulo: "Plantio total, formação florestal", detalhe: "Referência de 2018: R$ 8.095/ha, sem atualização." },
-  { valor: "outra", rotulo: "Outra técnica, com orçamento do caso" },
-];
 
 function Evento({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   return (
@@ -228,8 +222,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
             { valor: "dinheiro", rotulo: "Em dinheiro", detalhe: "Paga-se o custo do projeto." },
           ]}
         />
-        <Escolha rotulo="Técnica do projeto" valor={caso.compensacao.tecnica} opcoes={TECNICAS} onChange={(v) => mudar((c) => void (c.compensacao.tecnica = v))} ajuda="Valores de 2018, sem atualização, editáveis; o orçamento do caso prevalece." />
-        <CampoParametro rotulo="Custo por hectare do projeto" unidade="R$/ha" comDataBase modo="completo" parametro={caso.compensacao.custoPorHa} onChange={(n) => mudar((c) => void (c.compensacao.custoPorHa = n))} />
+        <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
       </Grupo>
       {calc.compensacao ? (
         <Razao titulo="Compensação">

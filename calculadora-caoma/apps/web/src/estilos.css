@@ -186,6 +186,30 @@ h1:focus-visible {
   background: rgb(238 242 238 / 12%);
 }
 
+.topo-historico {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.topo-historico .topo-link {
+  background: transparent;
+  color: var(--nevoa);
+  border: 1px solid rgb(238 242 238 / 55%);
+  font-family: inherit;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+.topo-historico .topo-link:hover:not(:disabled) {
+  background: rgb(238 242 238 / 12%);
+}
+
+.topo-historico .topo-link:disabled {
+  cursor: not-allowed;
+  color: #cfd9d3;
+  border-style: dashed;
+}
+
 .topo-link {
   color: var(--mata);
   background: var(--sol);

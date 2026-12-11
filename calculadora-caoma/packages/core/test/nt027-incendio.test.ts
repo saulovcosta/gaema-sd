@@ -42,9 +42,9 @@ describe("Perda interina do exemplo (seção 3.3 e Quadro 3)", () => {
   });
   it("compensação: 9 ÷ 20,25 = 0,444 ha", () => perto(r.compensacao?.areaPerda.valor ?? NaN, 0.444, 0.0005));
   it("dano residual nulo", () => perto(r.compensacao?.areaResiduo.valor ?? NaN, 0, 1e-12));
-  it("cerca de R$ 680 por condução a R$ 1.522/ha (valor de 2018, sem atualização)", () => {
-    perto(r.compensacao?.custo?.valor ?? NaN, 676.4, 0.1);
-    expect(Math.abs((r.compensacao?.custo?.valor ?? 0) - 680)).toBeLessThan(5);
+  it("cerca de R$ 702 por condução: 0,4444 ha × R$ 1.580,50/ha (Portaria Ibama nº 118/2022, sem atualização)", () => {
+    perto(r.compensacao?.custo?.valor ?? NaN, (9 / 20.25) * 1580.5, 1e-9);
+    perto(r.compensacao?.custo?.valor ?? NaN, 702, 0.5);
   });
 });
 

@@ -2,6 +2,22 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 0.3.1 (2026-12-11)
+
+Correções da auditoria. Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.
+
+- Downloads fora do Claude: sem `window.claude` ou sem resposta do canal "downloads" em 6 s, Word, PDF e "Salvar o caso em arquivo" usam o download comum do navegador. Dentro do Claude, o canal continua; se a pessoa recusar o salvamento, não há download comum. Teste novo `npm run e2e:artefato`.
+- Custos de referência do incêndio e da mineração: Portaria Ibama nº 118/2022, Tabela 3, Cerrado, sem atualização (condução, plantio total de mudas e semeadura direta, formação savânica ou florestal), com o rótulo "Portaria Ibama nº 118/2022, dados de 2016 a 2019, sem atualização; o orçamento do caso prevalece". Atualização monetária opcional, só com índice e período. A tabela de 2018 saiu; casos antigos são convertidos (esquema 2 desses módulos), com aviso.
+- Exemplos refeitos: incêndio R$ 702 (0,4444 ha × R$ 1.580,50); mineração R$ 3.395 (condução) e R$ 34.655 (plantio total savânico).
+- Desmatamento: os custos continuam os da NT 026/2026 (Portaria × 1,201), e a memória diz isso.
+- Desmatamento, rito e atribuição (NT 026/2026, seção 8.7): para os limites de 20 e 100 ha conta-se toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas), cada hectare uma vez; o limite da área de preservação permanente é hipótese adicional. Campo novo: soma das supressões irregulares no mesmo imóvel, para o Gaema; sem ela, o Gaema fica pendente.
+- Mineração, agregação (NT 028/2026, seção 3.3): padrão = linha do atributo de maior perda; alternativa = pesos declarados por linha, que precisam somar 1 (acima ou abaixo de 1, o cálculo para) e exigem justificativa.
+- Conflitos: os três que dependiam de decisão passaram a "tratado"; o do custo de R$ 8.095/ha saiu, substituído pelo registro da Portaria.
+- Textos: "média" com acento na confiança (o valor interno não muda); frase repetida retirada do aviso da memória preliminar do incêndio.
+- Botões "Voltar" e "Avançar" no topo, com histórico próprio (dentro do Claude o botão do navegador não alcança as telas).
+- Vegetação: opção "Floresta de transição Cerrado-Amazônia", sem estoque de carbono nem formação sugeridos (as notas não os trazem). Ajuda nova no campo "Fonte da área".
+- Números digitados: "0.444" passa a valer 0,444 (antes, 444); ponto seguido de três dígitos depois de outro algarismo continua milhar, com o aviso "Lido como".
+
 ## 0.3.0 (2026-12-11)
 
 Três módulos, um por nota técnica: NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal). Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.

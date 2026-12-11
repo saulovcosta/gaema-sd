@@ -32,8 +32,8 @@ export interface TabelasTriagem {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
-  /** Custos de referência de 2018, sem atualização (módulos de incêndio e de mineração). */
-  custos2018?: Tabela;
+  /** Portaria Ibama nº 118/2022, Tabela 3 (Cerrado), sem atualização: módulos de incêndio e de mineração. */
+  custosIbama?: Tabela;
 }
 
 export function itemDaTabela(tabela: Tabela, itemId: string): ItemTabela | null {

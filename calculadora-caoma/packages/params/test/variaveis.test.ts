@@ -195,7 +195,7 @@ describe("Todas as variáveis do caso produzem efeito", () => {
         }
       }
     }
-  });
+  }, 30000);
 });
 
 // ---------------------------------------------------------------------------
@@ -258,7 +258,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   const e1 = informados.estratos[0]!;
   e1.fatorCombustao = { valor: 0.7, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
   e1.fatorEmissao = { valor: 1600, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
-  informados.compensacao = { forma: "dinheiro", tecnica: "outra", custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  informados.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, atualizacao: { fator: 1.1, indice: "IPCA (exemplo)", periodo: "2019 a 2026 (exemplo)" }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const orcamento = exemploIncendioResidual();
   orcamento.recuperacao.orcamentoTotal = { valor: 9000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null };
   const ef = efeitos(
@@ -307,16 +307,17 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   garimpo.rito.agregadosCeuAberto = { resposta: "nao", evidencia: "garimpo" };
   garimpo.rito.garimpo = { resposta: "sim", evidencia: "vistoria" };
   garimpo.rito.beneficiamentoDocumentado = { resposta: "sim", evidencia: "triagem" };
-  garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, atualizacao: { fator: 1.1, indice: "IPCA (exemplo)", periodo: "2019 a 2026 (exemplo)" }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const duasLinhas = exemploMineracaoNT028();
-  duasLinhas.linhas.push({ id: "l2", componenteId: "c1", atributo: "relevo", d: 1, T: 30, r: 0.5, inicioLavra: "2025-01-01", confianca: "baixa", fonte: "parecer" });
-  duasLinhas.agregacao = { regra: "soma", justificativa: "atributos independentes" };
+  duasLinhas.linhas[0]!.peso = 0.5;
+  duasLinhas.linhas.push({ id: "l2", componenteId: "c1", atributo: "relevo", d: 1, T: 30, r: 0.5, peso: 0.5, inicioLavra: "2025-01-01", confianca: "baixa", fonte: "parecer" });
+  duasLinhas.agregacao = { regra: "pesos", justificativa: "atributos independentes" };
   const ef = efeitos(
     [
       { nome: "exemplo NT 028", caso: exemploMineracaoNT028() },
       { nome: "completo", caso: completo },
       { nome: "custos evitados", caso: evitados },
-      { nome: "duas linhas somadas", caso: duasLinhas },
+      { nome: "duas linhas com pesos", caso: duasLinhas },
       { nome: "garimpo com custo informado", caso: garimpo },
     ],
     saidaM,

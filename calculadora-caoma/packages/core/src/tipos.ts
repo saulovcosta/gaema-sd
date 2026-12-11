@@ -250,6 +250,8 @@ export interface RitoDesmatamento {
   areaAppHa: number | null;
   areaReservaLegalHa: number | null;
   areaSemAutorizacaoHa: number | null;
+  /** Soma das supressões irregulares do mesmo imóvel, inclusive a deste evento (Portaria GAEMA nº 001/2026, art. 4º, caput; NT 026/2026, seção 8.7). */
+  areaIrregularImovelHa: number | null;
   fonteAreas: string;
   veredaAreaUmida: import("./comum").Circunstancia;
   reincidencia: import("./comum").Circunstancia;

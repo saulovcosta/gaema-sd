@@ -8,6 +8,7 @@
  */
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
+import type { CompensacaoModulo } from "./apoio";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
 import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
@@ -148,7 +149,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   ref.fi = numeroOuNulo(ref.fi);
   ref.ajusteConduta = numeroOuNulo(ref.ajusteConduta);
   ref.pisoReais = normalizarParametro(ref.pisoReais);
-  for (const k of ["areaAppHa", "areaReservaLegalHa", "areaSemAutorizacaoHa"] as const) c.rito[k] = numeroOuNulo(c.rito[k]);
+  for (const k of ["areaAppHa", "areaReservaLegalHa", "areaSemAutorizacaoHa", "areaIrregularImovelHa"] as const) c.rito[k] = numeroOuNulo(c.rito[k]);
   normalizarCircunstancias(c.rito);
   c.viabilidade.caixaDocumentado = normalizarParametro(c.viabilidade.caixaDocumentado);
   c.viabilidade.limiteAlterado = numeroOuNulo(c.viabilidade.limiteAlterado);
@@ -446,7 +447,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   }
   c.nexo.origem = escolher(c.nexo.origem, ["confirmada", "provavel", "indeterminada"] as const, null);
   c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");
-  c.compensacao.tecnica = escolher(c.compensacao.tecnica, ["conducao", "plantio_florestal", "plantio_savanico", "outra"] as const, null);
+  normalizarCompensacaoModulo(c.compensacao, avisos);
   c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
   numerosOuNulo(c.recuperacao, ["areaIntervencaoHa"]);
   numerosOuNulo(c.rito, ["areaCumulativaHa"]);
@@ -473,7 +474,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   }
   c.linhas = lista(dados.linhas, (id) => linhaVazia(id, ""), "linhas", avisos);
   for (const l of c.linhas) {
-    numerosOuNulo(l, ["d", "T", "r"]);
+    numerosOuNulo(l, ["d", "T", "r", "peso"]);
     l.inicioLavra = textoOuNulo(l.inicioLavra);
     l.confianca = escolher(l.confianca, ["alta", "media", "baixa"] as const, null);
   }
@@ -485,9 +486,9 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
     pg.tipo = escolher(pg.tipo, ["restituicao", "cfem"] as const, "restituicao");
     pg.identidadeReconhecida = pg.identidadeReconhecida === true;
   }
-  c.agregacao.regra = escolher(c.agregacao.regra, ["maior_por_componente", "soma"] as const, "maior_por_componente");
+  c.agregacao.regra = (c.agregacao.regra as string) === "soma" ? "pesos" : escolher(c.agregacao.regra, ["maior_por_componente", "pesos"] as const, "maior_por_componente");
   c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");
-  c.compensacao.tecnica = escolher(c.compensacao.tecnica, ["conducao", "plantio_florestal", "plantio_savanico", "outra"] as const, null);
+  normalizarCompensacaoModulo(c.compensacao, avisos);
   c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
   c.proveito.medida = escolher(c.proveito.medida, ["lucro_venda", "custos_evitados"] as const, null);
   c.proveito.origemPreco = escolher(c.proveito.origemPreco, ["nota_venda", "preco_oficial"] as const, null);
@@ -502,6 +503,29 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   normalizarCircunstancias(c);
   normalizarParametros(c);
   return c;
+}
+
+/**
+ * Compensação dos módulos de incêndio e de mineração. O esquema 1 tinha a técnica e a formação juntas
+ * ("plantio_savanico") e a referência de custo de 2018; o esquema 2 separa técnica e formação e usa a
+ * Portaria Ibama nº 118/2022. O custo vindo da tabela antiga é apagado, para a referência nova entrar.
+ */
+function normalizarCompensacaoModulo(comp: CompensacaoModulo, avisos: string[]): void {
+  const bruto = comp as unknown as Objeto;
+  const antiga = typeof bruto.tecnica === "string" ? bruto.tecnica : null;
+  if (antiga === "plantio_florestal" || antiga === "plantio_savanico") {
+    comp.tecnica = "plantio";
+    comp.formacao = antiga === "plantio_florestal" ? "florestal" : "savanica";
+  } else comp.tecnica = escolher(comp.tecnica, ["conducao", "plantio", "semeadura", "outra"] as const, null);
+  comp.formacao = escolher(comp.formacao, ["savanica", "florestal"] as const, null);
+  comp.forma = escolher(comp.forma, ["especie", "dinheiro"] as const, "especie");
+  const at = ehObjeto(bruto.atualizacao) ? (bruto.atualizacao as Objeto) : {};
+  comp.atualizacao = { fator: numeroOuNulo(at.fator), indice: typeof at.indice === "string" ? at.indice : "", periodo: typeof at.periodo === "string" ? at.periodo : "" };
+  comp.custoPorHa = normalizarParametro(comp.custoPorHa);
+  if (comp.custoPorHa.tabela?.id === "custos-referencia-2018") {
+    comp.custoPorHa = { valor: null, fonte: "", dataBase: null, tabela: null };
+    avisos.push("O custo por hectare da compensação vinha da referência de 2018; a referência passou a ser a Portaria Ibama nº 118/2022. Confira a técnica e a formação no passo da compensação.");
+  }
 }
 
 /** Caso de qualquer dos três módulos. */

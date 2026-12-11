@@ -105,7 +105,12 @@ export function hojeISO(): string {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
 
-export type ResultadoDeBaixar = "baixado" | "recusado" | "indisponivel";
+/**
+ * baixado: salvo pelo canal do Claude ou pelo navegador fora do artefato; navegador: dentro do artefato,
+ * sem resposta do canal, o download comum foi tentado (o navegador pode não entregá-lo); recusado: a pessoa
+ * recusou o salvamento no Claude; indisponivel: o canal respondeu com erro.
+ */
+export type ResultadoDeBaixar = "baixado" | "navegador" | "recusado" | "indisponivel";
 
 interface SalvarDoClaude {
   save(pedido: { filename: string; data: Blob | string }): Promise<{ status: string }>;
@@ -133,11 +138,30 @@ function pedirSalvarDoClaude(): Promise<SalvarDoClaude | null> {
   return Promise.race([salvarDoClaude, espera]);
 }
 
-/** Entrega um arquivo a quem usa. No artefato, pode não haver como salvar: a tela oferece copiar o texto. */
+/** Download comum do navegador: Blob, endereço temporário e link com "download". */
+function baixarPeloNavegador(conteudo: Blob, nome: string): void {
+  const url = URL.createObjectURL(conteudo);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nome;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/**
+ * Entrega um arquivo a quem usa. No artefato dentro do Claude, usa o canal "downloads"; sem
+ * window.claude ou sem resposta do canal em 6 s (página publicada fora do Claude), cai no download
+ * comum do navegador. Se a pessoa recusar o salvamento no Claude, não cai no download comum.
+ */
 export async function baixarArquivo(conteudo: Blob, nome: string): Promise<ResultadoDeBaixar> {
   if (NO_ARTEFATO) {
     const salvar = await pedirSalvarDoClaude();
-    if (!salvar) return "indisponivel";
+    if (!salvar) {
+      baixarPeloNavegador(conteudo, nome);
+      return "navegador";
+    }
     try {
       await salvar.save({ filename: nome, data: conteudo });
       return "baixado";
@@ -148,14 +172,7 @@ export async function baixarArquivo(conteudo: Blob, nome: string): Promise<Resul
       return "indisponivel";
     }
   }
-  const url = URL.createObjectURL(conteudo);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = nome;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  baixarPeloNavegador(conteudo, nome);
   return "baixado";
 }
 

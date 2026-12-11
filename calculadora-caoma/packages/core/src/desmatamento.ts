@@ -35,19 +35,48 @@ function soma(n: (number | null)[]): number | null {
   return (n as number[]).reduce((a, b) => a + b, 0);
 }
 
+/**
+ * Áreas para os pisos (NT 026/2026, seção 8.7): toda a supressão irregular do evento, em área de
+ * preservação permanente, em reserva legal ou fora delas, cada hectare uma vez; para o Gaema, a soma das
+ * supressões irregulares do mesmo imóvel. Sem a soma no imóvel, vale a do evento quando já alcança o piso.
+ */
+export function areasDoRito(caso: Caso): { evento: number | null; imovel: number | null; imovelDeclarado: boolean } {
+  const r = caso.rito;
+  const evento = soma([r.areaAppHa, r.areaReservaLegalHa, r.areaSemAutorizacaoHa]);
+  const declarado = r.areaIrregularImovelHa !== null && Number.isFinite(r.areaIrregularImovelHa);
+  const imovel = declarado ? Math.max(r.areaIrregularImovelHa as number, evento ?? 0) : evento;
+  return { evento, imovel, imovelDeclarado: declarado };
+}
+
+/** Limite no imóvel: sem a soma declarada, o "não" do evento não vale "não" para o imóvel. */
+function limiteImovel(caso: Caso, limite: number): Resposta {
+  const { evento, imovel, imovelDeclarado } = areasDoRito(caso);
+  if (imovelDeclarado) return limiteTres(imovel, limite, ">=");
+  return evento !== null && evento >= limite ? "sim" : "nao_apurado";
+}
+
+function textoAreas(caso: Caso): string {
+  const r = caso.rito;
+  const { evento } = areasDoRito(caso);
+  return `Área de preservação permanente: ${r.areaAppHa ?? "não informada"} ha; reserva legal: ${r.areaReservaLegalHa ?? "não informada"} ha; fora delas, sem autorização: ${r.areaSemAutorizacaoHa ?? "não informada"} ha; supressão irregular do evento: ${evento ?? "não apurada"} ha; supressões irregulares no imóvel: ${r.areaIrregularImovelHa ?? "não informadas"} ha. Fonte: ${r.fonteAreas || "não informada"}.`;
+}
+
+export const REGRA_SOMA_RITO =
+  "Para os pisos de 20 e 100 ha, conta-se toda a supressão irregular, em área de preservação permanente, em reserva legal ou fora delas, cada hectare uma única vez; o piso próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão (Resolução CPJ nº 003/2026, art. 3º, I, \"b\"); no Gaema, somam-se as supressões irregulares do mesmo imóvel (Portaria GAEMA nº 001/2026, art. 4º, caput). Fonte: NT 026/2026, seção 8.7.";
+
 export function ritoDesmatamento(caso: Caso): ResultadoRito {
   const r = caso.rito;
-  const rlSa = soma([r.areaReservaLegalHa, r.areaSemAutorizacaoHa]);
+  const { evento } = areasDoRito(caso);
   const app = r.areaAppHa;
   const protegida = ouTres(limiteTres(app, 0, ">"), limiteTres(r.areaReservaLegalHa, 0, ">"));
   const crit = (id: string, pergunta: string, resposta: Resposta, evidencia: string, seSim: 1 | 2 | 3, seNao: 1 | 2 | 3, diligencia: string): CriterioFaixa => ({ id, pergunta, resposta, evidencia, seSim, seNao, diligencia, fonte: S.rito });
-  const areas = `Área de preservação permanente: ${r.areaAppHa ?? "não informada"} ha; reserva legal: ${r.areaReservaLegalHa ?? "não informada"} ha; sem autorização: ${r.areaSemAutorizacaoHa ?? "não informada"} ha. Fonte: ${r.fonteAreas || "não informada"}.`;
+  const areas = textoAreas(caso);
   return enquadrar(
     [
       crit("app", "Houve supressão em área de preservação permanente?", limiteTres(app, 0, ">"), areas, 2, 1, "Medir a área suprimida em área de preservação permanente."),
       crit("app20", "A área de preservação permanente suprimida soma 20 ha ou mais?", limiteTres(app, 20, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente."),
-      crit("rlsa20", "Reserva legal e supressão sem autorização somam 20 ha ou mais (convenção de triagem alinhada aos pisos)?", limiteTres(rlSa, 20, ">="), areas, 2, 1, "Medir a área suprimida em reserva legal e fora das áreas protegidas."),
-      crit("rlsa100", "Reserva legal e supressão sem autorização somam 100 ha ou mais (convenção de triagem alinhada aos pisos)?", limiteTres(rlSa, 100, ">="), areas, 3, 1, "Medir a área suprimida em reserva legal e fora das áreas protegidas."),
+      crit("total20", "A supressão irregular do evento (área de preservação permanente, reserva legal e fora delas, cada hectare uma vez) soma 20 ha ou mais?", limiteTres(evento, 20, ">="), areas, 2, 1, "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas."),
+      crit("total100", "A supressão irregular do evento soma 100 ha ou mais?", limiteTres(evento, 100, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas."),
       crit("imovel1000", "Há área protegida suprimida em imóvel acima de 1.000 ha?", eTres(r.imovelAcima1000ha.resposta, protegida), r.imovelAcima1000ha.evidencia, 3, 1, "Confirmar a área do imóvel no CAR ou na matrícula."),
       crit("vereda", "A supressão atingiu vereda ou área úmida?", r.veredaAreaUmida.resposta, r.veredaAreaUmida.evidencia, 3, 1, "Verificar em imagem que distinga vereda e área úmida, ou em campo."),
       crit("reincidencia", "Há reincidência (não é o primeiro evento no imóvel)?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
@@ -56,46 +85,47 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
       crit("lavoura", "A área foi convertida em lavoura ou está sem regenerantes?", r.lavouraSemRegenerantes.resposta, r.lavouraSemRegenerantes.evidencia, 2, 1, "Verificar o uso atual e a presença de regenerantes."),
       crit("potencial", "O diagnóstico mínimo indica potencial de regeneração?", r.potencialRegeneracao.resposta, r.potencialRegeneracao.evidencia, 1, 2, "Registrar o potencial de regeneração no diagnóstico mínimo."),
     ],
-    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. Os limites de 20 e 100 ha acompanham, por convenção de triagem, os pisos de atribuição; a faixa não define, por si, a atribuição.",
+    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. Os limites de 20 e 100 ha acompanham, por convenção de triagem, os pisos de atribuição e contam toda a supressão irregular do evento, cada hectare uma vez (NT 026/2026, seção 8.7); a faixa não define, por si, a atribuição.",
     S.rito,
   );
 }
 
 export function atribuicaoDesmatamento(caso: Caso): ResultadoAtribuicao {
   const r = caso.rito;
-  const rlSa = soma([r.areaReservaLegalHa, r.areaSemAutorizacaoHa]);
+  const { evento } = areasDoRito(caso);
   const protegida = ouTres(limiteTres(r.areaAppHa, 0, ">"), limiteTres(r.areaReservaLegalHa, 0, ">"));
+  const medirEvento = "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas.";
   return sugerirAtribuicao(
     [
       {
         orgao: "regional",
         condicoes: [
-          { descricao: "supressão ilegal de área de preservação permanente a partir de 5 ha", resposta: limiteTres(r.areaAppHa, 5, ">="), diligencia: "Medir a área suprimida em área de preservação permanente." },
-          { descricao: "supressão de reserva legal ou sem autorização a partir de 20 ha", resposta: limiteTres(rlSa, 20, ">="), diligencia: "Medir a área suprimida em reserva legal e sem autorização." },
+          { descricao: "supressão irregular do evento a partir de 20 ha (área de preservação permanente, reserva legal e fora delas, cada hectare uma vez)", resposta: limiteTres(evento, 20, ">="), diligencia: medirEvento },
+          { descricao: "hipótese adicional: supressão ilegal de área de preservação permanente a partir de 5 ha", resposta: limiteTres(r.areaAppHa, 5, ">="), diligencia: "Medir a área suprimida em área de preservação permanente." },
           { descricao: "supressão que transcenda mais de uma comarca", resposta: r.maisDeUmaComarca.resposta, diligencia: "Verificar se o polígono alcança mais de uma comarca." },
         ],
-        fonte: "Resolução CPJ nº 003/2026, arts. 3º, I e II, e 7º",
+        fonte: "Resolução CPJ nº 003/2026, arts. 3º, I, \"b\", e II, e 7º; NT 026/2026, seção 8.7",
       },
       {
         orgao: "gaema",
         frente: "frente de desmatamentos",
         condicoes: [
-          { descricao: "área de preservação permanente a partir de 20 ha", resposta: limiteTres(r.areaAppHa, 20, ">="), diligencia: "Medir a área suprimida em área de preservação permanente." },
-          { descricao: "reserva legal ou supressão sem autorização a partir de 100 ha", resposta: limiteTres(rlSa, 100, ">="), diligencia: "Medir a área suprimida em reserva legal e sem autorização." },
+          { descricao: "supressões irregulares do mesmo imóvel somando 100 ha ou mais", resposta: limiteImovel(caso, 100), diligencia: "Somar as supressões irregulares do imóvel (CAR, série de alertas, procedimentos anteriores)." },
+          { descricao: "hipótese adicional: área de preservação permanente a partir de 20 ha", resposta: limiteTres(r.areaAppHa, 20, ">="), diligencia: "Medir a área suprimida em área de preservação permanente." },
           { descricao: "área protegida de qualquer extensão em imóvel acima de 1.000 ha", resposta: eTres(r.imovelAcima1000ha.resposta, protegida), diligencia: "Confirmar a área do imóvel." },
           { descricao: "fogo associado ao desmatamento nas mesmas poligonais", resposta: r.fogoAssociado.resposta, diligencia: "Cruzar as cicatrizes de queimada com o polígono." },
         ],
-        fonte: "Portaria GAEMA nº 001/2026, arts. 4º a 6º; Resolução CPJ nº 003/2026, art. 5º",
+        fonte: "Portaria GAEMA nº 001/2026, art. 4º, caput e I a IV, e arts. 5º e 6º; Resolução CPJ nº 003/2026, art. 5º; NT 026/2026, seção 8.7",
       },
     ],
     {
-      regra: "Supressão abaixo dos pisos regionais (área de preservação permanente abaixo de 5 ha e reserva legal ou supressão sem autorização abaixo de 20 ha), em uma só comarca",
+      regra: "Supressão irregular do evento abaixo de 20 ha, com área de preservação permanente abaixo de 5 ha, em uma só comarca",
       fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, e 7º, §§ 1º e 2º",
     },
     [
+      REGRA_SOMA_RITO,
       "A Regional também atua na adequação ambiental de imóveis acima de quatro módulos fiscais quanto à reserva legal a partir de 20 ha e às áreas de preservação permanente a partir de 5 ha (Resolução CPJ nº 003/2026, art. 3º, II); a calculadora não colhe esse dado.",
       "A Promotoria local, a Regional e o Gaema podem atuar em conjunto, com ciência e anuência recíprocas.",
-      "Leitura da calculadora: a reserva legal e a supressão sem autorização somam-se para comparar com os limites de 20 e 100 ha. Conferir.",
     ],
   );
 }

@@ -160,6 +160,7 @@ describe("Rito e atribuição do desmatamento (seções 5.1 e 8.7)", () => {
       c.rito.areaAppHa = app;
       c.rito.areaReservaLegalHa = rl;
       c.rito.areaSemAutorizacaoHa = sa;
+      c.rito.areaIrregularImovelHa = app + rl + sa;
       for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado"] as const) c.rito[k] = { resposta: "nao", evidencia: "x" };
       c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "diagnóstico" };
     });
@@ -178,6 +179,24 @@ describe("Rito e atribuição do desmatamento (seções 5.1 e 8.7)", () => {
     const e = ex(caso(0, 0, 120));
     expect(e.rito.faixa).toBe(3);
     expect(e.atribuicao.sugestoes.map((s) => s.orgao)).toEqual(["regional", "gaema"]);
+  });
+  it("APP 4 + RL 10 + 8 sem autorização = 22 ha: faixa 2 e Regional (toda a supressão irregular, seção 8.7)", () => {
+    const e = ex(caso(4, 10, 8));
+    expect(e.rito.faixa).toBe(2);
+    expect(e.atribuicao.sugestoes.map((s) => s.orgao)).toEqual(["regional"]);
+  });
+  it("evento de 22 ha em imóvel com 105 ha de supressões irregulares: Regional e Gaema", () => {
+    const c = caso(4, 10, 8);
+    c.rito.areaIrregularImovelHa = 105;
+    const e = ex(c);
+    expect(e.atribuicao.sugestoes.map((s) => s.orgao)).toEqual(["regional", "gaema"]);
+  });
+  it("sem a soma no imóvel, o Gaema fica pendente (não apurado não vale não)", () => {
+    const c = caso(4, 10, 8);
+    c.rito.areaIrregularImovelHa = null;
+    const g = ex(c).atribuicao.sugestoes.find((s) => s.orgao === "gaema");
+    expect(g?.situacao).toBe("pendente");
+    expect(g?.diligencias.join(" ")).toContain("Somar as supressões irregulares do imóvel");
   });
   it("vereda leva à faixa 3 sem mudar a atribuição", () => {
     const c = caso(0, 0, 10);

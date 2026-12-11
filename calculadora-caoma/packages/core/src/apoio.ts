@@ -128,3 +128,78 @@ export function areaParaResiduo(areaEquivalente: number): number {
 }
 
 export { haAno, hectares, num, numCurto, reais };
+
+// ---------------------------------------------------------------------------
+// Custo da compensação nos módulos de incêndio e de mineração (Portaria Ibama nº 118/2022)
+// ---------------------------------------------------------------------------
+
+export type TecnicaRef = "conducao" | "plantio" | "semeadura" | "outra";
+
+export interface AtualizacaoMonetaria {
+  /** Fator acumulado do índice (1 = sem atualização). Vazio = sem atualização. */
+  fator: number | null;
+  indice: string;
+  periodo: string;
+}
+
+export interface CompensacaoModulo {
+  forma: "especie" | "dinheiro";
+  tecnica: TecnicaRef | null;
+  formacao: "savanica" | "florestal" | null;
+  custoPorHa: Parametro;
+  atualizacao: AtualizacaoMonetaria;
+}
+
+export const ROTULO_PORTARIA_118 = "Portaria Ibama nº 118/2022, dados de 2016 a 2019, sem atualização; o orçamento do caso prevalece";
+
+export const NOME_TECNICA_REF: Record<TecnicaRef, string> = {
+  conducao: "condução da regeneração natural",
+  plantio: "plantio total de mudas",
+  semeadura: "semeadura direta",
+  outra: "outra técnica",
+};
+
+export function compensacaoVazia(): CompensacaoModulo {
+  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, atualizacao: { fator: null, indice: "", periodo: "" } };
+}
+
+/** Item da tabela da Portaria para a técnica e a formação escolhidas ("conducao.savanica"). */
+export function itemPortaria(c: CompensacaoModulo): string | null {
+  return c.tecnica && c.tecnica !== "outra" && c.formacao ? `${c.tecnica}.${c.formacao}` : null;
+}
+
+/** Custo do projeto: área × custo por hectare, com a atualização monetária só se houver índice e período. */
+export function custoDaCompensacao(L: Registro, passo: string, secao: string, area: number, c: CompensacaoModulo): Numero | null {
+  const cph = c.custoPorHa;
+  if (cph.valor === null) {
+    L.erro(passo, "comp.custo", "Informe o custo por hectare do projeto de compensação. Escolha a técnica e a formação para usar a referência da Portaria Ibama nº 118/2022, ou informe o orçamento do caso.", secao);
+    return null;
+  }
+  const daPortaria = cph.tabela?.id === "custos-ibama-118-cerrado";
+  if (daPortaria) L.aviso(passo, "comp.portaria", `Custo por hectare da ${ROTULO_PORTARIA_118}.`, secao);
+  if (cph.tabela === null && vazio(cph.fonte)) L.aviso(passo, "comp.fonte", "Informe a fonte do custo por hectare do projeto de compensação.", secao);
+  const at = c.atualizacao;
+  let fator = 1;
+  const entradas = [ent("Área de compensação", hectares(area, 4)), entP("Custo por hectare", cph, reais(cph.valor))];
+  if (at.fator !== null && at.fator !== 1) {
+    if (vazio(at.indice) || vazio(at.periodo)) {
+      L.erro(passo, "comp.atualizacao", "A atualização monetária exige o índice e o período. Sem eles, deixe o fator em branco: o valor fica sem atualização.", secao);
+      return null;
+    }
+    if (at.fator <= 0) {
+      L.erro(passo, "comp.atualizacaoFator", "O fator de atualização deve ser positivo.", secao);
+      return null;
+    }
+    fator = at.fator;
+    entradas.push(ent("Fator de atualização", numCurto(at.fator, 6), `${at.indice}, ${at.periodo}`));
+  }
+  const v = area * cph.valor * fator;
+  const conta = fator === 1 ? `${num(area, 4)} ha × ${reais(cph.valor)} = ${reais(v)}` : `${num(area, 4)} ha × ${reais(cph.valor)} × ${numCurto(fator, 6)} = ${reais(v)}`;
+  const obs = [
+    daPortaria ? `${ROTULO_PORTARIA_118}.` : "",
+    fator !== 1 ? `Atualizado pelo ${at.indice}, ${at.periodo}.` : daPortaria ? "Sem atualização monetária." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return numero("comp.custo", "Custo do projeto de compensação", v, "R$", fator === 1 ? "Área de compensação × custo por hectare" : "Área de compensação × custo por hectare × fator de atualização", conta, entradas, secao, obs || undefined);
+}

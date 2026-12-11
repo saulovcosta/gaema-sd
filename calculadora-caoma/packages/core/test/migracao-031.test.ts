@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { TABELAS } from "../../params/src/index";
+import { aplicarReferenciasIncendio, aplicarReferenciasMineracao, calcularIncendio, calcularMineracao, exemploIncendioNT027, exemploMineracaoNT028, importarQualquer, type CasoIncendio, type CasoMineracao } from "../src/index";
+
+/** Arquivo gravado pela versão 0.3.0 (esquema 1 dos módulos novos), com a técnica de 2018. */
+function arquivoAntigo(caso: CasoIncendio | CasoMineracao, tecnica: string): string {
+  const velho = JSON.parse(JSON.stringify(caso)) as Record<string, unknown>;
+  velho.schemaVersion = 1;
+  velho.compensacao = { forma: "especie", tecnica, custoPorHa: { valor: 11177, fonte: "TNC 2018", dataBase: null, tabela: { id: "custos-referencia-2018", versao: "x", item: tecnica } } };
+  return JSON.stringify({ aplicativo: "calculadora-caoma", schemaVersion: 1, caso: velho });
+}
+
+describe("Arquivos da 0.3.0 com a referência de 2018 (esquema 1)", () => {
+  it("incêndio: plantio_savanico vira plantio + savânica, o custo de 2018 sai e a Portaria entra", () => {
+    const r = importarQualquer(arquivoAntigo(exemploIncendioNT027(), "plantio_savanico"));
+    const c = r.caso as CasoIncendio;
+    expect(c.schemaVersion).toBe(2);
+    expect(c.compensacao.tecnica).toBe("plantio");
+    expect(c.compensacao.formacao).toBe("savanica");
+    expect(r.avisos.some((a) => a.includes("Portaria Ibama nº 118/2022"))).toBe(true);
+    const calc = calcularIncendio(aplicarReferenciasIncendio(c, TABELAS));
+    expect(Math.abs((calc.compensacao?.custo?.valor ?? NaN) - (9 / 20.25) * 16132.5)).toBeLessThan(1e-6);
+  });
+  it("mineração: conducao mantém a técnica e recebe R$ 1.580,50/ha", () => {
+    const r = importarQualquer(arquivoAntigo(exemploMineracaoNT028(), "conducao"));
+    const c = r.caso as CasoMineracao;
+    c.compensacao.formacao = c.compensacao.formacao ?? "savanica";
+    const calc = calcularMineracao(aplicarReferenciasMineracao(c, TABELAS));
+    expect(Math.abs((calc.compensacao?.custo?.valor ?? NaN) - 3395)).toBeLessThan(1);
+  });
+  it("atualização monetária sem índice e período bloqueia o custo", () => {
+    const c = exemploIncendioNT027();
+    c.compensacao.atualizacao = { fator: 1.3, indice: "", periodo: "" };
+    const calc = calcularIncendio(aplicarReferenciasIncendio(c, TABELAS));
+    expect(calc.problemas.some((p) => p.codigo === "comp.atualizacao" && p.nivel === "erro")).toBe(true);
+  });
+});

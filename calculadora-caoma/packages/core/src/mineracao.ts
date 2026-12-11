@@ -6,7 +6,7 @@
  * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
-import { areaParaPerda, areaParaResiduo, ent, entP, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type Parcela, type Trajeto } from "./apoio";
+import { areaParaPerda, areaParaResiduo, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
@@ -24,11 +24,11 @@ import {
 import { FATOR_C_PARA_CO2 } from "./constantes";
 import { anosEntre, dataValida } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
-import type { DanoMoral, EstadoProveito, TecnicaRef, Confianca } from "./incendio";
+import type { DanoMoral, EstadoProveito, Confianca } from "./incendio";
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 1 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 2 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -61,6 +61,8 @@ export interface LinhaPerda {
   d: number | null;
   T: number | null;
   r: number | null;
+  /** Peso do atributo quando a regra de agregação é a de pesos declarados (NT 028/2026, seção 3.3). */
+  peso: number | null;
   /** Abertura por etapa: data do início da lavra neste componente (vazio = a do caso). */
   inicioLavra: DataISO | null;
   confianca: Confianca | null;
@@ -109,10 +111,10 @@ export interface CasoMineracao {
   componentes: ComponenteLavra[];
   linhas: LinhaPerda[];
   /** Regra de agregação quando um componente tem mais de um atributo. */
-  agregacao: { regra: "maior_por_componente" | "soma"; justificativa: string };
+  agregacao: { regra: "maior_por_componente" | "pesos"; justificativa: string };
   volumes: { movimentadoM3: number | null; aproveitavelM3: number | null; vendidoM3: number | null; metodo: string; conversoes: string; incerteza: string };
   recuperacao: { plano: string; planoAprovado: Circunstancia; orcamentoPorHa: Parametro; orcamentoTotal: Parametro };
-  compensacao: { forma: "especie" | "dinheiro"; tecnica: TecnicaRef | null; custoPorHa: Parametro };
+  compensacao: CompensacaoModulo;
   agua: { atingida: Circunstancia; fichas: FichaHidrica[]; toxico: Circunstancia; rejeitos: Circunstancia; contaminacao: Circunstancia };
   clima: {
     /** C: tC por hectare, de preferência pela calculadora de carbono do IPAM. */
@@ -170,7 +172,7 @@ export function componenteVazio(id: string, tipo: TipoComponente = "cava"): Comp
 }
 
 export function linhaVazia(id: string, componenteId: string, tipo: TipoComponente = "cava"): LinhaPerda {
-  return { id, componenteId, atributo: "", d: tipo === "cava" ? 1 : null, T: null, r: null, inicioLavra: null, confianca: null, fonte: "" };
+  return { id, componenteId, atributo: "", d: tipo === "cava" ? 1 : null, T: null, r: null, peso: null, inicioLavra: null, confianca: null, fonte: "" };
 }
 
 export function fichaHidricaVazia(id: string): FichaHidrica {
@@ -197,7 +199,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     agregacao: { regra: "maior_por_componente", justificativa: "" },
     volumes: { movimentadoM3: null, aproveitavelM3: null, vendidoM3: null, metodo: "", conversoes: "", incerteza: "" },
     recuperacao: { plano: "", planoAprovado: c(), orcamentoPorHa: par(), orcamentoTotal: par() },
-    compensacao: { forma: "especie", tecnica: null, custoPorHa: par() },
+    compensacao: compensacaoVazia(),
     agua: { atingida: c(), fichas: [], toxico: c(), rejeitos: c(), contaminacao: c() },
     clima: { estoqueC: par(), preco: par(), cambio: par(), contaCarbono: { fixacaoPrevistaTCO2: null, protecaoPermanente: c(), declaracaoNaoDuplaImputacao: false, metodo: "" } },
     proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
@@ -248,10 +250,10 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.reconformacao = { DAnos: 0, fonte: "NT 028/2026, seção 6: reconformação logo após o acordo (D = 0)" };
   caso.atividade = { descricao: "Cascalheira aberta sem licença, cava de 1,5 m de profundidade média (exemplo)", licenca: nao("Sem licença (exemplo)"), tituloMinerario: nao("Exemplo hipotético"), condicaoInfringida: "Lavra sem licença" };
   caso.componentes = [{ id: "c1", tipo: "cava", nome: "Cava da cascalheira", areaHa: 2, vegetacaoSuprimidaHa: 2, fonte: HIP }];
-  caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, inicioLavra: null, confianca: "media", fonte: HIP }];
+  caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, peso: null, inicioLavra: null, confianca: "media", fonte: HIP }];
   caso.volumes = { movimentadoM3: null, aproveitavelM3: null, vendidoM3: 30000, metodo: "Exemplo: 30.000 m³ extraídos", conversoes: "", incerteza: "" };
   caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha"), orcamentoTotal: par() };
-  caso.compensacao = { forma: "especie", tecnica: "conducao", custoPorHa: par() };
+  caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.agua = { atingida: nao("Exemplo hipotético"), fichas: [], toxico: nao("Exemplo hipotético"), rejeitos: nao("Exemplo hipotético"), contaminacao: nao("Exemplo hipotético") };
   caso.clima.estoqueC = par(40, "NT 028/2026, Quadro 3: 40 tC/ha (hipotético)");
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 028/2026, seção 3.6");
@@ -300,9 +302,9 @@ export function exemploMineracaoComProveito(): CasoMineracao {
 
 export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: TabelasTriagem): CasoMineracao {
   const c = JSON.parse(JSON.stringify(caso)) as CasoMineracao;
-  if (tabelas.custos2018) {
-    const t = c.compensacao.tecnica;
-    const ref = t && t !== "outra" ? parametroDaTabela(tabelas.custos2018, t) : null;
+  if (tabelas.custosIbama) {
+    const item = itemPortaria(c.compensacao);
+    const ref = item ? parametroDaTabela(tabelas.custosIbama, item) : null;
     if ((c.compensacao.custoPorHa.valor === null || (c.compensacao.custoPorHa.tabela && c.compensacao.custoPorHa.tabela.item !== ref?.tabela?.item)) && ref) c.compensacao.custoPorHa = ref;
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
@@ -326,6 +328,8 @@ export interface ResultadoLinha {
   trajeto: Trajeto | null;
   /** A linha entra na soma (pela regra de agregação). */
   usada: boolean;
+  /** Fator com que a linha entra no total do componente (1, salvo regra de pesos). */
+  peso: number;
 }
 
 export interface CenarioMineracao {
@@ -482,7 +486,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     const comp = caso.componentes.find((c) => c.id === l.componenteId);
     const nomeComp = comp ? comp.nome.trim() || NOME_COMPONENTE[comp.tipo] : "componente não encontrado";
     const nome = `${nomeComp}${l.atributo.trim() ? `, ${l.atributo.trim()}` : ""}`;
-    const res: ResultadoLinha = { id: l.id, componenteId: l.componenteId, nome, t: null, passada: null, futura: null, interina: null, residualEquivalente: null, trajeto: null, usada: true };
+    const res: ResultadoLinha = { id: l.id, componenteId: l.componenteId, nome, t: null, passada: null, futura: null, interina: null, residualEquivalente: null, trajeto: null, usada: true, peso: 1 };
     linhas.push(res);
     if (!comp) {
       L.erro("perda", `linha.${l.id}.comp`, `Linha “${l.atributo || l.id}”: escolha o componente.`, S.perda);
@@ -529,21 +533,49 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     if (!caso.linhas.some((l) => l.componenteId === c.id)) L.erro("perda", `comp.${c.id}.semLinha`, `${c.nome.trim() || NOME_COMPONENTE[c.tipo]}: falta a linha de perda deste componente.`, S.perda);
   }
 
-  // Agregação
+  // Agregação (NT 028/2026, seção 3.3): na falta de regra própria, a linha do atributo de maior perda;
+  // a agregação justificada usa pesos declarados que somam um.
   const porComp = new Map<string, ResultadoLinha[]>();
   for (const l of linhas) porComp.set(l.componenteId, [...(porComp.get(l.componenteId) ?? []), l]);
   const multiplos = [...porComp.values()].some((v) => v.length > 1);
+  let agregacaoBloqueada = false;
   if (multiplos) {
-    if (caso.agregacao.regra === "soma" && vazio(caso.agregacao.justificativa)) {
-      L.erro("perda", "agregacao.justificativa", "Há componente com mais de um atributo e a regra é somar: declare a regra de agregação (por que os atributos se somam sem dupla contagem).", S.perda);
-    }
-    if (caso.agregacao.regra === "maior_por_componente") {
+    if (caso.agregacao.regra === "pesos") {
+      if (vazio(caso.agregacao.justificativa)) {
+        agregacaoBloqueada = true;
+        L.erro("perda", "agregacao.justificativa", "A regra de pesos exige justificativa no parecer: diga por que os atributos se agregam e de onde vêm os pesos (NT 028/2026, seção 3.3).", S.perda);
+      }
+      for (const grupo of porComp.values()) {
+        if (grupo.length < 2) continue;
+        const dados = grupo.map((r) => caso.linhas.find((l) => l.id === r.id));
+        const nomeComp = grupo[0]?.nome.split(",")[0] ?? "componente";
+        const faltando = dados.filter((l) => !l || l.peso === null || !Number.isFinite(l.peso) || l.peso < 0 || l.peso > 1);
+        if (faltando.length > 0) {
+          agregacaoBloqueada = true;
+          L.erro("perda", `agregacao.peso.${grupo[0]?.componenteId}`, `${nomeComp}: informe o peso de cada atributo, entre 0 e 1.`, S.perda);
+          continue;
+        }
+        const somaPesos = soma(dados.map((l) => l?.peso ?? 0));
+        if (somaPesos > 1 + 1e-6) {
+          agregacaoBloqueada = true;
+          L.erro("perda", `agregacao.soma.${grupo[0]?.componenteId}`, `${nomeComp}: os pesos somam ${numCurto(somaPesos, 4)}, mais que 1. A perda do componente não pode exceder a área multiplicada pelo tempo (NT 028/2026, seção 3.3).`, S.perda);
+          continue;
+        }
+        if (somaPesos < 1 - 1e-6) {
+          agregacaoBloqueada = true;
+          L.erro("perda", `agregacao.soma.${grupo[0]?.componenteId}`, `${nomeComp}: os pesos somam ${numCurto(somaPesos, 4)}; a NT 028/2026, seção 3.3, pede pesos declarados que somem 1.`, S.perda);
+          continue;
+        }
+        grupo.forEach((r, i) => (r.peso = dados[i]?.peso ?? 0));
+      }
+      if (!agregacaoBloqueada) L.info("perda", "agregacao.pesos", "Regra de agregação: em cada componente com mais de um atributo, a perda é a soma das linhas multiplicadas pelos pesos declarados, que somam 1 (NT 028/2026, seção 3.3).", S.perda);
+    } else {
       for (const grupo of porComp.values()) {
         if (grupo.length < 2) continue;
         const maior = grupo.reduce((a, b) => ((b.interina?.valor ?? -1) > (a.interina?.valor ?? -1) ? b : a));
         for (const l of grupo) l.usada = l === maior;
       }
-      L.info("perda", "agregacao.maior", "Regra de agregação: em cada componente, entra a linha do atributo de maior perda; as demais ficam registradas e não se somam.", S.perda);
+      L.info("perda", "agregacao.maior", "Regra de agregação: em cada componente, entra a linha do atributo de maior perda; as demais ficam registradas e não se somam (NT 028/2026, seção 3.3).", S.perda);
     }
   }
 
@@ -551,31 +583,26 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const completas = usadas.every((l) => l.interina && l.passada && l.futura && l.residualEquivalente) && usadas.length > 0 && caso.componentes.every((c) => caso.linhas.some((l) => l.componenteId === c.id));
   let perda: CalculoMineracao["perda"] = null;
   let compensacao: CalculoMineracao["compensacao"] = null;
-  if (completas && !(multiplos && caso.agregacao.regra === "soma" && vazio(caso.agregacao.justificativa))) {
-    const v = (f: (l: ResultadoLinha) => Numero | null): number => soma(usadas.map((l) => f(l)?.valor ?? 0));
+  if (completas && !agregacaoBloqueada) {
+    const v = (f: (l: ResultadoLinha) => Numero | null): number => soma(usadas.map((l) => l.peso * (f(l)?.valor ?? 0)));
     const pas = v((l) => l.passada);
     const fut = v((l) => l.futura);
     const tot = v((l) => l.interina);
     const res = v((l) => l.residualEquivalente);
-    const entradas = usadas.map((l) => ent(l.nome, haAno(l.interina?.valor ?? 0, 2)));
+    const entradas = usadas.map((l) => ent(l.peso === 1 ? l.nome : `${l.nome} (peso ${numCurto(l.peso, 4)})`, haAno(l.interina?.valor ?? 0, 2)));
     perda = {
-      passada: numero("pi.passada", "Perda passada, do início da lavra ao acordo", pas, "ha-ano", "Σ A × d × t", `${num(pas, 2)} ha-ano`, entradas, S.perda),
-      futura: numero("pi.futura", "Perda futura, do acordo ao fim da recuperação", fut, "ha-ano", "Σ [A × d × D + A × (d + r) ÷ 2 × T]", `${num(fut, 2)} ha-ano`, entradas, S.perda),
+      passada: numero("pi.passada", "Perda passada, do início da lavra ao acordo", pas, "ha-ano", "Σ [peso × A × d × t]", `${num(pas, 2)} ha-ano`, entradas, S.perda),
+      futura: numero("pi.futura", "Perda futura, do acordo ao fim da recuperação", fut, "ha-ano", "Σ peso × [A × d × D + A × (d + r) ÷ 2 × T]", `${num(fut, 2)} ha-ano`, entradas, S.perda),
       interina: numero("pi", "Perda interina", tot, "ha-ano", "Passada + futura", `${num(pas, 2)} + ${num(fut, 2)} = ${num(tot, 2)} ha-ano`, entradas, S.perda),
-      residualEquivalente: numero("res", "Dano residual", res, "ha", "Σ A × r", `${num(res, 2)} ha equivalentes`, usadas.map((l) => ent(l.nome, `${num(l.residualEquivalente?.valor ?? 0, 2)} ha`)), S.residuo),
+      residualEquivalente: numero("res", "Dano residual", res, "ha", "Σ peso × A × r", `${num(res, 2)} ha equivalentes`, usadas.map((l) => ent(l.nome, `${num(l.residualEquivalente?.valor ?? 0, 2)} ha`)), S.residuo),
     };
     const aP = areaParaPerda(tot);
     const aR = areaParaResiduo(res);
     const areaPerda = numero("comp.perda", "Projeto para a perda interina", aP, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aP, 4)} ha`, [ent("Ganho por hectare de projeto (convenção do CAOMA)", "20,25 ha-ano", S.perda)], S.perda);
     const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aR, 4)} ha`, [], S.residuo);
     const areaTotal = numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], S.perda, "Dimensionamento didático da convenção da seção 3.3; o projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.");
-    let custo: Numero | null = null;
-    const cph = caso.compensacao.custoPorHa;
-    if (cph.valor === null) L.erro("recuperar", "comp.custo", "Informe o custo por hectare do projeto de compensação (há referência de 2018, sem atualização).", S.plano);
-    else {
-      custo = numero("comp.custo", "Custo do projeto de compensação", (aP + aR) * cph.valor, "R$", "Área de compensação × custo por hectare", `${num(aP + aR, 4)} ha × ${reais(cph.valor)} = ${reais((aP + aR) * cph.valor)}`, [entP("Custo por hectare", cph, reais(cph.valor))], S.plano, cph.tabela?.id === "custos-referencia-2018" ? "Valor de 2018, sem atualização; o orçamento do caso prevalece. A condução só se adota se o diagnóstico demonstrar sua suficiência." : undefined);
-      if (cph.tabela?.id === "custos-referencia-2018") L.aviso("recuperar", "comp.2018", "O custo por hectare é de 2018, sem atualização. O orçamento do caso prevalece, e a condução da regeneração só se adota se o diagnóstico demonstrar sua suficiência.", S.plano);
-    }
+    const custo = custoDaCompensacao(L, "recuperar", S.plano, aP + aR, caso.compensacao);
+    if (caso.compensacao.tecnica === "conducao") L.info("recuperar", "comp.conducao", "A condução da regeneração só se adota, na cava ou na área de compensação, se o diagnóstico demonstrar sua suficiência.", S.plano);
     compensacao = { areaPerda, areaResiduo, areaTotal, custo };
   }
 

@@ -173,17 +173,18 @@ Fase 6, em 03/10/2026:
 
 **NÃO EXECUTADOS:** teste da interface e do relatório com **leitor de tela** e com **pessoas usuárias** (campo e escritório); **autenticação real**; uso fora de 127.0.0.1; **abertura, validação e publicação do XLSForm no Survey123 Connect**; formato real de exportação do Survey123; qualquer acesso a ArcGIS, Radar Ambiental ou Painel do art. 18; sincronização em rede ou aparelho reais (GPS real); mapa base offline; carga e desempenho; backup agendado, retenção e guarda institucional da âncora; **revisão independente humana ou de terceiros**; capacitação de turma; varredura de dependências em rotina automática; teste em navegadores além do Chromium e em celular físico.
 
-## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 a DEC-040)
+## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 a DEC-041)
 
-Atualizado em 11/12/2026, versão 0.3.0. Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+Atualizado em 11/12/2026, versão 0.3.1 (correções da auditoria). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
 
-- UNITÁRIO: `npm test` → 221 testes aprovados (os três módulos, travas, esquema 4 e migrações, tabelas, documentos, exportação no padrão das notas, teste de todas as variáveis nos três módulos). `npm run typecheck` sem erros.
-- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 113 de 113 conferências aprovadas no Chromium (os três módulos, valores de teste das notas, rótulos tE e tA, duas moedas, documentos, PDF, DOCX, JSON, uso sem internet, teclado, 390 px, axe-core sem violações em 19 telas, nenhum pedido externo).
-- NAVEGADOR AUTOMATIZADO: versão de artefato (`npm run build:artefato`), servida localmente → 18 de 18.
-- Página de artefato pública republicada com a 0.3.0 em 11/12/2026, com confirmação do usuário. Uso dentro do Claude: NÃO EXECUTADO.
-- Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (107 itens, nenhum divergente; pendências na seção 6).
+- UNITÁRIO: `npm test` → 231 testes aprovados (os três módulos com os custos da Portaria Ibama nº 118/2022, regra da soma da supressão irregular, pesos na mineração, travas, esquemas e migrações, tabelas, documentos, exportação, teste de todas as variáveis). `npm run typecheck` sem erros.
+- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações em 19 telas e nenhum pedido externo).
+- NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → 12 de 12 (build de artefato aberto fora do Claude: Word, PDF e caso baixados pelo navegador; canal do Claude simulado, aceito e recusado, sem download comum; botões Voltar e Avançar).
+- Python (`scripts/testar.sh`): 593 aprovados, 1 pulado.
+- Página de artefato pública: segue com a 0.3.0 até confirmação do usuário para republicar. Uso dentro do Claude: NÃO EXECUTADO.
+- Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (109 itens, nenhum divergente; Portaria Ibama nº 118/2022 conferida em cópia da página do DOU).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.
-- Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas (atribuição conferida só contra as notas); Portaria Ibama nº 118/2022 não aberta; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; duas decisões registradas como conflito (soma de reserva legal e supressão sem autorização; agregação de atributos na mineração).
+- Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas pela calculadora (dispositivos vêm das notas revisadas e da releitura informada pelo usuário); orientação do CAOMA sobre o fator 1,201 não aberta; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; estoque de carbono da floresta de transição Cerrado-Amazônia sem referência nas notas.
 
 ## Falta
 

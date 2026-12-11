@@ -42,15 +42,19 @@ const REGIMES: Opcao<RegimeProtecao>[] = [
 ];
 
 const OUTRA = "__outra__";
+const TRANSICAO = "__transicao__";
+const TEXTO_TRANSICAO = "Floresta de transição Cerrado-Amazônia";
 
 function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
   const opcoesFito = [
     { valor: "", rotulo: "Escolha" },
     ...TABELAS.estoques.itens.map((i) => ({ valor: i.id, rotulo: i.rotulo })),
+    { valor: TRANSICAO, rotulo: `${TEXTO_TRANSICAO} (sem estoque de referência)` },
     { valor: OUTRA, rotulo: "Outra (descrever)" },
   ];
   const [outra, setOutra] = useState(caso.fitofisionomia.id === null && caso.fitofisionomia.descricao.trim() !== "");
-  const fitoAtual = caso.fitofisionomia.id ?? (outra ? OUTRA : "");
+  const ehTransicao = caso.fitofisionomia.id === null && caso.fitofisionomia.descricao.trim() === TEXTO_TRANSICAO;
+  const fitoAtual = caso.fitofisionomia.id ?? (ehTransicao ? TRANSICAO : outra ? OUTRA : "");
   return (
     <>
       <Grupo titulo="Identificação do caso" ajuda="O caso se identifica pelo número do procedimento e pelo polígono. Não informe nome nem documento de pessoas.">
@@ -82,7 +86,13 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           onChange={(v) => mudar((c) => void (c.area.hectares = v))}
           ajuda="Meça a área sem contar duas vezes o mesmo hectare."
         />
-        <CampoTexto rotulo="Fonte da área" valor={caso.area.fonte} onChange={(v) => mudar((c) => void (c.area.fonte = v))} exemplo="Laudo, imagem e data" />
+        <CampoTexto
+          rotulo="Fonte da área"
+          valor={caso.area.fonte}
+          onChange={(v) => mudar((c) => void (c.area.fonte = v))}
+          ajuda="De onde saiu o número da área: o documento (laudo, auto de infração, relatório técnico, CAR), quem mediu e a data da imagem ou da vistoria."
+          exemplo="Laudo de vistoria n. 0/2026 (exemplo), polígono medido sobre imagem de 10/3/2026"
+        />
         <Selecao
           rotulo="Vegetação que havia (fitofisionomia)"
           valor={fitoAtual}
@@ -90,7 +100,13 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           onChange={(v) => {
             setOutra(v === OUTRA);
             mudar((c) => {
+              if (v === TRANSICAO) {
+                c.fitofisionomia.id = null;
+                c.fitofisionomia.descricao = TEXTO_TRANSICAO;
+                return;
+              }
               if (v === "" || v === OUTRA) {
+                if (c.fitofisionomia.id === null && c.fitofisionomia.descricao === TEXTO_TRANSICAO) c.fitofisionomia.descricao = "";
                 if (c.fitofisionomia.id !== null) c.fitofisionomia.descricao = "";
                 c.fitofisionomia.id = null;
                 return;
@@ -103,6 +119,9 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           }}
           ajuda={`Lista da tabela ${TABELAS.estoques.id}, versão ${TABELAS.estoques.versao}.`}
         />
+        {fitoAtual === TRANSICAO ? (
+          <p className="ajuda">A NT 026/2026 traz estoques só para as fitofisionomias do Cerrado listadas acima. Para a floresta de transição, a calculadora não sugere estoque de carbono nem formação: informe o estoque do parecer, com a fonte, no modo completo, e escolha a formação abaixo.</p>
+        ) : null}
         {fitoAtual === OUTRA ? (
           <CampoTexto rotulo="Descrição da vegetação" valor={caso.fitofisionomia.descricao} onChange={(v) => mudar((c) => void (c.fitofisionomia.descricao = v))} />
         ) : null}
@@ -1006,10 +1025,11 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
   ];
   return (
     <>
-      <Grupo titulo="Onde foi a supressão" ajuda="Os limites de 20 e 100 ha das faixas são convenção de triagem alinhada aos pisos de atribuição. A faixa não define, por si, a atribuição.">
+      <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define, por si, a atribuição (NT 026/2026, seção 8.7).">
         <CampoNumero rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudar((c) => void (c.rito.areaAppHa = v))} />
         <CampoNumero rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudar((c) => void (c.rito.areaReservaLegalHa = v))} />
         <CampoNumero rotulo="Área suprimida sem autorização, fora dessas áreas" unidade="ha" valor={r.areaSemAutorizacaoHa} onChange={(v) => mudar((c) => void (c.rito.areaSemAutorizacaoHa = v))} />
+        <CampoNumero rotulo="Soma das supressões irregulares no mesmo imóvel, incluída esta" unidade="ha" valor={r.areaIrregularImovelHa} onChange={(v) => mudar((c) => void (c.rito.areaIrregularImovelHa = v))} ajuda="Para o Gaema, que mede o limite de 100 ha pelo que o imóvel contém (Portaria GAEMA nº 001/2026, art. 4º, caput). Sem esse dado, a atribuição do Gaema fica pendente." />
         <CampoTexto rotulo="Fonte das áreas" valor={r.fonteAreas} onChange={(v) => mudar((c) => void (c.rito.fonteAreas = v))} exemplo="CAR, laudo, imagem e data" />
       </Grupo>
       <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
