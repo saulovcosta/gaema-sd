@@ -12,6 +12,7 @@ import {
   gerarMemoriaIncendio,
   gerarMemoriaMineracao,
   importarQualquer,
+  VERSAO_ESQUEMA_INCENDIO,
   type CasoIncendio,
 } from "../src/index";
 
@@ -52,7 +53,7 @@ describe("Circunstâncias do dano moral coletivo (NT 027, seção 3.7; NT 028, s
     delete velho.danoMoral.circunstancias;
     const r = importarQualquer({ aplicativo: "calculadora-caoma", schemaVersion: 2, caso: velho });
     const c = r.caso as CasoIncendio;
-    expect(c.schemaVersion).toBe(3);
+    expect(c.schemaVersion).toBe(VERSAO_ESQUEMA_INCENDIO);
     expect(Object.keys(c.danoMoral.circunstancias)).toHaveLength(7);
     expect(c.danoMoral.circunstancias.reincidencia?.resposta).toBe("nao_apurado");
   });

@@ -28,13 +28,14 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 3 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 4 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
-export type TipoComponente = "cava" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
+export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
 
 export const NOME_COMPONENTE: Record<TipoComponente, string> = {
   cava: "Cava",
+  cava_alagada: "Cava alagada (lago)",
   pilha: "Pilha de estéril ou de rejeito",
   acesso: "Acesso",
   patio: "Pátio",
@@ -116,6 +117,11 @@ export interface CasoMineracao {
   recuperacao: { plano: string; planoAprovado: Circunstancia; orcamentoPorHa: Parametro; orcamentoTotal: Parametro };
   compensacao: CompensacaoModulo;
   agua: { atingida: Circunstancia; fichas: FichaHidrica[]; toxico: Circunstancia; rejeitos: Circunstancia; contaminacao: Circunstancia };
+  /**
+   * Cava alagada mantida pelo plano (NT 028/2026, seção 3.4): exige demonstração técnica de estabilidade das
+   * margens, segurança contra acidentes e ausência de contaminação do lençol freático.
+   */
+  cavaAlagada: { estabilidadeMargens: Circunstancia; seguranca: Circunstancia; semContaminacaoLencol: Circunstancia };
   clima: {
     /** C: tC por hectare, de preferência pela calculadora de carbono do IPAM. */
     estoqueC: Parametro;
@@ -184,7 +190,7 @@ export const CIRCUNSTANCIAS_DM_MINERACAO: CircunstanciaDanoMoral[] = [
 ];
 
 export function linhaVazia(id: string, componenteId: string, tipo: TipoComponente = "cava"): LinhaPerda {
-  return { id, componenteId, atributo: "", d: tipo === "cava" ? 1 : null, T: null, r: null, peso: null, inicioLavra: null, confianca: null, fonte: "" };
+  return { id, componenteId, atributo: "", d: tipo === "cava" || tipo === "cava_alagada" ? 1 : null, T: null, r: null, peso: null, inicioLavra: null, confianca: null, fonte: "" };
 }
 
 export function fichaHidricaVazia(id: string): FichaHidrica {
@@ -213,6 +219,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     recuperacao: { plano: "", planoAprovado: c(), orcamentoPorHa: par(), orcamentoTotal: par() },
     compensacao: compensacaoVazia(),
     agua: { atingida: c(), fichas: [], toxico: c(), rejeitos: c(), contaminacao: c() },
+    cavaAlagada: { estabilidadeMargens: c(), seguranca: c(), semContaminacaoLencol: c() },
     clima: { estoqueC: par(), preco: par(), cambio: par(), contaCarbono: { fixacaoPrevistaTCO2: null, protecaoPermanente: c(), declaracaoNaoDuplaImputacao: false, metodo: "" } },
     proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
     danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null, circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_MINERACAO) },
@@ -518,7 +525,11 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     if (l.r === null) L.erro("perda", `linha.${l.id}.r`, `${nome}: informe r, a fração que não voltará (não se presume nula nem integral).`, S.residuo);
     if (l.d !== null && (l.d < 0 || l.d > 1)) L.erro("perda", `linha.${l.id}.dfaixa`, `${nome}: d deve ficar entre 0% e 100%.`);
     if (l.d !== null && l.r !== null && (l.r < 0 || l.r > l.d)) L.erro("perda", `linha.${l.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`);
-    if (l.d === 1 && comp.tipo !== "cava") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d não é 1 por regra: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
+    if (comp.tipo === "cava_alagada" && l.r !== null && l.d !== null) {
+      if (l.r === 0) L.aviso("perda", `linha.${l.id}.lago0`, `${nomeComp}: a cava convertida em lago não equivale automaticamente ao ecossistema anterior (NT 028/2026, seção 3.4); r = 0 pede demonstração no parecer, e o déficit residual dos serviços terrestres suprimidos continua apurado.`, S.residuo);
+      else if (l.r === l.d && l.d === 1) L.aviso("perda", `linha.${l.id}.lagoIntegral`, `${nomeComp}: a cava convertida em lago não constitui, por si, perda integral e perpétua de todos os atributos (NT 028/2026, seção 3.4); r = d = 100% pede justificativa no parecer.`, S.residuo);
+    }
+    if (l.d === 1 && comp.tipo !== "cava" && comp.tipo !== "cava_alagada") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d não é 1 por regra: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
     if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0) continue;
     if (l.d < 0 || l.d > 1 || l.r < 0 || l.r > l.d) continue;
     const A = comp.areaHa;
@@ -539,6 +550,17 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     res.passada = numero(`pi.${l.id}.passada`, `Perda passada, ${nome}`, pas, "ha-ano", "A × d × t", `${num(A, 2)} × ${numCurto(l.d, 4)} × ${numCurto(t, 3)} = ${num(pas, 2)} ha-ano`, entradas, S.perda);
     res.futura = numero(`pi.${l.id}.futura`, `Perda futura, ${nome}`, total - pas, "ha-ano", "A × d × D + A × (d + r) ÷ 2 × T", `${num(total, 2)} − ${num(pas, 2)} = ${num(total - pas, 2)} ha-ano`, entradas, S.perda, "Projetada e revisável nos marcos, sem alterar a perda já ocorrida.");
     res.residualEquivalente = numero(`res.${l.id}`, `Dano residual, ${nome}`, A * l.r, "ha", "A × r", `${num(A, 2)} × ${numCurto(l.r, 4)} = ${num(A * l.r, 2)} ha equivalentes`, entradas, S.residuo);
+  }
+  // Cava alagada (NT 028/2026, seção 3.4)
+  if (caso.componentes.some((k) => k.tipo === "cava_alagada")) {
+    const ca = caso.cavaAlagada ?? { estabilidadeMargens: { resposta: "nao_apurado", evidencia: "" }, seguranca: { resposta: "nao_apurado", evidencia: "" }, semContaminacaoLencol: { resposta: "nao_apurado", evidencia: "" } };
+    const faltam = [
+      ["estabilidade das margens", ca.estabilidadeMargens],
+      ["segurança contra acidentes", ca.seguranca],
+      ["ausência de contaminação do lençol freático", ca.semContaminacaoLencol],
+    ].filter(([, x]) => (x as { resposta: string }).resposta !== "sim").map(([n]) => n as string);
+    if (faltam.length > 0) L.aviso("recuperar", "cavaAlagada.demonstracao", `Cava alagada: a permanência admitida pelo plano exige demonstração técnica de ${faltam.join(", ")} (NT 028/2026, seção 3.4).`, S.residuo);
+    L.info("perda", "cavaAlagada.residual", "Cava alagada: o déficit residual dos serviços terrestres suprimidos continua apurado (NT 028/2026, seção 3.4).", S.residuo);
   }
   if (caso.linhas.length === 0) L.erro("perda", "linhas.vazio", "Inclua ao menos uma linha de perda (componente e atributo).", S.perda);
   for (const c of caso.componentes) {

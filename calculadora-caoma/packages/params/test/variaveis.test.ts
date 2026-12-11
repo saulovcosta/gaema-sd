@@ -265,6 +265,10 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   completo.combate = { houve: { resposta: "sim", evidencia: "notas hipotéticas" }, itens: [{ id: "i1", item: "Brigada", data: "2022-09-02", valor: 3000, quemSuportou: "Município", jaRessarcido: 500, tipo: "rateio", metodoRateio: "por área", natureza: "combate", fonte: "relatório" }] };
   completo.proveito = { estado: "comprovado", valor: { valor: 4000, fonte: "orçamento hipotético", dataBase: "2026-01-01", tabela: null }, medida: "limpeza mecânica evitada", prova: "prova hipotética" };
   completo.danoMoral = { ...completo.danoMoral, contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
+  completo.queimaAutorizada = { resposta: { resposta: "sim", evidencia: "plano hipotético" }, documento: "autorização hipotética", excedente: "fogo que escapou do aceiro (hipotético)" };
+  completo.deducoes = [{ id: "d1", esfera: "penal", parcela: "proveito", descricao: "prestação hipotética", valor: 500, prova: "guia hipotética", multa: false }];
+  completo.estratos[0]!.intervalos = [{ anos: (completo.estratos[0]!.esperaAnos ?? 0) || 1, deficitMedio: 0.5, fonte: "imagens hipotéticas" }];
+  if (!completo.estratos[0]!.esperaAnos) completo.estratos[0]!.esperaAnos = 1;
   completo.clima.remocoesTCO2 = { valor: 30, fonte: "parecer", dataBase: null, tabela: null };
   completo.clima.ganhoAdicional = { tCO2: 50, medidaDoTermo: "controle de exóticas", parecer: "parecer hipotético" };
   completo.recuperacao = { tecnica: "aceiros", areaIntervencaoHa: 2, custoPorHa: { valor: 1500, fonte: "orçamento", dataBase: "2026-01-01", tabela: null }, orcamentoTotal: { valor: null, fonte: "", dataBase: null, tabela: null } };
@@ -335,8 +339,12 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   duasLinhas.linhas[0]!.peso = 0.5;
   duasLinhas.linhas.push({ id: "l2", componenteId: "c1", atributo: "relevo", d: 1, T: 30, r: 0.5, peso: 0.5, inicioLavra: "2025-01-01", confianca: "baixa", fonte: "parecer" });
   duasLinhas.agregacao = { regra: "pesos", justificativa: "atributos independentes" };
+  const lago = exemploMineracaoNT028();
+  lago.componentes[0]!.tipo = "cava_alagada";
+  lago.cavaAlagada = { estabilidadeMargens: { resposta: "sim", evidencia: "laudo hipotético" }, seguranca: { resposta: "nao", evidencia: "vistoria hipotética" }, semContaminacaoLencol: { resposta: "sim", evidencia: "análise hipotética" } };
   const ef = efeitos(
     [
+      { nome: "cava alagada", caso: lago },
       { nome: "exemplo NT 028", caso: exemploMineracaoNT028() },
       { nome: "completo", caso: completo },
       { nome: "custos evitados", caso: evitados },

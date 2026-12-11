@@ -466,7 +466,9 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
     e.formacao = escolher(e.formacao, ["savanica", "florestal"] as const, null);
     e.confianca = escolher(e.confianca, ["alta", "media", "baixa"] as const, null);
     e.unidadeMaterial = escolher(e.unidadeMaterial, ["materia_seca", "carbono"] as const, null);
+    e.intervalos = (Array.isArray(e.intervalos) ? e.intervalos : []).filter(ehObjeto).map((iv) => ({ anos: numeroOuNulo(iv.anos), deficitMedio: numeroOuNulo(iv.deficitMedio), fonte: typeof iv.fonte === "string" ? iv.fonte : "" }));
   }
+  c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.combate.itens = lista(ehObjeto(dados.combate) ? dados.combate.itens : [], itemCombateVazio, "combate.itens", avisos);
   for (const i of c.combate.itens) {
     numerosOuNulo(i, ["valor", "jaRessarcido"]);
@@ -499,7 +501,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   c.componentes = lista(dados.componentes, (id) => componenteVazio(id), "componentes", avisos);
   for (const k of c.componentes) {
     numerosOuNulo(k, ["areaHa", "vegetacaoSuprimidaHa"]);
-    k.tipo = escolher(k.tipo, ["cava", "pilha", "acesso", "patio", "beneficiamento", "margem", "outro"] as const, "outro");
+    k.tipo = escolher(k.tipo, ["cava", "cava_alagada", "pilha", "acesso", "patio", "beneficiamento", "margem", "outro"] as const, "outro");
   }
   c.linhas = lista(dados.linhas, (id) => linhaVazia(id, ""), "linhas", avisos);
   for (const l of c.linhas) {

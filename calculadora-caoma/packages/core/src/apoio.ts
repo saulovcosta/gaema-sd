@@ -112,6 +112,24 @@ export function perdaAte(t: Trajeto, x: number): number {
   return t.area * (t.d * t.espera + linear);
 }
 
+/**
+ * Trajetória com intervalos antes da recuperação linear (fogos sucessivos ou trajetória não linear):
+ * cada intervalo tem duração e déficit médio; depois, queda linear de d a r em T anos.
+ */
+export function perdaAteComIntervalos(area: number, intervalos: readonly { anos: number; deficitMedio: number }[], d: number, r: number, T: number, x: number): number {
+  let acumulado = 0;
+  let inicio = 0;
+  for (const i of intervalos) {
+    const fim = inicio + i.anos;
+    if (x <= inicio) return area * acumulado;
+    acumulado += i.deficitMedio * (Math.min(x, fim) - inicio);
+    inicio = fim;
+  }
+  const u = Math.max(0, Math.min(x - inicio, T));
+  const linear = T > 0 ? d * u + ((r - d) * u * u) / (2 * T) : 0;
+  return area * (acumulado + linear);
+}
+
 /** Perda interina total: A × d × espera + A × (d + r) ÷ 2 × T. */
 export function perdaInterina(t: Trajeto): number {
   return t.area * t.d * t.espera + (t.area * (t.d + t.r) * t.T) / 2;

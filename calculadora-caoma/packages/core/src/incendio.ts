@@ -20,6 +20,9 @@ import {
   entP,
   numero,
   perdaAte,
+  perdaAteComIntervalos,
+  conciliarDeducoes,
+  type ResultadoDeducoes,
   perdaInterina,
   Registro,
   vazio,
@@ -50,7 +53,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 3 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 4 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -75,6 +78,11 @@ export interface EstratoIncendio {
   T: number | null;
   /** r: fração que restará ao fim do horizonte, de 0 a 1. */
   r: number | null;
+  /**
+   * Trajetória não linear ou fogos sucessivos (NT 027/2026, seção 3.3): intervalos do fogo ao início da
+   * recuperação linear, cada um com duração e déficit médio. Somam tₑ e substituem A × d × tₑ.
+   */
+  intervalos: import("./tipos").IntervaloPassado[];
   confianca: Confianca | null;
   fonte: string;
   /** M: material combustível, em toneladas de matéria seca por hectare. */
@@ -186,8 +194,15 @@ export interface CasoIncendio {
   rito: RitoIncendio;
   /** Multa administrativa: só registro. */
   multaInformada: number | null;
-  /** Reparação já paga pelo mesmo objeto em outra esfera: conciliada na memória, não abatida aqui. */
+  /** Reparação já paga pelo mesmo objeto em outra esfera: texto livre, conciliado na memória. */
   reparacaoOutraEsfera: string;
+  /** Pagamentos ou execuções pelo mesmo objeto em outra esfera, abatidos na extensão demonstrada (NT 027/2026, seção 2.2). */
+  deducoes: import("./apoio").DeducaoOutraEsfera[];
+  /**
+   * Queima prescrita ou controlada autorizada (NT 027/2026, seção 1): não é ilícita pelos efeitos previstos;
+   * só o dano excedente, não previsto ou causado por falha de execução ou de contenção, entra no cálculo.
+   */
+  queimaAutorizada: { resposta: Circunstancia; documento: string; excedente: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -210,6 +225,7 @@ export function estratoVazio(id: string): EstratoIncendio {
     esperaAnos: 0,
     T: null,
     r: null,
+    intervalos: [],
     confianca: null,
     fonte: "",
     material: par(),
@@ -278,6 +294,8 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     },
     multaInformada: null,
     reparacaoOutraEsfera: "",
+    deducoes: [],
+    queimaAutorizada: { resposta: c("nao_apurado"), documento: "", excedente: "" },
   };
 }
 
@@ -428,6 +446,8 @@ export interface CalculoIncendio {
   rito: ResultadoRito;
   atribuicao: ResultadoAtribuicao;
   imputacao: { permitida: boolean; motivo: string };
+  /** Pagamentos ou execuções pelo mesmo objeto em outra esfera, na extensão demonstrada (NT 027/2026, seção 2.2). */
+  deducoes: ResultadoDeducoes;
 }
 
 const S = {
@@ -601,11 +621,31 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       if (te < 0 || (T !== null && T < 0)) (L.erro(passo, `estrato.${e.id}.prazos`, `${nome}: prazos não podem ser negativos.`), (ok = false));
       if (r === 0) L.info(passo, `estrato.${e.id}.r0`, `${nome}: dano residual nulo só quando o diagnóstico confirma o retorno do atributo à referência; no incêndio severo ou recorrente, precisa ser demonstrado.`, S.residuo);
     }
+    // Fogos sucessivos ou trajetória não linear (NT 027/2026, seção 3.3): intervalos do fogo ao início da recuperação linear.
+    let ints: { anos: number; deficitMedio: number }[] | null = null;
+    if (!restrita && (e.intervalos ?? []).length > 0) {
+      const lidos: { anos: number; deficitMedio: number }[] = [];
+      let okI = true;
+      e.intervalos.forEach((iv, k) => {
+        if (iv.anos === null || iv.anos <= 0 || iv.deficitMedio === null || iv.deficitMedio < 0 || iv.deficitMedio > 1) {
+          L.erro(passo, `estrato.${e.id}.intervalo.${k}`, `${nome}, intervalo ${k + 1}: informe a duração (maior que zero) e o déficit médio, de 0% a 100%.`, S.perda);
+          okI = false;
+        } else lidos.push({ anos: iv.anos, deficitMedio: iv.deficitMedio });
+        if (vazio(iv.fonte)) L.aviso(passo, `estrato.${e.id}.intervalo.${k}.fonte`, `${nome}, intervalo ${k + 1}: informe a fonte (imagens datadas, vistoria).`, S.perda);
+      });
+      const somaI = lidos.reduce((t, x) => t + x.anos, 0);
+      if (okI && Math.abs(somaI - te) > 1e-6) {
+        L.erro(passo, `estrato.${e.id}.intervalos.soma`, `${nome}: os intervalos somam ${numCurto(somaI, 2)} anos e devem somar tₑ (${numCurto(te, 2)} anos), do fogo ao início da recuperação linear.`, S.perda);
+        okI = false;
+      }
+      if (okI) ints = lidos;
+      else ok = false;
+    }
     const resultado: ResultadoEstrato = { id: e.id, nome, areaEfetiva: A, passada: null, futura: null, interina: null, residualEquivalente: null, emissao: null, trajeto: null };
     if (!restrita && ok && d !== null && r !== null && T !== null) {
       const traj: Trajeto = { area: A, d, r, espera: te, T };
-      const total = perdaInterina(traj);
-      const passadaV = anosAteAcordo === null ? null : perdaAte(traj, anosAteAcordo);
+      const total = ints ? A * ints.reduce((t, x) => t + x.deficitMedio * x.anos, 0) + (A * (d + r) * T) / 2 : perdaInterina(traj);
+      const passadaV = anosAteAcordo === null ? null : ints ? perdaAteComIntervalos(A, ints, d, r, T, anosAteAcordo) : perdaAte(traj, anosAteAcordo);
       const entradas = [
         ent("A (área efetiva do estrato)", hectares(A), e.fonte),
         ent("d", porcento(d, 1), e.fonte),
@@ -613,9 +653,21 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
         ent("T", `${numCurto(T, 2)} anos`, e.fonte),
         ent("r", porcento(r, 1), e.fonte),
       ];
-      const conta = `${num(A, 2)} × ${numCurto(d, 4)} × ${numCurto(te, 2)} + ${num(A, 2)} × (${numCurto(d, 4)} + ${numCurto(r, 4)}) ÷ 2 × ${numCurto(T, 2)} = ${num(total, 2)} ha-ano`;
+      const conta = ints
+        ? `${num(A, 2)} × (${ints.map((x) => `${numCurto(x.deficitMedio, 4)} × ${numCurto(x.anos, 2)}`).join(" + ")}) + ${num(A, 2)} × (${numCurto(d, 4)} + ${numCurto(r, 4)}) ÷ 2 × ${numCurto(T, 2)} = ${num(total, 2)} ha-ano`
+        : `${num(A, 2)} × ${numCurto(d, 4)} × ${numCurto(te, 2)} + ${num(A, 2)} × (${numCurto(d, 4)} + ${numCurto(r, 4)}) ÷ 2 × ${numCurto(T, 2)} = ${num(total, 2)} ha-ano`;
       resultado.trajeto = traj;
-      resultado.interina = numero(`pi.${e.id}`, `Perda interina, ${nome}`, total, "ha-ano", "PI = A × d × tₑ + A × (d + r) ÷ 2 × T", conta, entradas, S.perda);
+      resultado.interina = numero(
+        `pi.${e.id}`,
+        `Perda interina, ${nome}`,
+        total,
+        "ha-ano",
+        ints ? "PI = A × Σ (déficit médio × duração) dos intervalos + A × (d + r) ÷ 2 × T" : "PI = A × d × tₑ + A × (d + r) ÷ 2 × T",
+        conta,
+        ints ? [...entradas, ...e.intervalos.map((iv, k) => ent(`Intervalo ${k + 1}`, `${porcento(iv.deficitMedio ?? 0, 1)} por ${numCurto(iv.anos ?? 0, 2)} anos`, iv.fonte))] : entradas,
+        S.perda,
+        ints ? "Trajetória não linear ou fogos sucessivos: cálculo por intervalos (NT 027/2026, seção 3.3)." : undefined,
+      );
       if (passadaV !== null) {
         resultado.passada = numero(
           `pi.${e.id}.passada`,
@@ -902,6 +954,15 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   if (!vazio(caso.reparacaoOutraEsfera)) {
     L.info("resultado", "outraEsfera", "A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória (Quadro 1).", "NT 027/2026, seção 2.2 e Quadro 1");
   }
+  const deducoes = conciliarDeducoes(L, "resultado", "NT 027/2026, seção 2.2 e Quadro 1", caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa);
+
+  // Queima prescrita ou controlada autorizada (NT 027/2026, seção 1)
+  const qa = caso.queimaAutorizada ?? { resposta: { resposta: "nao_apurado", evidencia: "" }, documento: "", excedente: "" };
+  if (qa.resposta.resposta === "sim") {
+    if (vazio(qa.documento)) L.erro("evento", "queimaAutorizada.documento", "Queima autorizada ou prescrita: informe a autorização ou o plano de queima.", S.objeto);
+    if (vazio(qa.excedente)) L.erro("evento", "queimaAutorizada.excedente", "Queima autorizada ou prescrita: descreva o dano excedente (não previsto, ou causado por falha de execução ou de contenção). Os efeitos previstos na autorização não entram no cálculo (NT 027/2026, seção 1).", S.objeto);
+    else L.aviso("estratos", "queimaAutorizada.estratos", "Queima autorizada ou prescrita: os estratos, as áreas e as emissões devem conter só o dano excedente; os efeitos previstos no plano ou na autorização não são tratados como ilícitos (NT 027/2026, seção 1).", S.objeto);
+  }
 
   const rito = ritoIncendio(caso);
   const atribuicao = atribuicaoIncendio(caso);
@@ -913,6 +974,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     areaEfetiva,
     anosAteAcordo,
     estratos,
+    deducoes,
     perda,
     compensacao,
     clima,

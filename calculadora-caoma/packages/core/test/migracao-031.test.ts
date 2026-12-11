@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TABELAS } from "../../params/src/index";
-import { aplicarReferenciasIncendio, aplicarReferenciasMineracao, calcularIncendio, calcularMineracao, exemploIncendioNT027, exemploMineracaoNT028, importarQualquer, type CasoIncendio, type CasoMineracao } from "../src/index";
+import { aplicarReferenciasIncendio, aplicarReferenciasMineracao, calcularIncendio, calcularMineracao, exemploIncendioNT027, exemploMineracaoNT028, importarQualquer,
+  VERSAO_ESQUEMA_INCENDIO, type CasoIncendio, type CasoMineracao } from "../src/index";
 
 /** Arquivo gravado pela versão 0.3.0 (esquema 1 dos módulos novos), com a técnica de 2018. */
 function arquivoAntigo(caso: CasoIncendio | CasoMineracao, tecnica: string): string {
@@ -14,7 +15,7 @@ describe("Arquivos da 0.3.0 com a referência de 2018 (esquema 1)", () => {
   it("incêndio: plantio_savanico vira plantio + savânica, o custo de 2018 sai e a Portaria entra", () => {
     const r = importarQualquer(arquivoAntigo(exemploIncendioNT027(), "plantio_savanico"));
     const c = r.caso as CasoIncendio;
-    expect(c.schemaVersion).toBe(3);
+    expect(c.schemaVersion).toBe(VERSAO_ESQUEMA_INCENDIO);
     expect(c.compensacao.tecnica).toBe("plantio");
     expect(c.compensacao.formacao).toBe("savanica");
     expect(r.avisos.some((a) => a.includes("Portaria Ibama nº 118/2022"))).toBe(true);

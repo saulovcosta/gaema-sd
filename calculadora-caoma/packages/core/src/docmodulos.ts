@@ -5,7 +5,7 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
-import { rotuloParcela, type Parcela } from "./apoio";
+import { NOME_ESFERA, rotuloParcela, type DeducaoOutraEsfera, type Parcela, type ResultadoDeducoes } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { conflitosDoModulo } from "./conflitos";
 import { dataBR } from "./datas";
@@ -132,6 +132,18 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
       cen.map((c) => [c.titulo, reais(c.fazer.valor), c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado", reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""), reais(c.esforco.valor), c.notas.join(" ") || "nenhuma"]),
     ),
     p("O arranjo em três colunas é da calculadora, para comparar as formas de cumprir: as notas não fixam três cenários."),
+  ];
+}
+
+function blocosDeducoes(lista: DeducaoOutraEsfera[], r: ResultadoDeducoes, parcelas: Parcela[], fonte: string): Bloco[] {
+  if (lista.length === 0) return [p("Nenhum pagamento ou execução em outra esfera foi informado.")];
+  const nome = (id: string): string => parcelas.find((x) => x.id === id)?.nome ?? (id || "não escolhida");
+  return [
+    tabela(`Pagamentos ou execuções em outra esfera (${fonte})`, ["Esfera", "Descrição", "Parcela", "Valor", "Abatido", "Motivo"], [
+      ...r.aceitas.map((a) => [NOME_ESFERA[a.deducao.esfera], a.deducao.descricao || "sem descrição", nome(a.parcela), a.deducao.valor !== null ? reais(a.deducao.valor) : "não informado", reais(a.abatido), `prova: ${a.deducao.prova}`]),
+      ...r.recusadas.map((x) => [NOME_ESFERA[x.deducao.esfera], x.deducao.descricao || "sem descrição", nome(x.deducao.parcela), x.deducao.valor !== null ? reais(x.deducao.valor) : "não informado", "R$ 0", x.motivo]),
+    ]),
+    p("O que foi pago ou executado pelo mesmo objeto abate-se na extensão demonstrada, até o valor da parcela; a multa é sanção e não se abate. As deduções não mudam o valor do dano."),
   ];
 }
 
@@ -263,8 +275,10 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       ["Fogos sucessivos", "Cada evento responde pela perda que acrescentou; registrar fogos anteriores no rito"],
       ["Custos de combate e dano de vizinhos", `${c.combate.recusados.length} item(ns) fora da soma; o prejuízo de vizinhos permanece com o prejudicado`],
       ["Reparação em outra esfera e sanção", (caso.multaInformada !== null ? `Multa de ${reais(caso.multaInformada)} só registrada; ` : "") + (caso.reparacaoOutraEsfera || "Sem reparação em outra esfera registrada")],
+      ["Queima prescrita ou controlada autorizada (seção 1)", caso.queimaAutorizada.resposta.resposta === "sim" ? `Sim (${caso.queimaAutorizada.resposta.evidencia || "sem evidência"}); autorização ou plano: ${caso.queimaAutorizada.documento || "não informado"}; só o dano excedente entra no cálculo: ${caso.queimaAutorizada.excedente || "não descrito"}` : `${NOME_RESPOSTA[caso.queimaAutorizada.resposta.resposta]}${caso.queimaAutorizada.resposta.evidencia ? ` (${caso.queimaAutorizada.resposta.evidencia})` : ""}`],
     ]),
   );
+  b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 027/2026, seção 2.2"));
   b.push(h(2, "11. Conflitos registrados"));
   b.push(...blocosConflitos("incendio"));
   b.push(h(2, "12. Execução"));
@@ -373,6 +387,13 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     tabela("Plano, conta de carbono e prova do proveito", ["Campo", "Registro"], [
       ["Plano de recuperação", caso.recuperacao.plano || "não descrito"],
       ["Plano aprovado pelo órgão ambiental", circ(caso.recuperacao.planoAprovado)],
+      ...(caso.componentes.some((k) => k.tipo === "cava_alagada")
+        ? [
+            ["Cava alagada: estabilidade das margens (seção 3.4)", circ(caso.cavaAlagada.estabilidadeMargens)],
+            ["Cava alagada: segurança contra acidentes (seção 3.4)", circ(caso.cavaAlagada.seguranca)],
+            ["Cava alagada: ausência de contaminação do lençol freático (seção 3.4)", circ(caso.cavaAlagada.semContaminacaoLencol)],
+          ]
+        : []),
       ["Conta de carbono: proteção permanente", circ(caso.clima.contaCarbono.protecaoPermanente)],
       ["Conta de carbono: método de medição", caso.clima.contaCarbono.metodo || "não informado"],
       ["Proveito: situação", caso.proveito.estado === "comprovado" ? "comprovado" : caso.proveito.estado === "inexistente" ? "inexistente" : "não apurado"],
