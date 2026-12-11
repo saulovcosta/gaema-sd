@@ -1,5 +1,5 @@
 /**
- * Testes obrigatórios: reproduzem os números da Nota Técnica CAOMA v8.2
+ * Testes obrigatórios: reproduzem os números da minuta anterior, conservados na NT 026/2026 (o incêndio da antiga seção 9.3 está hoje na NT 027/2026)
  * (seções 9.1, 9.2 e 9.3; Quadros A4, A10 e A11).
  *
  * Tolerância: 0,01 nos fatores e R$ 1 nos valores.

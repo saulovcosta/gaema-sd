@@ -1629,3 +1629,475 @@ tbody th {
   max-width: 40rem;
   color: var(--texto-2);
 }
+
+/* ------------------------------------------------------------------
+ * Três módulos (NT 026, 027 e 028/2026)
+ * ------------------------------------------------------------------ */
+
+.titulo-modulos {
+  margin-top: 1.4rem;
+  font-size: 1.15rem;
+}
+
+.modulos {
+  list-style: none;
+  margin: 0.6rem 0 1.2rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .modulos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.modulo-abrir {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1.5px solid var(--mata);
+  border-top-width: 6px;
+  background: var(--papel);
+  color: var(--grafite);
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--raio);
+}
+
+.modulo-abrir[data-modulo="incendio"] {
+  border-top-color: var(--sol);
+}
+
+.modulo-abrir[data-modulo="mineracao"] {
+  border-top-color: var(--solo);
+}
+
+.modulo-abrir:hover {
+  background: var(--nevoa);
+}
+
+.modulo-abrir:focus-visible {
+  outline: 3px solid var(--sol);
+  outline-offset: 2px;
+}
+
+.modulo-nota {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--cerrado);
+}
+
+.modulo-titulo {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--mata);
+}
+
+.modulo-resumo {
+  font-size: 0.92rem;
+  color: var(--texto-2);
+}
+
+.caso-modulo {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--cerrado);
+}
+
+/* Resposta em três estados, com evidência */
+.resposta {
+  border: 0;
+  border-top: 1px solid var(--linha);
+  margin: 0;
+  padding: 0.6rem 0 0.7rem;
+}
+
+.resposta legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.35rem;
+}
+
+.resposta-linha {
+  display: grid;
+  gap: 0.4rem;
+}
+
+@media (min-width: 40rem) {
+  .resposta-linha {
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    column-gap: 1rem;
+  }
+}
+
+.opcoes-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+
+.opcao-curta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.25rem;
+  white-space: nowrap;
+}
+
+.evidencia {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}
+
+.evidencia input {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  min-height: 2.25rem;
+}
+
+/* Rito e atribuição: dois blocos separados, lado a lado */
+.rito-atribuicao {
+  display: grid;
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+
+@media (min-width: 52rem) {
+  .rito-atribuicao {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.rito,
+.atribuicao {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-left: 5px solid var(--cerrado);
+  padding: 0.9rem 1rem;
+}
+
+.atribuicao {
+  border-left-color: var(--solo);
+}
+
+.rito h2,
+.atribuicao h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.4rem;
+}
+
+.rito[data-faixa="3"] {
+  border-left-color: var(--falta);
+}
+
+.faixa-valor {
+  font-size: 1.08rem;
+  margin: 0 0 0.3rem;
+}
+
+.provisoria {
+  color: var(--falta);
+  font-weight: 600;
+}
+
+.lista-curta {
+  padding-left: 1.1rem;
+  margin: 0.4rem 0;
+  font-size: 0.92rem;
+}
+
+.sugestoes {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sugestoes li {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.92rem;
+}
+
+.sugestoes .orgao {
+  font-weight: 700;
+}
+
+.sugestoes .situacao {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cerrado);
+}
+
+.sugestoes .pendente .situacao {
+  color: var(--falta);
+}
+
+.observacoes summary,
+.conflitos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.conflitos {
+  background: var(--atencao-fundo);
+  border: 1px solid var(--solo);
+  padding: 0.6rem 0.9rem;
+  margin: 1rem 0;
+}
+
+/* Parcelas e estados */
+.parcelas {
+  margin: 1.4rem 0;
+}
+
+.estado-parcela {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--linha);
+  white-space: nowrap;
+}
+
+.estado-parcela.quantificada {
+  background: #e3efe5;
+  border-color: var(--cerrado);
+}
+
+.estado-parcela.pendente_prova,
+.estado-parcela.exige_pericia {
+  background: var(--falta-fundo);
+  border-color: var(--falta);
+  color: var(--falta);
+}
+
+.estado-parcela.nao_aplicavel,
+.estado-parcela.zero_comprovado {
+  background: var(--nevoa);
+}
+
+.cenarios-explica.parcial {
+  color: var(--sol);
+  font-weight: 700;
+}
+
+.cenarios-explica.fora {
+  color: var(--texto-2);
+}
+
+/* Duas moedas */
+.duas-moedas {
+  margin: 1.4rem 0;
+}
+
+.moedas {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .moedas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.moeda {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-top: 5px solid var(--cerrado);
+  padding: 0.9rem 1rem;
+}
+
+.moeda[data-moeda="reais"] {
+  border-top-color: var(--sol);
+}
+
+.moeda h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.moeda .par {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dotted var(--linha);
+}
+
+.moeda dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.moeda .par.total dd {
+  font-size: 1.2rem;
+  color: var(--mata);
+}
+
+.moeda .menor {
+  display: block;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--texto-2);
+}
+
+.dica {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  border: 1px solid var(--texto-2);
+  font-size: 0.75rem;
+  cursor: help;
+}
+
+.nota-lateral {
+  border-left: 4px solid var(--sol);
+  background: var(--atencao-fundo);
+  padding: 0.55rem 0.8rem;
+  margin: 0.8rem 0;
+}
+
+.nota-lateral.ok {
+  border-left-color: var(--cerrado);
+  background: #e3efe5;
+}
+
+.recusados li {
+  color: var(--falta);
+}
+
+/* Documento na tela, no padrão das notas técnicas do CAOMA:
+ * serifa (Times New Roman), justificado, recuo de 1,25 cm, quadros numerados,
+ * cabeçalho cinza, bordas pretas e "Fonte:" abaixo. */
+.papel {
+  font-family: "Times New Roman", "Liberation Serif", Tinos, Times, serif;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: #000;
+  padding: 1.6rem 1.4rem;
+}
+
+.papel p {
+  text-align: justify;
+  text-indent: 1.25cm;
+  margin: 0 0 0.45rem;
+  hyphens: auto;
+}
+
+.papel .doc-titulo {
+  font-family: inherit;
+  font-stretch: 100%;
+  font-size: 1.02rem;
+  text-transform: uppercase;
+  text-align: center;
+  color: #000;
+}
+
+.papel .doc-subtitulo {
+  text-align: center;
+  text-indent: 0;
+  color: #000;
+  font-size: 0.95rem;
+  margin-bottom: 1.2rem;
+}
+
+.papel .doc-rodape {
+  text-indent: 0;
+  font-size: 0.8rem;
+  color: #000;
+}
+
+.papel h4 {
+  font-family: inherit;
+  font-stretch: 100%;
+  color: #000;
+  font-size: 1.02rem;
+  text-align: justify;
+}
+
+.papel .doc-t2 {
+  text-transform: uppercase;
+  margin: 1.4rem 0 0.6rem;
+}
+
+.papel .doc-t3 {
+  margin: 1rem 0 0.45rem;
+}
+
+.papel .doc-aviso {
+  text-indent: 0;
+  border: 1px solid #000;
+  background: none;
+}
+
+.papel .doc-lista {
+  list-style: lower-alpha;
+  padding-left: 1.6cm;
+  text-align: justify;
+}
+
+.papel .doc-lista li::marker {
+  content: counter(list-item, lower-alpha) ") ";
+}
+
+.papel table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+.papel caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 0.6rem 0 0.25rem;
+  color: #000;
+}
+
+.papel th,
+.papel td {
+  border: 1px solid #000;
+  padding: 0.2rem 0.3rem;
+  text-align: justify;
+  vertical-align: top;
+  color: #000;
+}
+
+.papel thead th {
+  background: #d9d9d9;
+  text-align: center;
+}
+
+.papel tbody th {
+  font-weight: 400;
+}
+
+.papel .doc-fonte {
+  text-indent: 0;
+  font-size: 0.85rem;
+  margin: 0.2rem 0 0.9rem;
+}

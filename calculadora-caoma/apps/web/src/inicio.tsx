@@ -1,16 +1,21 @@
 /** Tela inicial: casos guardados neste aparelho, novo caso, abrir arquivo, exemplos da nota. */
-import { casoVazio, dataBR, ErroDeImportacao, exemploIncendio93, exemploRevisao92, exemploSupressao91, importarCaso, VERSAO_NOTA } from "@caoma/core";
-import type { Caso } from "@caoma/core";
+import { casoIncendioVazio, casoMineracaoVazio, casoVazio, dataBR, ErroDeImportacao, exemploIncendioNT027, exemploIncendioResidual, exemploMineracaoComProveito, exemploMineracaoNT028, exemploRevisao92, exemploSupressao91, importarQualquer, LISTA_MODULOS, MODULOS } from "@caoma/core";
+import type { CasoQualquer, ModuloId } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apagarCaso, gravarCaso, guardaSoNaMemoria, listarCasos, novoId, type Registro } from "./armazenamento";
 import { InstalarComoAplicativo } from "./instalar";
 import { NO_ARTEFATO } from "./rota";
 
-const EXEMPLOS: { rotulo: string; detalhe: string; criar: () => Caso }[] = [
-  { rotulo: "Supressão de 10 ha de cerrado", detalhe: "Exemplo da seção 9.1 da nota, com valores hipotéticos.", criar: exemploSupressao91 },
-  { rotulo: "O mesmo caso, com revisão no marco", detalhe: "Exemplo da seção 9.2: medição três anos depois do acordo.", criar: exemploRevisao92 },
-  { rotulo: "Incêndio em 10 ha de cerrado", detalhe: "Exemplo da seção 9.3, com valores hipotéticos.", criar: exemploIncendio93 },
+const EXEMPLOS: { modulo: ModuloId; rotulo: string; detalhe: string; criar: () => CasoQualquer }[] = [
+  { modulo: "desmatamento", rotulo: "Supressão de 10 ha de cerrado", detalhe: "NT 026/2026, seção 9.1, com valores hipotéticos.", criar: exemploSupressao91 },
+  { modulo: "desmatamento", rotulo: "O mesmo caso, com revisão no marco", detalhe: "NT 026/2026, seção 9.2: medição três anos depois do acordo.", criar: exemploRevisao92 },
+  { modulo: "incendio", rotulo: "Incêndio em 10 ha de cerrado", detalhe: "NT 027/2026, seção 6: 9 hectares-ano e 235,5 tCO₂.", criar: exemploIncendioNT027 },
+  { modulo: "incendio", rotulo: "O mesmo incêndio, com 20% que não voltam", detalhe: "NT 027/2026, seção 6: 12 hectares-ano e 2,22 ha de projeto permanente.", criar: exemploIncendioResidual },
+  { modulo: "mineracao", rotulo: "Cascalheira de 2 ha em cerrado", detalhe: "NT 028/2026, seção 6: 30 hectares-ano e 293,6 tCO₂.", criar: exemploMineracaoNT028 },
+  { modulo: "mineracao", rotulo: "A mesma cascalheira, com proveito provado", detalhe: "NT 028/2026, seção 6: R$ 120.000 se provados volume vendido, preço e custos.", criar: exemploMineracaoComProveito },
 ];
+
+const VAZIOS: Record<ModuloId, (id: string) => CasoQualquer> = { desmatamento: casoVazio, incendio: casoIncendioVazio, mineracao: casoMineracaoVazio };
 
 export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
   const [casos, setCasos] = useState<Registro[] | null>(null);
@@ -21,7 +26,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
   const recarregar = (): void => void listarCasos().then(setCasos);
   useEffect(recarregar, []);
 
-  const criar = async (caso: Caso): Promise<void> => {
+  const criar = async (caso: CasoQualquer): Promise<void> => {
     caso.id = novoId();
     await gravarCaso(caso);
     abrir(caso.id);
@@ -29,7 +34,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
 
   const importar = async (arq: File): Promise<void> => {
     try {
-      const { caso, avisos, versaoOrigem } = importarCaso(await arq.text());
+      const { caso, avisos, versaoOrigem } = importarQualquer(await arq.text());
       caso.id = novoId();
       await gravarCaso(caso);
       setMensagens([`Arquivo aberto (esquema ${versaoOrigem}).`, ...avisos]);
@@ -45,12 +50,21 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       <section className="abertura">
         <h1>Quanto custa reparar o dano?</h1>
         <p>
-          A calculadora segue a Nota Técnica CAOMA sobre quantificação do dano ambiental, versão {VERSAO_NOTA}. Ela faz as contas e mostra de onde vem cada número. As respostas vêm do parecer técnico, salvo as que dependem de escolha jurídica do órgão de execução.
+          A calculadora segue três notas técnicas do CAOMA, uma por tipo de dano. Ela faz as contas e mostra de onde vem cada número. As respostas vêm do parecer técnico, salvo as que dependem de escolha jurídica do órgão de execução.
         </p>
+        <h2 className="titulo-modulos">Começar um caso novo</h2>
+        <ul className="modulos">
+          {LISTA_MODULOS.map((m) => (
+            <li key={m.id}>
+              <button type="button" className="modulo-abrir" data-modulo={m.id} onClick={() => void criar(VAZIOS[m.id](""))}>
+                <span className="modulo-nota">{m.nota}</span>
+                <span className="modulo-titulo">{m.titulo}</span>
+                <span className="modulo-resumo">{m.resumo}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
         <div className="acoes">
-          <button type="button" className="botao" onClick={() => void criar(casoVazio(""))}>
-            Começar um caso novo
-          </button>
           <button type="button" className="botao secundario" onClick={() => arquivo.current?.click()}>
             Abrir um caso salvo em arquivo
           </button>
@@ -101,7 +115,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
                     <span className="caso-nome">{nome}</span>
                     <span className="caso-detalhe">
                       {r.caso.identificacao.poligono.trim() ? `Polígono ${r.caso.identificacao.poligono}. ` : ""}
-                      {r.caso.evento === "incendio" ? "Incêndio" : "Supressão"}. Alterado em {dataBR(r.atualizadoEm.slice(0, 10))}.
+                      {MODULOS[(r.caso as { modulo?: ModuloId }).modulo ?? "desmatamento"].titulo} ({MODULOS[(r.caso as { modulo?: ModuloId }).modulo ?? "desmatamento"].nota}). Alterado em {dataBR(r.atualizadoEm.slice(0, 10))}.
                     </span>
                   </button>
                   {aApagar === r.id ? (
@@ -134,12 +148,13 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       </section>
 
       <section aria-labelledby="titulo-exemplos">
-        <h2 id="titulo-exemplos">Exemplos da nota técnica</h2>
+        <h2 id="titulo-exemplos">Exemplos das notas técnicas</h2>
         <p className="ajuda">Abrem uma cópia do exemplo, já preenchida, para ver como a conta funciona. Os valores são hipotéticos.</p>
         <ul className="lista-exemplos">
           {EXEMPLOS.map((e) => (
             <li key={e.rotulo}>
               <button type="button" className="caso-abrir" onClick={() => void criar(e.criar())}>
+                <span className="caso-modulo">{MODULOS[e.modulo].titulo}</span>
                 <span className="caso-nome">{e.rotulo}</span>
                 <span className="caso-detalhe">{e.detalhe}</span>
               </button>

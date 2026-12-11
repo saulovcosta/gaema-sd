@@ -1,14 +1,42 @@
 {
   "id": "fatores-fogo",
   "titulo": "Fatores da equação de emissão do incêndio",
-  "versao": "2026.12-nt8.2",
+  "versao": "2026.12-nt026-027-028",
   "dataBase": null,
-  "fonte": "Nota Técnica CAOMA v8.2, seção 5.7: Protocolo para Julgamento de Ações Ambientais do CNJ",
+  "fonte": "Protocolo para Julgamento de Ações Ambientais do CNJ (Recomendação CNJ nº 145/2023, Anexo II, incluído pela Recomendação CNJ nº 156/2024); NT 027/2026, seção 3.5",
   "observacoes": "O material combustível (M) NÃO tem valor padrão: vem do parecer, em toneladas de matéria seca por hectare. O fator de emissão é expresso em gramas de CO₂ por quilograma de matéria seca queimada.",
   "itens": [
-    { "id": "fc.florestal", "rotulo": "Fator de combustão: florestas tropicais e subtropicais", "valor": 0.32, "unidade": "fração", "fonte": "Protocolo do CNJ; NT CAOMA v8.2, seção 5.7", "dataBase": null },
-    { "id": "fc.savanica", "rotulo": "Fator de combustão: savanas e campos, como o Cerrado", "valor": 0.73, "unidade": "fração", "fonte": "Protocolo do CNJ; NT CAOMA v8.2, seção 5.7", "dataBase": null },
-    { "id": "fe.florestal", "rotulo": "Fator de emissão de CO₂: florestas", "valor": 1580, "unidade": "g/kg", "fonte": "Protocolo do CNJ; NT CAOMA v8.2, seção 5.7", "dataBase": null },
-    { "id": "fe.savanica", "rotulo": "Fator de emissão de CO₂: savanas e campos", "valor": 1613, "unidade": "g/kg", "fonte": "Protocolo do CNJ; NT CAOMA v8.2, seção 5.7", "dataBase": null }
+    {
+      "id": "fc.florestal",
+      "rotulo": "Fator de combustão: florestas tropicais e subtropicais",
+      "valor": 0.32,
+      "unidade": "fração",
+      "fonte": "Protocolo do CNJ, Anexo II (FC 0,32 e FE 1.580 para formações florestais da Amazônia e da Mata Atlântica; FC 0,73 e FE 1.613 para savanas e campos, como o Cerrado); NT 027/2026, seção 3.5",
+      "dataBase": null
+    },
+    {
+      "id": "fc.savanica",
+      "rotulo": "Fator de combustão: savanas e campos, como o Cerrado",
+      "valor": 0.73,
+      "unidade": "fração",
+      "fonte": "Protocolo do CNJ, Anexo II (FC 0,32 e FE 1.580 para formações florestais da Amazônia e da Mata Atlântica; FC 0,73 e FE 1.613 para savanas e campos, como o Cerrado); NT 027/2026, seção 3.5",
+      "dataBase": null
+    },
+    {
+      "id": "fe.florestal",
+      "rotulo": "Fator de emissão de CO₂: florestas",
+      "valor": 1580,
+      "unidade": "g/kg",
+      "fonte": "Protocolo do CNJ, Anexo II (FC 0,32 e FE 1.580 para formações florestais da Amazônia e da Mata Atlântica; FC 0,73 e FE 1.613 para savanas e campos, como o Cerrado); NT 027/2026, seção 3.5",
+      "dataBase": null
+    },
+    {
+      "id": "fe.savanica",
+      "rotulo": "Fator de emissão de CO₂: savanas e campos",
+      "valor": 1613,
+      "unidade": "g/kg",
+      "fonte": "Protocolo do CNJ, Anexo II (FC 0,32 e FE 1.580 para formações florestais da Amazônia e da Mata Atlântica; FC 0,73 e FE 1.613 para savanas e campos, como o Cerrado); NT 027/2026, seção 3.5",
+      "dataBase": null
+    }
   ]
 }

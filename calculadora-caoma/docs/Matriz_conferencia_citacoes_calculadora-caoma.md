@@ -1,105 +1,163 @@
-# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 0.2.0
+# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 0.3.0
 
-Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026.
+Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026. Substitui a matriz da versão 0.2.0.
 
-Objeto: todo texto que o aplicativo apresenta como literal da Nota Técnica CAOMA sobre quantificação do dano ambiental (minuta entregue pelo usuário, tratada no projeto como versão 8.2), o precedente, os dispositivos e os atos normativos citados em tela, em documento gerado ou em tabela de parâmetros.
+Objeto: todo texto que o aplicativo apresenta como literal das NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal), o precedente, os dispositivos, os atos normativos e os parâmetros citados em tela, em documento gerado ou em tabela.
 
-Método: comparação por programa (`comparar.py`, fora do repositório), depois de normalizar espaços, aspas, hífens e marcas de formatação. O texto de comparação é o extraído do arquivo .docx da nota, que não foi copiado para o repositório; os números de linha (l.) referem-se a esse texto extraído. Categorias: idêntico; adaptação declarada (o aplicativo não apresenta o trecho como literal); divergente; não localizado. Precedente e normas foram abertos no portal oficial indicado em cada linha.
+Método: comparação por programa (`comparar3.py`, fora do repositório) contra o texto extraído dos arquivos .docx das três notas entregues pelo usuário (a NT 026/2026 na revisão com tE, tA e dA), depois de normalizar espaços, aspas e hífens. As notas não foram copiadas para o repositório. Categorias: idêntico; adaptação declarada; divergente; não localizado. Normas e precedente abertos no portal indicado em cada linha.
 
-Limite: a conferência foi feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.
+Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.
 
 ## 1. Quadro-resumo
 
 | Grupo | Itens | Divergentes ou não localizados | Observação |
 |---|---|---|---|
-| Vocabulário (Anexo V) | 7 | 0 | 7 idêntico |
-| Cláusulas (Anexo IV): título | 7 | 0 | 7 idêntico |
-| Cláusulas (Anexo IV): texto | 13 | 0 | 12 idêntico; 1 idêntico na parte da nota |
-| Perguntas dos passos (Anexo V) | 9 | 0 | 6 idêntico; 3 adaptação declarada |
-| Precedentes | 1 | 0 | REsp 2.200.069/MT, aberto no portal do STJ |
-| Dispositivos e atos normativos | 5 | 0 | 4 lidos em portal oficial; 1 com existência confirmada e texto não aberto (pendência 1) |
-| Parâmetros numéricos atribuídos ao Protocolo do CNJ | 7 | 0 | lidos no PDF do Anexo II publicado pelo CNJ |
-| Total | 49 | 0 | |
+| Vocabulário (Anexo V) | 8 | 0 | 8 idêntico |
+| Vocabulário (seção 3.3) | 4 | 0 | 4 idêntico |
+| Convenção de compensação (seção 3.3) | 2 | 0 | 2 idêntico |
+| Quesitos (Anexo I) | 21 | 0 | 21 idêntico |
+| Cláusulas (Anexo IV): título | 8 | 0 | 8 idêntico |
+| Cláusulas (Anexo IV): texto | 14 | 0 | 13 idêntico; 1 idêntico na parte da nota |
+| Perguntas dos passos (roteiro em linguagem simples) | 27 | 0 | 16 idêntico; 11 adaptação declarada |
+| Precedente | 1 | 0 | REsp 2.200.069/MT, inteiro teor no portal do STJ |
+| Dispositivos e atos normativos | 12 | 0 | 9 lidos em portal oficial; 3 com texto não aberto (pendências 1 a 3) |
+| Parâmetros numéricos | 10 | 0 | Protocolo do CNJ (PDF do Anexo II) e estudo de custos de 2018 (PDF da TNC) |
+| Total | 107 | 0 | |
 
-## 2. Transcrições literais e textos derivados da nota
+## 2. Textos apresentados como literais das notas
 
-| Nº | Trecho no aplicativo | Onde aparece | Fonte conferida | Resultado |
+| Nº | Trecho no aplicativo | Onde aparece | Nota e linha | Resultado |
 |---|---|---|---|---|
-| 1 | Hectare-ano é um hectare sem os serviços da vegetação durante um ano; mede perda e não é hectare de terra a en [...] | simples.ts, verbete Hectare-ano | Nota, l. 1217 | idêntico |
-| 2 | Déficit é a fração dos serviços que falta, de 0% a 100%. | simples.ts, verbete Déficit | Nota, l. 1217 | idêntico |
-| 3 | Dano interino é a perda durante o tempo em que a área fica degradada. | simples.ts, verbete Dano interino | Nota, l. 1217 | idêntico |
-| 4 | Dano residual é o que não volta mesmo depois da recuperação. | simples.ts, verbete Dano residual | Nota, l. 1217 | idêntico |
-| 5 | Fator de compensação é a quantidade de hectares de projeto necessária para cada hectare degradado. | simples.ts, verbete Fator de compensação | Nota, l. 1217 | idêntico |
-| 6 | Os marcos t0, t1 e tR são as datas do evento, do acordo ou do ajuizamento e do fim da recuperação. | simples.ts, verbete Marcos t0, t1 e tR | Nota, l. 1217 | idêntico |
-| 7 | Dez anos não são regra: o prazo vem do diagnóstico. | simples.ts, verbete Prazo de recuperação | Nota, l. 1217 | idêntico |
-| 8 | Cumprimento do projeto de recuperação aprovado | documentos.ts, título | Nota, l. 1169 | idêntico |
-| 9 | O compromissário obriga-se a executar integralmente o projeto de recuperação aprovado pelo órgão ambiental no [...] | documentos.ts, cláusula Cumprimento do projeto de recuperação aprovado | Nota, l. 1169 | idêntico |
-| 10 | Revisão do saldo | documentos.ts, título | Nota, l. 1171 | idêntico |
-| 11 | O compromissário obriga-se a compensar a perda interina futura estimada na memória de cálculo anexa. Nos marco [...] | documentos.ts, cláusula Revisão do saldo | Nota, l. 1171 | idêntico |
-| 12 | Dano residual | documentos.ts, título | Nota, l. 156 | idêntico |
-| 13 | O dano residual estimado na memória de cálculo será confirmado no marco de resultado, conforme a medição previ [...] | documentos.ts, cláusula Dano residual | Nota, l. 1173 | idêntico |
-| 14 | Conta de carbono | documentos.ts, título | Nota, l. 1143 | idêntico |
-| 15 | A parcela climática corresponde à emissão de | documentos.ts, cláusula Conta de carbono, trecho fixo 1 | Nota, l. 297 | idêntico |
-| 16 | tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. Serão cre [...] | documentos.ts, cláusula Conta de carbono, trecho fixo 2 | Nota, l. 1175 | idêntico |
-| 17 | conforme medição nos marcos de verificação, pelo método do plano e com parecer técnico; remoções projetadas nã [...] | documentos.ts, cláusula Conta de carbono, trecho fixo 3 | Nota, l. 1175 | idêntico |
-| 18 | tCO₂, será pago em [•] parcelas. O saldo não fixado até o marco de resultado, em [data], será pago em dinheiro [...] | documentos.ts, cláusula Conta de carbono, trecho fixo 4 | Nota, l. 1175 | idêntico |
-| 19 | por tonelada, atualizados pelo [índice], o que for maior. A diferença apurada em marco intermediário, em caso [...] | documentos.ts, cláusula Conta de carbono, trecho fixo 5 | Nota, l. 1175 | idêntico |
-| 20 | A parcela climática corresponde à emissão de [•] tCO₂ e será cumprida em dinheiro, em espécie ou de forma mist [...] | documentos.ts, cláusula Conta de carbono | Nota, l. 1175. A primeira frase é a da nota, com "[•]"; o parêntese final é aviso do aplicativo de que a cláusula não foi preenchida. | idêntico na parte da nota |
-| 21 | Garantia | documentos.ts, título | Nota, l. 593 | idêntico |
-| 22 | A garantia cobre, em parcelas distintas, o custo da execução substitutiva da recuperação, a compensação vencid [...] | documentos.ts, cláusula Garantia | Nota, l. 1177 | idêntico |
-| 23 | Inadimplemento | documentos.ts, título | Nota, l. 1179 | idêntico |
-| 24 | Verificado o descumprimento, o Ministério Público notificará o compromissário para manifestação ou saneamento [...] | documentos.ts, cláusula Inadimplemento | Nota, l. 1179 | idêntico |
-| 25 | Quitação | documentos.ts, título | Nota, l. 599 | idêntico |
-| 26 | A quitação será dada por obrigação, atributo, polígono e período efetivamente satisfeitos, com ressalva expres [...] | documentos.ts, cláusula Quitação | Nota, l. 1181 | idêntico |
-| 27 | Em todos os casos, a memória de cálculo integra o termo como anexo, e as cláusulas remetem a ela para quantida [...] | documentos.ts, cláusula Quitação | Nota, l. 1183 | idêntico |
-| 28 | Onde e quanto? | passos.tsx | Nota, l. 1189 | idêntico |
-| 29 | Desde quando? | passos.tsx | Nota, l. 1191 | idêntico |
-| 30 | Quanto se perdeu? | passos.tsx | Nota, l. 1193 | idêntico |
-| 31 | Como recuperar? | passos.tsx | A nota traz "d) Quanto tempo para recuperar, e o que não volta?" (l. 1195). A pergunta do aplicativo é redação própria. | adaptação declarada |
-| 32 | Como compensar esse tempo de perda? | passos.tsx | Nota, l. 1199 | idêntico |
-| 33 | E o clima? | passos.tsx | Nota, l. 1203 | idêntico |
-| 34 | O responsável lucrou? Há dano moral coletivo? | passos.tsx | Junção das letras "i" (l. 1205) e "j" (l. 1207) do Anexo V. Cada metade é idêntica à nota. | adaptação declarada |
-| 35 | Algo foi contado duas vezes? O resultado é plausível? | passos.tsx | Junção das letras "k" (l. 1209) e "l" (l. 1211) do Anexo V. Cada metade é idêntica à nota. | adaptação declarada |
-| 36 | Como acompanhar? | passos.tsx | Nota, l. 1213 | idêntico |
+| 1 | Hectare-ano é um hectare sem os serviços da vegetação durante um ano; mede perda e não é hectare de terra a entregar. | simples.ts, Hectare-ano | NT 026/2026, l. 1257 | idêntico |
+| 2 | Déficit é a fração dos serviços que falta, de 0% a 100%. | simples.ts, Déficit | NT 026/2026, l. 1257 | idêntico |
+| 3 | Dano interino é a perda durante o tempo em que a área fica degradada. | simples.ts, Dano interino | NT 026/2026, l. 1257 | idêntico |
+| 4 | Dano residual é o que não volta mesmo depois da recuperação. | simples.ts, Dano residual | NT 026/2026, l. 1257 | idêntico |
+| 5 | Compensação ecológica é a restauração adicional que paga o tempo de perda e o déficit que não volta; soma-se à recomposi [...] | simples.ts, Compensação ecológica | NT 026/2026, l. 1257 | idêntico |
+| 6 | Fator de compensação é a quantidade de hectares de projeto necessária para cada hectare degradado. | simples.ts, Fator de compensação | NT 026/2026, l. 1257 | idêntico |
+| 7 | Os marcos tE, tA e tR são as datas do evento, do acordo ou do ajuizamento e do fim da recuperação. | simples.ts, Marcos tE, tA e tR | NT 026/2026, l. 1257 | idêntico |
+| 8 | Dez anos não são regra: o prazo vem do diagnóstico. | simples.ts, Prazo de recuperação | NT 026/2026, l. 1257 | idêntico |
+| 9 | O hectare-ano corresponde à perda integral da função de referência em um hectare durante um ano, ou à combinação equival [...] | simples.ts, Hectare-ano | NT 027/2026, l. 81 | idêntico |
+| 10 | O hectare-ano corresponde à perda integral da função de referência em um hectare durante um ano, ou à combinação equival [...] | simples.ts, Hectare-ano | NT 028/2026, l. 81 | idêntico |
+| 11 | A convenção dimensiona a compensação da perda interina e não prova, por si, a reposição de perda permanente. | simples.ts, Compensação da perda interina | NT 027/2026, l. 89 | idêntico |
+| 12 | A convenção dimensiona a compensação da perda interina e não prova, por si, a reposição de perda permanente. | simples.ts, Compensação da perda interina | NT 028/2026, l. 87 | idêntico |
+| 13 | Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da [...] | comum.ts, TEXTO_CONVENCAO | NT 027/2026, l. 89 | idêntico |
+| 14 | Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da [...] | comum.ts, TEXTO_CONVENCAO | NT 028/2026, l. 87 | idêntico |
+| 15 | a) Qual a área queimada, por fitofisionomia e por severidade, e em que data provável ocorreu o fogo? Quais imagens foram [...] | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 317 | idêntico |
+| 16 | b) O fogo atingiu área de preservação permanente, reserva legal, vereda, mata de galeria ou unidade de conservação? Em q [...] | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 319 | idêntico |
+| 17 | c) A área queimou nos três anos anteriores? A cicatriz está sobreposta ou é contígua a desmatamento recente? | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 321 | idêntico |
+| 18 | d) Onde está o ponto provável de ignição, e quais elementos o indicam? Houve falha de contenção ou ausência de medida de [...] | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 323 | idêntico |
+| 19 | e) Qual a perda inicial dos serviços da vegetação em cada estrato e em quanto tempo se espera a regeneração? Qual atribu [...] | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 325 | idêntico |
+| 20 | f) Há indício de dano que não voltará, como invasão por gramíneas exóticas ou morte de árvores que não rebrotam? | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 327 | idêntico |
+| 21 | g) Qual técnica de recuperação é adequada a cada estrato, com que custo e com que indicadores de acompanhamento? | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 329 | idêntico |
+| 22 | h) Qual a massa de material combustível por hectare, de onde vem esse valor e como foram compatibilizadas as unidades da [...] | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 331 | idêntico |
+| 23 | i) Quais custos de combate foram suportados, por quem e com que comprovação? | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 333 | idêntico |
+| 24 | j) Há prova de vantagem econômica obtida com o fogo e de alternativa lícita comparável? | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 335 | idêntico |
+| 25 | k) Houve mortandade expressiva de fauna silvestre, ou a queima ficou restrita a pastagem plantada ou palhada? | quesitos.ts, QUESITOS_INCENDIO | NT 027/2026, l. 337 | idêntico |
+| 26 | a) Qual a área da cava, das pilhas, dos acessos e dos pátios, em que datas foi aberta e que vegetação havia em cada part [...] | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 323 | idêntico |
+| 27 | b) A lavra atingiu área de preservação permanente, reserva legal, leito ou unidade de conservação? Em que extensão? | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 325 | idêntico |
+| 28 | c) Havia licença ambiental e título minerário? Em que a atividade se afastou deles? | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 327 | idêntico |
+| 29 | d) Qual o volume extraído, por que método foi estimado e com que incerteza? | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 329 | idêntico |
+| 30 | e) Houve uso de explosivo, de mercúrio, de cianeto ou de outro produto químico? Há barramento ou bacia de rejeito? | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 331 | idêntico |
+| 31 | f) Há erosão, instabilidade de taludes ou carreamento de sedimentos para cursos d'água? Em que trecho? | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 333 | idêntico |
+| 32 | g) Quais medidas de urgência são necessárias e qual plano de recuperação é adequado, com uso final, cronograma, indicado [...] | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 335 | idêntico |
+| 33 | h) Em quanto tempo se espera a recuperação depois da reconformação e que fração dos serviços não voltará? | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 337 | idêntico |
+| 34 | i) Qual a área de vegetação efetivamente suprimida, qual o estoque de carbono dela e qual a emissão estimada, segundo o [...] | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 339 | idêntico |
+| 35 | j) Qual o volume vendido, o preço e os custos, com que prova? O que já foi pago à União pela mesma extração, a que títul [...] | quesitos.ts, QUESITOS_MINERACAO | NT 028/2026, l. 341 | idêntico |
+| 36 | Cumprimento do projeto de recuperação aprovado | documentos.ts | NT 026/2026, l. 1207 | idêntico |
+| 37 | O compromissário obriga-se a executar integralmente o projeto de recuperação aprovado pelo órgão ambiental no processo i [...] | documentos.ts, Cumprimento do projeto de recuperação aprovado | NT 026/2026, l. 1207 | idêntico |
+| 38 | Revisão do saldo | documentos.ts | NT 026/2026, l. 1209 | idêntico |
+| 39 | O compromissário obriga-se a compensar a perda interina futura estimada na memória de cálculo anexa. Nos marcos de traje [...] | documentos.ts, Revisão do saldo | NT 026/2026, l. 1209 | idêntico |
+| 40 | Dano residual | documentos.ts | NT 026/2026, l. 168 | idêntico |
+| 41 | O dano residual estimado na memória de cálculo será confirmado no marco de resultado, conforme a medição prevista no pla [...] | documentos.ts, Dano residual | NT 026/2026, l. 1211 | idêntico |
+| 42 | Conta de carbono | documentos.ts | NT 026/2026, l. 1181 | idêntico |
+| 43 | A parcela climática corresponde à emissão de | documentos.ts, Conta de carbono, trecho 1 | NT 026/2026, l. 311 | idêntico |
+| 44 | tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. Serão creditadas as [...] | documentos.ts, Conta de carbono, trecho 2 | NT 026/2026, l. 1213 | idêntico |
+| 45 | conforme medição nos marcos de verificação, pelo método do plano e com parecer técnico; remoções projetadas não equivale [...] | documentos.ts, Conta de carbono, trecho 3 | NT 026/2026, l. 1213 | idêntico |
+| 46 | tCO₂, será pago em [•] parcelas. O saldo não fixado até o marco de resultado, em [data], será pago em dinheiro, ao preço [...] | documentos.ts, Conta de carbono, trecho 4 | NT 026/2026, l. 1213 | idêntico |
+| 47 | por tonelada, atualizados pelo [índice], o que for maior. A diferença apurada em marco intermediário, em caso de atraso [...] | documentos.ts, Conta de carbono, trecho 5 | NT 026/2026, l. 1213 | idêntico |
+| 48 | A parcela climática corresponde à emissão de [•] tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conform [...] | documentos.ts, Conta de carbono | NT 026/2026, Anexo IV. A primeira frase é a da nota; o parêntese final é aviso da calculadora quando a cláusula não pode ser preenchida. | idêntico na parte da nota |
+| 49 | Conversão do excedente | documentos.ts | NT 026/2026, l. 1215 | idêntico |
+| 50 | O desembolso em dinheiro que exceder R$ [•], limite de viabilidade fixado na ficha de negociação, converte-se em obrigaç [...] | documentos.ts, Conversão do excedente | NT 026/2026, l. 1215 | idêntico |
+| 51 | Garantia | documentos.ts | NT 026/2026, l. 603 | idêntico |
+| 52 | A garantia cobre, em parcelas distintas, o custo da execução substitutiva da recuperação, a compensação vencida e não sa [...] | documentos.ts, Garantia | NT 026/2026, l. 1217 | idêntico |
+| 53 | Inadimplemento | documentos.ts | NT 026/2026, l. 1219 | idêntico |
+| 54 | Verificado o descumprimento, o Ministério Público notificará o compromissário para manifestação ou saneamento no prazo f [...] | documentos.ts, Inadimplemento | NT 026/2026, l. 1219 | idêntico |
+| 55 | Quitação | documentos.ts | NT 026/2026, l. 609 | idêntico |
+| 56 | A quitação será dada por obrigação, atributo, polígono e período efetivamente satisfeitos, com ressalva expressa do que [...] | documentos.ts, Quitação | NT 026/2026, l. 1221 | idêntico |
+| 57 | Em todos os casos, a memória de cálculo integra o termo como anexo, e as cláusulas remetem a ela para quantidades, prazo [...] | documentos.ts, Quitação | NT 026/2026, l. 1223 | idêntico |
+| 58 | Onde e quanto? | passos.tsx | NT 026/2026, l. 1229 | idêntico |
+| 59 | Desde quando? | passos.tsx | NT 026/2026, l. 1231 | idêntico |
+| 60 | Quanto se perdeu? | passos.tsx | NT 026/2026, l. 1233 | idêntico |
+| 61 | Como recuperar? | passos.tsx | NT 026/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 62 | Como compensar esse tempo de perda? | passos.tsx | NT 026/2026, l. 1239 | idêntico |
+| 63 | E o clima? | passos.tsx | NT 026/2026, l. 1243 | idêntico |
+| 64 | O responsável lucrou? Há dano moral coletivo? | passos.tsx | NT 026/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 65 | Qual o rito e quem atua? | passos.tsx | NT 026/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 66 | Algo foi contado duas vezes? O resultado é plausível? | passos.tsx | NT 026/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 67 | Como acompanhar? | passos.tsx | NT 026/2026, l. 1253 | idêntico |
+| 68 | Onde e quanto queimou? | incendio-ui.tsx | NT 027/2026, l. 345 | idêntico |
+| 69 | Quem deu causa? | incendio-ui.tsx | NT 027/2026, l. 349 | idêntico |
+| 70 | Quanto se perdeu e por quanto tempo? | incendio-ui.tsx | NT 027/2026, l. 351 | idêntico |
+| 71 | Como recuperar e compensar esse tempo? | incendio-ui.tsx | NT 027/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 72 | E o clima? | incendio-ui.tsx | NT 027/2026, l. 355 | idêntico |
+| 73 | Quem pagou o combate? Houve lucro com o fogo? | incendio-ui.tsx | NT 027/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 74 | Há dano moral coletivo? | incendio-ui.tsx | NT 027/2026, l. 361 | idêntico |
+| 75 | Qual o rito e quem atua? | incendio-ui.tsx | NT 027/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 76 | Onde e quanto? | mineracao-ui.tsx | NT 028/2026, l. 349 | idêntico |
+| 77 | Quanto foi extraído? | mineracao-ui.tsx | NT 028/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 78 | Quanto se perdeu até o acordo e quanto se perderá até a recuperação? | mineracao-ui.tsx | NT 028/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 79 | Como recuperar? Como compensar? | mineracao-ui.tsx | NT 028/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+| 80 | A lavra atingiu rio ou área de preservação permanente? Há indício de produto tóxico ou estrutura de rejeitos? | mineracao-ui.tsx | NT 028/2026, l. 351 | idêntico |
+| 81 | E o clima? | mineracao-ui.tsx | NT 028/2026, l. 361 | idêntico |
+| 82 | O responsável lucrou? | mineracao-ui.tsx | NT 028/2026, l. 363 | idêntico |
+| 83 | Há dano moral coletivo? | mineracao-ui.tsx | NT 028/2026, l. 365 | idêntico |
+| 84 | Qual o rito e quem atua? | mineracao-ui.tsx | NT 028/2026. Redação da calculadora ou junção de letras do roteiro em linguagem simples; não é apresentada como citação. | adaptação declarada |
+
+Textos do pedido do usuário, que não são citação de nota: o rótulo "Restauração adicional (compensação do tempo de perda)" e a explicação "Soma-se à recomposição no local; não é compensação de reserva legal do art. 66 da Lei 12.651/2012, que não alcança supressão posterior a 22/7/2008." O conteúdo da explicação corresponde à NT 026/2026, seção 3.6, e ao art. 66 da Lei nº 12.651/2012 (item 4.6 abaixo).
 
 ## 3. Precedente
 
-| Como citado no aplicativo | Dados na fonte | Fonte | Resultado |
+| Como citado | Dados na fonte | Fonte | Resultado |
 |---|---|---|---|
-| "critérios do voto no REsp 2.200.069/MT" (tela do passo "Proveito e dano moral"; memória de cálculo, item 14), com cinco critérios: contribuição causal, situação socioeconômica, extensão e perenidade do dano, gravidade da culpa e proveito obtido | Recurso Especial nº 2200069 - MT (2024/0266181-2). Relatora: Ministra Regina Helena Costa. Primeira Turma, por unanimidade. Julgado em 13/5/2025. Publicação no DJEN/CNJ de 21/5/2025. Trecho do voto: "a contribuição causal do infrator e sua respectiva situação socioeconômica; a extensão e a perenidade do dano; a gravidade da culpa e o proveito obtido com o ilícito" (1 ocorrência literal no inteiro teor; cada critério localizado por busca no texto) | Inteiro teor baixado do portal do STJ: https://processo.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202402661812&dt_publicacao=21%2F05%2F2025 | confere |
-
-Teste rápido aplicado: a data do julgado é posterior às normas que menciona; a relatora integrava a Primeira Turma na data (consta do próprio acórdão); o aplicativo não usa aspas, só nomeia os critérios, e os nomes correspondem ao trecho do voto.
+| Critérios do voto no REsp 2.200.069/MT (contribuição causal, situação socioeconômica, extensão e perenidade do dano, gravidade da culpa e proveito obtido), nos três módulos | REsp nº 2200069 - MT (2024/0266181-2), Rel. Min. Regina Helena Costa, Primeira Turma, julgado em 13/5/2025, DJEN de 21/5/2025; trecho do voto: "a contribuição causal do infrator e sua respectiva situação socioeconômica; a extensão e a perenidade do dano; a gravidade da culpa e o proveito obtido com o ilícito" | https://processo.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202402661812&dt_publicacao=21%2F05%2F2025 (aberto nesta sessão, na rodada anterior) | confere |
 
 ## 4. Dispositivos e atos normativos
 
-| Como citado no aplicativo | O que foi lido na fonte | Fonte | Resultado |
-|---|---|---|---|
-| Constituição, art. 7º, IV (aviso quando a fonte de um valor menciona salário mínimo) | "salário mínimo [...] sendo vedada sua vinculação para qualquer fim" | Portal da Câmara dos Deputados, texto da publicação original da Constituição de 1988 (o portal do Planalto não respondeu na sessão) | confere |
-| Constituição, art. 225, § 3º (registro de que multa não abate a reparação) | "As condutas e atividades consideradas lesivas ao meio ambiente sujeitarão os infratores, pessoas físicas ou jurídicas, a sanções penais e administrativas, independentemente da obrigação de reparar os danos causados." | Idem | confere |
-| Recomendação CNJ nº 145/2023 (tabela `preco-carbono.json`) | Recomendação nº 145, de 27/9/2023. Ementa: recomenda a adoção do "Protocolo para Julgamento de Ações Ambientais". Situação: alterada. DJe/CNJ nº 229/2023, de 27/9/2023, p. 9-10 | https://atos.cnj.jus.br/atos/detalhar/5278 | confere |
-| "Anexo II, incluído pela Recomendação CNJ nº 156/2024" (mesma tabela) | Recomendação nº 156, de 3/10/2024. Ementa: altera a Recomendação CNJ nº 145/2023 para incluir o Protocolo, Segundo Escopo, como segundo anexo. Situação: vigente. DJe/CNJ nº 243/2024, de 9/10/2024, p. 15-16. A página da Recomendação nº 145 registra que o Anexo II foi depois atualizado por despacho no processo SEI 09969/2023 | https://atos.cnj.jus.br/atos/detalhar/5776 | confere |
-| Portaria Ibama nº 118/2022 (tabela `custos-recuperacao.json`, citada como origem indicada pela nota para os custos do Quadro A7) | Existência, data (3/10/2022) e objeto (estimativa de custos de recuperação por bioma) constam do título da página de legislação do Ibama e de resumos de terceiros. O texto e o anexo com os valores não abriram: o sítio do Ibama exige navegador com verificação | https://www.ibama.gov.br/component/legislacao/?view=legislacao&legislacao=139171 | existência confirmada; texto não aberto (pendência 1) |
+| Nº | Como citado | O que foi lido | Fonte | Resultado |
+|---|---|---|---|---|
+| 4.1 | Constituição, art. 7º, IV (salário mínimo não serve de unidade) | "vedada sua vinculação para qualquer fim" | Portal da Câmara, publicação original da Constituição | confere |
+| 4.2 | Constituição, art. 225, § 3º (multa não abate a reparação) | "independentemente da obrigação de reparar os danos causados" | Idem | confere |
+| 4.3 | Constituição, art. 20, III e XI (bens da União diversos do minério, na mineração) | III: rios "que banhem mais de um Estado"; IX: recursos minerais; XI: "as terras tradicionalmente ocupadas pelos índios" | Idem | confere na publicação original |
+| 4.4 | Lei nº 14.944/2024, art. 45, § 2º (nexo tecnicamente estabelecido, no incêndio) | "desde que a responsabilidade seja tecnicamente estabelecida por meio de comprovação de nexo causal" | https://www2.camara.leg.br/legin/fed/lei/2024/lei-14944-31-julho-2024-796016-publicacaooriginal-172511-pl.html | confere na publicação original (ver pendência 4) |
+| 4.5 | Lei nº 12.651/2012, arts. 7º e 17 (dever de conservação da APP e da reserva legal, no incêndio) | Art. 7º: vegetação de APP "deverá ser mantida pelo proprietário da área, possuidor ou ocupante a qualquer título"; art. 17: reserva legal "deve ser conservada com cobertura de vegetação nativa" | https://www2.camara.leg.br/legin/fed/lei/2012/lei-12651-25-maio-2012-613076-publicacaooriginal-136199-pl.html | confere na publicação original |
+| 4.6 | Lei nº 12.651/2012, art. 66 (compensação de reserva legal não alcança supressão posterior a 22/7/2008) | "que detinha, em 22 de julho de 2008, área de Reserva Legal em extensão inferior" | Idem | confere na publicação original |
+| 4.7 | Recomendação CNJ nº 145/2023 e nº 156/2024 (Protocolo, Anexo II) | Recomendação nº 145, de 27/9/2023; nº 156, de 3/10/2024, que incluiu o Segundo Escopo como Anexo II | https://atos.cnj.jus.br/atos/detalhar/5278 e /5776 | confere |
+| 4.8 | Resolução CPJ nº 003/2026 (atribuição das Promotorias Regionais Ambientais), artigos citados nas notas | Não aberto: ato interno do MPTO. Os artigos e critérios que a calculadora usa foram conferidos só contra os Quadros de atribuição das notas | NT 026/2026, Quadro 4; NT 027/2026, Quadro 2; NT 028/2026, Quadro 2 | pendência 1 |
+| 4.9 | Portaria GAEMA nº 001/2026 (frentes de desmatamentos e de solos degradados), artigos citados nas notas | Não aberto: ato interno do MPTO. Conferido só contra as notas | Idem | pendência 1 |
+| 4.10 | Portaria Ibama nº 118/2022 (custos mínimos por bioma) | Existência e objeto confirmados em rodada anterior; texto e anexo não abertos | https://www.ibama.gov.br/component/legislacao/?view=legislacao&legislacao=139171 | pendência 2 |
+| 4.11 | Decreto nº 97.632/1989 e Lei nº 8.176/1991 (citados nas notas, não na tela) | A calculadora não os cita em tela; só aparecem pela nota | não aplicável | não citado |
+| 4.12 | Resolução CNMP nº 179/2017 e Resolução Conjunta CNJ/CNMP nº 10/2024 | A calculadora não os cita em tela | não aplicável | não citado |
 
-## 5. Parâmetros numéricos atribuídos ao Protocolo do CNJ (Segundo Escopo)
+## 5. Parâmetros numéricos
 
-Fonte aberta: PDF compilado do Anexo II, em https://atos.cnj.jus.br/files/compilado2127582024112667463d5ee91a0.pdf. Os números de linha referem-se ao texto extraído do PDF.
-
-| Parâmetro no aplicativo | Valor | Texto do Protocolo | Resultado |
-|---|---|---|---|
-| Preço mínimo de referência | US$ 5,00 por tCO₂e | "valor de referência US$ 5,00/tCO2", do Fundo Amazônia (l. 2237; também l. 2093 e 2999) | confere |
-| Fator de carbono para gás carbônico | 3,67 | "fator de conversão, igual a 3,67" (l. 2546, 2691 e nota 31) | confere |
-| Fator de combustão, savanas e campos | 0,73 | "para formações de savana (Cerrado, por exemplo) e campos [...] é de 0.73" (l. 2729) | confere |
-| Fator de combustão, formações florestais | 0,32 | "O FC para formações florestais tropicais ou subtropicais (Amazônia e Mata Atlântica) é de 0.32" (l. 2728) | confere no número; ver pendência 3 |
-| Fator de emissão, savanas e campos | 1.613 g/kg | "1613 para formações de savanas e campos (Cerrado e Pampa, por exemplo)" (l. 2731) | confere |
-| Fator de emissão, formações florestais | 1.580 g/kg | "1580 para formações florestais (Amazônia e Mata Atlântica)" (l. 2730) | confere no número; ver pendência 3 |
-| Acréscimo dos demais gases do fogo | 6% | "sugere-se um acréscimo de 6% no montante da emissão total de CO2" (l. 2741) | confere |
+| Parâmetro | Valor | Texto da fonte | Fonte | Resultado |
+|---|---|---|---|---|
+| Preço mínimo de referência | US$ 5,00/tCO₂e | "valor de referência US$ 5,00/tCO2" (Fundo Amazônia) | PDF do Anexo II do Protocolo do CNJ | confere |
+| Fator carbono para CO₂ | 3,67 | "fator de conversão, igual a 3,67" | Idem | confere; o Quadro A7 da NT 026/2026 agora também usa 3,67 (146,5 tCO₂/ha) |
+| FC savanas e campos / florestas | 0,73 / 0,32 | "de 0.73" / "é de 0.32" | Idem; NT 027/2026, seção 3.5 | confere |
+| FE savanas e campos / florestas | 1.613 / 1.580 g/kg | "1613 para formações de savanas e campos" / "1580 para formações florestais" | Idem | confere |
+| Acréscimo dos demais gases | 6% | "sugere-se um acréscimo de 6%" | Idem | confere |
+| Condução da regeneração natural (2018) | R$ 1.522/ha | Tabela 1, Cerrado, condução, cenário CAF: 1.522 | TNC, Restauração da vegetação nativa no Brasil, 2018, PDF, p. 3 | confere |
+| Plantio total, formação florestal (2018) | R$ 8.095/ha | Tabela 1, Cerrado (formações florestais), plantio total (mudas), CAF: 8.095 | Idem | confere (o valor não está no texto das notas) |
+| Plantio total, formação savânica (2018) | R$ 11.177/ha | Tabela 1, Cerrado (formações savânicas), plantio total (mudas), CAF: 11.177 | Idem | confere |
+| Convenção de compensação | 20,25 ha-ano por ha | 15 anos de subida até 90% e 15 no patamar: 6,75 + 13,5 | NT 027/2026 e NT 028/2026, seção 3.3 (texto idêntico nas duas) | confere; teste reproduz 20,25 |
+| Limites de faixa e de atribuição | 2.000 ha (incêndio); 2 ha (mineração); 5, 20 e 100 ha (desmatamento) | Seções 5 e quadros de atribuição | As três notas | confere com as notas; atos normativos não abertos (pendência 1) |
 
 ## 6. Pendências e limites
 
-1. Portaria Ibama nº 118/2022: abrir o texto e o anexo no sítio do Ibama ou no Diário Oficial e conferir se os custos do Quadro A7 da nota ("valores corrigidos") partem dela, com qual índice e qual data-base. A busca indicou normas posteriores do Ibama sobre o mesmo tema em 2026; verificar se a portaria segue vigente. [AÇÃO HUMANA]
-2. Quadro A7 da nota: os estoques em tCO₂ por hectare (146,4; 99,0; 182,5; 360,3) só fecham com a razão 44/12; o texto da nota e o Protocolo do CNJ dizem 3,67, e o exemplo da seção 9.1 (1.468 tCO₂) fecha com 3,67. O aplicativo calcula com 3,67 e dá 146,5 tCO₂ por hectare no cerrado típico, 0,1 acima do quadro (R$ 3 por hectare no exemplo de triagem da nota). Nenhuma constante foi ajustada. Cabe ao CAOMA dizer qual fator prevalece. [AÇÃO HUMANA]
-3. Fatores do fogo para formação florestal (0,32 e 1.580): o Protocolo os atribui à Amazônia e à Mata Atlântica. O aplicativo os oferece para cerradão e mata ciliar ou de galeria, por sugestão própria (rótulo AUTORAL), e o usuário pode trocar. A nota só traz 0,73 e 1.613 para o Cerrado. Cabe ao CAOMA dizer se a sugestão fica. [AÇÃO HUMANA]
-4. "Versão 8.2": a expressão vem do nome do arquivo entregue. O texto da nota traz "Nº ___/2026/CAOMA/MPTO". Os documentos gerados citam "v8.2"; trocar pelo número oficial quando existir. [AÇÃO HUMANA]
-5. Estoques de carbono do Quadro A7 ("nível de referência de emissões florestais do Cerrado") e data-base dos custos: citados como constam da nota; a fonte primária não foi aberta. [AÇÃO HUMANA]
-6. O REsp 1.989.778/MT, que a nota menciona, não é citado pelo aplicativo e não foi conferido.
-7. Constituição: lida no portal da Câmara dos Deputados (publicação original). Os dois dispositivos não tiveram a redação alterada por emenda, segundo o conhecimento geral do revisor; conferir no portal do Planalto se a citação for a uma peça.
+1. Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026: abrir os atos e conferir os artigos e os limites usados na atribuição sugerida (5, 20, 100, 1.000 e 2.000 ha; frentes do Gaema; anuência do promotor natural). [AÇÃO HUMANA]
+2. Portaria Ibama nº 118/2022: o sítio do Ibama não abriu o texto e o anexo. [AÇÃO HUMANA]
+3. Leis e Constituição foram lidas na publicação original do portal da Câmara (o portal do Planalto não respondeu). Conferir a redação vigente no Planalto antes de citar em peça. [AÇÃO HUMANA]
+4. A Medida Provisória nº 1.276/2024 alterou a Lei nº 14.944/2024; não foi conferido se alterou o art. 45 nem se a medida foi convertida em lei. [VERIFICAR]
+5. A NT 026/2026 cita o REsp 2.215.534/MT e outros julgados que a calculadora não usa em tela; não foram conferidos.
+6. Os conflitos entre as notas e a especificação estão registrados no próprio aplicativo (lista "Conflitos registrados") e em `packages/core/src/conflitos.ts`; dois dependem de decisão: a soma da reserva legal com a supressão sem autorização nos limites do desmatamento e a regra de agregação de atributos na mineração.

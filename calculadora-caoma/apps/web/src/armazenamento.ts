@@ -2,13 +2,13 @@
  * Casos guardados só neste aparelho (IndexedDB). Sem servidor, sem login, sem telemetria.
  * Aqui não há conta: só leitura e gravação.
  */
-import type { Caso } from "@caoma/core";
+import type { CasoQualquer } from "@caoma/core";
 import { NO_ARTEFATO } from "./rota";
 
 export interface Registro {
   id: string;
   atualizadoEm: string;
-  caso: Caso;
+  caso: CasoQualquer;
 }
 
 const BANCO = "calculadora-caoma";
@@ -79,7 +79,7 @@ export function lerCaso(id: string): Promise<Registro | undefined> {
   );
 }
 
-export function gravarCaso(caso: Caso): Promise<void> {
+export function gravarCaso(caso: CasoQualquer): Promise<void> {
   const registro: Registro = { id: caso.id, atualizadoEm: new Date().toISOString(), caso };
   return comReserva(
     () => operar("readwrite", (l) => l.put(registro)).then(() => undefined),

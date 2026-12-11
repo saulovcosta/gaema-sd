@@ -1,0 +1,309 @@
+/**
+ * Peças comuns aos três módulos (NT 026/2026, NT 027/2026 e NT 028/2026):
+ * nomes das notas, respostas em três estados, faixa do rito, atribuição sugerida,
+ * estados de parcela e a convenção de compensação de 20,25 hectares-ano por hectare.
+ *
+ * Nada aqui lê relógio, rede ou armazenamento.
+ */
+
+export type ModuloId = "desmatamento" | "incendio" | "mineracao";
+
+export interface DescricaoModulo {
+  id: ModuloId;
+  /** Nome da nota na interface: número e ano, sem versão. */
+  nota: string;
+  titulo: string;
+  resumo: string;
+}
+
+export const MODULOS: Record<ModuloId, DescricaoModulo> = {
+  desmatamento: {
+    id: "desmatamento",
+    nota: "NT 026/2026",
+    titulo: "Desmatamento ilegal",
+    resumo: "Supressão de vegetação nativa sem autorização ou em área de preservação permanente ou de reserva legal.",
+  },
+  incendio: {
+    id: "incendio",
+    nota: "NT 027/2026",
+    titulo: "Incêndio florestal",
+    resumo: "Incêndio florestal ou queimada ilegal que não esteja ligada a desmatamento.",
+  },
+  mineracao: {
+    id: "mineracao",
+    nota: "NT 028/2026",
+    titulo: "Mineração ilegal",
+    resumo: "Pesquisa, lavra ou extração mineral sem licença ou em desacordo com ela, inclusive garimpo e extração de areia, cascalho, argila e pedra.",
+  },
+};
+
+export const LISTA_MODULOS: DescricaoModulo[] = [MODULOS.desmatamento, MODULOS.incendio, MODULOS.mineracao];
+
+/**
+ * Detecta referência a versão de nota técnica do CAOMA ("Nota Técnica CAOMA v8.2",
+ * "NT 026/2026, versão 1.0"). Não alcança versão de ferramenta externa citada perto
+ * do nome da nota ("Calculadora de Carbono do IPAM, versão 2.1"), nem a versão do aplicativo:
+ * a versão tem de vir colada ao nome da nota.
+ */
+export const VERSAO_DE_NOTA =
+  /\b(?:NT\s*\d{3}\/\d{4}|Nota\s+T[ée]cnica(?:\s+CAOMA)?(?:\s+sobre\s+[^,.;:\n]{1,80})?)\s*,?\s*(?:v\.?\s?|vers[ãa]o\s+)\d+(?:[.,]\d+)+/i;
+
+export function citaVersaoDeNota(texto: string): boolean {
+  return VERSAO_DE_NOTA.test(texto);
+}
+
+// ---------------------------------------------------------------------------
+// Respostas em três estados
+// ---------------------------------------------------------------------------
+
+/** "Não apurado" nunca equivale a "não": registra pendência e diligência. */
+export type Resposta = "sim" | "nao" | "nao_apurado";
+
+export interface Circunstancia {
+  resposta: Resposta;
+  /** De onde vem a resposta: parecer, imagem, vistoria, documento. */
+  evidencia: string;
+}
+
+export function circunstancia(resposta: Resposta = "nao_apurado", evidencia = ""): Circunstancia {
+  return { resposta, evidencia };
+}
+
+export const NOME_RESPOSTA: Record<Resposta, string> = { sim: "sim", nao: "não", nao_apurado: "não apurado" };
+
+/** "ou" em três estados: basta um "sim"; só é "não" se todos forem "não". */
+export function ouTres(...r: Resposta[]): Resposta {
+  if (r.includes("sim")) return "sim";
+  if (r.every((x) => x === "nao")) return "nao";
+  return "nao_apurado";
+}
+
+/** "e" em três estados: basta um "não"; só é "sim" se todos forem "sim". */
+export function eTres(...r: Resposta[]): Resposta {
+  if (r.includes("nao")) return "nao";
+  if (r.every((x) => x === "sim")) return "sim";
+  return "nao_apurado";
+}
+
+/** Compara um número com um limite; sem número, a resposta é "não apurado". */
+export function limiteTres(valor: number | null, limite: number, sentido: ">=" | ">" | "<" | "<="): Resposta {
+  if (valor === null || !Number.isFinite(valor)) return "nao_apurado";
+  const ok = sentido === ">=" ? valor >= limite : sentido === ">" ? valor > limite : sentido === "<" ? valor < limite : valor <= limite;
+  return ok ? "sim" : "nao";
+}
+
+// ---------------------------------------------------------------------------
+// Faixa do rito
+// ---------------------------------------------------------------------------
+
+export type Faixa = 1 | 2 | 3;
+
+export interface CriterioFaixa {
+  id: string;
+  /** Pergunta como aparece na tela. */
+  pergunta: string;
+  resposta: Resposta;
+  evidencia: string;
+  /** Faixa a que a resposta "sim" leva. */
+  seSim: Faixa;
+  /** Faixa a que a resposta "não" leva. */
+  seNao: Faixa;
+  /** O que fazer para responder, se estiver "não apurado". */
+  diligencia: string;
+  /** Trecho da nota que dá o critério. */
+  fonte: string;
+}
+
+export interface PendenciaRito {
+  id: string;
+  pergunta: string;
+  diligencia: string;
+  /** Faixa a que o critério pode levar, conforme a resposta. */
+  podeLevarA: Faixa;
+}
+
+export interface ResultadoRito {
+  /** Faixa aplicável. Quando há pendência que muda o enquadramento, é a mais exigente possível. */
+  faixa: Faixa;
+  /** Faixa se todas as pendências se resolvessem a favor da menor. */
+  faixaMinima: Faixa;
+  definitiva: boolean;
+  /** Critérios presentes que fixaram a faixa. */
+  motivos: string[];
+  /** Todos os critérios, com a resposta e a evidência, para a memória. */
+  criterios: CriterioFaixa[];
+  pendencias: PendenciaRito[];
+  regra: string;
+  fonte: string;
+}
+
+/**
+ * Enquadramento: prevalece a faixa mais exigente cujo critério estiver presente, e o dado que falta
+ * não equivale à ausência do critério. Com pendência capaz de mudar a faixa, a faixa aplicável é a
+ * mais exigente possível até a diligência, e a menor possível fica registrada.
+ */
+export function enquadrar(criterios: CriterioFaixa[], regra: string, fonte: string): ResultadoRito {
+  let minima: Faixa = 1;
+  let maxima: Faixa = 1;
+  const motivos: string[] = [];
+  const pendencias: PendenciaRito[] = [];
+  for (const c of criterios) {
+    if (c.resposta === "nao_apurado") {
+      const baixa = Math.min(c.seSim, c.seNao) as Faixa;
+      const alta = Math.max(c.seSim, c.seNao) as Faixa;
+      minima = Math.max(minima, baixa) as Faixa;
+      maxima = Math.max(maxima, alta) as Faixa;
+      if (alta > baixa) pendencias.push({ id: c.id, pergunta: c.pergunta, diligencia: c.diligencia, podeLevarA: alta });
+      continue;
+    }
+    const f = c.resposta === "sim" ? c.seSim : c.seNao;
+    minima = Math.max(minima, f) as Faixa;
+    maxima = Math.max(maxima, f) as Faixa;
+    if (f > 1) motivos.push(`${c.pergunta} ${NOME_RESPOSTA[c.resposta]} (leva à faixa ${f}).`);
+  }
+  // Pendência que não pode passar da faixa já fixada por critério presente não muda o enquadramento.
+  const relevantes = pendencias.filter((p) => p.podeLevarA > minima);
+  return { faixa: maxima, faixaMinima: minima, definitiva: maxima === minima, motivos, criterios, pendencias: relevantes, regra, fonte };
+}
+
+export const NOME_FAIXA: Record<Faixa, string> = {
+  1: "Faixa 1, rito simplificado",
+  2: "Faixa 2, rito com diagnóstico",
+  3: "Faixa 3, protocolo completo",
+};
+
+// ---------------------------------------------------------------------------
+// Atribuição sugerida
+// ---------------------------------------------------------------------------
+
+export type Orgao = "local" | "regional" | "gaema" | "caoma";
+
+export const NOME_ORGAO: Record<Orgao, string> = {
+  local: "Promotoria de Justiça com atribuição local",
+  regional: "Promotoria de Justiça Regional Ambiental",
+  gaema: "Gaema",
+  caoma: "CAOMA (apoio técnico; não é órgão de execução)",
+};
+
+export interface CondicaoAtribuicao {
+  descricao: string;
+  resposta: Resposta;
+  diligencia: string;
+}
+
+export interface RegraAtribuicao {
+  orgao: Exclude<Orgao, "local" | "caoma">;
+  /** Nome da frente, quando houver (por exemplo, "frente de desmatamentos"). */
+  frente?: string;
+  /** Basta uma condição presente. */
+  condicoes: CondicaoAtribuicao[];
+  /** Exigência adicional, como a anuência do promotor natural. */
+  requisito?: CondicaoAtribuicao;
+  fonte: string;
+}
+
+export interface Sugestao {
+  orgao: Orgao;
+  nome: string;
+  situacao: "sugerida" | "pendente";
+  regra: string;
+  fonte: string;
+  diligencias: string[];
+}
+
+export interface ResultadoAtribuicao {
+  sugestoes: Sugestao[];
+  observacoes: string[];
+  fonte: string;
+}
+
+export const FONTE_ATRIBUICAO = "Resolução CPJ nº 003/2026; Portaria GAEMA nº 001/2026";
+
+/**
+ * Atribuição sugerida pelos critérios objetivos das normas. A faixa do rito não entra aqui:
+ * ela mede a profundidade do diagnóstico e não define, por si, a atribuição.
+ */
+export function sugerirAtribuicao(
+  regras: RegraAtribuicao[],
+  local: { regra: string; fonte: string },
+  observacoes: string[],
+): ResultadoAtribuicao {
+  const sugestoes: Sugestao[] = [];
+  let alguemSuperior: Resposta = "nao";
+  for (const r of regras) {
+    const presente = ouTres(...r.condicoes.map((c) => c.resposta));
+    const requisito = r.requisito ? r.requisito.resposta : "sim";
+    const nome = r.frente ? `${NOME_ORGAO[r.orgao]}, ${r.frente}` : NOME_ORGAO[r.orgao];
+    const presentes = r.condicoes.filter((c) => c.resposta === "sim").map((c) => c.descricao);
+    const abertas = r.condicoes.filter((c) => c.resposta === "nao_apurado");
+    if (presente === "sim" && requisito === "sim") {
+      sugestoes.push({ orgao: r.orgao, nome, situacao: "sugerida", regra: presentes.join("; ") + (r.requisito ? `; ${r.requisito.descricao}` : ""), fonte: r.fonte, diligencias: [] });
+      alguemSuperior = "sim";
+    } else if (presente !== "nao" && requisito !== "nao") {
+      const dil = [...abertas.map((c) => c.diligencia), ...(r.requisito && r.requisito.resposta !== "sim" ? [r.requisito.diligencia] : [])];
+      const regra = presente === "sim" ? `${presentes.join("; ")}; falta: ${r.requisito?.descricao ?? ""}` : `Pode caber se: ${abertas.map((c) => c.descricao).join("; ")}`;
+      sugestoes.push({ orgao: r.orgao, nome, situacao: "pendente", regra, fonte: r.fonte, diligencias: dil });
+      if (alguemSuperior === "nao") alguemSuperior = "nao_apurado";
+    }
+  }
+  if (alguemSuperior !== "sim") {
+    sugestoes.unshift({
+      orgao: "local",
+      nome: NOME_ORGAO.local,
+      situacao: alguemSuperior === "nao" ? "sugerida" : "pendente",
+      regra: local.regra,
+      fonte: local.fonte,
+      diligencias: [],
+    });
+  }
+  return {
+    sugestoes,
+    observacoes: [
+      "A faixa do rito indica a profundidade do diagnóstico e não define, por si, a atribuição.",
+      "A complexidade técnica do cálculo não justifica declínio de atribuição da Promotoria local para a Regional (Resolução CPJ nº 003/2026, art. 4º, § 2º); nesses casos, aciona-se o apoio técnico do CAOMA.",
+      "Os conflitos de atribuição são resolvidos pelo Procurador-Geral de Justiça, e os órgãos podem atuar em conjunto, com ciência e anuência recíprocas (Resolução CPJ nº 003/2026, art. 9º).",
+      ...observacoes,
+    ],
+    fonte: FONTE_ATRIBUICAO,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Estados de parcela
+// ---------------------------------------------------------------------------
+
+/**
+ * Estado de cada parcela da memória. Parcela sem prova nunca vira R$ 0: fica com o rótulo do estado,
+ * e a memória sai parcial.
+ */
+export type EstadoParcela = "quantificada" | "nao_aplicavel" | "zero_comprovado" | "pendente_prova" | "exige_pericia";
+
+export const NOME_ESTADO: Record<EstadoParcela, string> = {
+  quantificada: "quantificada",
+  nao_aplicavel: "não aplicável",
+  zero_comprovado: "zero comprovado",
+  pendente_prova: "pendente de prova",
+  exige_pericia: "exige perícia",
+};
+
+/** Estado que deixa a memória parcial. */
+export function estadoEmAberto(e: EstadoParcela): boolean {
+  return e === "pendente_prova" || e === "exige_pericia";
+}
+
+// ---------------------------------------------------------------------------
+// Compensação sem desconto (NT 027/2026 e NT 028/2026, seção 3.3; NT 026/2026, seção 9.1)
+// ---------------------------------------------------------------------------
+
+/** Ganho do projeto: 90% da condição de referência, medido em relação à linha de base do próprio projeto. */
+export const GANHO_PROJETO = 0.9;
+/** Anos de ganho gradual (linear) até o patamar. */
+export const ANOS_SUBIDA = 15;
+/** Anos no patamar. */
+export const ANOS_PATAMAR = 15;
+
+/** Hectares-ano devolvidos por hectare de projeto: 0,9 × 15 ÷ 2 + 0,9 × 15 = 6,75 + 13,5 = 20,25, sem desconto. */
+export const HA_ANO_POR_HA_PROJETO = (GANHO_PROJETO * ANOS_SUBIDA) / 2 + GANHO_PROJETO * ANOS_PATAMAR;
+
+export const TEXTO_CONVENCAO =
+  "Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da condição de referência, medido em relação à linha de base do próprio projeto, e 15 nesse patamar, devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar), sem desconto.";

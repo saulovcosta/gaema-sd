@@ -1,5 +1,5 @@
 /**
- * Constantes do método. Todas vêm do texto da Nota Técnica CAOMA v8.2;
+ * Constantes do método. Todas vêm do texto da NT 026/2026 (antes, a minuta de nota técnica do CAOMA);
  * nenhuma é parâmetro de caso (esses ficam em packages/params ou no próprio caso).
  */
 

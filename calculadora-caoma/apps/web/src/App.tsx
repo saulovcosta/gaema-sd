@@ -1,167 +1,187 @@
-/** Casca do aplicativo: cabeçalho, navegação entre passos e gravação local. Só chama o núcleo. */
-import { aplicarTriagem, calcularCaso, clonarCaso, importarCaso, precoMinimoDaTabela, problemasDoPasso, VERSAO_ESQUEMA, VERSAO_NOTA } from "@caoma/core";
-import type { Calculo, Caso, PassoId } from "@caoma/core";
+/** Casca do aplicativo: cabeçalho, módulos, navegação entre passos e gravação local. Só chama o núcleo. */
+import {
+  aplicarReferenciasIncendio,
+  aplicarReferenciasMineracao,
+  aplicarTriagem,
+  calcularCaso,
+  calcularExtrasDesmatamento,
+  calcularIncendio,
+  calcularMineracao,
+  clonarCaso,
+  importarQualquer,
+  MODULOS,
+  precoMinimoDaTabela,
+  VERSAO_ESQUEMA,
+  VERSAO_ESQUEMA_INCENDIO,
+  VERSAO_ESQUEMA_MINERACAO,
+} from "@caoma/core";
+import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gravarCaso, lerCaso, prepararSalvamento } from "./armazenamento";
 import { Inicio } from "./inicio";
+import { PASSOS_INCENDIO } from "./incendio-ui";
 import { Ligacao } from "./ligacao";
+import { PASSOS_MINERACAO } from "./mineracao-ui";
 import { Palavras } from "./palavras";
 import { assinarRota, irPara, lerRotaBruta, NO_ARTEFATO } from "./rota";
-import { PASSO_MARCOS, PASSOS, type DefinicaoPasso, type PropsPasso } from "./passos";
+import { PASSO_MARCOS, PASSOS, type DefinicaoPasso } from "./passos";
 import { Resultado } from "./resultado";
+
+interface Passo<C, R> {
+  id: string;
+  curto: string;
+  pergunta: string;
+  explicacao: string;
+  depois?: boolean;
+  Tela: (p: { caso: C; calc: R; mudar: (f: (c: C) => void) => void; casoId: string }) => ReactNode;
+}
+
+interface Config<C, R> {
+  modulo: ModuloId;
+  passos: Passo<C, R>[];
+  preparar: (c: C) => C;
+  calcular: (c: C) => R;
+  avisos: (r: R) => Aviso[];
+  rotuloModo: (c: C) => string;
+}
+
+interface CalcDesmatamento {
+  calculo: Calculo;
+  extras: ExtrasDesmatamento;
+}
+
+function deDesmatamento(d: DefinicaoPasso): Passo<Caso, CalcDesmatamento> {
+  return { id: d.id, curto: d.curto, pergunta: d.pergunta, explicacao: d.explicacao, depois: d.id === "marcos", Tela: (p) => <d.Tela caso={p.caso} calculo={p.calc.calculo} extras={p.calc.extras} mudar={p.mudar} casoId={p.casoId} /> };
+}
 
 const PASSO_RESULTADO: DefinicaoPasso = {
   id: "resultado",
   curto: "Resultado",
   pergunta: "Resultado",
-  explicacao: "Três cenários lado a lado, com as obrigações de fazer, o que é pago em dinheiro e o esforço total.",
-  Tela: (p: PropsPasso) => <Resultado {...p} />,
+  explicacao: "Três formas de cumprir lado a lado, as duas moedas (hectares e reais), as parcelas e os documentos.",
+  Tela: (p) => <Resultado {...p} />,
 };
 
-const TODOS: DefinicaoPasso[] = [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS];
+const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
+  modulo: "desmatamento",
+  passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
+  preparar: (c) => (c.modo === "triagem" ? aplicarTriagem(c, TABELAS) : c),
+  calcular: (c) => {
+    const calculo = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
+    return { calculo, extras: calcularExtrasDesmatamento(c, calculo) };
+  },
+  avisos: (r) => [...r.calculo.problemas, ...r.extras.problemas],
+  rotuloModo: (c) => (c.modo === "triagem" ? "Modo de triagem" : "Modo completo"),
+};
 
-interface Rota {
-  casoId: string | null;
-  passo: PassoId;
-}
+const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>> = {
+  modulo: "incendio",
+  passos: PASSOS_INCENDIO,
+  preparar: (c) => aplicarReferenciasIncendio(c, TABELAS),
+  calcular: calcularIncendio,
+  avisos: (r) => r.problemas,
+  rotuloModo: () => "Incêndio florestal",
+};
 
-function lerRota(): Rota {
-  const bruta = lerRotaBruta();
-  if (!bruta.casoId) return { casoId: null, passo: "onde" };
-  return { casoId: bruta.casoId, passo: TODOS.find((p) => p.id === bruta.passo)?.id ?? "onde" };
-}
+const CONFIG_MINERACAO: Config<CasoMineracao, ReturnType<typeof calcularMineracao>> = {
+  modulo: "mineracao",
+  passos: PASSOS_MINERACAO,
+  preparar: (c) => aplicarReferenciasMineracao(c, TABELAS),
+  calcular: calcularMineracao,
+  avisos: (r) => r.problemas,
+  rotuloModo: () => "Mineração ilegal",
+};
 
-function situacao(calculo: Calculo, passo: PassoId): "falta" | "atencao" | "ok" {
-  const lista = passo === "resultado" ? calculo.problemas : problemasDoPasso(calculo, passo);
-  if (lista.some((p) => p.nivel === "erro")) return "falta";
-  if (problemasDoPasso(calculo, passo).some((p) => p.nivel === "aviso")) return "atencao";
+function situacao(avisos: Aviso[], passo: string): "falta" | "atencao" | "ok" {
+  const doPasso = avisos.filter((p) => p.passo === passo);
+  const erros = passo === "resultado" ? avisos.filter((p) => p.nivel === "erro") : doPasso.filter((p) => p.nivel === "erro");
+  if (erros.length) return "falta";
+  if (doPasso.some((p) => p.nivel === "aviso")) return "atencao";
   return "ok";
 }
 
 const TEXTO_SITUACAO = { falta: "falta preencher", atencao: "há avisos", ok: "sem pendências" } as const;
 
-function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactNode {
-  const [caso, setCaso] = useState<Caso | null>(null);
-  const [naoAchado, setNaoAchado] = useState(false);
+function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo }: { config: Config<C, R>; inicial: C; casoId: string; passo: string | null }): ReactNode {
+  const [caso, setCaso] = useState<C>(() => config.preparar(inicial));
   const [gravado, setGravado] = useState("");
   const titulo = useRef<HTMLHeadingElement>(null);
+  const passos = config.passos;
+  const definicao = passos.find((p) => p.id === passo) ?? passos[0]!;
 
   useEffect(() => {
-    let vivo = true;
-    setCaso(null);
-    setNaoAchado(false);
-    void lerCaso(casoId).then((r) => {
-      if (!vivo) return;
-      if (!r) {
-        setNaoAchado(true);
-        return;
-      }
-      // Caso guardado por versão anterior do aplicativo: passa pela mesma conversão do arquivo importado.
-      let lido = r.caso;
-      if (lido.schemaVersion !== VERSAO_ESQUEMA) {
-        try {
-          lido = importarCaso(lido).caso;
-        } catch {
-          setNaoAchado(true);
-          return;
-        }
-      }
-      setCaso(lido.modo === "triagem" ? aplicarTriagem(lido, TABELAS) : lido);
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [casoId]);
-
-  // Grava no aparelho pouco depois de cada mudança.
-  useEffect(() => {
-    if (!caso) return;
-    const t = setTimeout(() => {
-      void gravarCaso(caso).then(() => setGravado("Alterações guardadas neste aparelho."));
-    }, 400);
+    const t = setTimeout(() => void gravarCaso(caso).then(() => setGravado("Alterações guardadas neste aparelho.")), 400);
     return () => clearTimeout(t);
   }, [caso]);
 
-  const aberto = caso !== null;
   useEffect(() => {
-    if (!aberto) return;
     titulo.current?.focus();
-    // No celular, o trilho rola de lado: traz o passo atual para a vista.
     document.querySelector('.passo-link[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "center" });
     window.scrollTo(0, 0);
-  }, [passo, aberto]);
+  }, [definicao.id]);
 
-  const mudar = useCallback((acao: (c: Caso) => void) => {
-    setCaso((anterior) => {
-      if (!anterior) return anterior;
-      const novo = clonarCaso(anterior);
-      acao(novo);
-      return novo.modo === "triagem" ? aplicarTriagem(novo, TABELAS) : novo;
-    });
-  }, []);
+  const mudar = useCallback(
+    (acao: (c: C) => void) => {
+      setCaso((anterior) => {
+        const novo = JSON.parse(JSON.stringify(anterior)) as C;
+        acao(novo);
+        return config.preparar(novo);
+      });
+    },
+    [config],
+  );
 
-  const calculo = useMemo(() => (caso ? calcularCaso(caso, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }) : null), [caso]);
-
-  if (naoAchado) {
-    return (
-      <div className="conteudo">
-        <h1>Caso não encontrado neste aparelho</h1>
-        <p>Ele pode ter sido apagado ou aberto em outro aparelho.</p>
-        <Ligacao className="botao" casoId={null}>
-          Ver os casos deste aparelho
-        </Ligacao>
-      </div>
-    );
-  }
-  if (!caso || !calculo) return <p className="conteudo">Abrindo o caso.</p>;
-
-  const indice = TODOS.findIndex((p) => p.id === passo);
-  const definicao = TODOS[indice] ?? TODOS[0]!;
-  const anterior = TODOS[indice - 1];
-  const proximo = TODOS[indice + 1];
+  const calc = useMemo(() => config.calcular(caso), [caso, config]);
+  const avisos = config.avisos(calc);
+  const principais = passos.filter((p) => !p.depois);
+  const indice = passos.indexOf(definicao);
+  const anterior = passos[indice - 1];
+  const proximo = passos[indice + 1];
   const nome = caso.identificacao.procedimento.trim() || "Caso sem número de procedimento";
 
   return (
-    <div className="caso">
+    <div className="caso" data-modulo={config.modulo}>
       <nav className="trilho" aria-label="Passos do cálculo">
         <div className="trilho-fixo">
-        <p className="trilho-caso">
-          {nome}
-          <span>{caso.modo === "triagem" ? "Modo de triagem" : "Modo completo"}</span>
-        </p>
-        <ol>
-          {TODOS.map((p, i) => {
-            const s = situacao(calculo, p.id);
-            return (
-              <li key={p.id} className={p.id === "marcos" ? "depois" : undefined}>
-                <Ligacao casoId={casoId} passo={p.id} atual={p.id === passo} className={`passo-link ${s}`}>
-                  <span className="passo-numero" aria-hidden="true">
-                    {p.id === "marcos" ? "+" : i + 1}
-                  </span>
-                  <span className="passo-nome">{p.curto}</span>
-                  <span className="so-leitor">, {TEXTO_SITUACAO[s]}</span>
-                  <span className={`marca ${s}`} aria-hidden="true" />
-                </Ligacao>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="trilho-legenda">
-          <span className="marca ok" aria-hidden="true" /> sem pendência
-          <span className="marca atencao" aria-hidden="true" /> com aviso
-          <span className="marca falta" aria-hidden="true" /> falta preencher
-        </p>
+          <p className="trilho-caso">
+            {nome}
+            <span>
+              {MODULOS[config.modulo].nota}. {config.rotuloModo(caso)}
+            </span>
+          </p>
+          <ol>
+            {passos.map((p, i) => {
+              const s = situacao(avisos, p.id);
+              return (
+                <li key={p.id} className={p.depois ? "depois" : undefined}>
+                  <Ligacao casoId={casoId} passo={p.id} atual={p.id === definicao.id} className={`passo-link ${s}`}>
+                    <span className="passo-numero" aria-hidden="true">
+                      {p.depois ? "+" : i + 1}
+                    </span>
+                    <span className="passo-nome">{p.curto}</span>
+                    <span className="so-leitor">, {TEXTO_SITUACAO[s]}</span>
+                    <span className={`marca ${s}`} aria-hidden="true" />
+                  </Ligacao>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="trilho-legenda">
+            <span className="marca ok" aria-hidden="true" /> sem pendência
+            <span className="marca atencao" aria-hidden="true" /> com aviso
+            <span className="marca falta" aria-hidden="true" /> falta preencher
+          </p>
         </div>
       </nav>
 
       <main className="conteudo" id="conteudo">
-        <p className="posicao">{definicao.id === "marcos" ? "Depois do acordo" : `Passo ${indice + 1} de ${TODOS.length - 1}`}</p>
+        <p className="posicao">{definicao.depois ? "Depois do acordo" : `Passo ${principais.indexOf(definicao) + 1} de ${principais.length}`}</p>
         <h1 ref={titulo} tabIndex={-1}>
           {definicao.pergunta}
         </h1>
         <p className="explicacao">{definicao.explicacao}</p>
-        <definicao.Tela caso={caso} calculo={calculo} mudar={mudar} casoId={casoId} />
+        <definicao.Tela caso={caso} calc={calc} mudar={mudar} casoId={casoId} />
         <div className="navegacao">
           {anterior ? (
             <Ligacao className="botao secundario" casoId={casoId} passo={anterior.id}>
@@ -184,15 +204,66 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
   );
 }
 
+function atual(c: CasoQualquer): boolean {
+  if (c.modulo === "incendio") return c.schemaVersion === VERSAO_ESQUEMA_INCENDIO;
+  if (c.modulo === "mineracao") return c.schemaVersion === VERSAO_ESQUEMA_MINERACAO;
+  return c.modulo === "desmatamento" && c.schemaVersion === VERSAO_ESQUEMA;
+}
+
+function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): ReactNode {
+  const [caso, setCaso] = useState<CasoQualquer | null>(null);
+  const [naoAchado, setNaoAchado] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    setCaso(null);
+    setNaoAchado(false);
+    void lerCaso(casoId).then((r) => {
+      if (!vivo) return;
+      if (!r) return setNaoAchado(true);
+      let lido = r.caso as CasoQualquer;
+      if (!atual(lido)) {
+        // Caso guardado por versão anterior: passa pela mesma conversão do arquivo importado.
+        try {
+          lido = importarQualquer(lido).caso;
+          lido.id = casoId;
+        } catch {
+          return setNaoAchado(true);
+        }
+      }
+      setCaso(lido);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [casoId]);
+
+  if (naoAchado) {
+    return (
+      <div className="conteudo">
+        <h1>Caso não encontrado neste aparelho</h1>
+        <p>Ele pode ter sido apagado ou aberto em outro aparelho.</p>
+        <Ligacao className="botao" casoId={null}>
+          Ver os casos deste aparelho
+        </Ligacao>
+      </div>
+    );
+  }
+  if (!caso) return <p className="conteudo">Abrindo o caso.</p>;
+  if (caso.modulo === "incendio") return <TelaModulo key={casoId} config={CONFIG_INCENDIO} inicial={caso} casoId={casoId} passo={passo} />;
+  if (caso.modulo === "mineracao") return <TelaModulo key={casoId} config={CONFIG_MINERACAO} inicial={caso} casoId={casoId} passo={passo} />;
+  return <TelaModulo key={casoId} config={CONFIG_DESMATAMENTO} inicial={clonarCaso(caso)} casoId={casoId} passo={passo} />;
+}
+
 export function App(): ReactNode {
-  const [rota, setRota] = useState<Rota>(lerRota);
+  const [rota, setRota] = useState(lerRotaBruta);
   const [semRede, setSemRede] = useState(!navigator.onLine);
   const [palavras, setPalavras] = useState(false);
 
   useEffect(() => {
     prepararSalvamento();
     const rede = (): void => setSemRede(!navigator.onLine);
-    const soltar = assinarRota(() => setRota(lerRota()));
+    const soltar = assinarRota(() => setRota(lerRotaBruta()));
     window.addEventListener("online", rede);
     window.addEventListener("offline", rede);
     return () => {
@@ -203,8 +274,7 @@ export function App(): ReactNode {
   }, []);
 
   useEffect(() => {
-    const passo = TODOS.find((p) => p.id === rota.passo);
-    document.title = rota.casoId && passo ? `${passo.curto} | Calculadora CAOMA de Dano Ambiental` : "Calculadora CAOMA de Dano Ambiental";
+    document.title = rota.casoId ? "Caso | Calculadora CAOMA de Dano Ambiental" : "Calculadora CAOMA de Dano Ambiental";
   }, [rota]);
 
   return (
@@ -225,7 +295,7 @@ export function App(): ReactNode {
         </Ligacao>
         <p className="topo-info">
           {semRede && !NO_ARTEFATO ? "Sem internet: tudo continua funcionando. " : ""}
-          Nota Técnica v{VERSAO_NOTA}. {NO_ARTEFATO ? "Nada é enviado a servidor." : "Dados só neste aparelho."}
+          NT 026, 027 e 028/2026. {NO_ARTEFATO ? "Nada é enviado a servidor." : "Dados só neste aparelho."}
         </p>
         <button type="button" className="topo-link discreto" onClick={() => setPalavras(true)}>
           Palavras usadas
@@ -240,12 +310,12 @@ export function App(): ReactNode {
         <TelaCaso casoId={rota.casoId} passo={rota.passo} />
       ) : (
         <main id="conteudo" className="conteudo larga">
-          <Inicio abrir={(id) => irPara(id)} />
+          <Inicio abrir={(id) => irPara(id, "")} />
         </main>
       )}
       <footer className="rodape">
         <p>
-          Calculadora CAOMA de Dano Ambiental, versão {__VERSAO_APLICATIVO__}. Segue a Nota Técnica CAOMA v{VERSAO_NOTA}. Apoio ao cálculo: o resultado depende da prova de cada número e da declaração da sua fonte, e não substitui o parecer técnico.
+          Calculadora CAOMA de Dano Ambiental, versão {__VERSAO_APLICATIVO__}. Segue as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal). Apoio ao cálculo: o resultado depende da prova de cada número e da declaração da sua fonte, e não substitui o parecer técnico.
         </p>
       </footer>
       <Palavras aberto={palavras} fechar={() => setPalavras(false)} />

@@ -1,8 +1,14 @@
 # Calculadora CAOMA de Dano Ambiental
 
-Aplicativo de apoio ao cálculo do dano ambiental conforme a **Nota Técnica CAOMA sobre quantificação do dano ambiental, versão 8.2** (MPTO). Funciona no navegador, pode ser instalado e trabalha sem internet. Os dados ficam só no aparelho.
+Aplicativo de apoio ao cálculo do dano ambiental conforme três notas técnicas do CAOMA (MPTO), uma por módulo:
 
-"Versão 8.2" é como o arquivo da minuta foi entregue. O texto da nota traz "Nº ___/2026/CAOMA/MPTO"; quando houver número oficial, ele substitui a expressão nos documentos gerados.
+| Módulo | Nota | O que calcula |
+|---|---|---|
+| Desmatamento ilegal | NT 026/2026 | Recomposição no local, restauração adicional (compensação do tempo de perda), dano residual, dano climático, proveito, dano moral coletivo, conta de carbono e revisão nos marcos |
+| Incêndio florestal | NT 027/2026 | Perda interina por estrato, dano residual, emissão pela equação de incêndio, custos de combate, proveito, dano moral coletivo |
+| Mineração ilegal | NT 028/2026 | Plano de recuperação, perda interina por componente e atributo, dano residual, dano hídrico (ficha), contaminação (perícia), emissão da vegetação suprimida, proveito e restituição à União, dano moral coletivo |
+
+Funciona no navegador, pode ser instalado e trabalha sem internet. Os dados ficam só no aparelho. Nos três módulos, a faixa do rito e a atribuição sugerida aparecem separadas, cada uma com a regra e a fonte, e a memória de cálculo sai junto com o resultado, com cada fórmula, conta, entrada e fonte.
 
 A calculadora faz as contas e mostra de onde vem cada número. Ela não substitui o parecer técnico: as respostas vêm do diagnóstico, salvo as que dependem de escolha jurídica do órgão de execução.
 
@@ -12,12 +18,12 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 137 testes aprovados |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 221 testes aprovados |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
-| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 82 de 82 conferências aprovadas |
+| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 113 de 113 conferências aprovadas |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta por servidor local a 1280 e a 390 px | NAVEGADOR AUTOMATIZADO | 18 de 18 conferências aprovadas |
 | Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
-| Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 49 itens, nenhum divergente; pendências listadas na matriz |
+| Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 107 itens, nenhum divergente; pendências listadas na matriz |
 | Criação do projeto Android (Capacitor) e do projeto de computador (Tauri) pelos scripts | UNITÁRIO (só a criação dos projetos) | executada |
 | Compilação e uso do aplicativo de celular e do aplicativo de computador | NÃO EXECUTADO | exige Android Studio, Xcode ou as bibliotecas do Tauri |
 | Leitor de tela e teste com pessoas usuárias | NÃO EXECUTADO | |
@@ -27,6 +33,18 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 O axe-core cobre só as regras automáticas de acessibilidade. Não se declara conformidade com a WCAG.
 
 A versão 0.2.0 passou por duas leituras críticas feitas por agentes de IA (fidelidade à nota e uso por leigos). Elas não valem como revisão humana nem como revisão de terceiros. O que foi corrigido está no [`CHANGELOG.md`](CHANGELOG.md); o que ficou em aberto está na seção 12.
+
+### Valores de teste reproduzidos (sem ajuste de constante)
+
+| Módulo | Valores da nota | Teste |
+|---|---|---|
+| Desmatamento (NT 026/2026) | Os da versão anterior: 112,5 ha-ano; fatores 0,67 e 0,50; R$ 40.370; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; marco 101,7 ha-ano; e os novos: referência de arbitramento de R$ 8.756, R$ 6.567 e R$ 5.691; R1 entre 0,15 e 0,85 | `nota-8.2.test.ts`, `nt026-complementos.test.ts` |
+| Incêndio (NT 027/2026) | 9 ha-ano; 0,444 ha; 235,5 tCO₂; 249,6 tCO₂e; R$ 6.865 (câmbio de R$ 5,50); com r = 0,2: 12 ha-ano e 2,22 ha | `nt027-incendio.test.ts` |
+| Mineração (NT 028/2026) | 4 + 26 = 30 ha-ano; 1,4815 + 0,6667 = 2,148 ha; 293,6 tCO₂; R$ 8.074 (C = 40) | `nt028-mineracao.test.ts` |
+
+### Formatação dos documentos gerados
+
+Word e PDF seguem o padrão das notas técnicas do CAOMA: Times New Roman 12 (no PDF, Liberation Serif, de métricas iguais, licença SIL OFL 1.1), texto justificado com recuo de 1,25 cm, entrelinha 1,15, margens de 3 cm (superior e esquerda) e 2 cm (inferior e direita), títulos numerados em negrito, quadros numerados com cabeçalho cinza, bordas pretas e "Fonte:" abaixo. A marca do MPTO não é usada.
 
 ## 2. Como usar
 
@@ -58,7 +76,7 @@ Para só abrir a calculadora, sem os comandos acima, há um script que instala, 
 scripts/abrir.sh
 ```
 
-Capturas de tela em [`docs/telas/`](docs/telas/): início, resultado, compensação, origem de um número (captura da versão 0.1.0) e resultado no celular.
+Capturas de tela em [`docs/telas/`](docs/telas/): início com os três módulos, resultado do desmatamento, do incêndio e da mineração, compensação, origem de um número (captura da versão 0.1.0) e resultado no celular.
 
 - `npm run dev` abre a calculadora em `http://localhost:5173`.
 - `npm run build` gera a versão de distribuição em `apps/web/dist` (arquivos estáticos; basta hospedá-los em qualquer servidor com HTTPS para que o navegador ofereça a instalação).
@@ -91,7 +109,7 @@ Regras que o código segue:
 
 Arquivo: `packages/core/src/formulas.ts` (constantes em `constantes.ts`).
 
-| Nº | Conta | Função | Nota Técnica v8.2 |
+| Nº | Conta | Função | NT 026/2026 (desmatamento) |
 |---|---|---|---|
 | 1 | Perda passada = A × d × (t1 − t0); perda futura = A × [d × D + (d − r) × tR/2 + r × tR], em que D é a espera até o início da recuperação (com D = 0, é A × (d + r)/2 × tR) | `perdaPassada`, `perdaPassadaPorIntervalos`, `perdaFutura` | Seção 5.3; Anexo V, letras "c" e "e" |
 | 1 | Cenário de referência: a mesma perda com outra espera e outra duração, só para comparar (120 ha-ano e diferença de 31,5 no exemplo) | `comparacaoDeCenarios` | Seção 5.3, Quadro 4 |
@@ -108,7 +126,7 @@ Arquivo: `packages/core/src/formulas.ts` (constantes em `constantes.ts`).
 
 Outras correspondências:
 
-| Parte | Onde está | Nota Técnica v8.2 |
+| Parte | Onde está | NT 026/2026 |
 |---|---|---|
 | Travas de não duplicidade | `calculo.ts` (códigos `trava.*`) | Seção 7.1, Quadro 2 |
 | Comparação com o valor da terra | `calculo.ts` (`terra.aviso`) | Seção 7.2 |
@@ -144,7 +162,7 @@ Não existem no código: redutor temporal do carbono, fatores de abatimento por 
 
 ## 6. Testes obrigatórios
 
-`packages/core/test/nota-8.2.test.ts` reproduz os valores do exemplo de 10 ha (seções 9.1 a 9.3 e Quadros A4, A10 e A11), com tolerância de 0,01 nos fatores e de R$ 1 nos valores. Todos passaram na primeira execução, sem ajuste de constante: 112,5 ha-ano; fatores 0,67 e 0,50; 1.468 tCO₂ e R$ 40.370; conta de carbono 660 + 1.321 = 1.981, excedente 513; saldo de 808 tCO₂ = R$ 22.220; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; mais oneroso R$ 464.370; incêndio 235,5 tCO₂, 249,6 tCO₂e e R$ 6.865; marco 28,2 + 73,5 = 101,7, acréscimo 19,2; arquivo do esquema anterior com o mesmo resultado.
+`packages/core/test/nota-8.2.test.ts` reproduz os valores do exemplo de 10 ha (seções 9.1 e 9.2 da NT 026/2026, que conserva os números da minuta anterior, e o incêndio da antiga seção 9.3, hoje na NT 027/2026; Quadros A4, A10 e A11), com tolerância de 0,01 nos fatores e de R$ 1 nos valores. Todos passaram na primeira execução, sem ajuste de constante: 112,5 ha-ano; fatores 0,67 e 0,50; 1.468 tCO₂ e R$ 40.370; conta de carbono 660 + 1.321 = 1.981, excedente 513; saldo de 808 tCO₂ = R$ 22.220; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; mais oneroso R$ 464.370; incêndio 235,5 tCO₂, 249,6 tCO₂e e R$ 6.865; marco 28,2 + 73,5 = 101,7, acréscimo 19,2; arquivo do esquema anterior com o mesmo resultado.
 
 ### Diferença encontrada no Quadro A5 (para o CAOMA conferir)
 
@@ -167,9 +185,14 @@ O teste do Quadro A5 recalcula os 24 valores do quadro. Vinte e três batem com 
 13. **Triagem fora do alcance da nota:** incêndio e mata ciliar ou de galeria em modo de triagem geram aviso, porque a nota reserva a triagem a casos de pequena extensão, fora de áreas úmidas e de APP (seções 1 e 5.1).
 14. **Fatores do fogo para formação florestal (0,32 e 1.580):** o Protocolo do CNJ os atribui à Amazônia e à Mata Atlântica; a nota só traz 0,73 e 1.613 para o Cerrado. A calculadora os sugere para cerradão e mata ciliar ou de galeria (AUTORAL); o usuário pode trocar.
 
+15. **Módulos de incêndio e de mineração.** Compensação sem desconto: 20,25 ha-ano por hectare de projeto e resíduo ÷ 0,9 (seção 3.3 das duas notas). Três colunas de "formas de cumprir" são arranjo da calculadora para comparar, não estão nas notas.
+16. **Faixa provisória.** Com circunstância "não apurado" capaz de mudar o enquadramento, a faixa aplicável é a mais exigente possível, e a menor fica registrada com a diligência que falta.
+17. **Atribuição sugerida.** Calculada só pelos critérios objetivos dos quadros de atribuição das notas, separada da faixa. Os atos normativos (Resolução CPJ nº 003/2026; Portaria GAEMA nº 001/2026) não foram abertos: os critérios vêm das notas.
+18. **Conflitos entre nota e especificação.** Ficam registrados na tela e em `packages/core/src/conflitos.ts`, com o tratamento adotado.
+
 ## 8. Tabelas de triagem
 
-Ficam em `packages/params/tabelas/`, versão `2026.12-nt8.2`:
+Ficam em `packages/params/tabelas/`, versão `2026.12-nt026-027-028`:
 
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
@@ -187,11 +210,13 @@ Rótulos de proveniência:
 - **Sem padrão:** câmbio e material combustível do incêndio. O usuário informa, com fonte.
 - **AUTORAL:** a sugestão de formação (savânica ou florestal) ao escolher a fitofisionomia. É conveniência da tela; o usuário confirma.
 
+`custos-referencia-2018.json` (incêndio e mineração): condução R$ 1.522/ha, plantio florestal R$ 8.095/ha e plantio savânico R$ 11.177/ha, do estudo de 2018 da TNC (Tabela 1, cenário de condições favoráveis), com o rótulo "valores de 2018, sem atualização". São editáveis, e o orçamento do caso prevalece.
+
 ## 9. Arquivo do caso
 
-O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. A versão atual do esquema é a 3 (acrescentou a espera até o início da recuperação e o cenário de referência). `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
+O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. A versão atual do esquema do desmatamento é a 4 (acrescentou o módulo, o nome da nota sem versão, o rito, o limite de viabilidade, o estado do proveito e a referência de arbitramento do dano moral coletivo). Os casos de incêndio e de mineração têm esquema próprio (versão 1), com o campo `modulo`. Caso de incêndio feito no desmatamento por versão anterior é convertido para o módulo de incêndio, com aviso. `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
 
-Para criar uma versão 4: subir `VERSAO_ESQUEMA`, escrever `migrar3para4`, incluí-la em `MIGRACOES` e acrescentar um arquivo de exemplo da versão 3 nos testes.
+Para criar uma versão 5: subir `VERSAO_ESQUEMA`, escrever `migrar4para5`, incluí-la em `MIGRACOES` e acrescentar um arquivo de exemplo da versão 4 nos testes.
 
 ## 10. Aplicativo de celular e de computador
 
@@ -244,10 +269,12 @@ A interface usa a paleta e a tipografia Archivo do sistema visual "Argos Intelig
 
 ## 12. Pendências
 
-- Conferência pelo CAOMA: números, textos da memória, da ficha e das cláusulas, a diferença do Quadro A5, o fator 3,67 diante do Quadro A7 e os fatores do fogo para formação florestal.
-- Pendências de citação: ver a seção 6 da [matriz](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) (texto da Portaria Ibama nº 118/2022 não aberto; número oficial da nota).
+- Conferência pelo CAOMA dos três módulos: números, textos das memórias, quesitos, minutas e cláusulas, e a diferença do Quadro A5. (O fator 3,67 diante do Quadro A7 foi resolvido pela NT 026/2026, que passou a usar 3,67.)
+- Decisões pendentes registradas como conflito: soma da reserva legal com a supressão sem autorização nos limites de 20 e 100 ha; regra de agregação de atributos na mineração.
+- Pendências de citação: ver a seção 6 da [matriz](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) (Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas; Portaria Ibama nº 118/2022 não aberta; redação vigente das leis no Planalto; MP 1.276/2024).
+- Módulos de incêndio e de mineração: sem marcos de verificação nem revisão do saldo na tela (a memória registra que são fixados no termo); sem cenário de referência; sem perda passada por intervalos (fogos sucessivos pedem cálculo por intervalos, NT 027/2026, seção 3.3).
 - Uso da página de artefato dentro do Claude (salvar arquivos, guardar casos, instalar como aplicativo): NÃO EXECUTADO.
-- Apontamentos de fidelidade à nota ainda não tratados: condições da conta de carbono não conferidas uma a uma (método com parecer, garantia desde a assinatura, projeto adicional à reserva legal e às APPs); marcos M0 e M1, indicadores e faixa de tolerância da seção 8.2; resultado só sai com todas as parcelas preenchidas, sem faixas; sem campo para deduções da via penal ou administrativa nem para créditos já verificados; incêndio com uma só área, sem estratos de severidade; atributo medido não é registrado; déficit do evento e déficit na data do acordo no mesmo campo; regra do excedente da conta de carbono; rótulos fixos de "acordo" também no ajuizamento; proveito só como renda por hectare por ano; preço abaixo do mínimo gera só aviso; quesitos do Anexo II não são gerados; aviso de subtotal mais curto que o da nota; fator total com projeto de 30 anos mostrado em uma só área.
+- Apontamentos de fidelidade à nota ainda não tratados: condições da conta de carbono não conferidas uma a uma (método com parecer, garantia desde a assinatura, projeto adicional à reserva legal e às APPs); marcos M0 e M1, indicadores e faixa de tolerância da seção 8.2; no desmatamento, os cenários só saem com todas as parcelas preenchidas (nos módulos novos, a memória sai parcial, com o estado de cada parcela); sem campo para deduções da via penal ou administrativa nem para créditos já verificados; atributo medido não é registrado; déficit do evento e déficit na data do acordo no mesmo campo; regra do excedente da conta de carbono; rótulos fixos de "acordo" também no ajuizamento; proveito só como renda por hectare por ano; preço abaixo do mínimo gera só aviso; quesitos do Anexo II da NT 026/2026 não são gerados (os das NT 027 e 028/2026 são); aviso de subtotal mais curto que o da nota; fator total com projeto de 30 anos mostrado em uma só área.
 - Apontamentos de uso por leigos ainda não tratados: títulos das colunas dos cenários; campos de fonte em uma só linha; campo de data em navegador sem português; foco ao remover um marco; textos longos de ajuda em alguns passos.
 - Data-base dos custos do Quadro A7.
 - Leitor de tela, pessoas usuárias, outros navegadores e celular físico.

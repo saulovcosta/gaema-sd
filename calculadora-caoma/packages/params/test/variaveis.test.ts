@@ -5,6 +5,21 @@
  * Campo que não muda nada em nenhuma situação é campo morto, e o teste falha.
  */
 import {
+  aplicarReferenciasIncendio,
+  aplicarReferenciasMineracao,
+  calcularExtrasDesmatamento,
+  calcularIncendio,
+  calcularMineracao,
+  exemploIncendioNT027,
+  exemploIncendioResidual,
+  exemploMineracaoComProveito,
+  exemploMineracaoNT028,
+  gerarComunicacaoMineracao,
+  gerarMemoriaIncendio,
+  gerarMemoriaMineracao,
+  gerarPropostaIncendio,
+  type CasoIncendio,
+  type CasoMineracao,
   aplicarTriagem,
   calcularCaso,
   clonarCaso,
@@ -24,12 +39,12 @@ import { TABELAS } from "../src/index";
 const META = { dataEmissao: "2026-12-11", versaoAplicativo: "teste" };
 
 /** Só identificam o arquivo; não são entradas do cálculo. */
-const SEM_EFEITO_ESPERADO = new Set(["schemaVersion", "versaoNota", "id"]);
+const SEM_EFEITO_ESPERADO = new Set(["schemaVersion", "modulo", "nota", "id"]);
 
 function saida(caso: Caso): string {
   const c = caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso;
   const calc = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
-  return JSON.stringify([calc, gerarMemoria(c, calc, META), gerarFicha(c, calc, META), gerarClausulas(c, calc, META)]);
+  return JSON.stringify([calc, calcularExtrasDesmatamento(c, calc), gerarMemoria(c, calc, META), gerarFicha(c, calc, META), gerarClausulas(c, calc, META)]);
 }
 
 function folhas(o: unknown, pre: string[] = [], out: string[][] = []): string[][] {
@@ -105,6 +120,17 @@ function situacoes(): { nome: string; caso: Caso }[] {
   const dinheiro = exemploSupressao91();
   dinheiro.compensacao.forma = "dinheiro";
 
+  // Rito, limite de viabilidade e referência de arbitramento preenchidos.
+  const nt026 = exemploSupressao91();
+  nt026.rito.areaAppHa = 1;
+  nt026.rito.areaReservaLegalHa = 2;
+  nt026.rito.areaSemAutorizacaoHa = 7;
+  nt026.rito.fonteAreas = "CAR hipotético";
+  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "potencialRegeneracao", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado", "fogoLimpeza", "fogoEscapou"] as const) nt026.rito[k] = { resposta: "nao", evidencia: "evidência hipotética" };
+  nt026.conferencia.valorTerra = { valor: 5837, fonte: "VTN hipotético", dataBase: "2026-12-10", tabela: null };
+  nt026.viabilidade = { caixaDocumentado: { valor: 20000, fonte: "extratos hipotéticos", dataBase: "2026-12-10", tabela: null }, limiteAlterado: 25000, justificativa: "justificativa hipotética" };
+  nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, ajusteConduta: 0.1, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null } };
+
   return [
     { nome: "exemplo 9.1", caso: exemploSupressao91() },
     { nome: "exemplo 9.2", caso: exemploRevisao92() },
@@ -115,6 +141,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
     { nome: "9.3 em triagem", caso: fogoTriagem },
     { nome: "9.1 com perda passada por intervalos", caso: intervalos },
     { nome: "9.1 com compensação em dinheiro", caso: dinheiro },
+    { nome: "9.1 com rito, viabilidade e referência de arbitramento", caso: nt026 },
   ];
 }
 
@@ -168,5 +195,134 @@ describe("Todas as variáveis do caso produzem efeito", () => {
         }
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Incêndio (NT 027/2026) e mineração (NT 028/2026)
+// ---------------------------------------------------------------------------
+
+function efeitos<C>(casos: { nome: string; caso: C }[], saidaDe: (c: C) => string): Map<string, string[]> {
+  const efeito = new Map<string, string[]>();
+  for (const { nome, caso } of casos) {
+    const referencia = saidaDe(caso);
+    for (const c of folhas(caso)) {
+      const chave = campo(c);
+      if (!efeito.has(chave)) efeito.set(chave, []);
+      for (const alt of alternativas(pegar(caso, c))) {
+        const copia = JSON.parse(JSON.stringify(caso)) as C;
+        por(copia, c, alt);
+        let nova: string;
+        try {
+          nova = saidaDe(copia);
+        } catch (erro) {
+          nova = `falha: ${String(erro)}`;
+        }
+        if (nova !== referencia) {
+          efeito.get(chave)?.push(nome);
+          break;
+        }
+      }
+    }
+  }
+  return efeito;
+}
+
+/** Identificam o arquivo ou o item da lista; não são entradas do cálculo. */
+const SEM_EFEITO_MODULOS = new Set(["schemaVersion", "modulo", "nota", "id", "agua.fichas.id", "proveito.pagamentosFederais.id"]);
+
+describe("Todas as variáveis do incêndio produzem efeito", () => {
+  const saidaI = (c: CasoIncendio): string => {
+    const x = aplicarReferenciasIncendio(c, TABELAS);
+    const r = calcularIncendio(x);
+    return JSON.stringify([r, gerarMemoriaIncendio(x, r, META), gerarPropostaIncendio(x, r, META)]);
+  };
+  const completo = exemploIncendioNT027();
+  completo.nexo = { origem: "confirmada", fundamentacao: "fundamentação hipotética", propagacao: "propagação hipotética", deverDeAgir: "dever hipotético", provasPrevencao: "provas hipotéticas" };
+  completo.combate = { houve: { resposta: "sim", evidencia: "notas hipotéticas" }, itens: [{ id: "i1", item: "Brigada", data: "2022-09-02", valor: 3000, quemSuportou: "Município", jaRessarcido: 500, tipo: "rateio", metodoRateio: "por área", natureza: "combate", fonte: "relatório" }] };
+  completo.proveito = { estado: "comprovado", valor: { valor: 4000, fonte: "orçamento hipotético", dataBase: "2026-01-01", tabela: null }, medida: "limpeza mecânica evitada", prova: "prova hipotética" };
+  completo.danoMoral = { ...completo.danoMoral, contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
+  completo.clima.remocoesTCO2 = { valor: 30, fonte: "parecer", dataBase: null, tabela: null };
+  completo.clima.ganhoAdicional = { tCO2: 50, medidaDoTermo: "controle de exóticas", parecer: "parecer hipotético" };
+  completo.recuperacao = { tecnica: "aceiros", areaIntervencaoHa: 2, custoPorHa: { valor: 1500, fonte: "orçamento", dataBase: "2026-01-01", tabela: null }, orcamentoTotal: { valor: null, fonte: "", dataBase: null, tabela: null } };
+  completo.multaInformada = 30000;
+  completo.reparacaoOutraEsfera = "registro hipotético";
+  const restrita = exemploIncendioNT027();
+  restrita.queimaRestrita = { resposta: "sim", evidencia: "vistoria" };
+  restrita.danoMoral.poluicaoAtmosferica = { resposta: "sim", evidencia: "medição" };
+  const separado = exemploIncendioNT027();
+  separado.clima.acrescimoDemaisGases = false;
+  separado.clima.demaisGasesEmSeparado = true;
+  separado.clima.demaisGasesTCO2e = { valor: 12, fonte: "parecer", dataBase: null, tabela: null };
+  const informados = exemploIncendioNT027();
+  const e1 = informados.estratos[0]!;
+  e1.fatorCombustao = { valor: 0.7, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
+  e1.fatorEmissao = { valor: 1600, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
+  informados.compensacao = { forma: "dinheiro", tecnica: "outra", custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  const orcamento = exemploIncendioResidual();
+  orcamento.recuperacao.orcamentoTotal = { valor: 9000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null };
+  const ef = efeitos(
+    [
+      { nome: "exemplo NT 027", caso: exemploIncendioNT027() },
+      { nome: "completo", caso: completo },
+      { nome: "queima restrita", caso: restrita },
+      { nome: "gases em separado", caso: separado },
+      { nome: "residual com orçamento", caso: orcamento },
+      { nome: "fatores e custo informados", caso: informados },
+    ],
+    saidaI,
+  );
+  it("nenhum campo fica sem efeito, salvo os que só identificam o arquivo", () => {
+    const mortos = [...ef].filter(([k, onde]) => onde.length === 0 && !SEM_EFEITO_MODULOS.has(k)).map(([k]) => k);
+    expect(mortos).toEqual([]);
+  });
+});
+
+describe("Todas as variáveis da mineração produzem efeito", () => {
+  const saidaM = (c: CasoMineracao): string => {
+    const x = aplicarReferenciasMineracao(c, TABELAS);
+    const r = calcularMineracao(x);
+    return JSON.stringify([r, gerarMemoriaMineracao(x, r, META), gerarComunicacaoMineracao(x, r, META)]);
+  };
+  const completo = exemploMineracaoComProveito();
+  completo.agua = {
+    atingida: { resposta: "sim", evidencia: "vistoria" },
+    fichas: [{ id: "f1", trecho: "córrego", atributo: "leito", conexaoJusante: "rio", extensao: "200 m", volumeSedimentado: "30 m³", duracao: "2 anos", receptor: "córrego", evidencia: "foto", referencia: "montante", fonteCessada: "nao" }],
+    toxico: { resposta: "nao", evidencia: "triagem" },
+    rejeitos: { resposta: "nao", evidencia: "vistoria" },
+    contaminacao: { resposta: "nao", evidencia: "vistoria" },
+  };
+  completo.proveito.pagamentosFederais = [{ id: "p1", tipo: "restituicao", objeto: "mesma lavra", periodo: "2024-2026", quantidade: "1.000 m³", valor: 5000, documento: "acordo", identidadeReconhecida: true, decisao: "decisão" }];
+  completo.clima.contaCarbono = { fixacaoPrevistaTCO2: 100, protecaoPermanente: { resposta: "sim", evidencia: "servidão" }, declaracaoNaoDuplaImputacao: true, metodo: "inventário" };
+  completo.danoMoral = { contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
+  completo.atribuicao = { grandePorte: { resposta: "nao", evidencia: "licenciador" }, supressaoAppHa: 0, supressaoSemAutorizacaoHa: 2, grandeEscala: { resposta: "sim", evidencia: "relatório" }, anuenciaPromotorNatural: { resposta: "sim", evidencia: "despacho" }, descricao: { extensaoDireta: "2 ha", extensaoIndireta: "5 ha", volume: "30.000 m³", frentes: "1", magnitude: "média" } };
+  completo.uniao.rioFederal = { resposta: "sim", evidencia: "rio Tocantins" };
+  completo.volumes = { movimentadoM3: 40000, aproveitavelM3: 32000, vendidoM3: 30000, metodo: "topografia", conversoes: "densidade 1,6", incerteza: "10%" };
+  completo.recuperacao.planoAprovado = { resposta: "sim", evidencia: "processo" };
+  completo.multaInformada = 20000;
+  const evitados = exemploMineracaoNT028();
+  evitados.proveito = { ...evitados.proveito, estado: "comprovado", medida: "custos_evitados", custosEvitados: { valor: 15000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null }, prova: "prova" };
+  evitados.recuperacao.orcamentoTotal = { valor: 70000, fonte: "plano", dataBase: "2026-01-01", tabela: null };
+  const garimpo = exemploMineracaoNT028();
+  garimpo.rito.agregadosCeuAberto = { resposta: "nao", evidencia: "garimpo" };
+  garimpo.rito.garimpo = { resposta: "sim", evidencia: "vistoria" };
+  garimpo.rito.beneficiamentoDocumentado = { resposta: "sim", evidencia: "triagem" };
+  garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  const duasLinhas = exemploMineracaoNT028();
+  duasLinhas.linhas.push({ id: "l2", componenteId: "c1", atributo: "relevo", d: 1, T: 30, r: 0.5, inicioLavra: "2025-01-01", confianca: "baixa", fonte: "parecer" });
+  duasLinhas.agregacao = { regra: "soma", justificativa: "atributos independentes" };
+  const ef = efeitos(
+    [
+      { nome: "exemplo NT 028", caso: exemploMineracaoNT028() },
+      { nome: "completo", caso: completo },
+      { nome: "custos evitados", caso: evitados },
+      { nome: "duas linhas somadas", caso: duasLinhas },
+      { nome: "garimpo com custo informado", caso: garimpo },
+    ],
+    saidaM,
+  );
+  it("nenhum campo fica sem efeito, salvo os que só identificam o arquivo", () => {
+    const mortos = [...ef].filter(([k, onde]) => onde.length === 0 && !SEM_EFEITO_MODULOS.has(k)).map(([k]) => k);
+    expect(mortos).toEqual([]);
   });
 });

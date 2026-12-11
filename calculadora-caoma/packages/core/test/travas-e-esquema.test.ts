@@ -1,5 +1,5 @@
 /**
- * Travas da Nota Técnica v8.2, esquema versionado e triagem.
+ * Travas do desmatamento (NT 026/2026, que conserva o método da minuta anterior), esquema versionado e triagem.
  */
 import { describe, expect, it } from "vitest";
 import { TABELAS } from "../../params/src/index";

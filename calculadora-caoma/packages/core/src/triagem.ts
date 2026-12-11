@@ -32,6 +32,8 @@ export interface TabelasTriagem {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
+  /** Custos de referência de 2018, sem atualização (módulos de incêndio e de mineração). */
+  custos2018?: Tabela;
 }
 
 export function itemDaTabela(tabela: Tabela, itemId: string): ItemTabela | null {

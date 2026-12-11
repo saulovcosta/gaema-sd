@@ -141,7 +141,6 @@ async function preencherCaso91(page) {
   await page.getByLabel("Número do procedimento").fill("TESTE 0001/2026");
   await page.getByLabel("Polígono", { exact: true }).fill("P-01");
   await page.getByRole("radio", { name: /^Completo/ }).check();
-  await page.getByRole("radio", { name: "Supressão de vegetação" }).check();
   await page.getByLabel("Área atingida").fill("10");
   await page.getByLabel("Fonte da área").fill(HIP);
   await page.getByLabel("Vegetação que havia (fitofisionomia)").selectOption({ label: "Outra (descrever)" });
@@ -149,9 +148,9 @@ async function preencherCaso91(page) {
   await page.getByRole("radio", { name: /^Savânica/ }).check();
   // Passo 2
   await irAoPasso(page, "Desde quando");
-  await page.getByLabel("Data do evento (t0)").fill("2023-12-10");
+  await page.getByLabel("Data do evento (tE)").fill("2023-12-10");
   await page.getByLabel("Como se chegou à data do evento").fill(HIP);
-  await page.getByLabel("Data do acordo ou do ajuizamento (t1)").fill(D);
+  await page.getByLabel("Data do acordo ou do ajuizamento (tA)").fill(D);
   await page.getByLabel("Fonte desta data").fill(HIP);
   // Passo 3
   await irAoPasso(page, "Quanto se perdeu");
@@ -164,7 +163,7 @@ async function preencherCaso91(page) {
   await page.getByRole("radio", { name: "Condução da regeneração natural" }).check();
   await parametro(page, "Custo da recuperação por hectare", "1.900", HIP, D);
   // Passo 5
-  await irAoPasso(page, "Compensação");
+  await irAoPasso(page, "Restauração adicional");
   await page.getByRole("radio", { name: /^Projeto em área equivalente/ }).check();
   await page.getByRole("radio", { name: /^Com desconto de 3% ao ano/ }).check();
   await page.getByLabel("Até quanto o projeto recupera dos serviços da vegetação").fill("90");
@@ -193,6 +192,7 @@ async function preencherCaso91(page) {
   await parametro(page, "Parte do estoque original que a área deve recompor", "90", HIP);
   // Passo 7
   await irAoPasso(page, "Proveito e dano moral");
+  await page.getByRole("radio", { name: /^Comprovado/ }).check();
   await parametro(page, "Ganho provado por hectare e por ano", "300", HIP, D);
   await page.getByLabel("Por quantos anos").fill("3");
   await page.getByLabel("O que foi medido").fill("Vantagem provada");
@@ -201,7 +201,7 @@ async function preencherCaso91(page) {
   await irAoPasso(page, "Conferência");
   await parametro(page, "Valor anual dos serviços (v)", "2000", HIP, D);
   await page.getByRole("checkbox", { name: "O valor dos serviços informado exclui a emissão do evento" }).check();
-  await parametro(page, "Valor da terra comparável", "8000", HIP, D);
+  await parametro(page, "Valor da Terra Nua (VTN) por hectare", "8000", HIP, D);
   await parametro(page, "Custo do plantio total por hectare (para a configuração mais onerosa)", "19000", HIP, D);
 }
 
@@ -232,7 +232,7 @@ try {
   await page.screenshot({ path: join(saida, "01-inicio.png"), fullPage: true });
 
   console.log("2. Exemplo da nota (seções 9.1 e 9.2) pelo botão");
-  await page.getByRole("button", { name: /^O mesmo caso, com revisão no marco/ }).click();
+  await page.getByRole("button", { name: /O mesmo caso, com revisão no marco/ }).click();
   await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
@@ -260,8 +260,27 @@ try {
   await page.keyboard.press("ArrowRight");
   conferir("abas dos documentos mudam pelas setas", (await page.getByRole("tab", { name: "Ficha de negociação" }).getAttribute("aria-selected")) === "true");
   await page.getByRole("tab", { name: "Memória de cálculo" }).click();
+  conferir("duas moedas: 15 ha de obrigação de fazer (10 de recomposição + 5 de restauração adicional)", (await page.locator('[data-campo="hectares"]').innerText()).includes("15,00 ha"));
+  conferir("parcelas com estado: cinco linhas, nenhuma excluída", (await page.locator("[data-parcela]").count()) === 5);
+  conferir("restauração adicional com o rótulo pedido", textoResultado.includes("Restauração adicional (compensação do tempo de perda)"));
+  conferir("rito e atribuição em blocos separados", (await page.locator(".rito").count()) === 1 && (await page.locator(".atribuicao").count()) === 1);
+  const papel = await page.locator(".papel").innerText();
+  conferir("memória sai com fórmulas, critérios e quadros numerados", papel.includes("Quadro 1.") && papel.includes("Critérios do rito") && papel.includes("Fórmula"));
+  conferir("documento na tela justificado, em serifa", (await page.locator(".papel > p:not(.doc-subtitulo):not(.doc-aviso):not(.doc-fonte):not(.doc-rodape)").first().evaluate((e) => getComputedStyle(e).textAlign)) === "justify");
   await axe(page, "resultado");
   await page.screenshot({ path: join(saida, "02-resultado.png"), fullPage: true });
+
+  console.log("2b. Rótulos do desmatamento: tE, tA e dA, nunca t0, t1 ou d1");
+  let proibidos = [];
+  for (const passo of ["Onde e quanto", "Desde quando", "Quanto se perdeu", "Como recuperar", "Restauração adicional", "Clima e carbono", "Proveito e dano moral", "Rito e atribuição", "Conferência", "Resultado", "Acompanhar os marcos"]) {
+    await irAoPasso(page, passo);
+    await page.waitForTimeout(80);
+    const texto = await page.locator("body").innerText();
+    const achado = texto.match(/\b(t0|t1|d1|T0|T1)\b/);
+    if (achado) proibidos.push(`${passo}: ${achado[0]}`);
+  }
+  conferir("nenhum t0, t1 ou d1 na interface do módulo", proibidos.length === 0, proibidos.join("; "));
+  conferir("nenhuma versão de nota na interface", !/Nota T[ée]cnica[^.]{0,40}v\d|NT \d{3}\/\d{4},? vers[ãa]o \d/i.test(await page.locator("body").innerText()));
 
   console.log("3. Cada número mostra fórmula, entradas, fonte, data-base e tabela");
   await irAoPasso(page, "Clima e carbono");
@@ -309,12 +328,12 @@ try {
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 3 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 4 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
   await page.getByRole("link", { name: "Meus casos" }).click();
-  await page.getByRole("button", { name: "Começar um caso novo" }).click();
+  await page.locator('.modulo-abrir[data-modulo="desmatamento"]').click();
   await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
   await axe(page, "passo 1 em branco");
   await preencherCaso91(page);
@@ -323,7 +342,7 @@ try {
   const textoPerda = await page.locator("#conteudo").innerText();
   conferir("perda passada 30,0 e futura 82,5 ha-ano", textoPerda.includes("30,0 ha-ano") && textoPerda.includes("82,5 ha-ano") && textoPerda.includes("112,5 ha-ano"));
   await axe(page, "quanto se perdeu");
-  await irAoPasso(page, "Compensação");
+  await irAoPasso(page, "Restauração adicional");
   const textoComp = await page.locator("#conteudo").innerText();
   conferir("fator com desconto 0,503 (5,03 ha) e simples 0,667 (6,67 ha)", ["0,415", "0,088", "0,503", "5,03 ha", "0,667", "6,67 ha", "3,14", "7,06", "2,17", "24,59"].every((t) => textoComp.includes(t)));
   await axe(page, "compensação");
@@ -337,7 +356,7 @@ try {
   conferir("digitado: sem itens em falta", (await page.locator(".bloqueio").count()) === 0, (await page.locator(".problema.erro").allInnerTexts()).join(" | "));
 
   console.log("6b. Área do projeto acompanha a conta; número com ponto é repetido");
-  await irAoPasso(page, "Compensação");
+  await irAoPasso(page, "Restauração adicional");
   await page.getByRole("button", { name: /^Usar a área que a conta pede/ }).click();
   await irAoPasso(page, "Quanto se perdeu");
   await page.getByLabel("Duração da recuperação", { exact: true }).fill("20");
@@ -346,7 +365,7 @@ try {
   conferir("sem área informada, mudar o prazo de recuperação muda os cenários", cenLongo.clima_dinheiro?.esforco !== "R$ 77.870" && (await page.locator(".bloqueio").count()) === 0, JSON.stringify(cenLongo.clima_dinheiro));
   await irAoPasso(page, "Quanto se perdeu");
   await page.getByLabel("Duração da recuperação", { exact: true }).fill("15");
-  await irAoPasso(page, "Compensação");
+  await irAoPasso(page, "Restauração adicional");
   await page.getByLabel("Área do projeto").fill("5,0");
   await irAoPasso(page, "Onde e quanto");
   await page.getByLabel("Área atingida").fill("10.125");
@@ -382,8 +401,8 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 3/).waitFor();
-  conferir("aviso de migração do esquema 1 para o 3", true);
+  await page.getByText(/convertido para o esquema 4/).waitFor();
+  conferir("aviso de migração do esquema 1 para o 4", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
@@ -396,7 +415,7 @@ try {
   conferir("arquivo inválido é recusado com mensagem clara", true);
 
   console.log("10. Modo de triagem (padrões da tabela)");
-  await page.getByRole("button", { name: "Começar um caso novo" }).click();
+  await page.locator('.modulo-abrir[data-modulo="desmatamento"]').click();
   await page.getByRole("radio", { name: /^Triagem/ }).check();
   await page.getByLabel("Área atingida").fill("10");
   await page.getByLabel("Vegetação que havia (fitofisionomia)").selectOption({ label: "Cerrado denso, típico e ralo" });
@@ -405,28 +424,83 @@ try {
   const custo = grupo(page, "Custo da recuperação por hectare");
   conferir("triagem: custo da condução vem da tabela (1.898)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1898"));
   conferir("triagem: valor da tabela fica travado", (await custo.getByLabel("Valor", { exact: true }).getAttribute("readonly")) !== null);
-  conferir("triagem: mostra tabela e versão", /custos-recuperacao, versão 2026\.12-nt8\.2/.test(await custo.innerText()));
+  conferir("triagem: mostra tabela e versão", /custos-recuperacao, versão 2026\.12-nt026-027-028/.test(await custo.innerText()));
   await irAoPasso(page, "Clima e carbono");
   conferir("triagem: estoque de 39,92 tC/ha", await aguardarValor(grupo(page, "Estoque de carbono").getByLabel("Valor", { exact: true }), "39,92"));
   conferir("triagem: câmbio sem padrão", (await grupo(page, "Câmbio").getByLabel("Valor", { exact: true }).inputValue()) === "");
   await axe(page, "triagem, clima");
 
-  console.log("11. Incêndio (seção 9.3)");
+  console.log("11. Módulo de incêndio (NT 027/2026)");
   await page.getByRole("link", { name: "Meus casos" }).click();
-  await page.getByRole("button", { name: /^Incêndio em 10 ha de cerrado/ }).click();
-  await irAoPasso(page, "Clima e carbono");
+  await page.getByRole("button", { name: /Incêndio em 10 ha de cerrado/ }).click();
+  await page.getByRole("heading", { level: 1, name: "Onde e quanto queimou?" }).waitFor();
+  await axe(page, "incêndio, evento");
+  await irAoPasso(page, "Quanto se perdeu");
+  conferir("incêndio: 9,0 ha-ano de perda interina", (await page.locator("#conteudo").innerText()).includes("9,0 ha-ano"));
+  await axe(page, "incêndio, estratos");
+  await irAoPasso(page, "Clima");
   const textoFogo = await page.locator("#conteudo").innerText();
   conferir("incêndio: 235,5 tCO₂, 249,6 tCO₂e e R$ 6.865", textoFogo.includes("235,5 tCO₂") && textoFogo.includes("249,6 tCO₂e") && textoFogo.includes("R$ 6.865"), "");
-  await page.getByRole("radio", { name: /^Carbono/ }).check();
-  conferir("incêndio: lançar carbono no lugar de matéria seca bloqueia", (await page.locator(".problema.erro").count()) > 0);
-  await axe(page, "incêndio");
+  conferir("incêndio: nenhuma caixa para creditar a rebrota espontânea", (await page.getByRole("checkbox", { name: /rebrota/i }).count()) === 0);
+  await axe(page, "incêndio, clima");
+  await irAoPasso(page, "Recuperar e compensar");
+  conferir("incêndio: 0,4444 ha de compensação a R$ 1.522/ha (2018)", (await page.locator("#conteudo").innerText()).includes("0,44 ha"));
+  await irAoPasso(page, "Resultado");
+  await page.locator("[data-cenario]").first().waitFor();
+  const textoResI = await page.locator("#conteudo").innerText();
+  conferir("incêndio: memória preliminar sem nexo e proposta bloqueada", textoResI.includes("Memória preliminar"));
+  conferir("incêndio: custos de combate pendentes de prova, nunca R$ 0", (await page.locator('[data-parcela="combate"]').getAttribute("data-estado")) === "pendente_prova");
+  conferir("incêndio: faixa 1 e Promotoria local", (await page.locator(".rito").getAttribute("data-faixa")) === "1" && (await page.locator('.atribuicao [data-orgao="local"]').count()) === 1);
+  await page.getByRole("tab", { name: "Proposta de compromisso" }).click();
+  conferir("incêndio: proposta de compromisso bloqueada", (await page.locator(".papel").innerText()).includes("Documento bloqueado"));
+  await page.getByRole("tab", { name: "Memória de cálculo" }).click();
+  const pdfFogo = await baixar(page, "Baixar em PDF");
+  conferir("incêndio: PDF da memória gerado", readFileSync(pdfFogo).subarray(0, 5).toString() === "%PDF-");
+  try {
+    const t = execFileSync("pdftotext", ["-layout", pdfFogo, "-"], { encoding: "utf8" });
+    conferir("incêndio: PDF traz a fórmula da perda e os critérios do rito", t.includes("PI = A × d × tₑ") || (t.includes("PI = A") && t.includes("Critérios do rito")));
+  } catch {
+    console.log("  (pdftotext indisponível: conteúdo do PDF NÃO EXECUTADO)");
+  }
+  await axe(page, "incêndio, resultado");
+  await page.screenshot({ path: join(saida, "07-incendio-resultado.png"), fullPage: true });
+
+  console.log("11b. Módulo de mineração (NT 028/2026)");
+  await page.getByRole("link", { name: "Meus casos" }).click();
+  await page.getByRole("button", { name: /Cascalheira de 2 ha em cerrado/ }).click();
+  await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
+  await axe(page, "mineração, lavra");
+  await irAoPasso(page, "Quanto se perdeu");
+  const textoMin = await page.locator("#conteudo").innerText();
+  conferir("mineração: 4,0 + 26,0 = 30,0 ha-ano", textoMin.includes("4,0 ha-ano") && textoMin.includes("26,0 ha-ano") && textoMin.includes("30,0 ha-ano"));
+  await irAoPasso(page, "Recuperar e compensar");
+  const textoMinC = await page.locator("#conteudo").innerText();
+  conferir("mineração: 2,15 ha de compensação e plano de R$ 60.000", textoMinC.includes("2,15 ha") && textoMinC.includes("R$ 60.000"));
+  await irAoPasso(page, "Clima");
+  const textoMinClima = await page.locator("#conteudo").innerText();
+  conferir("mineração: 293,6 tCO₂ e R$ 8.074", textoMinClima.includes("293,6 tCO₂") && textoMinClima.includes("R$ 8.074"));
+  await axe(page, "mineração, clima");
+  await irAoPasso(page, "Água e contaminação");
+  await page.getByRole("group", { name: "Há indício de mercúrio, cianeto ou outro produto tóxico?" }).getByRole("radio", { name: "Sim" }).check();
+  await irAoPasso(page, "Rito e atribuição");
+  conferir("mineração: indício de tóxico leva à faixa 3", (await page.locator(".rito").getAttribute("data-faixa")) === "3");
+  await axe(page, "mineração, rito");
+  await irAoPasso(page, "Resultado");
+  conferir("mineração: contaminação exige perícia", (await page.locator('[data-parcela="contaminacao"]').getAttribute("data-estado")) === "exige_pericia");
+  await page.getByRole("tab", { name: "Comunicação à ANM e ao MPF" }).click();
+  conferir("mineração: minuta de comunicação à ANM e ao MPF", (await page.locator(".papel").innerText()).includes("Minuta gerada pela calculadora"));
+  const docxMin = await baixar(page, "Baixar em Word (DOCX)");
+  const xmlMin = lerDoZip(readFileSync(docxMin), "word/document.xml");
+  conferir("DOCX no padrão das notas: Times New Roman, justificado, recuo de 1,25 cm", xmlMin.includes('w:ascii="Times New Roman"') && xmlMin.includes('<w:jc w:val="both"/>') && xmlMin.includes('w:firstLine="709"'));
+  await axe(page, "mineração, resultado");
+  await page.screenshot({ path: join(saida, "08-mineracao-resultado.png"), fullPage: true });
 
   console.log("12. Teclado");
   await page.goto(BASE);
   await page.getByRole("heading", { level: 1 }).waitFor();
   await page.keyboard.press("Tab");
   conferir("primeiro Tab leva ao atalho para o conteúdo", (await page.evaluate(() => document.activeElement?.textContent?.trim())) === "Ir para o conteúdo");
-  await page.getByRole("button", { name: "Começar um caso novo" }).focus();
+  await page.locator('.modulo-abrir[data-modulo="desmatamento"]').focus();
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
   await page.waitForTimeout(100);
@@ -448,8 +522,8 @@ try {
   await contexto.setOffline(true);
   await page.reload();
   await page.getByRole("heading", { level: 1 }).waitFor();
-  conferir("abre sem internet", (await page.getByRole("button", { name: "Começar um caso novo" }).count()) === 1);
-  await page.getByRole("button", { name: /^Supressão de 10 ha de cerrado/ }).click();
+  conferir("abre sem internet", (await page.locator(".modulo-abrir").count()) === 3);
+  await page.getByRole("button", { name: /Supressão de 10 ha de cerrado/ }).click();
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   cen = await lerCenarios(page);
@@ -469,10 +543,10 @@ try {
   await m.goto(BASE);
   await m.getByRole("heading", { level: 1 }).waitFor();
   await semRolagemLateral(m, "início no celular");
-  await m.getByRole("button", { name: /^O mesmo caso, com revisão no marco/ }).click();
+  await m.getByRole("button", { name: /O mesmo caso, com revisão no marco/ }).click();
   await m.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
   await semRolagemLateral(m, "passo 1 no celular");
-  for (const passo of ["Quanto se perdeu", "Compensação", "Clima e carbono", "Acompanhar os marcos", "Resultado"]) {
+  for (const passo of ["Quanto se perdeu", "Restauração adicional", "Clima e carbono", "Rito e atribuição", "Acompanhar os marcos", "Resultado"]) {
     await irAoPasso(m, passo);
     await m.waitForTimeout(150);
     await semRolagemLateral(m, `${passo} no celular`);

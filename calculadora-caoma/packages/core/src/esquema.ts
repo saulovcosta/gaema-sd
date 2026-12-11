@@ -7,8 +7,10 @@
  * Importar um arquivo antigo produz o mesmo resultado que o caso equivalente no formato atual.
  */
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
-import type { Caso, IntervaloPassado, Parametro } from "./tipos";
-import { VERSAO_ESQUEMA, VERSAO_NOTA } from "./tipos";
+import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
+import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
+import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
+import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
 
 export const IDENTIFICADOR_ARQUIVO = "calculadora-caoma-dano-ambiental";
 
@@ -50,7 +52,7 @@ function procurarVedados(dados: unknown, caminho: string, avisos: string[]): voi
     const aqui = caminho ? `${caminho}.${chave}` : chave;
     if (CAMPO_VEDADO.test(chave)) {
       avisos.push(
-        `Campo "${aqui}" ignorado: a calculadora não aplica redutor temporal do carbono, fator de abatimento por conduta nem fração do valor da terra (Nota Técnica v8.2, seções 5.7, 7.2 e 8.3).`,
+        `Campo "${aqui}" ignorado: a calculadora não aplica redutor temporal do carbono, fator de abatimento por conduta nem fração do valor da terra (NT 026/2026, seções 5.7, 7.2 e 8.3; a referência de arbitramento do dano moral coletivo tem campos próprios).`,
       );
     } else {
       procurarVedados(valor, aqui, avisos);
@@ -130,7 +132,26 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   const modelo = casoVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado");
   const c = moldar(modelo, dados, "", avisos);
   c.schemaVersion = VERSAO_ESQUEMA;
-  c.versaoNota = VERSAO_NOTA;
+  c.modulo = "desmatamento";
+  c.nota = NOTA_DESMATAMENTO;
+  c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
+  const ref = c.danoMoral.referencia;
+  ref.classes = (ref.classes as unknown[]).filter(ehObjeto).map((x, i) => {
+    const k = moldar<ClasseArbitramento>({ id: `classe-${i + 1}`, areaHa: null, regime: "fora", fg: null, ff: null }, x, `danoMoral.referencia.classes[${i}]`, avisos);
+    k.areaHa = numeroOuNulo(k.areaHa);
+    k.fg = numeroOuNulo(k.fg);
+    k.ff = numeroOuNulo(k.ff);
+    k.regime = escolher(k.regime, ["fora", "reserva_legal", "app"] as const, "fora");
+    return k;
+  });
+  ref.fv = numeroOuNulo(ref.fv);
+  ref.fi = numeroOuNulo(ref.fi);
+  ref.ajusteConduta = numeroOuNulo(ref.ajusteConduta);
+  ref.pisoReais = normalizarParametro(ref.pisoReais);
+  for (const k of ["areaAppHa", "areaReservaLegalHa", "areaSemAutorizacaoHa"] as const) c.rito[k] = numeroOuNulo(c.rito[k]);
+  normalizarCircunstancias(c.rito);
+  c.viabilidade.caixaDocumentado = normalizarParametro(c.viabilidade.caixaDocumentado);
+  c.viabilidade.limiteAlterado = numeroOuNulo(c.viabilidade.limiteAlterado);
   c.modo = escolher(c.modo, ["triagem", "completo"] as const, "triagem");
   c.evento = escolher(c.evento, ["supressao", "incendio"] as const, "supressao");
   c.area.hectares = numeroOuNulo(c.area.hectares);
@@ -323,6 +344,7 @@ function migrar1para2(v1: Objeto): Objeto {
       marcos: [],
     },
     proveito: {
+      estado: numeroOuNulo(proveito.rendaPorHaAno) !== null ? "comprovado" : "nao_apurado",
       rendaPorHaAno: par(proveito.rendaPorHaAno, proveito.fonte, true),
       anos: numeroOuNulo(proveito.anos),
       medida: texto(proveito.medida),
@@ -348,10 +370,218 @@ function migrar2para3(v2: Objeto): Objeto {
   return v2;
 }
 
+/**
+ * Esquema 4: as três notas (NT 026, 027 e 028/2026). O caso de desmatamento ganhou o módulo, o nome
+ * da nota sem versão, o rito e a atribuição, o limite de viabilidade, o estado do proveito e a
+ * referência de arbitramento do dano moral coletivo. Nenhum valor antigo muda.
+ */
+function migrar3para4(v3: Objeto): Objeto {
+  const c: Objeto = { ...v3 };
+  delete c.versaoNota;
+  c.modulo = "desmatamento";
+  c.nota = NOTA_DESMATAMENTO;
+  if (ehObjeto(c.proveito) && c.proveito.estado === undefined) {
+    const pv = c.proveito as Objeto;
+    const renda = ehObjeto(pv.rendaPorHaAno) ? (pv.rendaPorHaAno as Objeto).valor : null;
+    c.proveito = { ...pv, estado: typeof renda === "number" ? "comprovado" : "nao_apurado" };
+  }
+  return c;
+}
+
 const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   1: migrar1para2,
   2: migrar2para3,
+  3: migrar3para4,
 };
+
+/** Resposta em três estados: valor desconhecido volta a "não apurado". */
+function normalizarCircunstancias(obj: unknown): void {
+  if (Array.isArray(obj)) return obj.forEach(normalizarCircunstancias);
+  if (!ehObjeto(obj)) return;
+  for (const v of Object.values(obj)) {
+    if (ehObjeto(v) && "resposta" in v && "evidencia" in v && Object.keys(v).length === 2) {
+      v.resposta = escolher(v.resposta, ["sim", "nao", "nao_apurado"] as const, "nao_apurado");
+      v.evidencia = typeof v.evidencia === "string" ? v.evidencia : "";
+    } else normalizarCircunstancias(v);
+  }
+}
+
+/** Parâmetros (valor, fonte, data-base, tabela) em qualquer profundidade. */
+function normalizarParametros(obj: unknown): void {
+  if (Array.isArray(obj)) return obj.forEach(normalizarParametros);
+  if (!ehObjeto(obj)) return;
+  for (const [k, v] of Object.entries(obj)) {
+    if (ehObjeto(v) && "valor" in v && "fonte" in v && "dataBase" in v && "tabela" in v) obj[k] = normalizarParametro(v as unknown as Parametro);
+    else normalizarParametros(v);
+  }
+}
+
+function numerosOuNulo<T extends object>(o: T, chaves: (keyof T)[]): void {
+  for (const k of chaves) (o as Record<keyof T, unknown>)[k] = numeroOuNulo((o as Record<keyof T, unknown>)[k]);
+}
+
+function lista<T>(dados: unknown, modelo: (id: string) => T, caminho: string, avisos: string[]): T[] {
+  if (!Array.isArray(dados)) return [];
+  return dados.filter(ehObjeto).map((x, i) => moldar(modelo(typeof x.id === "string" && x.id ? x.id : `${caminho}-${i + 1}`), x, `${caminho}[${i}]`, avisos));
+}
+
+export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendio {
+  const c = moldar(casoIncendioVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado"), dados, "", avisos);
+  c.modulo = "incendio";
+  c.schemaVersion = VERSAO_ESQUEMA_INCENDIO;
+  c.nota = NOTA_INCENDIO;
+  c.estratos = lista(dados.estratos, estratoVazio, "estratos", avisos);
+  for (const e of c.estratos) {
+    numerosOuNulo(e, ["areaHa", "sobrepostaHa", "d", "esperaAnos", "T", "r"]);
+    e.formacao = escolher(e.formacao, ["savanica", "florestal"] as const, null);
+    e.confianca = escolher(e.confianca, ["alta", "media", "baixa"] as const, null);
+    e.unidadeMaterial = escolher(e.unidadeMaterial, ["materia_seca", "carbono"] as const, null);
+  }
+  c.combate.itens = lista(ehObjeto(dados.combate) ? dados.combate.itens : [], itemCombateVazio, "combate.itens", avisos);
+  for (const i of c.combate.itens) {
+    numerosOuNulo(i, ["valor", "jaRessarcido"]);
+    i.tipo = escolher(i.tipo, ["direto", "rateio"] as const, "direto");
+    i.natureza = escolher(i.natureza, ["combate", "prejuizo_terceiro"] as const, "combate");
+    i.data = textoOuNulo(i.data);
+  }
+  c.nexo.origem = escolher(c.nexo.origem, ["confirmada", "provavel", "indeterminada"] as const, null);
+  c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");
+  c.compensacao.tecnica = escolher(c.compensacao.tecnica, ["conducao", "plantio_florestal", "plantio_savanico", "outra"] as const, null);
+  c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
+  numerosOuNulo(c.recuperacao, ["areaIntervencaoHa"]);
+  numerosOuNulo(c.rito, ["areaCumulativaHa"]);
+  numerosOuNulo(c.clima.ganhoAdicional, ["tCO2"]);
+  numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
+  numerosOuNulo(c, ["multaInformada"]);
+  c.datas.fogo = textoOuNulo(c.datas.fogo);
+  c.datas.acordo = textoOuNulo(c.datas.acordo);
+  c.datas.tipoT1 = escolher(c.datas.tipoT1, ["acordo", "ajuizamento"] as const, "acordo");
+  normalizarCircunstancias(c);
+  normalizarParametros(c);
+  return c;
+}
+
+export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMineracao {
+  const c = moldar(casoMineracaoVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado"), dados, "", avisos);
+  c.modulo = "mineracao";
+  c.schemaVersion = VERSAO_ESQUEMA_MINERACAO;
+  c.nota = NOTA_MINERACAO;
+  c.componentes = lista(dados.componentes, (id) => componenteVazio(id), "componentes", avisos);
+  for (const k of c.componentes) {
+    numerosOuNulo(k, ["areaHa", "vegetacaoSuprimidaHa"]);
+    k.tipo = escolher(k.tipo, ["cava", "pilha", "acesso", "patio", "beneficiamento", "margem", "outro"] as const, "outro");
+  }
+  c.linhas = lista(dados.linhas, (id) => linhaVazia(id, ""), "linhas", avisos);
+  for (const l of c.linhas) {
+    numerosOuNulo(l, ["d", "T", "r"]);
+    l.inicioLavra = textoOuNulo(l.inicioLavra);
+    l.confianca = escolher(l.confianca, ["alta", "media", "baixa"] as const, null);
+  }
+  c.agua.fichas = lista(ehObjeto(dados.agua) ? dados.agua.fichas : [], fichaHidricaVazia, "agua.fichas", avisos);
+  for (const f of c.agua.fichas) f.fonteCessada = escolher(f.fonteCessada, ["sim", "nao", "nao_apurado"] as const, "nao_apurado");
+  c.proveito.pagamentosFederais = lista(ehObjeto(dados.proveito) ? dados.proveito.pagamentosFederais : [], pagamentoVazio, "proveito.pagamentosFederais", avisos);
+  for (const pg of c.proveito.pagamentosFederais) {
+    numerosOuNulo(pg, ["valor"]);
+    pg.tipo = escolher(pg.tipo, ["restituicao", "cfem"] as const, "restituicao");
+    pg.identidadeReconhecida = pg.identidadeReconhecida === true;
+  }
+  c.agregacao.regra = escolher(c.agregacao.regra, ["maior_por_componente", "soma"] as const, "maior_por_componente");
+  c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");
+  c.compensacao.tecnica = escolher(c.compensacao.tecnica, ["conducao", "plantio_florestal", "plantio_savanico", "outra"] as const, null);
+  c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
+  c.proveito.medida = escolher(c.proveito.medida, ["lucro_venda", "custos_evitados"] as const, null);
+  c.proveito.origemPreco = escolher(c.proveito.origemPreco, ["nota_venda", "preco_oficial"] as const, null);
+  numerosOuNulo(c.reconformacao, ["DAnos"]);
+  numerosOuNulo(c.volumes, ["movimentadoM3", "aproveitavelM3", "vendidoM3"]);
+  numerosOuNulo(c.clima.contaCarbono, ["fixacaoPrevistaTCO2"]);
+  numerosOuNulo(c.atribuicao, ["supressaoAppHa", "supressaoSemAutorizacaoHa"]);
+  numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
+  numerosOuNulo(c, ["multaInformada"]);
+  c.datas.inicioLavra = textoOuNulo(c.datas.inicioLavra);
+  c.datas.acordo = textoOuNulo(c.datas.acordo);
+  normalizarCircunstancias(c);
+  normalizarParametros(c);
+  return c;
+}
+
+/** Caso de qualquer dos três módulos. */
+export type CasoQualquer = Caso | CasoIncendio | CasoMineracao;
+
+export interface ResultadoImportacaoQualquer {
+  caso: CasoQualquer;
+  versaoOrigem: number;
+  avisos: string[];
+}
+
+/** Converte o incêndio guardado pelas versões anteriores (dentro do desmatamento) para o módulo da NT 027/2026. */
+function incendioDoDesmatamento(antigo: Caso, avisos: string[]): CasoIncendio {
+  const c = casoIncendioVazio(antigo.id);
+  c.identificacao = { ...antigo.identificacao };
+  c.datas = { fogo: antigo.marcos.t0, fonteFogo: antigo.marcos.fonteT0, acordo: antigo.marcos.t1, tipoT1: antigo.marcos.tipoT1, fonteAcordo: antigo.marcos.fonteT1 };
+  const inc = antigo.clima.incendio;
+  c.estratos = [
+    {
+      ...estratoVazio("e1"),
+      nome: antigo.fitofisionomia.descricao || "Estrato único",
+      formacao: antigo.fitofisionomia.formacao,
+      areaHa: antigo.area.hectares,
+      d: antigo.perda.deficitInicial,
+      r: antigo.perda.deficitResidual,
+      T: antigo.perda.prazoRecuperacaoAnos,
+      esperaAnos: null,
+      fonte: antigo.perda.fonte,
+      material: inc.materialCombustivel,
+      unidadeMaterial: inc.unidadeMaterial,
+      fatorCombustao: inc.fatorCombustao,
+      fatorEmissao: inc.fatorEmissao,
+    },
+  ];
+  c.clima.preco = antigo.clima.preco;
+  c.clima.cambio = antigo.clima.cambio;
+  c.clima.acrescimoDemaisGases = inc.acrescimoDemaisGases;
+  c.danoMoral = { ...c.danoMoral, ...antigo.danoMoral };
+  avisos.push(
+    "Este caso de incêndio foi feito no desmatamento, como na nota anterior. Agora o incêndio tem módulo próprio (NT 027/2026): o caso foi convertido. Confira o tempo de espera (tₑ, do fogo ao início efetivo da recuperação) e o horizonte de regeneração (T) do estrato. A rebrota espontânea não gera mais crédito climático.",
+  );
+  return c;
+}
+
+/** Lê um arquivo de caso de qualquer módulo. */
+export function importarQualquer(entrada: string | unknown): ResultadoImportacaoQualquer {
+  let bruto: unknown = entrada;
+  if (typeof entrada === "string") {
+    try {
+      bruto = JSON.parse(entrada);
+    } catch {
+      throw new ErroDeImportacao("O arquivo não é um JSON válido.");
+    }
+  }
+  if (!ehObjeto(bruto)) throw new ErroDeImportacao("O arquivo não contém um caso da calculadora.");
+  const dados = ehObjeto(bruto.caso) ? bruto.caso : bruto;
+  const modulo = dados.modulo;
+  if (modulo === "incendio" || modulo === "mineracao") {
+    const versao = ehObjeto(bruto.caso) ? (bruto.schemaVersion ?? dados.schemaVersion) : dados.schemaVersion;
+    const atual = modulo === "incendio" ? VERSAO_ESQUEMA_INCENDIO : VERSAO_ESQUEMA_MINERACAO;
+    const v = typeof versao === "number" ? versao : NaN;
+    if (!Number.isInteger(v) || v < 1) throw new ErroDeImportacao("O arquivo não informa a versão do esquema (schemaVersion).");
+    if (v > atual) throw new ErroDeImportacao(`O arquivo foi gravado por uma versão mais nova da calculadora (esquema ${v}). Atualize o aplicativo.`);
+    const avisos: string[] = [];
+    const caso = modulo === "incendio" ? normalizarIncendio(dados, avisos) : normalizarMineracao(dados, avisos);
+    return { caso, versaoOrigem: v, avisos };
+  }
+  const r = importarCaso(bruto);
+  if (r.caso.evento === "incendio") {
+    const avisos = [...r.avisos];
+    return { caso: incendioDoDesmatamento(r.caso, avisos), versaoOrigem: r.versaoOrigem, avisos };
+  }
+  return r;
+}
+
+/** Arquivo de qualquer módulo, com envelope. */
+export function exportarQualquer(caso: CasoQualquer): string {
+  if (caso.modulo === "desmatamento") return exportarCaso(caso);
+  return JSON.stringify({ aplicativo: IDENTIFICADOR_ARQUIVO, schemaVersion: caso.schemaVersion, caso }, null, 2);
+}
 
 /** Lê um arquivo de caso (texto JSON ou objeto), migra e devolve o caso no formato atual. */
 export function importarCaso(entrada: string | unknown): ResultadoImportacao {
@@ -397,7 +627,7 @@ export function exportarCaso(caso: Caso): string {
 }
 
 /** Nome sugerido para o arquivo, sem caracteres problemáticos. */
-export function nomeDoArquivo(caso: Caso, sufixo: string, extensao: string): string {
+export function nomeDoArquivo(caso: { identificacao: { procedimento: string; poligono: string } }, sufixo: string, extensao: string): string {
   const limpar = (t: string): string =>
     t
       .normalize("NFD")

@@ -101,3 +101,36 @@ export function deficitNoAno(trajetoria: Trajetoria, ano: number): number {
   }
   return (p[p.length - 1] as PontoTrajetoria).deficit;
 }
+
+/** Trajetória dos módulos de incêndio e de mineração: d na espera, queda linear até r em T, depois r. */
+export function trajetoriaSimples(e: {
+  d: number;
+  r: number;
+  espera: number;
+  T: number;
+  anoAcordo: number;
+  evento: { nome: string; detalhe: string };
+  acordo: { nome: string; detalhe: string };
+  fim: { nome: string; detalhe: string };
+}): Trajetoria {
+  const fim = e.espera + e.T;
+  const pontos: PontoTrajetoria[] = [{ ano: 0, deficit: e.d }];
+  if (e.espera > 0) pontos.push({ ano: e.espera, deficit: e.d });
+  pontos.push({ ano: fim, deficit: e.r });
+  const ultimo = Math.max(fim, e.anoAcordo);
+  const anoFinal = ultimo + Math.max(1, Math.ceil(ultimo * 0.12));
+  pontos.push({ ano: anoFinal, deficit: e.r });
+  return {
+    pontos,
+    marcas: [
+      { id: "evento", ano: 0, ...e.evento },
+      { id: "acordo", ano: e.anoAcordo, ...e.acordo },
+      { id: "fim", ano: fim, ...e.fim },
+    ],
+    anoAcordo: e.anoAcordo,
+    anoFimRecuperacao: fim,
+    deficitInicial: e.d,
+    deficitResidual: e.r,
+    anoFinal,
+  };
+}

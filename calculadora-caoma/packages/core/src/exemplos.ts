@@ -1,10 +1,12 @@
 /**
- * Caso em branco e os dois exemplos da Nota Técnica v8.2 (seções 9.1 e 9.3).
+ * Caso em branco e o exemplo da NT 026/2026 (seção 9.1).
  * Os exemplos usam VALORES HIPOTÉTICOS, escolhidos pela nota apenas para mostrar
  * a mecânica do método. Nenhum deles é parâmetro de referência.
  */
 import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
-import { VERSAO_ESQUEMA, VERSAO_NOTA } from "./tipos";
+import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
+import { circunstancia } from "./comum";
+import type { RitoDesmatamento } from "./tipos";
 
 export function parametroVazio(): Parametro {
   return { valor: null, fonte: "", dataBase: null, tabela: null };
@@ -17,7 +19,8 @@ function p(valor: number, fonte: string, dataBase: string | null = null): Parame
 export function casoVazio(id: string): Caso {
   return {
     schemaVersion: VERSAO_ESQUEMA,
-    versaoNota: VERSAO_NOTA,
+    modulo: "desmatamento",
+    nota: NOTA_DESMATAMENTO,
     id,
     modo: "triagem",
     identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
@@ -77,7 +80,7 @@ export function casoVazio(id: string): Caso {
       medidasPrevencaoManejo: false,
       marcos: [],
     },
-    proveito: { rendaPorHaAno: parametroVazio(), anos: null, medida: "", prova: "" },
+    proveito: { estado: "nao_apurado", rendaPorHaAno: parametroVazio(), anos: null, medida: "", prova: "" },
     danoMoral: {
       contribuicaoCausal: "",
       situacaoSocioeconomica: "",
@@ -86,6 +89,7 @@ export function casoVazio(id: string): Caso {
       proveitoObtido: "",
       valorArbitrado: null,
       dataBase: null,
+      referencia: { classes: [], fv: null, fi: null, ajusteConduta: null, pisoReais: parametroVazio() },
     },
     conferencia: {
       valorServicos: parametroVazio(),
@@ -95,6 +99,29 @@ export function casoVazio(id: string): Caso {
       multaInformada: null,
     },
     revisoes: [],
+    rito: ritoDesmatamentoVazio(),
+    viabilidade: { caixaDocumentado: parametroVazio(), limiteAlterado: null, justificativa: "" },
+  };
+}
+
+export function ritoDesmatamentoVazio(): RitoDesmatamento {
+  const c = circunstancia;
+  return {
+    areaAppHa: null,
+    areaReservaLegalHa: null,
+    areaSemAutorizacaoHa: null,
+    fonteAreas: "",
+    veredaAreaUmida: c(),
+    reincidencia: c(),
+    fraudeDocumental: c(),
+    quebraEmbargo: c(),
+    potencialRegeneracao: c(),
+    lavouraSemRegenerantes: c(),
+    imovelAcima1000ha: c(),
+    maisDeUmaComarca: c(),
+    fogoAssociado: c(),
+    fogoLimpeza: c(),
+    fogoEscapou: c(),
   };
 }
 
@@ -127,8 +154,8 @@ export function revisaoVazia(id: string): RevisaoMarco {
   };
 }
 
-const HIP_91 = "Valor hipotético do exemplo da seção 9.1 da Nota Técnica CAOMA v8.2";
-const HIP_93 = "Valor hipotético do exemplo da seção 9.3 da Nota Técnica CAOMA v8.2";
+const HIP_91 = "Valor hipotético do exemplo da seção 9.1 da NT 026/2026";
+const HIP_93 = "Valor hipotético do exemplo da seção 9.3 da nota anterior (o incêndio passou para a NT 027/2026)";
 const DATA_EXEMPLO = "2026-12-10";
 
 /** Seção 9.1: supressão de 10 ha de cerrado convertidos em pastagem (valores hipotéticos). */
@@ -186,6 +213,7 @@ export function exemploSupressao91(): Caso {
     fracaoEstoqueRecomposta: p(0.9, `${HIP_91} (Quadro A11): a área recuperada recompõe 90% do estoque em 15 anos`),
   };
   caso.proveito = {
+    estado: "comprovado",
     rendaPorHaAno: p(300, HIP_91, DATA_EXEMPLO),
     anos: 3,
     medida: "Vantagem provada por hectare por ano (a nota não diz qual foi a medida no exemplo)",
@@ -216,7 +244,7 @@ export function exemploRevisao92(): Caso {
       deficitResidualProjetado: 0.1,
       prazoRestanteAnos: 15,
       compensacaoSatisfeitaHaAno: 0,
-      fonte: "Valor hipotético do exemplo da seção 9.2 da Nota Técnica CAOMA v8.2",
+      fonte: "Valor hipotético do exemplo da seção 9.2 da NT 026/2026",
     },
   ];
   return caso;

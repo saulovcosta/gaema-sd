@@ -1,14 +1,42 @@
 {
   "id": "premissas-triagem",
   "titulo": "Premissas do fator de compensação para triagem (supressão)",
-  "versao": "2026.12-nt8.2",
+  "versao": "2026.12-nt026-027-028",
   "dataBase": null,
-  "fonte": "Nota Técnica CAOMA v8.2, Anexo III, Quadro A5: premissas declaradas do quadro (supressão total, déficit residual de 10% e projeto que alcança 90% da função de referência em 15 anos, permanente, com desconto de 3% ao ano)",
+  "fonte": "NT 026/2026, Anexo III, Quadro A5: premissas declaradas do quadro (supressão total, déficit residual de 10% e projeto que alcança 90% da função de referência em 15 anos, permanente, com desconto de 3% ao ano)",
   "observacoes": "Cenário ilustrativo para triagem de casos de pequena extensão, fora de áreas úmidas e de preservação permanente. Não dispensa o diagnóstico mínimo e cede diante de impugnação fundamentada ou de indício de dano mais grave (seção 5.1). Diagnóstico com outra trajetória, outro resíduo ou outro projeto pede cálculo próprio. Não se aplica a incêndio.",
   "itens": [
-    { "id": "deficit_inicial", "rotulo": "Déficit inicial (supressão total)", "valor": 1, "unidade": "fração", "fonte": "NT CAOMA v8.2, Quadro A5: supressão total", "dataBase": null },
-    { "id": "deficit_residual", "rotulo": "Déficit residual", "valor": 0.1, "unidade": "fração", "fonte": "NT CAOMA v8.2, Quadro A5: déficit residual de 10%", "dataBase": null },
-    { "id": "ganho_projeto", "rotulo": "Ganho do projeto de compensação", "valor": 0.9, "unidade": "fração", "fonte": "NT CAOMA v8.2, Quadro A5: projeto que alcança 90% da função de referência", "dataBase": null },
-    { "id": "prazo_projeto", "rotulo": "Prazo do projeto de compensação", "valor": 15, "unidade": "anos", "fonte": "NT CAOMA v8.2, Quadro A5: em 15 anos", "dataBase": null }
+    {
+      "id": "deficit_inicial",
+      "rotulo": "Déficit inicial (supressão total)",
+      "valor": 1,
+      "unidade": "fração",
+      "fonte": "NT 026/2026, Quadro A5: supressão total",
+      "dataBase": null
+    },
+    {
+      "id": "deficit_residual",
+      "rotulo": "Déficit residual",
+      "valor": 0.1,
+      "unidade": "fração",
+      "fonte": "NT 026/2026, Quadro A5: déficit residual de 10%",
+      "dataBase": null
+    },
+    {
+      "id": "ganho_projeto",
+      "rotulo": "Ganho do projeto de compensação",
+      "valor": 0.9,
+      "unidade": "fração",
+      "fonte": "NT 026/2026, Quadro A5: projeto que alcança 90% da função de referência",
+      "dataBase": null
+    },
+    {
+      "id": "prazo_projeto",
+      "rotulo": "Prazo do projeto de compensação",
+      "valor": 15,
+      "unidade": "anos",
+      "fonte": "NT 026/2026, Quadro A5: em 15 anos",
+      "dataBase": null
+    }
   ]
 }

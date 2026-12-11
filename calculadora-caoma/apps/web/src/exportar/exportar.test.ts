@@ -69,9 +69,23 @@ describe("Exportação em Word e PDF", () => {
       const def = definicaoPdf(doc) as { content: unknown[]; footer: (a: number, b: number) => unknown };
       expect(def.content).toHaveLength(doc.blocos.length + 2);
       const texto = JSON.stringify(def.content);
-      expect(texto).toContain(doc.titulo);
+      expect(texto).toContain(doc.titulo.toLocaleUpperCase("pt-BR"));
       expect(JSON.stringify(def.footer(1, 3))).toContain("Página 1 de 3");
     }
     expect(JSON.stringify(definicaoPdf(gerarFicha(caso, calculo, META)))).toContain("R$ 59.720");
+  });
+
+  it("segue a formatação das notas do CAOMA: Times New Roman 12, justificado, recuo de 1,25 cm, quadros numerados", async () => {
+    const buffer = await Packer.toBuffer(montarDocx(gerarMemoria(caso, calculo, META)));
+    const xml = lerDoZip(buffer, "word/document.xml");
+    expect(xml).toContain('w:ascii="Times New Roman"');
+    expect(xml).toContain('<w:jc w:val="both"/>');
+    expect(xml).toContain('w:firstLine="709"');
+    expect(xml).toContain("Quadro 1. ");
+    expect(xml).toContain("Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.");
+    expect(xml).toContain('w:fill="D9D9D9"');
+    expect(xml).toContain('w:left="1701"');
+    const def = definicaoPdf(gerarMemoria(caso, calculo, META)) as { defaultStyle: { alignment: string; font: string; fontSize: number } };
+    expect(def.defaultStyle).toMatchObject({ alignment: "justify", font: "Serifa", fontSize: 12 });
   });
 });

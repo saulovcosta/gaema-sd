@@ -85,12 +85,13 @@ const NOME_PASSO: Record<Problema["passo"], string> = {
   quando: "Desde quando",
   perda: "Quanto se perdeu",
   recuperar: "Como recuperar",
-  compensacao: "Compensação",
+  compensacao: "Restauração adicional",
   clima: "Clima e carbono",
   proveito: "Proveito e dano moral",
   conferencia: "Conferência",
   resultado: "Resultado",
   marcos: "Acompanhar os marcos",
+  rito: "Rito e atribuição",
 };
 
 /** Com `casoId`, cada item traz o caminho até o passo em que a resposta é dada. */

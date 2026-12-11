@@ -407,3 +407,15 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Dois alvos de distribuição:** `npm run build` (aplicativo instalável, funciona sem internet) e `npm run build:artefato` (página de artefato do Claude, sem service worker, com salvamento pelo recurso do Claude). As contas e as telas são as mesmas. O uso corrente indicado é o aplicativo instalável em endereço com HTTPS; o artefato serve para mostrar e testar.
 - **Citações:** matriz de conferência em `calculadora-caoma/docs/`. REsp 2.200.069/MT lido no portal do STJ; Recomendações CNJ nº 145/2023 e nº 156/2024 lidas no portal de atos do CNJ; parâmetros do Protocolo lidos no PDF do Anexo II; Constituição lida no portal da Câmara. Texto da Portaria Ibama nº 118/2022: não aberto (pendência).
 - **Limite:** as leituras críticas desta rodada foram feitas por agentes de IA e não valem como revisão humana nem de terceiros.
+
+## DEC-040 — Calculadora CAOMA, versão 0.3.0: três módulos (NT 026, 027 e 028/2026) (11/12/2026)
+- **Módulos:** desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026), cada um com caso, cálculo, passos, resultado e documentos próprios; o incêndio saiu do desmatamento, e os casos antigos de incêndio são convertidos com aviso.
+- **Nomes das notas:** "NT 026/2026", "NT 027/2026", "NT 028/2026", sem versão; teste com expressão que detecta versão de nota e não alcança ferramenta externa.
+- **Rito e atribuição separados**, com regra e fonte; circunstâncias em três estados; "não apurado" mantém a faixa mais exigente possível e registra a diligência.
+- **Estados de parcela** (quantificada, não aplicável, zero comprovado, pendente de prova, exige perícia); parcela sem prova nunca vale R$ 0.
+- **Compensação dos módulos novos:** 20,25 ha-ano por hectare de projeto, sem desconto; resíduo ÷ 0,9. Custos de referência de 2018 (TNC), editáveis, com o orçamento do caso prevalecendo.
+- **Desmatamento:** valores mantidos; tE, tA e dA; restauração adicional; recomposição no local separada após 22/7/2008; duas moedas; limite de viabilidade com justificativa; referência de arbitramento do dano moral coletivo só no bloco do dano moral (decisão do usuário, que substitui, só nesse bloco, a trava anterior contra fração do valor da terra e ajustes de conduta; nenhum fator toca parcela material).
+- **Documentos:** memória de cálculo com fórmulas e critérios gerada com o resultado; Word e PDF no padrão de formatação das notas do CAOMA (Times New Roman 12, justificado, recuo de 1,25 cm, quadros numerados), sem a marca do MPTO; fonte do PDF Liberation Serif (SIL OFL 1.1).
+- **Conflitos:** registrados na tela, na memória e em `conflitos.ts`; nenhum escolhido em silêncio. Dois aguardam decisão.
+- **Limite:** atribuição conferida só contra as notas; os atos do MPTO não foram abertos.
+

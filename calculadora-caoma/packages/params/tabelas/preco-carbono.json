@@ -1,12 +1,27 @@
 {
   "id": "preco-carbono",
   "titulo": "Preço do carbono e câmbio",
-  "versao": "2026.12-nt8.2",
+  "versao": "2026.12-nt026-027-028",
   "dataBase": null,
-  "fonte": "Nota Técnica CAOMA v8.2, seção 3.5 e Quadro A7: Protocolo para Julgamento de Ações Ambientais do CNJ (Recomendação CNJ nº 145/2023, Anexo II, incluído pela Recomendação CNJ nº 156/2024)",
+  "fonte": "NT 026/2026, seção 3.5 e Quadro A7; NT 027/2026 e NT 028/2026, seções 3.5 e 3.6: Protocolo para Julgamento de Ações Ambientais do CNJ (Recomendação CNJ nº 145/2023, Anexo II, incluído pela Recomendação CNJ nº 156/2024)",
   "observacoes": "O preço é referência mínima recomendada pelo CNJ (contratos do Fundo Amazônia), com adoção do valor revisto quando houver revisão; preço superior pode ser adotado com motivação técnica. O câmbio NÃO tem valor padrão: é o da data-base do caso (o CAOMA sugere a cotação da data do evento, com correção e juros a partir do ilícito; seção 3.5), informado com fonte e data.",
   "itens": [
-    { "id": "preco_minimo_usd", "rotulo": "Preço mínimo de referência", "valor": 5.0, "unidade": "US$/tCO2e", "fonte": "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço dos contratos do Fundo Amazônia; NT CAOMA v8.2, seção 3.5", "dataBase": null, "nota": "Valor em dólares; a data-base em reais é a do câmbio informado no caso." },
-    { "id": "cambio", "rotulo": "Câmbio (R$ por US$)", "valor": null, "unidade": "R$/US$", "fonte": "Sem valor padrão: informar a cotação da data-base do caso, com fonte e data", "dataBase": null }
+    {
+      "id": "preco_minimo_usd",
+      "rotulo": "Preço mínimo de referência",
+      "valor": 5.0,
+      "unidade": "US$/tCO2e",
+      "fonte": "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço dos contratos do Fundo Amazônia; NT 026/2026, seção 3.5",
+      "dataBase": null,
+      "nota": "Valor em dólares; a data-base em reais é a do câmbio informado no caso."
+    },
+    {
+      "id": "cambio",
+      "rotulo": "Câmbio (R$ por US$)",
+      "valor": null,
+      "unidade": "R$/US$",
+      "fonte": "Sem valor padrão: informar a cotação da data-base do caso, com fonte e data",
+      "dataBase": null
+    }
   ]
 }

@@ -6,7 +6,7 @@ describe("Tabelas de triagem", () => {
     for (const t of LISTA_DE_TABELAS) expect(validarTabela(t), t.id).toEqual([]);
   });
 
-  it("valores conferem com o Quadro A7 da Nota Técnica v8.2", () => {
+  it("valores conferem com o Quadro A7 da NT 026/2026", () => {
     const valor = (tabela: keyof typeof TABELAS, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
     expect(valor("custos", "savanica.plantio")).toBe(19375);
     expect(valor("custos", "savanica.semeadura")).toBe(18689);

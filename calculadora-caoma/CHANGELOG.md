@@ -2,6 +2,53 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 0.3.0 (2026-12-11)
+
+Três módulos, um por nota técnica: NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal). Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.
+
+### Comum aos três módulos
+
+- Nomes das notas sem versão ("NT 026/2026"), com teste que detecta versão de nota sem confundir com ferramenta externa ("CCAL versão 2.1").
+- Rito técnico (faixa) e atribuição sugerida separados, cada um com a regra e a fonte (Resolução CPJ nº 003/2026; Portaria GAEMA nº 001/2026). Circunstâncias em três estados (sim, não, não apurado), com evidência; "não apurado" registra a diligência e mantém a faixa mais exigente possível.
+- Estados de parcela: quantificada, não aplicável, zero comprovado, pendente de prova, exige perícia. Parcela sem prova nunca vira R$ 0; a memória sai parcial.
+- Memória de cálculo gerada com o resultado: cada número com fórmula, conta, entradas e fonte; critérios do rito com resposta e evidência; atribuição; parcelas; conflitos registrados.
+- Word e PDF no padrão de formatação das notas do CAOMA (Times New Roman 12, justificado, recuo de 1,25 cm, quadros numerados com "Fonte:").
+- Registro de conflitos entre as notas e a especificação, na tela e na memória.
+
+### Desmatamento (NT 026/2026)
+
+- Valores e testes anteriores mantidos.
+- Rótulos tE (evento), tA (acordo ou ajuizamento) e dA no lugar de t0, t1 e d1, com teste que falha se eles voltarem à interface.
+- "Restauração adicional (compensação do tempo de perda)", com a explicação sobre o art. 66 da Lei nº 12.651/2012; recomposição no local separada quando a supressão é posterior a 22/7/2008.
+- Duas moedas: hectares de obrigação de fazer e reais de desembolso. A comparação com o Valor da Terra Nua usa só o desembolso (R1).
+- Limite de viabilidade (o menor entre o VTN da área e o caixa documentado), editável com justificativa obrigatória e valor original na memória; excedente convertido em hectares adicionais, nunca em desconto. Nova cláusula literal "Conversão do excedente" (Anexo IV).
+- Referência de arbitramento do dano moral coletivo (seção 5.9), só no bloco do dano moral, como "referência de arbitramento, não tarifa"; nenhum fator toca parcela material; piso em reais na data-base.
+- Faixas de 20 e 100 ha como convenção de triagem alinhada aos pisos; passo novo "Rito e atribuição".
+- Estado do proveito (comprovado, não apurado, inexistente).
+- Quadro A7 da NT 026/2026 já usa 3,67 (146,5 tCO₂/ha): a diferença relatada na versão anterior deixou de existir.
+- O incêndio saiu do desmatamento: casos antigos de incêndio são convertidos para o módulo próprio, com aviso.
+- Esquema do arquivo 4, com migração do 3, do 2 e do 1.
+
+### Incêndio (NT 027/2026), novo
+
+- PI = A·d·tₑ + A·(d+r)/2·T por estrato, separando o que é anterior e o que é posterior ao acordo; área sobreposta a desmatamento fora da conta.
+- E = A·M·FC·FE·10⁻³; acréscimo de 6% opcional e bloqueado se os demais gases forem estimados em separado; rebrota espontânea sem crédito e sem caixa de seleção; ganho adicional só com parecer, limitado ao CO₂.
+- Queima restrita a pastagem ou palhada; mortandade de fauna; custos de combate com recusa do prejuízo de vizinhos; nexo confirmado, provável ou indeterminado, com bloqueio da proposta de compromisso sem nexo fundamentado.
+- Quesitos do Anexo I (texto literal).
+
+### Mineração (NT 028/2026), novo
+
+- PI = A·d·t + A·d·D + A·(d+r)/2·T por componente e atributo; volumes movimentado, aproveitável e vendido.
+- Proveito com regras de prova, preço oficial, dedução federal guardada à parte e CFEM nunca deduzida; alerta de bens da União; minuta de comunicação à ANM e ao MPF.
+- Dano hídrico em ficha por trecho, como parcela não quantificada; tóxico ou rejeitos como pendente de perícia.
+- Quesitos do Anexo I (texto literal).
+
+### Verificação
+
+- UNITÁRIO: 221 testes aprovados; tipos sem erro. Inclui o teste de variáveis nos três módulos (todo campo produz efeito).
+- NAVEGADOR AUTOMATIZADO: 113 de 113 conferências; axe-core sem violações em 19 telas; 18 de 18 na versão de artefato servida localmente.
+- NÃO EXECUTADO: uso dentro do Claude, leitor de tela, pessoas usuárias, conferência do CAOMA.
+
 ## 0.2.0 (2026-12-11)
 
 Segunda rodada, depois de duas leituras críticas por agentes de IA (fidelidade à nota e uso por leigos) e de teste de todas as variáveis. Essas leituras não valem como revisão humana. Nível de pronto: protótipo funcional, verificado por testes automáticos; ainda sem conferência do CAOMA.

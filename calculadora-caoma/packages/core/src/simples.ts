@@ -17,15 +17,22 @@ export interface Verbete {
   frase: string;
 }
 
-/** Frases literais do vocabulário do Anexo V da Nota Técnica CAOMA v8.2. */
+/** Frases literais do vocabulário do Anexo V da NT 026/2026. */
 export const VOCABULARIO_DA_NOTA: readonly Verbete[] = [
   { termo: "Hectare-ano", frase: "Hectare-ano é um hectare sem os serviços da vegetação durante um ano; mede perda e não é hectare de terra a entregar." },
   { termo: "Déficit", frase: "Déficit é a fração dos serviços que falta, de 0% a 100%." },
   { termo: "Dano interino", frase: "Dano interino é a perda durante o tempo em que a área fica degradada." },
   { termo: "Dano residual", frase: "Dano residual é o que não volta mesmo depois da recuperação." },
+  { termo: "Compensação ecológica", frase: "Compensação ecológica é a restauração adicional que paga o tempo de perda e o déficit que não volta; soma-se à recomposição no local e não se confunde com a compensação de reserva legal do art. 66, que não alcança o desmatamento posterior a 22 de julho de 2008." },
   { termo: "Fator de compensação", frase: "Fator de compensação é a quantidade de hectares de projeto necessária para cada hectare degradado." },
-  { termo: "Marcos t0, t1 e tR", frase: "Os marcos t0, t1 e tR são as datas do evento, do acordo ou do ajuizamento e do fim da recuperação." },
+  { termo: "Marcos tE, tA e tR", frase: "Os marcos tE, tA e tR são as datas do evento, do acordo ou do ajuizamento e do fim da recuperação." },
   { termo: "Prazo de recuperação", frase: "Dez anos não são regra: o prazo vem do diagnóstico." },
+];
+
+/** Frases literais das NT 027/2026 e 028/2026 (seção 3.3 de cada uma): a mesma definição de hectare-ano e a convenção de compensação. */
+export const VOCABULARIO_NT027_NT028: readonly Verbete[] = [
+  { termo: "Hectare-ano", frase: "O hectare-ano corresponde à perda integral da função de referência em um hectare durante um ano, ou à combinação equivalente de área, intensidade e tempo; mede perda e não é área a entregar." },
+  { termo: "Compensação da perda interina", frase: "A convenção dimensiona a compensação da perda interina e não prova, por si, a reposição de perda permanente." },
 ];
 
 /** Explicações da calculadora (não são texto da nota). */

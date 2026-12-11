@@ -3,7 +3,7 @@
  * A parte pintada é a perda que a nota mede em hectares-ano. Os pontos vêm do núcleo.
  */
 import { deficitNoAno, numCurto, porcento, trajetoriaDoDeficit, valorFormatado } from "@caoma/core";
-import type { Calculo, Caso } from "@caoma/core";
+import type { Calculo, Caso, Trajetoria } from "@caoma/core";
 import { useEffect, useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 const ALTURA = 250;
@@ -26,6 +26,13 @@ function useLargura(): [(el: HTMLDivElement | null) => void, number] {
 
 export function FiguraDaPerda({ caso, calculo }: { caso: Caso; calculo: Calculo }): ReactNode {
   const t = trajetoriaDoDeficit(caso);
+  const acordo = t?.marcas[1];
+  const texto = calculo.perda ? `: ${valorFormatado(calculo.perda.passada)} até o ${acordo?.nome.toLowerCase() ?? "acordo"} e ${valorFormatado(calculo.perda.futura)} previstos até o fim da recuperação.` : ".";
+  return <FiguraTrajetoria t={t} texto={texto} vazio="O desenho da perda aparece quando houver data do evento, data do acordo, déficit e prazo de recuperação." />;
+}
+
+/** Desenho de qualquer trajetória do déficit (os três módulos usam o mesmo desenho). */
+export function FiguraTrajetoria({ t, texto, vazio, titulo: nome }: { t: Trajetoria | null; texto: string; vazio: string; titulo?: string }): ReactNode {
   const [ref, largura] = useLargura();
   const [ano, setAno] = useState<number | null>(null);
   const titulo = useId();
@@ -33,7 +40,7 @@ export function FiguraDaPerda({ caso, calculo }: { caso: Caso; calculo: Calculo 
   if (!t) {
     return (
       <figure className="figura vazia">
-        <figcaption>O desenho da perda aparece quando houver data do evento, data do acordo, déficit e prazo de recuperação.</figcaption>
+        <figcaption>{vazio}</figcaption>
       </figure>
     );
   }
@@ -76,10 +83,10 @@ export function FiguraDaPerda({ caso, calculo }: { caso: Caso; calculo: Calculo 
   return (
     <figure className="figura" aria-labelledby={titulo}>
       <figcaption id={titulo}>
-        <span className="figura-titulo">A perda ao longo do tempo</span>
+        <span className="figura-titulo">{nome ?? "A perda ao longo do tempo"}</span>
         <span className="figura-texto">
           A linha mostra quanto dos serviços da vegetação falta em cada ano. A parte pintada é a perda
-          {calculo.perda ? `: ${valorFormatado(calculo.perda.passada)} até o ${acordo?.nome.toLowerCase() ?? "acordo"} e ${valorFormatado(calculo.perda.futura)} previstos até o fim da recuperação.` : "."}
+          {texto}
         </span>
       </figcaption>
       <div

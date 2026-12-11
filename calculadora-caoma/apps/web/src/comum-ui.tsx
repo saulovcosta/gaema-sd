@@ -1,0 +1,415 @@
+/**
+ * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
+ * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
+ */
+import { conflitosDoModulo, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { baixarArquivo } from "./armazenamento";
+import { Ligacao } from "./ligacao";
+import { Proveniencia } from "./numeros";
+
+const NIVEL: Record<Aviso["nivel"], string> = { erro: "Falta", aviso: "Atenção", info: "Lembrete" };
+
+/** Lista de pendências e avisos de qualquer módulo, com o caminho até o passo. */
+export function ListaAvisos(p: { avisos: Aviso[]; titulo?: string; casoId?: string; nomes?: Record<string, string> }): ReactNode {
+  if (p.avisos.length === 0) return null;
+  const ordem = { erro: 0, aviso: 1, info: 2 } as const;
+  const lista = [...p.avisos].sort((a, b) => ordem[a.nivel] - ordem[b.nivel]);
+  return (
+    <section className="problemas" aria-label={p.titulo ?? "Pendências e avisos deste passo"}>
+      <h2>{p.titulo ?? "Pendências e avisos deste passo"}</h2>
+      <ul>
+        {lista.map((x) => (
+          <li key={`${x.codigo}-${x.mensagem}`} className={`problema ${x.nivel}`}>
+            <span className="etiqueta">{NIVEL[x.nivel]}</span>
+            <span>
+              {x.mensagem}
+              {x.secao ? <span className="secao"> ({x.secao})</span> : null}
+              {p.casoId && p.nomes && x.passo !== "resultado" && p.nomes[x.passo] ? (
+                <>
+                  {" "}
+                  <Ligacao casoId={p.casoId} passo={x.passo} className="ir-ao-passo">
+                    Ir ao passo “{p.nomes[x.passo]}”
+                  </Ligacao>
+                </>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const OPCOES: { valor: Resposta; rotulo: string }[] = [
+  { valor: "sim", rotulo: "Sim" },
+  { valor: "nao", rotulo: "Não" },
+  { valor: "nao_apurado", rotulo: "Não apurado" },
+];
+
+/** Circunstância em três estados, com o campo de evidência. "Não apurado" nunca vale "não". */
+export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChange: (c: Circunstancia) => void; ajuda?: string }): ReactNode {
+  const nome = useId();
+  return (
+    <fieldset className="resposta">
+      <legend>{p.rotulo}</legend>
+      {p.ajuda ? <p className="ajuda">{p.ajuda}</p> : null}
+      <div className="resposta-linha">
+        <div className="opcoes-linha">
+          {OPCOES.map((o) => (
+            <label key={o.valor} className="opcao-curta">
+              <input type="radio" name={nome} value={o.valor} checked={p.valor.resposta === o.valor} onChange={() => p.onChange({ ...p.valor, resposta: o.valor })} />
+              <span>{o.rotulo}</span>
+            </label>
+          ))}
+        </div>
+        <label className="evidencia">
+          <span>Evidência</span>
+          <input type="text" value={p.valor.evidencia} placeholder="Imagem, vistoria, documento, parecer" onChange={(e) => p.onChange({ ...p.valor, evidencia: e.target.value })} />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+export function BlocoRito({ rito }: { rito: ResultadoRito }): ReactNode {
+  return (
+    <section className="rito" aria-labelledby="titulo-rito" data-faixa={rito.faixa}>
+      <h2 id="titulo-rito">Rito técnico (faixa)</h2>
+      <p className="faixa-valor">
+        <strong>{NOME_FAIXA[rito.faixa]}</strong>
+        {rito.definitiva ? null : <span className="provisoria"> provisória: há dado não apurado que pode mudá-la</span>}
+      </p>
+      <p className="ajuda">
+        A faixa indica a profundidade do diagnóstico e não altera a medida do dano. Regra aplicada: {rito.regra} Fonte: {rito.fonte}.
+      </p>
+      {rito.motivos.length ? (
+        <ul className="lista-curta">
+          {rito.motivos.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      ) : null}
+      {rito.pendencias.length ? (
+        <>
+          <h3>Dados pendentes e diligências</h3>
+          <ul className="lista-curta">
+            {rito.pendencias.map((x) => (
+              <li key={x.id}>
+                {x.pergunta} Pode levar à faixa {x.podeLevarA}. Diligência: {x.diligencia}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+export function BlocoAtribuicao({ atribuicao }: { atribuicao: ResultadoAtribuicao }): ReactNode {
+  return (
+    <section className="atribuicao" aria-labelledby="titulo-atribuicao">
+      <h2 id="titulo-atribuicao">Atribuição sugerida</h2>
+      <p className="ajuda">Separada da faixa: cada sugestão traz a regra aplicada e a fonte ({atribuicao.fonte}).</p>
+      <ul className="sugestoes">
+        {atribuicao.sugestoes.map((s) => (
+          <li key={s.nome} data-orgao={s.orgao} className={s.situacao}>
+            <span className="orgao">{s.nome}</span>
+            <span className="situacao">{s.situacao === "sugerida" ? "sugerida" : "depende de dado pendente"}</span>
+            <span className="regra">
+              {s.regra}. Fonte: {s.fonte}.{s.diligencias.length ? ` Diligência: ${s.diligencias.join(" ")}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <details className="observacoes">
+        <summary>Observações sobre a atribuição</summary>
+        <ul className="lista-curta">
+          {atribuicao.observacoes.map((o) => (
+            <li key={o}>{o}</li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+const FORMA: Record<Parcela["natureza"], string> = { fazer: "em espécie (obrigação de fazer)", dinheiro: "em dinheiro", registro: "à parte, fora dos subtotais" };
+
+export function ListaParcelas({ parcelas, titulo }: { parcelas: Parcela[]; titulo?: string }): ReactNode {
+  return (
+    <section className="parcelas" aria-labelledby="titulo-parcelas">
+      <h2 id="titulo-parcelas">{titulo ?? "Parcelas"}</h2>
+      <p className="ajuda">Nenhuma parcela sai da memória: só muda a forma de cumprir. Parcela sem prova não vale R$ 0; fica com o estado dela.</p>
+      <div className="rolagem" tabIndex={0} role="group" aria-label="Parcelas e estados">
+        <table>
+          <caption>Parcelas, estado e forma de cumprimento</caption>
+          <thead>
+            <tr>
+              <th scope="col">Parcela</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Valor</th>
+              <th scope="col">Forma</th>
+              <th scope="col">O que falta</th>
+            </tr>
+          </thead>
+          <tbody>
+            {parcelas.map((x) => (
+              <tr key={x.id} data-parcela={x.id} data-estado={x.estado}>
+                <th scope="row">{x.nome}</th>
+                <td>
+                  <span className={`estado-parcela ${x.estado}`}>{NOME_ESTADO[x.estado]}</span>
+                </td>
+                <td>{rotuloParcela(x)}</td>
+                <td>{FORMA[x.natureza]}</td>
+                <td>{x.diligencia || "nada"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+export interface ColunaCenario {
+  id: string;
+  titulo: string;
+  descricao: string;
+  linhas: { rotulo: string; numero: Numero | null; classe?: "total" | "soma"; campo?: string; menor?: string }[];
+  notas: string[];
+  origem: { numero: Numero; nome: string }[];
+}
+
+/** Bloco escuro com três colunas lado a lado. */
+export function BlocoCenarios(p: { titulo: string; explica: string; aviso: string; colunas: ColunaCenario[]; parcial?: boolean }): ReactNode {
+  return (
+    <section className="cenarios" aria-labelledby="titulo-cenarios">
+      <h2 id="titulo-cenarios">{p.titulo}</h2>
+      <p className="cenarios-explica">{p.explica}</p>
+      <p className="aviso-subtotal" data-aviso="subtotal">
+        {p.aviso}
+      </p>
+      {p.parcial ? <p className="cenarios-explica parcial">Memória parcial: há parcela pendente de prova ou de perícia fora destes valores.</p> : null}
+      <div className="cenarios-grade">
+        {p.colunas.map((c) => (
+          <section className="cenario" key={c.id} aria-labelledby={`cen-${c.id}`} data-cenario={c.id}>
+            <h3 id={`cen-${c.id}`}>{c.titulo}</h3>
+            <p className="cenario-descricao">{c.descricao}</p>
+            <dl>
+              {c.linhas.map((l) => (
+                <div key={l.rotulo} className={l.classe ? `par ${l.classe}` : "par"}>
+                  <dt>{l.rotulo}</dt>
+                  <dd data-campo={l.campo}>
+                    {l.numero ? valorFormatado(l.numero) : "não calculado"}
+                    {l.menor ? <span className="menor">{l.menor}</span> : null}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <ul className="notas">
+              {c.notas.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <div className="cenario-origem">
+              {c.origem.map((o) => (
+                <Proveniencia key={o.nome} numero={o.numero} nome={o.nome} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function VerBloco({ bloco }: { bloco: Bloco }): ReactNode {
+  switch (bloco.tipo) {
+    case "titulo":
+      return <h4 className={`doc-t${bloco.nivel}`}>{bloco.texto}</h4>;
+    case "paragrafo":
+      return <p className={bloco.destaque ? "doc-destaque" : undefined}>{bloco.texto}</p>;
+    case "lista":
+      return (
+        <ol className="doc-lista">
+          {bloco.itens.map((i, n) => (
+            <li key={n}>{i}</li>
+          ))}
+        </ol>
+      );
+    case "aviso":
+      return <p className="doc-aviso">{bloco.texto}</p>;
+    case "tabela":
+      return (
+        <div className="rolagem" tabIndex={0} role="group" aria-label={bloco.legenda}>
+          <table>
+            <caption>{bloco.legenda}</caption>
+            <thead>
+              <tr>
+                {bloco.cabecalho.map((c) => (
+                  <th scope="col" key={c}>
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {bloco.linhas.map((l, n) => (
+                <tr key={n}>
+                  {l.map((c, k) => (k === 0 ? <th scope="row" key={k}>{c}</th> : <td key={k}>{c}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+  }
+}
+
+export interface ItemDocumento {
+  id: string;
+  rotulo: string;
+  sufixo: string;
+  doc: Documento;
+}
+
+/** Abas de documentos, download em PDF e DOCX e arquivo do caso. */
+export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: string, ext: string) => string; textoDoCaso: () => string }): ReactNode {
+  const [aberto, setAberto] = useState(p.itens[0]?.id ?? "memoria");
+  const [estado, setEstado] = useState("");
+  const [texto, setTexto] = useState<string | null>(null);
+  const atual = useMemo(() => p.itens.find((i) => i.id === aberto) ?? p.itens[0], [p.itens, aberto]);
+  const SEM_SALVAR = "Aqui não é possível salvar arquivos. Abra a calculadora pelo navegador ou pelo aplicativo instalado para baixar o PDF e o Word.";
+  if (!atual) return null;
+  const doc = atual.doc;
+
+  const baixar = async (tipo: "pdf" | "docx"): Promise<void> => {
+    const nome = `${tipo.toUpperCase()} de ${atual.rotulo.toLowerCase()}`;
+    setEstado(`Preparando o arquivo ${nome}.`);
+    try {
+      const blob = tipo === "pdf" ? await (await import("./exportar/pdf")).gerarPdf(doc) : await (await import("./exportar/docx")).gerarDocx(doc);
+      const r = await baixarArquivo(blob, p.nomeArquivo(atual.sufixo, tipo));
+      setEstado(r === "baixado" ? `Arquivo ${nome} baixado.` : r === "recusado" ? `O arquivo ${nome} não foi salvo.` : SEM_SALVAR);
+    } catch (erro) {
+      setEstado(`Não foi possível gerar o arquivo ${nome}. ${erro instanceof Error ? erro.message : ""}`);
+    }
+  };
+  const baixarCaso = async (): Promise<void> => {
+    const t = p.textoDoCaso();
+    try {
+      const r = await baixarArquivo(new Blob([t], { type: "application/json" }), p.nomeArquivo("caso", "json"));
+      if (r === "indisponivel") {
+        setTexto(t);
+        setEstado("Aqui não é possível salvar arquivos. O texto do caso está logo abaixo: copie e guarde em um arquivo com final .json.");
+      } else setEstado(r === "baixado" ? "Arquivo do caso (JSON) baixado." : "O arquivo do caso não foi salvo.");
+    } catch (erro) {
+      setEstado(erro instanceof Error ? erro.message : "Não foi possível salvar o arquivo do caso.");
+    }
+  };
+  const copiar = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(texto ?? "");
+      setEstado("Texto do caso copiado.");
+    } catch {
+      setEstado("Não foi possível copiar sozinho. Selecione o texto do caso e copie.");
+    }
+  };
+  const ids = p.itens.map((i) => i.id);
+  return (
+    <section className="documentos" aria-labelledby="titulo-documentos">
+      <h2 id="titulo-documentos">Documentos do caso</h2>
+      <p className="ajuda">A memória de cálculo sai com o resultado: cada número com a fórmula, a conta, as entradas e a fonte, e cada critério com a resposta e a evidência.</p>
+      <div className="abas" role="tablist" aria-label="Documento a visualizar">
+        {p.itens.map((i) => (
+          <button
+            key={i.id}
+            type="button"
+            role="tab"
+            id={`aba-${i.id}`}
+            aria-selected={atual.id === i.id}
+            aria-controls="painel-documento"
+            tabIndex={atual.id === i.id ? 0 : -1}
+            className={atual.id === i.id ? "aba ativa" : "aba"}
+            onClick={() => setAberto(i.id)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              const novo = ids[(ids.indexOf(i.id) + (e.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length]!;
+              setAberto(novo);
+              document.getElementById(`aba-${novo}`)?.focus();
+            }}
+          >
+            {i.rotulo}
+          </button>
+        ))}
+      </div>
+      <div className="acoes">
+        <button type="button" className="botao" onClick={() => void baixar("pdf")}>
+          Baixar em PDF
+        </button>
+        <button type="button" className="botao" onClick={() => void baixar("docx")}>
+          Baixar em Word (DOCX)
+        </button>
+        <button type="button" className="botao secundario" onClick={() => void baixarCaso()}>
+          Salvar o caso em arquivo
+        </button>
+      </div>
+      <p className="estado" role="status" aria-live="polite">
+        {estado}
+      </p>
+      {texto !== null ? (
+        <div className="texto-caso">
+          <label htmlFor="texto-do-caso">Texto do caso (JSON)</label>
+          <textarea id="texto-do-caso" readOnly rows={8} value={texto} onFocus={(e) => e.target.select()} />
+          <button type="button" className="botao secundario" onClick={() => void copiar()}>
+            Copiar o texto do caso
+          </button>
+        </div>
+      ) : null}
+      <div className="papel" role="tabpanel" id="painel-documento" aria-labelledby={`aba-${atual.id}`} tabIndex={0}>
+        <h3 className="doc-titulo">{doc.titulo}</h3>
+        <p className="doc-subtitulo">{doc.subtitulo}</p>
+        <DocumentoNumerado blocos={doc.blocos} />
+        <p className="doc-rodape">{doc.rodape}</p>
+      </div>
+    </section>
+  );
+}
+
+/** Mostra os quadros numerados, como no arquivo gerado. */
+function DocumentoNumerado({ blocos }: { blocos: Bloco[] }): ReactNode {
+  let n = 0;
+  return (
+    <>
+      {blocos.map((b, i) => {
+        if (b.tipo !== "tabela") return <VerBloco key={i} bloco={b} />;
+        n += 1;
+        return (
+          <div key={i} className="doc-quadro">
+            <VerBloco bloco={{ ...b, legenda: `Quadro ${n}. ${b.legenda}` }} />
+            <p className="doc-fonte">Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.</p>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function Conflitos({ modulo }: { modulo: ModuloId }): ReactNode {
+  const lista = conflitosDoModulo(modulo);
+  if (!lista.length) return null;
+  return (
+    <details className="conflitos">
+      <summary>Conflitos registrados entre a nota e a especificação ({lista.length})</summary>
+      <ul className="lista-curta">
+        {lista.map((c) => (
+          <li key={c.id} data-conflito={c.id}>
+            <strong>{c.tema}.</strong> Nota: {c.nota} Especificação: {c.pedido} Tratamento: {c.tratamento}
+            {c.pendente ? " Pendente de decisão." : ""}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}

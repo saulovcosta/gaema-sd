@@ -1,0 +1,788 @@
+/**
+ * Módulo de mineração ilegal (NT 028/2026).
+ *
+ * Perda interina por componente e atributo: PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T
+ * (seção 3.3), com t = anos da lavra ao acordo e D = prazo do acordo ao fim da reconformação.
+ * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
+ * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
+ */
+import { areaParaPerda, areaParaResiduo, ent, entP, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type Parcela, type Trajeto } from "./apoio";
+import {
+  circunstancia,
+  enquadrar,
+  GANHO_PROJETO,
+  HA_ANO_POR_HA_PROJETO,
+  limiteTres,
+  MODULOS,
+  sugerirAtribuicao,
+  type Circunstancia,
+  type CriterioFaixa,
+  type Resposta,
+  type ResultadoAtribuicao,
+  type ResultadoRito,
+} from "./comum";
+import { FATOR_C_PARA_CO2 } from "./constantes";
+import { anosEntre, dataValida } from "./datas";
+import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
+import type { DanoMoral, EstadoProveito, TecnicaRef, Confianca } from "./incendio";
+import { parametroDaTabela, type TabelasTriagem } from "./triagem";
+import type { DataISO, Numero, Parametro } from "./tipos";
+
+export const VERSAO_ESQUEMA_MINERACAO = 1 as const;
+export const NOTA_MINERACAO = MODULOS.mineracao.nota;
+
+export type TipoComponente = "cava" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
+
+export const NOME_COMPONENTE: Record<TipoComponente, string> = {
+  cava: "Cava",
+  pilha: "Pilha de estéril ou de rejeito",
+  acesso: "Acesso",
+  patio: "Pátio",
+  beneficiamento: "Área de beneficiamento",
+  margem: "Margem ou trecho a jusante",
+  outro: "Outro componente",
+};
+
+export interface ComponenteLavra {
+  id: string;
+  tipo: TipoComponente;
+  nome: string;
+  /** Área do componente (ha). */
+  areaHa: number | null;
+  /** Área de vegetação efetivamente suprimida no componente (ha): só ela entra no dano climático. */
+  vegetacaoSuprimidaHa: number | null;
+  fonte: string;
+}
+
+export interface LinhaPerda {
+  id: string;
+  componenteId: string;
+  atributo: string;
+  d: number | null;
+  T: number | null;
+  r: number | null;
+  /** Abertura por etapa: data do início da lavra neste componente (vazio = a do caso). */
+  inicioLavra: DataISO | null;
+  confianca: Confianca | null;
+  fonte: string;
+}
+
+export interface FichaHidrica {
+  id: string;
+  trecho: string;
+  atributo: string;
+  conexaoJusante: string;
+  extensao: string;
+  volumeSedimentado: string;
+  duracao: string;
+  receptor: string;
+  evidencia: string;
+  referencia: string;
+  fonteCessada: Resposta;
+}
+
+export interface PagamentoFederal {
+  id: string;
+  /** Restituição à União pelo mesmo objeto, ou compensação financeira pela exploração mineral (CFEM). */
+  tipo: "restituicao" | "cfem";
+  objeto: string;
+  periodo: string;
+  quantidade: string;
+  valor: number | null;
+  /** Recolhimento comprovado, título ou acordo. */
+  documento: string;
+  /** Decisão que reconhece a identidade entre a vantagem e o valor recuperado pela União. */
+  identidadeReconhecida: boolean;
+  decisao: string;
+}
+
+export interface CasoMineracao {
+  modulo: "mineracao";
+  schemaVersion: typeof VERSAO_ESQUEMA_MINERACAO;
+  nota: typeof NOTA_MINERACAO;
+  id: string;
+  identificacao: { procedimento: string; poligono: string; versaoCalculo: string; observacoes: string };
+  datas: { inicioLavra: DataISO | null; fonteInicio: string; acordo: DataISO | null; tipoT1: "acordo" | "ajuizamento"; fonteAcordo: string };
+  /** D: anos entre o acordo e a conclusão da reconformação com a implantação da revegetação. */
+  reconformacao: { DAnos: number | null; fonte: string };
+  atividade: { descricao: string; licenca: Circunstancia; tituloMinerario: Circunstancia; condicaoInfringida: string };
+  componentes: ComponenteLavra[];
+  linhas: LinhaPerda[];
+  /** Regra de agregação quando um componente tem mais de um atributo. */
+  agregacao: { regra: "maior_por_componente" | "soma"; justificativa: string };
+  volumes: { movimentadoM3: number | null; aproveitavelM3: number | null; vendidoM3: number | null; metodo: string; conversoes: string; incerteza: string };
+  recuperacao: { plano: string; planoAprovado: Circunstancia; orcamentoPorHa: Parametro; orcamentoTotal: Parametro };
+  compensacao: { forma: "especie" | "dinheiro"; tecnica: TecnicaRef | null; custoPorHa: Parametro };
+  agua: { atingida: Circunstancia; fichas: FichaHidrica[]; toxico: Circunstancia; rejeitos: Circunstancia; contaminacao: Circunstancia };
+  clima: {
+    /** C: tC por hectare, de preferência pela calculadora de carbono do IPAM. */
+    estoqueC: Parametro;
+    preco: Parametro;
+    cambio: Parametro;
+    contaCarbono: { fixacaoPrevistaTCO2: number | null; protecaoPermanente: Circunstancia; declaracaoNaoDuplaImputacao: boolean; metodo: string };
+  };
+  proveito: {
+    estado: EstadoProveito;
+    medida: "lucro_venda" | "custos_evitados" | null;
+    volumeVendidoProvado: Circunstancia;
+    origemPreco: "nota_venda" | "preco_oficial" | null;
+    precoPorM3: Parametro;
+    custoPorM3: Parametro;
+    custosEvitados: Parametro;
+    prova: string;
+    pagamentosFederais: PagamentoFederal[];
+  };
+  danoMoral: DanoMoral;
+  uniao: { rioFederal: Circunstancia; terraIndigena: Circunstancia; ucFederal: Circunstancia };
+  rito: {
+    agregadosCeuAberto: Circunstancia;
+    garimpo: Circunstancia;
+    beneficiamentoDocumentado: Circunstancia;
+    app: Circunstancia;
+    reservaLegal: Circunstancia;
+    leito: Circunstancia;
+    explosivo: Circunstancia;
+    quimico: Circunstancia;
+    lencol: Circunstancia;
+    taludeErosao: Circunstancia;
+    efeitoExterno: Circunstancia;
+    uc: Circunstancia;
+    territorioTradicional: Circunstancia;
+    eia: Circunstancia;
+  };
+  atribuicao: {
+    grandePorte: Circunstancia;
+    supressaoAppHa: number | null;
+    supressaoSemAutorizacaoHa: number | null;
+    grandeEscala: Circunstancia;
+    anuenciaPromotorNatural: Circunstancia;
+    descricao: { extensaoDireta: string; extensaoIndireta: string; volume: string; frentes: string; magnitude: string };
+  };
+  multaInformada: number | null;
+}
+
+function par(valor: number | null = null, fonte = "", dataBase: string | null = null): Parametro {
+  return { valor, fonte, dataBase, tabela: null };
+}
+
+export function componenteVazio(id: string, tipo: TipoComponente = "cava"): ComponenteLavra {
+  return { id, tipo, nome: "", areaHa: null, vegetacaoSuprimidaHa: null, fonte: "" };
+}
+
+export function linhaVazia(id: string, componenteId: string, tipo: TipoComponente = "cava"): LinhaPerda {
+  return { id, componenteId, atributo: "", d: tipo === "cava" ? 1 : null, T: null, r: null, inicioLavra: null, confianca: null, fonte: "" };
+}
+
+export function fichaHidricaVazia(id: string): FichaHidrica {
+  return { id, trecho: "", atributo: "", conexaoJusante: "", extensao: "", volumeSedimentado: "", duracao: "", receptor: "", evidencia: "", referencia: "", fonteCessada: "nao_apurado" };
+}
+
+export function pagamentoVazio(id: string): PagamentoFederal {
+  return { id, tipo: "restituicao", objeto: "", periodo: "", quantidade: "", valor: null, documento: "", identidadeReconhecida: false, decisao: "" };
+}
+
+export function casoMineracaoVazio(id: string): CasoMineracao {
+  const c = circunstancia;
+  return {
+    modulo: "mineracao",
+    schemaVersion: VERSAO_ESQUEMA_MINERACAO,
+    nota: NOTA_MINERACAO,
+    id,
+    identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
+    datas: { inicioLavra: null, fonteInicio: "", acordo: null, tipoT1: "acordo", fonteAcordo: "" },
+    reconformacao: { DAnos: null, fonte: "" },
+    atividade: { descricao: "", licenca: c(), tituloMinerario: c(), condicaoInfringida: "" },
+    componentes: [componenteVazio("c1", "cava")],
+    linhas: [linhaVazia("l1", "c1", "cava")],
+    agregacao: { regra: "maior_por_componente", justificativa: "" },
+    volumes: { movimentadoM3: null, aproveitavelM3: null, vendidoM3: null, metodo: "", conversoes: "", incerteza: "" },
+    recuperacao: { plano: "", planoAprovado: c(), orcamentoPorHa: par(), orcamentoTotal: par() },
+    compensacao: { forma: "especie", tecnica: null, custoPorHa: par() },
+    agua: { atingida: c(), fichas: [], toxico: c(), rejeitos: c(), contaminacao: c() },
+    clima: { estoqueC: par(), preco: par(), cambio: par(), contaCarbono: { fixacaoPrevistaTCO2: null, protecaoPermanente: c(), declaracaoNaoDuplaImputacao: false, metodo: "" } },
+    proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
+    danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null },
+    uniao: { rioFederal: c(), terraIndigena: c(), ucFederal: c() },
+    rito: {
+      agregadosCeuAberto: c(),
+      garimpo: c(),
+      beneficiamentoDocumentado: c(),
+      app: c(),
+      reservaLegal: c(),
+      leito: c(),
+      explosivo: c(),
+      quimico: c(),
+      lencol: c(),
+      taludeErosao: c(),
+      efeitoExterno: c(),
+      uc: c(),
+      territorioTradicional: c(),
+      eia: c(),
+    },
+    atribuicao: {
+      grandePorte: c(),
+      supressaoAppHa: null,
+      supressaoSemAutorizacaoHa: null,
+      grandeEscala: c(),
+      anuenciaPromotorNatural: c(),
+      descricao: { extensaoDireta: "", extensaoIndireta: "", volume: "", frentes: "", magnitude: "" },
+    },
+    multaInformada: null,
+  };
+}
+
+const HIP = "NT 028/2026, seção 6 e Quadro 3 (valor hipotético)";
+
+/**
+ * Exemplo da seção 6: cascalheira sem licença em 2 ha de cerrado típico, fora de APP, 30.000 m³
+ * extraídos, dois anos de lavra até o acordo, reconformação logo após o acordo (D = 0), 20 anos de
+ * recuperação e 30% que não voltam; orçamento hipotético de R$ 30.000/ha; C = 40 tC/ha (hipotético).
+ * As datas são do aplicativo.
+ */
+export function exemploMineracaoNT028(): CasoMineracao {
+  const caso = casoMineracaoVazio("exemplo-nt028");
+  const sim = (e: string): Circunstancia => circunstancia("sim", e);
+  const nao = (e: string): Circunstancia => circunstancia("nao", e);
+  caso.identificacao = { procedimento: "EXEMPLO NT 028 (hipotético)", poligono: "P-01", versaoCalculo: "1", observacoes: "Exemplo da seção 6 da NT 028/2026, com valores hipotéticos. As datas são do aplicativo (dois anos de lavra até o acordo)." };
+  caso.datas = { inicioLavra: "2024-09-01", fonteInicio: "Data hipotética do aplicativo", acordo: "2026-09-01", tipoT1: "acordo", fonteAcordo: "Data hipotética do aplicativo" };
+  caso.reconformacao = { DAnos: 0, fonte: "NT 028/2026, seção 6: reconformação logo após o acordo (D = 0)" };
+  caso.atividade = { descricao: "Cascalheira aberta sem licença, cava de 1,5 m de profundidade média (exemplo)", licenca: nao("Sem licença (exemplo)"), tituloMinerario: nao("Exemplo hipotético"), condicaoInfringida: "Lavra sem licença" };
+  caso.componentes = [{ id: "c1", tipo: "cava", nome: "Cava da cascalheira", areaHa: 2, vegetacaoSuprimidaHa: 2, fonte: HIP }];
+  caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, inicioLavra: null, confianca: "media", fonte: HIP }];
+  caso.volumes = { movimentadoM3: null, aproveitavelM3: null, vendidoM3: 30000, metodo: "Exemplo: 30.000 m³ extraídos", conversoes: "", incerteza: "" };
+  caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha"), orcamentoTotal: par() };
+  caso.compensacao = { forma: "especie", tecnica: "conducao", custoPorHa: par() };
+  caso.agua = { atingida: nao("Exemplo hipotético"), fichas: [], toxico: nao("Exemplo hipotético"), rejeitos: nao("Exemplo hipotético"), contaminacao: nao("Exemplo hipotético") };
+  caso.clima.estoqueC = par(40, "NT 028/2026, Quadro 3: 40 tC/ha (hipotético)");
+  caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 028/2026, seção 3.6");
+  caso.clima.cambio = par(5.5, "NT 028/2026, Quadro 3 (câmbio hipotético)");
+  caso.proveito = { ...caso.proveito, estado: "nao_apurado", medida: "lucro_venda" };
+  caso.uniao = { rioFederal: nao("Exemplo hipotético"), terraIndigena: nao("Exemplo hipotético"), ucFederal: nao("Exemplo hipotético") };
+  caso.rito = {
+    agregadosCeuAberto: sim("Cascalho em terra firme (exemplo)"),
+    garimpo: nao("Cascalheira (exemplo)"),
+    beneficiamentoDocumentado: c("nao_apurado"),
+    app: nao("Fora de APP (exemplo)"),
+    reservaLegal: nao("Exemplo hipotético"),
+    leito: nao("Exemplo hipotético"),
+    explosivo: nao("Exemplo hipotético"),
+    quimico: nao("Exemplo hipotético"),
+    lencol: nao("Exemplo hipotético"),
+    taludeErosao: nao("Exemplo hipotético"),
+    efeitoExterno: nao("Exemplo hipotético"),
+    uc: nao("Exemplo hipotético"),
+    territorioTradicional: nao("Exemplo hipotético"),
+    eia: nao("Exemplo hipotético"),
+  };
+  caso.atribuicao = { ...caso.atribuicao, grandePorte: nao("Exemplo hipotético"), supressaoAppHa: 0, supressaoSemAutorizacaoHa: 2, grandeEscala: nao("Exemplo hipotético"), anuenciaPromotorNatural: c("nao_apurado") };
+  return caso;
+  function c(r: Resposta): Circunstancia {
+    return circunstancia(r, "");
+  }
+}
+
+/** O mesmo exemplo com volume vendido, preço e custos provados (R$ 4,00/m³ de lucro, hipotéticos). */
+export function exemploMineracaoComProveito(): CasoMineracao {
+  const caso = exemploMineracaoNT028();
+  caso.identificacao.procedimento = "EXEMPLO NT 028 com proveito provado (hipotético)";
+  caso.proveito = {
+    ...caso.proveito,
+    estado: "comprovado",
+    medida: "lucro_venda",
+    volumeVendidoProvado: circunstancia("sim", "Notas fiscais (hipotéticas)"),
+    origemPreco: "nota_venda",
+    precoPorM3: par(4, "NT 028/2026, Quadro 3: lucro de R$ 4,00/m³ hipotético (preço menos custo)"),
+    custoPorM3: par(0, "Custos já descontados no lucro unitário do exemplo"),
+    prova: "Notas fiscais e registros de transporte (hipotéticos)",
+  };
+  return caso;
+}
+
+export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: TabelasTriagem): CasoMineracao {
+  const c = JSON.parse(JSON.stringify(caso)) as CasoMineracao;
+  if (tabelas.custos2018) {
+    const t = c.compensacao.tecnica;
+    const ref = t && t !== "outra" ? parametroDaTabela(tabelas.custos2018, t) : null;
+    if ((c.compensacao.custoPorHa.valor === null || (c.compensacao.custoPorHa.tabela && c.compensacao.custoPorHa.tabela.item !== ref?.tabela?.item)) && ref) c.compensacao.custoPorHa = ref;
+  }
+  const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
+  if (c.clima.preco.valor === null && preco) c.clima.preco = preco;
+  return c;
+}
+
+// ---------------------------------------------------------------------------
+// Resultado
+// ---------------------------------------------------------------------------
+
+export interface ResultadoLinha {
+  id: string;
+  componenteId: string;
+  nome: string;
+  t: number | null;
+  passada: Numero | null;
+  futura: Numero | null;
+  interina: Numero | null;
+  residualEquivalente: Numero | null;
+  trajeto: Trajeto | null;
+  /** A linha entra na soma (pela regra de agregação). */
+  usada: boolean;
+}
+
+export interface CenarioMineracao {
+  id: "especie_clima_dinheiro" | "especie_conta_carbono" | "tudo_dinheiro";
+  titulo: string;
+  descricao: string;
+  fazer: Numero;
+  climaDinheiro: Numero | null;
+  dinheiro: Numero;
+  esforco: Numero;
+  parcial: boolean;
+  notas: string[];
+}
+
+export interface CalculoMineracao {
+  problemas: Aviso[];
+  areaDegradada: number | null;
+  areaSuprimida: number | null;
+  linhas: ResultadoLinha[];
+  perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
+  compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
+  recuperacao: Numero | null;
+  clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null } | null;
+  proveito: { bruto: Numero | null; deducao: Numero | null; exigivel: Numero | null; naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] };
+  parcelas: Parcela[];
+  cenarios: CenarioMineracao[];
+  rito: ResultadoRito;
+  atribuicao: ResultadoAtribuicao;
+  alertaUniao: string[];
+}
+
+const S = {
+  objeto: "NT 028/2026, seção 1",
+  plano: "NT 028/2026, seção 3.2",
+  perda: "NT 028/2026, seção 3.3",
+  residuo: "NT 028/2026, seção 3.4",
+  agua: "NT 028/2026, seção 3.5",
+  clima: "NT 028/2026, seção 3.6",
+  proveito: "NT 028/2026, seção 3.7",
+  danoMoral: "NT 028/2026, seção 3.8",
+  multa: "NT 028/2026, seção 3.9",
+  volumes: "NT 028/2026, seção 3.1",
+  uniao: "NT 028/2026, seção 2.3",
+  rito: "NT 028/2026, seção 5",
+};
+
+function soma(n: number[]): number {
+  return n.reduce((a, b) => a + b, 0);
+}
+
+function areaDegradada(caso: CasoMineracao): number | null {
+  if (caso.componentes.length === 0 || caso.componentes.some((c) => c.areaHa === null)) return null;
+  return soma(caso.componentes.map((c) => c.areaHa ?? 0));
+}
+
+export function ritoMineracao(caso: CasoMineracao): ResultadoRito {
+  const r = caso.rito;
+  const area = areaDegradada(caso);
+  const acima2: { resposta: Resposta; evidencia: string } = { resposta: limiteTres(area, 2, ">"), evidencia: area === null ? "" : `Soma dos componentes: ${hectares(area)}.` };
+  const garimpoDesconhecido: { resposta: Resposta; evidencia: string } = {
+    resposta: r.garimpo.resposta === "nao" ? "nao" : r.garimpo.resposta === "sim" ? (r.beneficiamentoDocumentado.resposta === "sim" ? "nao" : "sim") : "nao_apurado",
+    evidencia: [r.garimpo.evidencia, r.beneficiamentoDocumentado.evidencia].filter((x) => x.trim()).join("; "),
+  };
+  const crit = (id: string, pergunta: string, x: { resposta: Resposta; evidencia: string }, seSim: 1 | 2 | 3, seNao: 1 | 2 | 3, diligencia: string): CriterioFaixa => ({ id, pergunta, resposta: x.resposta, evidencia: x.evidencia, seSim, seNao, diligencia, fonte: S.rito });
+  return enquadrar(
+    [
+      crit("toxico", "Há indício de mercúrio, cianeto ou outro produto tóxico?", caso.agua.toxico, 3, 1, "Triagem documentada do método de beneficiamento e, havendo indício, perícia."),
+      crit("rejeitos", "Há barragem ou bacia de rejeitos?", caso.agua.rejeitos, 3, 1, "Vistoria e consulta ao cadastro de barragens."),
+      crit("contaminacao", "Há contaminação de água ou de solo?", caso.agua.contaminacao, 3, 1, "Avaliação especializada, com coleta."),
+      crit("uc", "A lavra está em unidade de conservação?", r.uc, 3, 1, "Cruzar o polígono com os limites das unidades de conservação."),
+      crit("territorio", "A lavra está em território tradicional?", r.territorioTradicional, 3, 1, "Cruzar o polígono com terras indígenas e territórios tradicionais."),
+      crit("eia", "O empreendimento é sujeito a estudo de impacto ambiental?", r.eia, 3, 1, "Consultar o órgão licenciador."),
+      crit("agregados", "É extração a céu aberto de areia, cascalho, argila, saibro ou pedra para a construção civil, em terra firme?", r.agregadosCeuAberto, 1, 2, "Descrever a atividade e o substrato em vistoria."),
+      crit("garimpo", "É garimpo com método de beneficiamento desconhecido?", garimpoDesconhecido, 2, 1, "Documentar o método de beneficiamento em triagem."),
+      crit("app", "A lavra atingiu área de preservação permanente?", r.app, 2, 1, "Cruzar o polígono com as faixas de preservação permanente."),
+      crit("rl", "A lavra atingiu reserva legal?", r.reservaLegal, 2, 1, "Cruzar o polígono com a reserva legal do CAR."),
+      crit("leito", "A lavra atingiu leito de curso d’água?", r.leito, 2, 1, "Vistoria do trecho."),
+      crit("explosivo", "Houve uso de explosivo?", r.explosivo, 2, 1, "Vistoria e documentos da atividade."),
+      crit("quimico", "Houve uso de produto químico?", r.quimico, 2, 1, "Vistoria e documentos da atividade."),
+      crit("lencol", "Houve afloramento do lençol freático?", r.lencol, 2, 1, "Vistoria da cava."),
+      crit("talude", "Há talude instável ou erosão ativa?", r.taludeErosao, 2, 1, "Vistoria; avaliação geotécnica se houver risco a terceiros."),
+      crit("externo", "Há efeito fora do polígono?", r.efeitoExterno, 2, 1, "Vistoria do entorno e dos cursos d’água."),
+      crit("area2", "A área total degradada passa de 2 ha (convenção de triagem do CAOMA)?", acima2, 2, 1, "Medir a área de cada componente da lavra."),
+    ],
+    "Prevalece a faixa mais exigente cujo critério estiver presente. O rito simplificado só se adota quando o diagnóstico mínimo documentar os requisitos da faixa 1; no garimpo com método de beneficiamento desconhecido, o rito simplificado não se aplica.",
+    S.rito,
+  );
+}
+
+export function atribuicaoMineracao(caso: CasoMineracao): ResultadoAtribuicao {
+  const a = caso.atribuicao;
+  const obs = [
+    "O critério da supressão prevalece: a lavra simples cuja supressão atinja o piso regional segue o critério da supressão, e a necessidade de perícia não encaminha o caso automaticamente à Regional ou ao Gaema (NT 028/2026, seção 5).",
+    "A comunicação à Agência Nacional de Mineração e ao Ministério Público Federal sobre a usurpação não suspende a atuação do Ministério Público do Estado na reparação ambiental.",
+    "O CAOMA presta apoio técnico e não exerce atividade de órgão de execução (Resolução CPJ nº 003/2026, art. 4º, §§ 1º e 2º).",
+  ];
+  if (a.grandeEscala.resposta === "sim") {
+    const d = a.descricao;
+    obs.push(`Gaema, frente de solos degradados, sem critério automático de área. Descrição: extensão direta ${d.extensaoDireta || "não informada"}; extensão indireta ${d.extensaoIndireta || "não informada"}; volume ${d.volume || "não informado"}; frentes ${d.frentes || "não informadas"}; magnitude ${d.magnitude || "não informada"}.`);
+  }
+  return sugerirAtribuicao(
+    [
+      {
+        orgao: "regional",
+        condicoes: [
+          { descricao: "empreendimento de grande porte sujeito a estudo de impacto ambiental ou a licenciamento estadual que não seja simplificado nem por adesão", resposta: a.grandePorte.resposta, diligencia: "Consultar o órgão licenciador sobre o enquadramento da atividade." },
+          { descricao: "supressão ilegal para a lavra de área de preservação permanente a partir de 5 ha", resposta: limiteTres(a.supressaoAppHa, 5, ">="), diligencia: "Medir a supressão em área de preservação permanente." },
+          { descricao: "supressão sem autorização para a lavra a partir de 20 ha", resposta: limiteTres(a.supressaoSemAutorizacaoHa, 20, ">="), diligencia: "Medir a supressão sem autorização." },
+        ],
+        fonte: "Resolução CPJ nº 003/2026, arts. 3º, I e X, e 7º",
+      },
+      {
+        orgao: "gaema",
+        frente: "frente de solos degradados",
+        condicoes: [{ descricao: "degradação de solos causada por atividade minerária de grande escala", resposta: a.grandeEscala.resposta, diligencia: "Descrever extensão direta e indireta, volume, número de frentes e magnitude da degradação." }],
+        requisito: { descricao: "encaminhamento com anuência do promotor natural", resposta: a.anuenciaPromotorNatural.resposta, diligencia: "Obter a anuência do promotor natural." },
+        fonte: "Portaria GAEMA nº 001/2026, art. 17, IV",
+      },
+    ],
+    { regra: "Atividades sujeitas exclusivamente a licenciamento municipal ou a licenciamento estadual simplificado e de adesão por compromisso, e demais casos abaixo dos critérios regionais", fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, 3º, X, e 7º, §§ 1º e 2º" },
+    obs,
+  );
+}
+
+export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
+  const L = new Registro();
+
+  // Datas e espera
+  if (!dataValida(caso.datas.inicioLavra)) L.erro("lavra", "data.inicio", "Informe a data do início da lavra.", S.perda);
+  if (!dataValida(caso.datas.acordo)) L.erro("lavra", "data.acordo", "Informe a data do acordo ou do ajuizamento.", S.perda);
+  const D = caso.reconformacao.DAnos;
+  if (D === null) L.erro("perda", "D", "Informe o prazo D entre o acordo e a conclusão da reconformação com a implantação da revegetação (zero se for logo após o acordo).", S.perda);
+  else if (D < 0) L.erro("perda", "D.negativo", "O prazo D não pode ser negativo.", S.perda);
+  else if (vazio(caso.reconformacao.fonte)) L.aviso("perda", "D.fonte", "Informe a fonte do prazo D (cronograma do plano de recuperação).", S.perda);
+
+  if (caso.atividade.licenca.resposta === "sim" && vazio(caso.atividade.condicaoInfringida)) {
+    L.aviso("lavra", "licenca.condicao", "Havia licença: diga em que a atividade se afastou dela.", S.objeto);
+  }
+
+  // Componentes
+  const area = areaDegradada(caso);
+  for (const c of caso.componentes) {
+    const nome = c.nome.trim() || NOME_COMPONENTE[c.tipo];
+    if (c.areaHa === null || c.areaHa <= 0) L.erro("lavra", `comp.${c.id}.area`, `${nome}: informe a área do componente.`, S.perda);
+    if (c.vegetacaoSuprimidaHa === null) L.erro("lavra", `comp.${c.id}.veg`, `${nome}: informe a área de vegetação efetivamente suprimida (zero se não havia vegetação).`, S.clima);
+    else if (c.areaHa !== null && c.vegetacaoSuprimidaHa > c.areaHa) L.erro("lavra", `comp.${c.id}.vegmaior`, `${nome}: a vegetação suprimida não pode ser maior que a área do componente.`, S.clima);
+    if (vazio(c.fonte)) L.aviso("lavra", `comp.${c.id}.fonte`, `${nome}: informe a fonte da área (levantamento, imagem de várias datas).`, S.volumes);
+  }
+  const areaSuprimida = caso.componentes.length > 0 && caso.componentes.every((c) => c.vegetacaoSuprimidaHa !== null) ? soma(caso.componentes.map((c) => c.vegetacaoSuprimidaHa ?? 0)) : null;
+
+  // Linhas de perda
+  const linhas: ResultadoLinha[] = [];
+  for (const l of caso.linhas) {
+    const comp = caso.componentes.find((c) => c.id === l.componenteId);
+    const nomeComp = comp ? comp.nome.trim() || NOME_COMPONENTE[comp.tipo] : "componente não encontrado";
+    const nome = `${nomeComp}${l.atributo.trim() ? `, ${l.atributo.trim()}` : ""}`;
+    const res: ResultadoLinha = { id: l.id, componenteId: l.componenteId, nome, t: null, passada: null, futura: null, interina: null, residualEquivalente: null, trajeto: null, usada: true };
+    linhas.push(res);
+    if (!comp) {
+      L.erro("perda", `linha.${l.id}.comp`, `Linha “${l.atributo || l.id}”: escolha o componente.`, S.perda);
+      continue;
+    }
+    const inicio = l.inicioLavra ?? caso.datas.inicioLavra;
+    const t = dataValida(inicio) && dataValida(caso.datas.acordo) ? anosEntre(inicio, caso.datas.acordo) : null;
+    if (t !== null && t < 0) {
+      L.erro("perda", `linha.${l.id}.t`, `${nome}: o início da lavra é posterior ao acordo.`, S.perda);
+      continue;
+    }
+    res.t = t;
+    if (vazio(l.atributo)) L.aviso("perda", `linha.${l.id}.atributo`, `${nome}: diga qual atributo a linha mede (solo, relevo, vegetação).`, S.perda);
+    if (vazio(l.fonte)) L.aviso("perda", `linha.${l.id}.fonte`, `${nome}: informe a fonte de d, T e r.`, S.perda);
+    if (l.d === null) L.erro("perda", `linha.${l.id}.d`, `${nome}: informe d, a fração dos serviços perdida.`, S.perda);
+    if (l.T === null) L.erro("perda", `linha.${l.id}.T`, `${nome}: informe T, o horizonte de recuperação depois da reconformação.`, S.perda);
+    if (l.r === null) L.erro("perda", `linha.${l.id}.r`, `${nome}: informe r, a fração que não voltará (não se presume nula nem integral).`, S.residuo);
+    if (l.d !== null && (l.d < 0 || l.d > 1)) L.erro("perda", `linha.${l.id}.dfaixa`, `${nome}: d deve ficar entre 0% e 100%.`);
+    if (l.d !== null && l.r !== null && (l.r < 0 || l.r > l.d)) L.erro("perda", `linha.${l.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`);
+    if (l.d === 1 && comp.tipo !== "cava") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d não é 1 por regra: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
+    if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0) continue;
+    if (l.d < 0 || l.d > 1 || l.r < 0 || l.r > l.d) continue;
+    const A = comp.areaHa;
+    const traj: Trajeto = { area: A, d: l.d, r: l.r, espera: t + D, T: l.T };
+    const total = perdaInterina(traj);
+    const pas = perdaAte(traj, t);
+    const entradas = [
+      ent("A", hectares(A), comp.fonte),
+      ent("d", porcento(l.d, 1), l.fonte),
+      ent("t (anos da lavra ao acordo)", numCurto(t, 3), caso.datas.fonteInicio),
+      ent("D (anos do acordo ao fim da reconformação)", numCurto(D, 2), caso.reconformacao.fonte),
+      ent("T", `${numCurto(l.T, 2)} anos`, l.fonte),
+      ent("r", porcento(l.r, 1), l.fonte),
+    ];
+    const conta = `${num(A, 2)} × ${numCurto(l.d, 4)} × ${numCurto(t, 3)} + ${num(A, 2)} × ${numCurto(l.d, 4)} × ${numCurto(D, 2)} + ${num(A, 2)} × (${numCurto(l.d, 4)} + ${numCurto(l.r, 4)}) ÷ 2 × ${numCurto(l.T, 2)} = ${num(total, 2)} ha-ano`;
+    res.trajeto = traj;
+    res.interina = numero(`pi.${l.id}`, `Perda interina, ${nome}`, total, "ha-ano", "PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T", conta, entradas, S.perda);
+    res.passada = numero(`pi.${l.id}.passada`, `Perda passada, ${nome}`, pas, "ha-ano", "A × d × t", `${num(A, 2)} × ${numCurto(l.d, 4)} × ${numCurto(t, 3)} = ${num(pas, 2)} ha-ano`, entradas, S.perda);
+    res.futura = numero(`pi.${l.id}.futura`, `Perda futura, ${nome}`, total - pas, "ha-ano", "A × d × D + A × (d + r) ÷ 2 × T", `${num(total, 2)} − ${num(pas, 2)} = ${num(total - pas, 2)} ha-ano`, entradas, S.perda, "Projetada e revisável nos marcos, sem alterar a perda já ocorrida.");
+    res.residualEquivalente = numero(`res.${l.id}`, `Dano residual, ${nome}`, A * l.r, "ha", "A × r", `${num(A, 2)} × ${numCurto(l.r, 4)} = ${num(A * l.r, 2)} ha equivalentes`, entradas, S.residuo);
+  }
+  if (caso.linhas.length === 0) L.erro("perda", "linhas.vazio", "Inclua ao menos uma linha de perda (componente e atributo).", S.perda);
+  for (const c of caso.componentes) {
+    if (!caso.linhas.some((l) => l.componenteId === c.id)) L.erro("perda", `comp.${c.id}.semLinha`, `${c.nome.trim() || NOME_COMPONENTE[c.tipo]}: falta a linha de perda deste componente.`, S.perda);
+  }
+
+  // Agregação
+  const porComp = new Map<string, ResultadoLinha[]>();
+  for (const l of linhas) porComp.set(l.componenteId, [...(porComp.get(l.componenteId) ?? []), l]);
+  const multiplos = [...porComp.values()].some((v) => v.length > 1);
+  if (multiplos) {
+    if (caso.agregacao.regra === "soma" && vazio(caso.agregacao.justificativa)) {
+      L.erro("perda", "agregacao.justificativa", "Há componente com mais de um atributo e a regra é somar: declare a regra de agregação (por que os atributos se somam sem dupla contagem).", S.perda);
+    }
+    if (caso.agregacao.regra === "maior_por_componente") {
+      for (const grupo of porComp.values()) {
+        if (grupo.length < 2) continue;
+        const maior = grupo.reduce((a, b) => ((b.interina?.valor ?? -1) > (a.interina?.valor ?? -1) ? b : a));
+        for (const l of grupo) l.usada = l === maior;
+      }
+      L.info("perda", "agregacao.maior", "Regra de agregação: em cada componente, entra a linha do atributo de maior perda; as demais ficam registradas e não se somam.", S.perda);
+    }
+  }
+
+  const usadas = linhas.filter((l) => l.usada);
+  const completas = usadas.every((l) => l.interina && l.passada && l.futura && l.residualEquivalente) && usadas.length > 0 && caso.componentes.every((c) => caso.linhas.some((l) => l.componenteId === c.id));
+  let perda: CalculoMineracao["perda"] = null;
+  let compensacao: CalculoMineracao["compensacao"] = null;
+  if (completas && !(multiplos && caso.agregacao.regra === "soma" && vazio(caso.agregacao.justificativa))) {
+    const v = (f: (l: ResultadoLinha) => Numero | null): number => soma(usadas.map((l) => f(l)?.valor ?? 0));
+    const pas = v((l) => l.passada);
+    const fut = v((l) => l.futura);
+    const tot = v((l) => l.interina);
+    const res = v((l) => l.residualEquivalente);
+    const entradas = usadas.map((l) => ent(l.nome, haAno(l.interina?.valor ?? 0, 2)));
+    perda = {
+      passada: numero("pi.passada", "Perda passada, do início da lavra ao acordo", pas, "ha-ano", "Σ A × d × t", `${num(pas, 2)} ha-ano`, entradas, S.perda),
+      futura: numero("pi.futura", "Perda futura, do acordo ao fim da recuperação", fut, "ha-ano", "Σ [A × d × D + A × (d + r) ÷ 2 × T]", `${num(fut, 2)} ha-ano`, entradas, S.perda),
+      interina: numero("pi", "Perda interina", tot, "ha-ano", "Passada + futura", `${num(pas, 2)} + ${num(fut, 2)} = ${num(tot, 2)} ha-ano`, entradas, S.perda),
+      residualEquivalente: numero("res", "Dano residual", res, "ha", "Σ A × r", `${num(res, 2)} ha equivalentes`, usadas.map((l) => ent(l.nome, `${num(l.residualEquivalente?.valor ?? 0, 2)} ha`)), S.residuo),
+    };
+    const aP = areaParaPerda(tot);
+    const aR = areaParaResiduo(res);
+    const areaPerda = numero("comp.perda", "Projeto para a perda interina", aP, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aP, 4)} ha`, [ent("Ganho por hectare de projeto (convenção do CAOMA)", "20,25 ha-ano", S.perda)], S.perda);
+    const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aR, 4)} ha`, [], S.residuo);
+    const areaTotal = numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], S.perda, "Dimensionamento didático da convenção da seção 3.3; o projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.");
+    let custo: Numero | null = null;
+    const cph = caso.compensacao.custoPorHa;
+    if (cph.valor === null) L.erro("recuperar", "comp.custo", "Informe o custo por hectare do projeto de compensação (há referência de 2018, sem atualização).", S.plano);
+    else {
+      custo = numero("comp.custo", "Custo do projeto de compensação", (aP + aR) * cph.valor, "R$", "Área de compensação × custo por hectare", `${num(aP + aR, 4)} ha × ${reais(cph.valor)} = ${reais((aP + aR) * cph.valor)}`, [entP("Custo por hectare", cph, reais(cph.valor))], S.plano, cph.tabela?.id === "custos-referencia-2018" ? "Valor de 2018, sem atualização; o orçamento do caso prevalece. A condução só se adota se o diagnóstico demonstrar sua suficiência." : undefined);
+      if (cph.tabela?.id === "custos-referencia-2018") L.aviso("recuperar", "comp.2018", "O custo por hectare é de 2018, sem atualização. O orçamento do caso prevalece, e a condução da regeneração só se adota se o diagnóstico demonstrar sua suficiência.", S.plano);
+    }
+    compensacao = { areaPerda, areaResiduo, areaTotal, custo };
+  }
+
+  // Recuperação pelo plano
+  let recuperacao: Numero | null = null;
+  const orc = caso.recuperacao.orcamentoTotal;
+  const orcHa = caso.recuperacao.orcamentoPorHa;
+  if (orc.valor !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orc.valor, "R$", "Orçamento do plano", reais(orc.valor), [entP("Orçamento", orc, reais(orc.valor))], S.plano);
+  else if (orcHa.valor !== null && area !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orcHa.valor * area, "R$", "Orçamento por hectare × área degradada", `${reais(orcHa.valor)} × ${num(area, 2)} ha = ${reais(orcHa.valor * area)}`, [entP("Orçamento por hectare", orcHa, reais(orcHa.valor)), ent("Área degradada", hectares(area))], S.plano, "Dimensiona a obrigação de fazer e a garantia; não quita as demais parcelas.");
+  if (vazio(caso.recuperacao.plano)) L.aviso("recuperar", "plano", "Descreva o plano de recuperação (reconformação, estabilização, drenagem, solo, revegetação, uso final, cronograma e indicadores).", S.plano);
+
+  // Clima
+  let clima: CalculoMineracao["clima"] = null;
+  const C = caso.clima.estoqueC.valor;
+  const preco = caso.clima.preco.valor;
+  const cambio = caso.clima.cambio.valor;
+  if (C === null) L.erro("clima", "clima.C", "Informe o estoque de carbono por hectare (de preferência pela calculadora de carbono do IPAM).", S.clima);
+  else if (vazio(caso.clima.estoqueC.fonte)) L.aviso("clima", "clima.Cfonte", "Informe a fonte do estoque de carbono.", S.clima);
+  if (preco === null) L.erro("clima", "clima.preco", "Informe o preço por tonelada (referência do Protocolo do CNJ: US$ 5,00).", S.clima);
+  else if (preco < 5) L.erro("clima", "clima.precoMinimo", "Preço abaixo da referência de US$ 5,00 do Protocolo do CNJ.", S.clima);
+  if (cambio === null) L.erro("clima", "clima.cambio", "Informe o câmbio da data-base, com a data e a fonte.", S.clima);
+  else if (caso.clima.cambio.dataBase === null) L.aviso("clima", "clima.cambioData", "Informe a data-base do câmbio.", S.clima);
+  L.info("clima", "clima.solo", "O carbono do solo removido fica fora deste roteiro, salvo avaliação própria do destino e da transformação do solo.", S.clima);
+  if (C !== null && preco !== null && preco >= 5 && cambio !== null && areaSuprimida !== null) {
+    const E = areaSuprimida * C * FATOR_C_PARA_CO2;
+    const pR = preco * cambio;
+    const emissao = numero("e", "Emissão da vegetação suprimida", E, "tCO2", "A_suprimida × C × 3,67", `${num(areaSuprimida, 2)} × ${numCurto(C, 3)} × 3,67 = ${num(E, 2)} tCO₂`, [ent("A_suprimida", hectares(areaSuprimida)), entP("C (tC/ha)", caso.clima.estoqueC, numCurto(C, 3))], S.clima);
+    const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pR, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pR)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entP("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
+    const valorIntegral = numero("clima.valor", "Dano climático", E * pR, "R$", "DC = A_suprimida × C × 3,67 × P", `${num(E, 2)} × ${reaisCentavos(pR)} = ${reais(E * pR)}`, [], S.clima, "A recuperação não reduz a parcela climática.");
+    let creditoPrevisto: Numero | null = null;
+    const cc = caso.clima.contaCarbono;
+    if (cc.fixacaoPrevistaTCO2 !== null && cc.fixacaoPrevistaTCO2 > 0) {
+      const motivos: string[] = [];
+      if (cc.protecaoPermanente.resposta !== "sim") motivos.push("sem proteção permanente demonstrada");
+      if (!cc.declaracaoNaoDuplaImputacao) motivos.push("sem a vedação de imputar as mesmas toneladas a outra parcela ou acordo");
+      if (vazio(cc.metodo)) motivos.push("sem o método de medição nos marcos");
+      if (motivos.length) L.aviso("clima", "conta.condicoes", `Conta de carbono sem crédito: ${motivos.join("; ")}.`, S.clima);
+      else creditoPrevisto = numero("clima.credito", "Fixação prevista creditável (projeção)", Math.min(cc.fixacaoPrevistaTCO2, E), "tCO2", "mín(fixação prevista, emissão)", `mín(${num(cc.fixacaoPrevistaTCO2, 2)}; ${num(E, 2)})`, [ent("Método", cc.metodo)], S.clima, "Só a medição nos marcos gera crédito; a garantia cobre o saldo não creditado desde a assinatura, e o que não for fixado até o marco de resultado é pago em dinheiro.");
+    }
+    clima = { emissao, precoReaisPorT, valorIntegral, creditoPrevisto };
+  }
+
+  // Volumes
+  if (caso.volumes.vendidoM3 === null && caso.volumes.movimentadoM3 === null && caso.volumes.aproveitavelM3 === null) {
+    L.aviso("volumes", "volumes.vazio", "Informe os volumes movimentado, aproveitável e vendido, com o método e a incerteza. São grandezas diferentes.", S.volumes);
+  } else if (vazio(caso.volumes.metodo)) L.aviso("volumes", "volumes.metodo", "Informe o método de estimativa dos volumes (topografia da cava, modelos de terreno, documentos de venda).", S.volumes);
+
+  // Proveito
+  const pv = caso.proveito;
+  let bruto: Numero | null = null;
+  if (pv.estado === "comprovado") {
+    if (pv.medida === null) L.erro("proveito", "proveito.medida", "Escolha uma medida do proveito: lucro com a venda ou custos evitados. Não se somam medidas da mesma vantagem.", S.proveito);
+    if (pv.medida === "lucro_venda") {
+      const vol = caso.volumes.vendidoM3;
+      if (vol === null) L.erro("proveito", "proveito.volume", "Informe o volume vendido.", S.proveito);
+      if (pv.volumeVendidoProvado.resposta !== "sim") L.erro("proveito", "proveito.volumeProva", "O volume vendido precisa estar demonstrado.", S.proveito);
+      if (pv.origemPreco === null) L.erro("proveito", "proveito.origemPreco", "Diga de onde vem o preço: nota de venda ou preço oficial de referência.", S.proveito);
+      if (pv.origemPreco === "preco_oficial" && pv.volumeVendidoProvado.resposta !== "sim") L.erro("proveito", "proveito.oficial", "Preço oficial só supre a nota de venda quando o volume vendido estiver provado.", S.proveito);
+      if (pv.precoPorM3.valor === null) L.erro("proveito", "proveito.preco", "Informe o preço por metro cúbico.", S.proveito);
+      if (vol !== null && pv.volumeVendidoProvado.resposta === "sim" && pv.precoPorM3.valor !== null && pv.origemPreco !== null) {
+        const custo = pv.custoPorM3.valor ?? 0;
+        if (pv.custoPorM3.valor === null) L.aviso("proveito", "proveito.custo", "Sem custos operacionais comprovados: nada é deduzido. Se houver custos demonstrados, informe-os.", S.proveito);
+        const unit = pv.precoPorM3.valor - custo;
+        const v = Math.max(0, vol * unit);
+        if (unit < 0) L.aviso("proveito", "proveito.negativo", "O custo supera o preço: o lucro fica zero, nunca negativo.", S.proveito);
+        bruto = numero("proveito.bruto", "Proveito: lucro com a venda", v, "R$", "Volume vendido × (preço − custo)", `${num(vol, 0)} m³ × (${reaisCentavos(pv.precoPorM3.valor)} − ${reaisCentavos(custo)}) = ${reais(v)}`, [ent("Volume vendido", `${num(vol, 0)} m³`, caso.volumes.metodo), entP("Preço", pv.precoPorM3, reaisCentavos(pv.precoPorM3.valor)), entP("Custo", pv.custoPorM3, reaisCentavos(custo)), ent("Origem do preço", pv.origemPreco === "nota_venda" ? "nota de venda" : "preço oficial de referência")], S.proveito);
+      }
+    }
+    if (pv.medida === "custos_evitados") {
+      if (pv.custosEvitados.valor === null) L.erro("proveito", "proveito.evitados", "Informe os custos evitados de licenciamento e de controle ambiental. O custo do plano de recuperação não entra: já é obrigação de fazer.", S.proveito);
+      else bruto = numero("proveito.bruto", "Proveito: custos evitados", pv.custosEvitados.valor, "R$", "Custos evitados de licenciamento e de controle ambiental", reais(pv.custosEvitados.valor), [entP("Custos evitados", pv.custosEvitados, reais(pv.custosEvitados.valor))], S.proveito);
+    }
+    if (vazio(pv.prova)) L.aviso("proveito", "proveito.prova", "Indique a prova: levantamento da cava, notas fiscais, contratos, registros de transporte, declarações à ANM.", S.proveito);
+  }
+  const naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] = [];
+  let abativeis = 0;
+  for (const pg of pv.pagamentosFederais) {
+    if (pg.tipo === "cfem") naoAbatidos.push({ pagamento: pg, motivo: "A compensação financeira pela exploração mineral não é restituição do produto da lavra e não se abate." });
+    else if (pg.valor === null) naoAbatidos.push({ pagamento: pg, motivo: "Sem valor." });
+    else if (vazio(pg.documento)) naoAbatidos.push({ pagamento: pg, motivo: "Sem documento do recolhimento, título ou acordo." });
+    else if (!pg.identidadeReconhecida || vazio(pg.decisao)) naoAbatidos.push({ pagamento: pg, motivo: "Sem decisão que reconheça a identidade entre a vantagem e o valor recuperado pela União pelo mesmo objeto." });
+    else abativeis += pg.valor;
+  }
+  let deducao: Numero | null = null;
+  let exigivel: Numero | null = null;
+  if (bruto) {
+    const ded = Math.min(abativeis, bruto.valor);
+    deducao = numero("proveito.deducao", "Restituição à União pelo mesmo objeto (guardada à parte)", ded, "R$", "mín(restituições com documento e identidade reconhecida; proveito)", `mín(${reais(abativeis)}; ${reais(bruto.valor)}) = ${reais(ded)}`, pv.pagamentosFederais.filter((p) => p.tipo === "restituicao").map((p) => ent(p.objeto || "pagamento", reais(p.valor ?? 0), p.documento)), S.proveito, "Até o limite do proveito; nunca negativa; vedada a compensação com as parcelas ecológicas. A CFEM nunca se deduz.");
+    exigivel = numero("proveito", "Proveito exigível", bruto.valor - ded, "R$", "Proveito − restituição reconhecida", `${reais(bruto.valor)} − ${reais(ded)} = ${reais(bruto.valor - ded)}`, [], S.proveito);
+  }
+
+  // Água e contaminação
+  const ag = caso.agua;
+  if (ag.atingida.resposta === "sim" && ag.fichas.length === 0) L.aviso("agua", "agua.fichas", "Houve dano a curso d’água: preencha a ficha por trecho e atributo.", S.agua);
+  for (const f of ag.fichas) if (vazio(f.trecho)) L.aviso("agua", `agua.${f.id}`, "Ficha hídrica sem identificação do trecho.", S.agua);
+  const contam = [ag.toxico.resposta, ag.rejeitos.resposta, ag.contaminacao.resposta];
+
+  // União
+  const alertaUniao: string[] = [];
+  const u = caso.uniao;
+  const itensU: [Circunstancia, string][] = [
+    [u.rioFederal, "rio que banhe mais de um Estado, como o Tocantins e o Araguaia (CF, art. 20, III)"],
+    [u.terraIndigena, "terra tradicionalmente ocupada por indígenas (CF, art. 20, XI)"],
+    [u.ucFederal, "unidade de conservação federal"],
+  ];
+  for (const [x, nome] of itensU) {
+    if (x.resposta === "sim") alertaUniao.push(`A lavra ou a dragagem atingiu ${nome}: examinar a atuação conjunta com o Ministério Público Federal.`);
+    else if (x.resposta === "nao_apurado") L.aviso("rito", `uniao.${nome.slice(0, 12)}`, `Não apurado se a lavra atingiu ${nome}. Havendo, examina-se a atuação conjunta com o MPF.`, S.uniao);
+  }
+  for (const a of alertaUniao) L.aviso("rito", "uniao", a, S.uniao);
+  L.info("resultado", "anm.mpf", "A usurpação e a restituição do valor do minério à União interessam à esfera federal: a memória é comunicada, em minuta própria, à ANM e ao MPF.", S.uniao);
+
+  // Parcelas
+  const parcelas: Parcela[] = [];
+  const P = (p: Omit<Parcela, "fisico"> & { fisico?: Numero[] }): void => void parcelas.push({ fisico: [], ...p });
+  P({ id: "recuperacao", nome: "Plano de recuperação de área degradada", estado: recuperacao ? "quantificada" : "pendente_prova", valor: recuperacao, natureza: "fazer", motivo: recuperacao ? "Obrigação de fazer; dimensiona a garantia e não quita as demais parcelas." : "Sem orçamento do plano.", diligencia: recuperacao ? "" : "Juntar o orçamento do plano, com composições oficiais de custo de obras (quesito g do Anexo I).", secao: S.plano });
+  P({ id: "compensacao", nome: "Compensação da perda interina e do residual", estado: compensacao?.custo ? "quantificada" : "pendente_prova", valor: compensacao?.custo ?? null, fisico: perda && compensacao ? [perda.interina, perda.residualEquivalente, compensacao.areaTotal] : [], natureza: caso.compensacao.forma === "especie" ? "fazer" : "dinheiro", motivo: compensacao?.custo ? (caso.compensacao.forma === "especie" ? "Em espécie: obrigação de fazer." : "Paga pelo custo do projeto.") : "Faltam entradas da trajetória ou do custo.", diligencia: compensacao?.custo ? "" : "Completar d, t, D, T e r por componente e atributo, e o custo por hectare.", secao: S.perda });
+  P({
+    id: "agua",
+    nome: "Dano aos recursos hídricos",
+    estado: ag.atingida.resposta === "nao" ? "nao_aplicavel" : "pendente_prova",
+    valor: null,
+    natureza: "registro",
+    motivo: ag.atingida.resposta === "sim" ? "Parcela não quantificada: ficha própria por trecho e atributo, sem conversão automática em hectare-ano." : ag.atingida.resposta === "nao" ? `Sem dano a curso d’água (${ag.atingida.evidencia || "sem evidência registrada"}).` : "Não apurado se houve carreamento, assoreamento ou alteração do leito.",
+    diligencia: ag.atingida.resposta === "nao" ? "" : "Ficha por trecho: conexão a jusante, extensão, volume sedimentado, duração, receptor, evidência e referência (quesito f do Anexo I).",
+    secao: S.agua,
+  });
+  P({
+    id: "contaminacao",
+    nome: "Contaminação ou rejeitos",
+    estado: contam.includes("sim") ? "exige_pericia" : contam.every((x) => x === "nao") ? "nao_aplicavel" : "pendente_prova",
+    valor: null,
+    natureza: "registro",
+    motivo: contam.includes("sim") ? "Pendente de perícia: o roteiro simplificado não estima esta parcela, que não é zero." : contam.every((x) => x === "nao") ? "Sem indício de produto tóxico, rejeitos ou contaminação." : "Não apurado se há indício de produto tóxico, rejeitos ou contaminação.",
+    diligencia: contam.includes("sim") ? "Avaliação especializada (meios, pontos de coleta e extensão), com comunicação à vigilância em saúde quando pertinente." : contam.every((x) => x === "nao") ? "" : "Triagem documentada do método de beneficiamento e vistoria (quesito e do Anexo I).",
+    secao: S.agua,
+  });
+  P({ id: "clima", nome: "Dano climático", estado: clima ? "quantificada" : "pendente_prova", valor: clima?.valorIntegral ?? null, fisico: clima ? [clima.emissao] : [], natureza: "dinheiro", motivo: clima ? "Emissão da vegetação suprimida ao preço de referência." : "Faltam a área suprimida, o estoque de carbono, o preço ou o câmbio.", diligencia: clima ? "" : "Quesito i do Anexo I.", secao: S.clima });
+  P({
+    id: "proveito",
+    nome: "Proveito econômico ilícito",
+    estado: exigivel ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "zero_comprovado") : "pendente_prova",
+    valor: exigivel,
+    natureza: "dinheiro",
+    motivo: exigivel ? "Vantagem provada; a restituição à União pelo mesmo objeto fica guardada à parte." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Inexistência declarada sem prova." : "Inexistência comprovada.") : "Sem prova da vantagem, a parcela fica não quantificada e não se presume.",
+    diligencia: exigivel ? "" : "Provar volume vendido, preço e custos, ou os custos evitados (quesito j do Anexo I).",
+    secao: S.proveito,
+  });
+  const dm = caso.danoMoral;
+  const crit = [dm.contribuicaoCausal, dm.situacaoSocioeconomica, dm.extensaoPerenidade, dm.gravidadeCulpa, dm.proveitoObtido];
+  if (dm.valorArbitrado !== null && crit.some(vazio)) L.erro("dano_moral", "dm.criterios", "Explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
+  const dmOk = dm.valorArbitrado !== null && !crit.some(vazio);
+  P({ id: "dano_moral", nome: "Dano moral coletivo (fora dos subtotais)", estado: dmOk ? "quantificada" : "pendente_prova", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "registro", motivo: dmOk ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.", diligencia: dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
+
+  if (caso.multaInformada !== null) L.info("resultado", "multa", `Multa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não abate a reparação nem serve de teto ou de piso.`, S.multa);
+
+  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas });
+  const rito = ritoMineracao(caso);
+  for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
+
+  return {
+    problemas: L.lista,
+    areaDegradada: area,
+    areaSuprimida,
+    linhas,
+    perda,
+    compensacao,
+    recuperacao,
+    clima,
+    proveito: { bruto, deducao, exigivel, naoAbatidos },
+    parcelas,
+    cenarios,
+    rito,
+    atribuicao: atribuicaoMineracao(caso),
+    alertaUniao,
+  };
+}
+
+function cenariosMineracao(
+  caso: CasoMineracao,
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[] },
+): CenarioMineracao[] {
+  const abertas = x.parcelas.filter((p) => p.estado === "pendente_prova" || p.estado === "exige_pericia");
+  const parcial = abertas.length > 0;
+  const notaParcial = parcial ? [`Memória parcial: não incluem ${abertas.map((p) => `${p.nome.toLowerCase()} (${p.estado === "exige_pericia" ? "exige perícia" : "pendente de prova"})`).join("; ")}.`] : [];
+  const rec = x.recuperacao?.valor ?? 0;
+  const comp = x.compensacao?.valor ?? 0;
+  const prov = x.proveito?.valor ?? 0;
+  const climaInt = x.clima?.valorIntegral.valor ?? null;
+  const climaB = climaInt === null ? null : climaInt - (x.clima?.creditoPrevisto?.valor ?? 0) * (x.clima?.precoReaisPorT.valor ?? 0);
+  const mk = (id: CenarioMineracao["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, extra: number, notas: string[]): CenarioMineracao => {
+    const dinheiro = (climaD ?? 0) + prov + extra;
+    return {
+      id,
+      titulo,
+      descricao,
+      fazer: numero(`cen.${id}.fazer`, "Serviço executado pelo responsável (custo estimado)", fazer, "R$", "Plano + projeto em espécie", reais(fazer), [], S.plano),
+      climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima),
+      dinheiro: numero(`cen.${id}.dinheiro`, "A pagar em dinheiro", dinheiro, "R$", "Clima em dinheiro + proveito" + (extra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda),
+      esforco: numero(`cen.${id}.esforco`, "Esforço total (executar + pagar)", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda),
+      parcial,
+      notas: [...notas, ...notaParcial],
+    };
+  };
+  return [
+    mk("especie_clima_dinheiro", "Compensação em espécie, clima em dinheiro", "O responsável executa o plano e o projeto de compensação; a parcela climática é paga em dinheiro.", rec + comp, climaInt, 0, []),
+    mk("especie_conta_carbono", "Compensação em espécie, clima pela conta de carbono", "O carbono que a vegetação voltar a fixar, sob proteção permanente, cumpre parte da parcela, só por medição nos marcos.", rec + comp, climaB, 0, x.clima?.creditoPrevisto ? ["Previsão: só a medição nos marcos gera crédito; a garantia cobre o saldo desde a assinatura."] : ["Sem conta de carbono com as condições da seção 3.6: igual à coluna anterior."]),
+    mk("tudo_dinheiro", "Compensação e clima em dinheiro", "A compensação é paga pelo custo do projeto, e a parcela climática, em dinheiro.", rec, climaInt, comp, []),
+  ];
+}

@@ -288,9 +288,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   // ------------------------------------------------------------------ Passo 2: desde quando
   let td: number | null = null;
   const { t0, t1 } = caso.marcos;
-  if (!dataValida(t0)) L.erro("quando", "t0.falta", "Informe a data do evento (t0).");
+  if (!dataValida(t0)) L.erro("quando", "t0.falta", "Informe a data do evento (tE).");
   if (!dataValida(t1)) {
-    L.erro("quando", "t1.falta", `Informe a data do ${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"} (t1).`);
+    L.erro("quando", "t1.falta", `Informe a data do ${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"} (tA).`);
   }
   if (dataValida(t0) && dataValida(t1)) {
     const anos = anosEntre(t0, t1);
@@ -326,7 +326,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   } else {
     tR = caso.perda.prazoRecuperacaoAnos;
   }
-  // D: espera entre t1 e o início efetivo da recuperação (seção 5.3). Em branco vale zero.
+  // D: espera entre tA e o início efetivo da recuperação (seção 5.3). Em branco vale zero.
   let espera = 0;
   const esperaLancada: unknown = caso.perda.esperaAnos;
   if (typeof esperaLancada === "number") {
@@ -387,13 +387,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const entD = ent("Déficit inicial (d)", porcento(d), caso.perda.fonte);
     const entR = ent("Déficit residual (r)", porcento(r), caso.perda.fonte);
     const entTd = ent(
-      "Tempo entre o evento e o acordo (t1 − t0)",
+      "Tempo entre o evento e o acordo (tA − tE)",
       `${numCurto(td, 2)} anos`,
       `de ${dataBR(t0)} (${caso.marcos.fonteT0 || "fonte não informada"}) a ${dataBR(t1)}`,
     );
     const entTR = ent("Duração da recuperação (Tr)", `${numCurto(tR, 2)} anos`, caso.perda.fonte);
     const entEspera = ent("Espera até o início da recuperação (D)", `${numCurto(espera, 2)} anos`, caso.perda.fonte);
-    const nTd = numero("td", "Tempo entre o evento e o acordo", td, "anos", "t1 − t0", `${dataBR(t1)} − ${dataBR(t0)}`, [entTd], "Seção 4");
+    const nTd = numero("td", "Tempo entre o evento e o acordo", td, "anos", "tA − tE", `${dataBR(t1)} − ${dataBR(t0)}`, [entTd], "Seção 4");
     const vPassada = intervalos ? perdaPassadaPorIntervalos(A, intervalos) : perdaPassada(A, d, td);
     const passada = intervalos
       ? numero(
@@ -412,7 +412,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           "Perda interina passada",
           vPassada,
           "ha-ano",
-          "A × d × (t1 − t0)",
+          "A × d × (tA − tE)",
           `${numCurto(A)} × ${numCurto(d)} × ${numCurto(td, 2)}`,
           [entArea, entD, entTd],
           SECOES.perda,
@@ -556,7 +556,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const simplesValida = tp <= HORIZONTE_SIMPLES_ANOS;
     const simples: ResultadoFator = {
       memoria: [
-        numero("simples.perdaPorHa", "Perda por hectare degradado", fs.perdaPorHa, "ha-ano/ha", espera > 0 ? "d × (t1 − t0) + d × D + (d − r) × Tr/2 + r × Tr" : "d × (t1 − t0) + (d + r)/2 × Tr", `${num(perda.passada.valor / A, 2)} + ${num(perda.futura.valor / A, 2)}`, [], SECOES.fatorSimples),
+        numero("simples.perdaPorHa", "Perda por hectare degradado", fs.perdaPorHa, "ha-ano/ha", espera > 0 ? "d × (tA − tE) + d × D + (d − r) × Tr/2 + r × Tr" : "d × (tA − tE) + (d + r)/2 × Tr", `${num(perda.passada.valor / A, 2)} + ${num(perda.futura.valor / A, 2)}`, [], SECOES.fatorSimples),
         numero("simples.ganhoPorHa", "Ganho por hectare de projeto em 30 anos", fs.ganhoPorHa, "ha-ano/ha", "g × tp/2 + g × (30 − tp)", `${numCurto(g)} × ${numCurto(tp, 2)}/2 + ${numCurto(g)} × (30 − ${numCurto(tp, 2)})`, [entG, entTp], SECOES.fatorSimples),
       ],
       fatorInterina: numero("simples.fatorInterina", "Fator da perda interina (regra simples)", fs.interina, "fator", "perda por hectare ÷ ganho por hectare de projeto", `${num(fs.perdaPorHa, 2)} ÷ ${num(fs.ganhoPorHa, 2)}`, [], SECOES.fatorSimples),
@@ -574,7 +574,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const taxaTexto = porcento(TAXA_DESCONTO);
     const desconto: ResultadoFator = {
       memoria: [
-        numero("desconto.passada", "Perda passada, capitalizada até a data do acordo", fd.passada, "ha-ano/ha", "soma de d × 1,03^(k − 0,5), k = 1..(t1 − t0)", `déficit dos ${numCurto(td, 2)} anos anteriores ao acordo, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
+        numero("desconto.passada", "Perda passada, capitalizada até a data do acordo", fd.passada, "ha-ano/ha", "soma de d × 1,03^(k − 0,5), k = 1..(tA − tE)", `déficit dos ${numCurto(td, 2)} anos anteriores ao acordo, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
         numero("desconto.futura", "Perda futura, descontada", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, descontado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
         numero("desconto.residuo", "Dano residual, descontado", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(espera + tR, 2)} anos, descontado`, [], SECOES.fatorDesconto),
         numero("desconto.ganho", permanente ? "Ganho do projeto permanente" : "Ganho do projeto garantido por 30 anos", fd.ganho, "ha-ano/ha", permanente ? "ganho linear de 0 a g em tp anos e g depois, sem termo final, descontado" : "ganho linear de 0 a g em tp anos e g até o 30º ano, descontado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} ${permanente ? "nos anos seguintes" : "até o 30º ano"}`, [entG, entTp], SECOES.fatorDesconto),
@@ -648,7 +648,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       if (comp.forma === "especie" && areaProjeto !== null) {
         custoProjeto = numero(
           "compensacao.custo",
-          "Custo do projeto de compensação (obrigação de fazer)",
+          "Custo da restauração adicional (compensação do tempo de perda), obrigação de fazer",
           custoDoProjeto(areaProjeto, custoComp),
           "R$",
           "área do projeto × custo por hectare",
@@ -660,7 +660,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       } else if (comp.forma === "dinheiro") {
         custoProjeto = numero(
           "compensacao.custo",
-          "Compensação convertida em dinheiro (custo do projeto equivalente)",
+          "Restauração adicional (compensação do tempo de perda) convertida em dinheiro (custo do projeto equivalente)",
           custoDoProjeto(areaEx.valor, custoComp),
           "R$",
           "área de projeto exigida × custo por hectare",
@@ -960,7 +960,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   let proveito: Numero | null = null;
   const pv = caso.proveito;
   const temRenda = pv.rendaPorHaAno.valor !== null && pv.rendaPorHaAno.valor !== 0;
-  if (temRenda || (pv.anos !== null && pv.anos !== 0)) {
+  if ((temRenda || (pv.anos !== null && pv.anos !== 0)) && pv.estado !== "comprovado") {
+    L.aviso("proveito", "proveito.estado", "Há renda e anos lançados, mas o proveito não está marcado como comprovado: a parcela fica fora da soma até a prova.", SECOES.proveito);
+  }
+  if (pv.estado === "comprovado" && !temRenda && (pv.anos === null || pv.anos === 0)) {
+    L.erro("proveito", "proveito.semValor", "Proveito marcado como comprovado: informe a renda provada por hectare por ano e os anos de vantagem.", SECOES.proveito);
+  }
+  if (pv.estado === "comprovado" && (temRenda || (pv.anos !== null && pv.anos !== 0))) {
     const renda = L.parametro("proveito", "renda", "renda provada por hectare por ano", pv.rendaPorHaAno, { obrigatorio: true, monetario: true });
     let anosP: number | null = null;
     if (pv.anos === null || !Number.isFinite(pv.anos) || pv.anos <= 0) L.erro("proveito", "anos.falta", "Informe por quantos anos a vantagem ficou provada.");
@@ -1030,7 +1036,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   if (A !== null && custoRec !== null && compensacao && compensacao.custoProjeto && clima && conta && emissaoCO2 !== null && precoReais !== null) {
     const fazerRec = numero(
       "fazer.recuperacao",
-      "Recuperação da área lesada",
+      "Recomposição no local (recuperação da área lesada)",
       A * custoRec,
       "R$",
       "A × custo por hectare da técnica",

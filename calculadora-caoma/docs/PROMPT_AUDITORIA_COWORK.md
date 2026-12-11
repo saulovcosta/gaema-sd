@@ -1,6 +1,6 @@
-# Pedido de auditoria independente: Calculadora CAOMA de Dano Ambiental, versão 0.2.0
+# Pedido de auditoria independente: Calculadora CAOMA de Dano Ambiental, versão 0.3.0
 
-Copie o texto abaixo, inteiro, para o Claude Cowork. Anexe o arquivo da nota técnica (`NT_calculo_do_dano_ambiental_v8.2.docx`), que não fica no repositório.
+Copie o texto abaixo, inteiro, para o Claude Cowork. Anexe os arquivos das três notas técnicas (NT 026/2026, NT 027/2026 e NT 028/2026), que não ficam no repositório.
 
 ---
 

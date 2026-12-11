@@ -10,8 +10,9 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 3 as const;
-export const VERSAO_NOTA = "8.2" as const;
+export const VERSAO_ESQUEMA = 4 as const;
+/** Nome da nota do módulo de desmatamento, sem versão. */
+export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
 export type Evento = "supressao" | "incendio";
 export type Modo = "triagem" | "completo";
@@ -94,7 +95,8 @@ export interface RevisaoMarco {
 
 export interface Caso {
   schemaVersion: typeof VERSAO_ESQUEMA;
-  versaoNota: typeof VERSAO_NOTA;
+  modulo: "desmatamento";
+  nota: typeof NOTA_DESMATAMENTO;
   /** Identificador local do arquivo (gerado pela interface). */
   id: string;
   modo: Modo;
@@ -179,6 +181,8 @@ export interface Caso {
     marcos: MarcoCarbono[];
   };
   proveito: {
+    /** Proveito inexistente, não apurado ou comprovado (sem prova, não se presume). */
+    estado: "inexistente" | "nao_apurado" | "comprovado";
     rendaPorHaAno: Parametro;
     anos: number | null;
     medida: string;
@@ -192,6 +196,8 @@ export interface Caso {
     proveitoObtido: string;
     valorArbitrado: number | null;
     dataBase: DataISO | null;
+    /** Referência de arbitramento (NT 026/2026, seção 5.9): não é tarifa e nunca toca parcela material. */
+    referencia: ReferenciaArbitramento;
   };
   conferencia: {
     /** v: valor anual dos serviços finais, R$/ha/ano. Só conferência. */
@@ -206,6 +212,56 @@ export interface Caso {
     multaInformada: number | null;
   };
   revisoes: RevisaoMarco[];
+  /** Rito por faixas e atribuição (NT 026/2026, seções 5.1 e 8.7). */
+  rito: RitoDesmatamento;
+  /** Limite de viabilidade do desembolso (NT 026/2026, seção 7.2). */
+  viabilidade: {
+    /** Caixa documentado do compromissário no período do parcelamento (R$). */
+    caixaDocumentado: Parametro;
+    /** Limite adotado, quando diferente da referência padrão. Exige justificativa. */
+    limiteAlterado: number | null;
+    justificativa: string;
+  };
+}
+
+export interface ClasseArbitramento {
+  id: string;
+  areaHa: number | null;
+  regime: "fora" | "reserva_legal" | "app";
+  /** Grau de alteração: 0,4 corte raso; 0,6 destoca; 0,8 revolvimento; 1,0 cultura ou pastagem; 1,2 fogo. */
+  fg: number | null;
+  /** Fitofisionomia: 1,0 savânica e campestre; 1,5 florestal; 2,0 vereda, várzea e entorno de nascente. */
+  ff: number | null;
+}
+
+export interface ReferenciaArbitramento {
+  classes: ClasseArbitramento[];
+  /** Vulnerabilidade socioeconômica: 0,3, 0,5 ou 1,0. */
+  fv: number | null;
+  /** Integridade do imóvel na adesão: de 0,85 a 1,25. */
+  fi: number | null;
+  /** Ajustes de conduta somados, até 0,25. */
+  ajusteConduta: number | null;
+  /** Piso convertido em valor fixo em reais na data-base, sem vínculo com o salário mínimo. */
+  pisoReais: Parametro;
+}
+
+export interface RitoDesmatamento {
+  areaAppHa: number | null;
+  areaReservaLegalHa: number | null;
+  areaSemAutorizacaoHa: number | null;
+  fonteAreas: string;
+  veredaAreaUmida: import("./comum").Circunstancia;
+  reincidencia: import("./comum").Circunstancia;
+  fraudeDocumental: import("./comum").Circunstancia;
+  quebraEmbargo: import("./comum").Circunstancia;
+  potencialRegeneracao: import("./comum").Circunstancia;
+  lavouraSemRegenerantes: import("./comum").Circunstancia;
+  imovelAcima1000ha: import("./comum").Circunstancia;
+  maisDeUmaComarca: import("./comum").Circunstancia;
+  fogoAssociado: import("./comum").Circunstancia;
+  fogoLimpeza: import("./comum").Circunstancia;
+  fogoEscapou: import("./comum").Circunstancia;
 }
 
 // ---------------------------------------------------------------------------
@@ -232,7 +288,7 @@ export interface Numero {
   formula: string;
   conta: string;
   entradas: Entrada[];
-  /** Seção ou quadro da Nota Técnica v8.2. */
+  /** Seção ou quadro da nota técnica do módulo. */
   secao: string;
   observacao?: string;
 }
@@ -247,7 +303,8 @@ export type PassoId =
   | "proveito"
   | "conferencia"
   | "resultado"
-  | "marcos";
+  | "marcos"
+  | "rito";
 
 export interface Problema {
   nivel: "erro" | "aviso" | "info";

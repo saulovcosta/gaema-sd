@@ -11,7 +11,10 @@ import { SECOES, TAXA_DESCONTO } from "./constantes";
 import { dataBR } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
-import { VERSAO_NOTA } from "./tipos";
+import { NOTA_DESMATAMENTO } from "./tipos";
+import { blocosAtribuicao, blocosConflitos, blocosParcelas, blocosRito } from "./docmodulos";
+import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
+import { NOME_RESPOSTA } from "./comum";
 
 export type Bloco =
   | { tipo: "titulo"; nivel: 1 | 2 | 3; texto: string }
@@ -21,7 +24,7 @@ export type Bloco =
   | { tipo: "aviso"; texto: string };
 
 export interface Documento {
-  id: "memoria" | "ficha" | "clausulas";
+  id: "memoria" | "ficha" | "clausulas" | "quesitos" | "proposta" | "comunicacao";
   titulo: string;
   subtitulo: string;
   rodape: string;
@@ -138,7 +141,7 @@ function cabecalho(caso: Caso, meta: MetaDocumento): string {
 }
 
 function rodape(meta: MetaDocumento): string {
-  return `${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}, conforme a Nota Técnica CAOMA sobre quantificação do dano ambiental, versão ${VERSAO_NOTA}. A nota não tem caráter normativo ou vinculante; os números dependem do diagnóstico de cada caso.`;
+  return `${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}, conforme a ${NOTA_DESMATAMENTO} (dano por desmatamento ilegal). A nota não tem caráter normativo ou vinculante; os números dependem do diagnóstico de cada caso.`;
 }
 
 function blocoProblemas(c: Calculo): Bloco[] {
@@ -194,7 +197,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Versão do cálculo", caso.identificacao.versaoCalculo || "1"],
       ["Modo de cálculo", caso.modo === "triagem" ? "Triagem (padrões das tabelas de referência)" : "Completo (valores do caso, com fonte)"],
       ["Evento", caso.evento === "supressao" ? "Supressão de vegetação" : "Incêndio"],
-      ["Método", `Nota Técnica CAOMA sobre quantificação do dano ambiental, versão ${VERSAO_NOTA}`],
+      ["Método", `${NOTA_DESMATAMENTO}, quantificação do dano ambiental por desmatamento ilegal`],
       ["Ferramenta", `${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}; documento emitido em ${dataBR(meta.dataEmissao)}`],
       ["Tabelas de triagem usadas", usadas.length ? usadas.join("; ") : "Nenhuma: todos os valores foram informados no caso"],
       ["Imóvel, CAR, matrícula e responsáveis", "A calculadora não guarda dado pessoal: o caso se identifica por procedimento e polígono. Esses dados constam dos autos."],
@@ -216,10 +219,10 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(h(2, "3. Marcos"));
   b.push(
     tabela("Marcos temporais", ["Marco", "Data", "Fonte"], [
-      ["t0 (evento)", dataBR(caso.marcos.t0), caso.marcos.fonteT0 || "não informada"],
-      [`t1 (${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"})`, dataBR(caso.marcos.t1), caso.marcos.fonteT1 || "não informada"],
-      ["Espera até o início da recuperação (D)", `${numCurto(caso.perda.esperaAnos ?? 0, 2)} anos depois de t1`, caso.perda.fonte || "não informada"],
-      ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto((caso.perda.esperaAnos ?? 0) + caso.perda.prazoRecuperacaoAnos, 2)} anos depois de t1 (duração da recuperação, Tr: ${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos)` : "não informado", caso.perda.fonte || "não informada"],
+      ["tE (evento)", dataBR(caso.marcos.t0), caso.marcos.fonteT0 || "não informada"],
+      [`tA (${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"})`, dataBR(caso.marcos.t1), caso.marcos.fonteT1 || "não informada"],
+      ["Espera até o início da recuperação (D)", `${numCurto(caso.perda.esperaAnos ?? 0, 2)} anos depois de tA`, caso.perda.fonte || "não informada"],
+      ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto((caso.perda.esperaAnos ?? 0) + caso.perda.prazoRecuperacaoAnos, 2)} anos depois de tA (duração da recuperação, Tr: ${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos)` : "não informado", caso.perda.fonte || "não informada"],
     ]),
   );
   b.push(p(`Incerteza da data do evento: ${NAO_COLETADO}`));
@@ -238,7 +241,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         "Trajetória adotada",
         caso.perda.intervalosPassados.length
           ? "Perda passada pela soma dos intervalos informados; depois do acordo, queda uniforme até o déficit residual"
-          : "Déficit constante entre o evento e o acordo; depois do acordo, queda uniforme até o déficit residual, com início em t1",
+          : "Déficit constante entre o evento e o acordo; depois do acordo, queda uniforme até o déficit residual, com início em tA",
         SECOES.perda,
       ],
       ["Déficit residual (r)", caso.perda.deficitResidual !== null ? porcento(caso.perda.deficitResidual) : "não informado", caso.perda.fonte || "não informada"],
@@ -387,6 +390,22 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     ]),
   );
   b.push(p("O dano moral coletivo é arbitrado com motivação própria, sem fórmula, sem fração automática das demais parcelas e sem métrica em hectares-ano. Não entra nos subtotais dos cenários."));
+  const ex = calcularExtrasDesmatamento(caso, c);
+  if (ex.referenciaDmc) {
+    const r = ex.referenciaDmc;
+    b.push(h(3, "Referência de arbitramento, não tarifa (seção 5.9)"));
+    b.push(
+      tabela("Referência de arbitramento do dano moral coletivo", ["Campo", "Conteúdo"], [
+        ["Fórmula", r.valor.formula],
+        ["Conta", r.valor.conta],
+        ["Referência", reais(r.valor.valor)],
+        ["Trava de 35%", r.trava ? "aplicada: integridade e ajustes de conduta, somados, não reduzem a referência em mais de 35%" : "não alcançada"],
+        ["Piso", r.piso !== null ? `${reais(r.piso)}, valor fixo em reais na data-base, corrigido por índice de preços, sem vínculo com o salário mínimo` : "não informado"],
+        ["Faixa 3", r.semAjustesDeConduta ? "a referência não recebe a integridade nem os ajustes de conduta" : "não se aplica"],
+      ]),
+    );
+    b.push(p("A referência orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste desta referência se aplica a parcela material."));
+  }
 
   b.push(h(2, "15. Conciliação"));
   b.push(p("O Quadro 2 da nota tem 20 pares de parcelas. A calculadora confere os sete abaixo:"));
@@ -419,6 +438,54 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   } else {
     b.push(p("Hipóteses de revisão: a perda futura é revista nos marcos de trajetória, para mais ou para menos; o dano residual é confirmado no marco de resultado; os créditos de carbono só se confirmam pela medição. A perda anterior ao acordo não é revista."));
   }
+
+  b.push(h(2, "17. Faixa do rito (NT 026/2026, seção 5.1)"));
+  b.push(...blocosRito(ex.rito));
+  b.push(h(2, "18. Atribuição sugerida (NT 026/2026, seção 8.7)"));
+  b.push(...blocosAtribuicao(ex.atribuicao));
+  b.push(
+    tabela("Circunstâncias registradas", ["Circunstância", "Resposta e evidência"], [
+      ["Supressão posterior a 22/7/2008", NOME_RESPOSTA[ex.posterior2008] + (ex.posterior2008 === "sim" ? ": recomposição no próprio local obrigatória; a compensação de reserva legal do art. 66 não a substitui" : "")],
+      ["Supressão em mais de uma comarca", `${NOME_RESPOSTA[caso.rito.maisDeUmaComarca.resposta]} ${caso.rito.maisDeUmaComarca.evidencia}`.trim()],
+      ["Fogo associado nas mesmas poligonais", `${NOME_RESPOSTA[caso.rito.fogoAssociado.resposta]} ${caso.rito.fogoAssociado.evidencia}`.trim()],
+      ["Fogo de limpeza (integra o evento; carbono uma só vez)", `${NOME_RESPOSTA[caso.rito.fogoLimpeza.resposta]} ${caso.rito.fogoLimpeza.evidencia}`.trim()],
+      ["Fogo que escapou do polígono (dano próprio, módulo de incêndio)", `${NOME_RESPOSTA[caso.rito.fogoEscapou.resposta]} ${caso.rito.fogoEscapou.evidencia}`.trim()],
+    ]),
+  );
+  b.push(h(2, "19. Parcelas e duas moedas"));
+  b.push(...blocosParcelas(ex.parcelas));
+  b.push(p(`${ROTULO_RESTAURACAO}: ${AJUDA_RESTAURACAO}`));
+  const hf = ex.hectaresFazer;
+  b.push(
+    tabela("Duas moedas: hectares de obrigação de fazer e reais de desembolso", ["Moeda", "Conteúdo"], [
+      [`Hectares: ${ROTULO_RECOMPOSICAO.toLowerCase()}`, hf.recomposicao === null ? "não informado" : hectares(hf.recomposicao)],
+      [`Hectares: ${ROTULO_RESTAURACAO.toLowerCase()}`, hf.restauracao === null ? "não calculado" : caso.compensacao.forma === "dinheiro" ? "0 ha (convertida em dinheiro)" : hectares(hf.restauracao)],
+      ["Hectares de obrigação de fazer, total", hf.total === null ? "não calculado" : hectares(hf.total)],
+      ...ex.viabilidade.porCenario.map((x) => [`Reais de desembolso: ${x.titulo.toLowerCase()}`, reais(x.desembolso)]),
+    ]),
+  );
+  b.push(h(2, "20. Limite de viabilidade e comparação com o Valor da Terra Nua (seção 7.2)"));
+  const vb = ex.viabilidade;
+  b.push(
+    tabela("Limite de viabilidade", ["Campo", "Conteúdo"], [
+      ["Valor da Terra Nua da área afetada", vb.valorTerraArea ? `${reais(vb.valorTerraArea.valor)} (${vb.valorTerraArea.conta})` : "não informado"],
+      ["Caixa documentado no período do parcelamento", vb.caixa ? reais(vb.caixa.valor) : "não informado"],
+      ["Referência padrão (o menor dos dois)", vb.limitePadrao ? reais(vb.limitePadrao.valor) : "não calculada"],
+      ["Limite adotado", vb.limite ? reais(vb.limite.valor) : "não calculado"],
+      ["Alteração", vb.alterado ? `alterado; valor original ${vb.limitePadrao ? reais(vb.limitePadrao.valor) : "não calculado"}; justificativa: ${vb.justificativa || "NÃO REGISTRADA"}` : "sem alteração"],
+    ]),
+  );
+  if (vb.porCenario.length)
+    b.push(
+      tabela(
+        "Desembolso, R1 e conversão do excedente",
+        ["Forma", "Desembolso em dinheiro", "R1 (desembolso ÷ VTN da área)", "Excedente ao limite", "Hectares adicionais de restauração"],
+        vb.porCenario.map((x) => [x.titulo, reais(x.desembolso), x.r1 === null ? "sem VTN" : num(x.r1, 2), reais(x.excedente), x.hectaresAdicionais === null ? "sem custo unitário" : hectares(x.hectaresAdicionais)]),
+      ),
+    );
+  b.push(p("A comparação com o Valor da Terra Nua usa só o desembolso e é controle das premissas, sem teto nem piso. O excedente acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, nunca em desconto ou renúncia de parcela."));
+  b.push(h(2, "21. Conflitos registrados"));
+  b.push(...blocosConflitos("desmatamento"));
 
   b.push(h(2, "Números do caso: fórmula, entradas, fonte, data-base e versão da tabela"));
   b.push(tabela("Proveniência de cada número", ["Número", "Valor", "Fórmula e conta", "Entradas, fonte, data-base e tabela", "Seção da nota"], todosOsNumeros(c).map(linhaNumero)));
@@ -519,7 +586,7 @@ function regimeNaClausula(regime: string | null): string {
 export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const b: Bloco[] = [];
   b.push(...blocoProblemas(c));
-  b.push(p("As redações seguintes reproduzem o Anexo IV da Nota Técnica e servem de ponto de partida para o termo. Devem ser adaptadas ao caso, à memória de cálculo e às normas locais. Os trechos entre colchetes ficam a preencher."));
+  b.push(p("As redações seguintes reproduzem o Anexo IV da NT 026/2026 e servem de ponto de partida para o termo. Devem ser adaptadas ao caso, à memória de cálculo e às normas locais. Os trechos entre colchetes ficam a preencher."));
 
   b.push(h(2, "Cumprimento do projeto de recuperação aprovado"));
   b.push(p("O compromissário obriga-se a executar integralmente o projeto de recuperação aprovado pelo órgão ambiental no processo indicado, com as suas metas e o seu cronograma, que passam a integrar este termo como anexo. As alterações do projeto aprovadas pelo órgão ambiental serão comunicadas ao Ministério Público em 30 dias. O descumprimento do projeto sujeita o compromissário à multa prevista neste termo e à execução específica, sem prejuízo das medidas administrativas."));
@@ -555,6 +622,13 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
     b.push({ tipo: "lista", itens: [...itens, ...cc.projeto.motivos, ...cc.areaRecuperada.motivos] });
   } else {
     b.push(p("A parcela climática corresponde à emissão de [•] tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. (Cláusula não preenchida: o dano climático ainda não foi calculado.)"));
+  }
+
+  const exc = calcularExtrasDesmatamento(caso, c).viabilidade;
+  b.push(h(2, "Conversão do excedente"));
+  b.push(p("O desembolso em dinheiro que exceder R$ [•], limite de viabilidade fixado na ficha de negociação, converte-se em obrigação de restaurar [•] hectares adicionais na área indicada no plano, na mesma bacia e fitofisionomia, pelo custo unitário de R$ [•] por hectare usado na memória de cálculo. A área convertida não pode ser a que o imóvel receptor já deve recompor como área de preservação permanente ou reserva legal. Descumprida a obrigação no marco fixado, o valor correspondente torna-se exigível em dinheiro, atualizado pelo [índice] desde a assinatura."));
+  if (exc.limite) {
+    b.push({ tipo: "lista", itens: [`Números do caso: limite de viabilidade de ${reais(exc.limite.valor)}${exc.alterado ? ` (alterado; referência padrão ${exc.limitePadrao ? reais(exc.limitePadrao.valor) : "não calculada"})` : ""}; custo unitário de ${exc.custoUnitario !== null ? reais(exc.custoUnitario) : "[•]"} por hectare.`, ...exc.porCenario.map((x) => `${x.titulo}: excedente de ${reais(x.excedente)}${x.hectaresAdicionais ? `, ${hectares(x.hectaresAdicionais)} adicionais` : ""}.`)] });
   }
 
   b.push(h(2, "Garantia"));

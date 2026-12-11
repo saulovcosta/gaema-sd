@@ -1,6 +1,6 @@
 {
   "name": "@caoma/web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Interface (React + Vite, PWA) da Calculadora CAOMA de Dano Ambiental. Só chama o núcleo.",

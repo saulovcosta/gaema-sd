@@ -1,5 +1,5 @@
 /**
- * Fórmulas da Nota Técnica CAOMA v8.2, em funções puras sobre números.
+ * Fórmulas da NT 026/2026, em funções puras sobre números.
  * Este arquivo (com constantes.ts) é o único lugar onde existe conta.
  *
  * NÃO existem aqui, por decisão expressa da nota (seções 5.7, 7.2, 7.4 e 8.3):
@@ -18,7 +18,7 @@ import {
 // 1. Perda em hectares-ano (seção 5.3)
 // ---------------------------------------------------------------------------
 
-/** Perda passada = A × d × (t1 − t0). */
+/** Perda passada = A × d × (tA − tE). */
 export function perdaPassada(areaHa: number, d: number, td: number): number {
   return areaHa * d * td;
 }
@@ -35,7 +35,7 @@ export function perdaPassadaPorIntervalos(areaHa: number, intervalos: readonly I
 
 /**
  * Perda futura = A × [d × D + (d − r) × Tr/2 + r × Tr] (seção 5.3).
- * D é o tempo de espera entre t1 e o início efetivo da recuperação; Tr, a duração da recuperação.
+ * D é o tempo de espera entre tA e o início efetivo da recuperação; Tr, a duração da recuperação.
  * Com D = 0, a expressão é a mesma coisa que A × (d + r)/2 × Tr.
  */
 export function perdaFutura(areaHa: number, d: number, r: number, tR: number, espera = 0): number {
@@ -72,7 +72,7 @@ export interface EntradaFator {
   tR: number;
   g: number;
   tp: number;
-  /** D: anos de espera entre t1 e o início efetivo da recuperação (padrão: zero). */
+  /** D: anos de espera entre tA e o início efetivo da recuperação (padrão: zero). */
   espera?: number;
   /** Se informado, substitui o déficit constante d na perda passada. Do evento para o acordo. */
   intervalosPassados?: readonly Intervalo[];
@@ -154,9 +154,9 @@ function descontoAteInfinito(inicio: number, taxa: number): number {
 }
 
 export interface FatorDesconto {
-  /** Perda passada por hectare, capitalizada até t1. */
+  /** Perda passada por hectare, capitalizada até tA. */
   passada: number;
-  /** Perda futura por hectare, descontada até t1. */
+  /** Perda futura por hectare, descontada até tA. */
   futura: number;
   /** Déficit residual a partir de tR, descontado, sem termo final. */
   residuoPerda: number;
@@ -173,7 +173,7 @@ export interface FatorDesconto {
 }
 
 /**
- * Contabilidade com desconto: data-base em t1, taxa de 3% ao ano, cada ano no ponto médio.
+ * Contabilidade com desconto: data-base em tA, taxa de 3% ao ano, cada ano no ponto médio.
  *   passada = soma de 1,03^(k − 0,5), k = 1..td (vezes o déficit do ano)
  *   futura  = soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR
  *   resíduo = r × soma de 1,03^−(j − 0,5), j > tR
@@ -184,10 +184,10 @@ export function fatorComDesconto(e: EntradaFator & { permanente: boolean; taxa?:
   const capitalizar = (s: number): number => Math.pow(1 + taxa, s);
   const descontar = (t: number): number => Math.pow(1 + taxa, -t);
 
-  // Perda passada: s = anos antes de t1.
+  // Perda passada: s = anos antes de tA.
   let passada: number;
   if (e.intervalosPassados?.length) {
-    // Intervalos informados do evento para o acordo; converte para "anos antes de t1".
+    // Intervalos informados do evento para o acordo; converte para "anos antes de tA".
     const limites: { ini: number; fim: number; d: number }[] = [];
     let cursor = e.td;
     for (const i of e.intervalosPassados) {

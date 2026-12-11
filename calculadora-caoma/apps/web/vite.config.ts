@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 const pacote = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
 const BUSCA_DO_ARTEFATO =
-  "Calculadora de dano ambiental que segue a Nota Técnica CAOMA versão 8.2. A pessoa responde a nove perguntas sobre a área atingida, as datas, a perda, a recuperação, a compensação e o clima, e recebe três cenários lado a lado, com memória de cálculo, ficha de negociação e cláusulas. Página verde-escura e clara, com passos numerados à esquerda. Também conhecida como calculadora de valoração de dano ambiental por hectares-ano.";
+  "Calculadora de dano ambiental com três módulos, um por nota técnica do CAOMA: desmatamento ilegal (NT 026/2026), incêndio florestal (NT 027/2026) e mineração ilegal (NT 028/2026). A pessoa responde a perguntas sobre a área, as datas, a perda, a recuperação, o clima, o proveito e o rito, e recebe as formas de cumprir lado a lado, as parcelas com estado, a faixa do rito, a atribuição sugerida e a memória de cálculo com fórmulas e critérios, em Word e PDF.";
 
 /** Ajusta o index.html ao que a página de artefato do Claude aceita. */
 function paginaDeArtefato(): Plugin {
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: "Calculadora CAOMA de Dano Ambiental",
           short_name: "Calculadora CAOMA",
-          description: "Cálculo do dano ambiental conforme a Nota Técnica CAOMA v8.2. Funciona sem internet; os dados ficam só neste aparelho.",
+          description: "Cálculo do dano ambiental conforme as NT 026, 027 e 028/2026 do CAOMA. Funciona sem internet; os dados ficam só neste aparelho.",
           lang: "pt-BR",
           dir: "ltr",
           start_url: ".",

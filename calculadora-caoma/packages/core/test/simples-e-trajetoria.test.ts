@@ -83,16 +83,16 @@ describe("Resumo em linguagem simples (Anexo V)", () => {
     expect(resumoSimples(caso, calcularCaso(caso))).toEqual([]);
   });
 
-  it("vocabulário: as sete frases conferidas contra a nota não mudaram", () => {
+  it("vocabulário: as oito frases conferidas contra a NT 026/2026 não mudaram", () => {
     // A nota não fica no repositório. As frases foram comparadas com ela por programa em 11/12/2026
     // (docs/Matriz_conferencia_citacoes_calculadora-caoma.md). Se este teste falhar, uma frase mudou:
     // compare de novo com a nota, regere a matriz e só então atualize o resumo abaixo.
     const resumo = createHash("sha256").update(VOCABULARIO_DA_NOTA.map((v) => v.frase).join("\n"), "utf8").digest("hex");
-    expect(resumo).toBe("04462249db20f54566c4bfc14daa01baebdf36ec6b2735a09a55a9fc09452a02");
+    expect(resumo).toBe("69943ff203351f120bd3e1aabb3e11958c7ee3aefa889ff57ddc254a3331235b");
   });
 
-  it("vocabulário: sete frases da nota e explicações próprias separadas", () => {
-    expect(VOCABULARIO_DA_NOTA).toHaveLength(7);
+  it("vocabulário: oito frases da nota e explicações próprias separadas", () => {
+    expect(VOCABULARIO_DA_NOTA).toHaveLength(8);
     expect(PALAVRAS_DA_CALCULADORA.length).toBeGreaterThan(5);
     for (const v of [...VOCABULARIO_DA_NOTA, ...PALAVRAS_DA_CALCULADORA]) expect(v.frase.trim().length).toBeGreaterThan(10);
   });

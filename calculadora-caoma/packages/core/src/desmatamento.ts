@@ -1,0 +1,336 @@
+/**
+ * Complementos do módulo de desmatamento (NT 026/2026) que não mudam nenhum valor do cálculo:
+ * rito por faixas e atribuição (seções 5.1 e 8.7), recomposição no local da supressão posterior a
+ * 22/7/2008 (seção 3.6), duas moedas (hectares de obrigação de fazer e reais de desembolso),
+ * limite de viabilidade e conversão do excedente em hectares (seção 7.2), parcelas com estado e
+ * forma de cumprimento, e a referência de arbitramento do dano moral coletivo (seção 5.9).
+ *
+ * A referência de arbitramento só aparece no bloco do dano moral coletivo: não é tarifa e nenhum
+ * de seus fatores ou ajustes toca parcela material.
+ */
+import { ent, entP, numero, Registro, vazio, type Aviso, type Parcela } from "./apoio";
+import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
+import { dataBR, dataValida } from "./datas";
+import { hectares, num, numCurto, porcento, reais } from "./formato";
+import type { Calculo, Caso, Numero } from "./tipos";
+
+export const DATA_MARCO_2008 = "2008-07-22";
+
+export const ROTULO_RESTAURACAO = "Restauração adicional (compensação do tempo de perda)";
+export const AJUDA_RESTAURACAO =
+  "Soma-se à recomposição no local; não é compensação de reserva legal do art. 66 da Lei 12.651/2012, que não alcança supressão posterior a 22/7/2008.";
+export const ROTULO_RECOMPOSICAO = "Recomposição no local";
+
+const S = {
+  rito: "NT 026/2026, seção 5.1",
+  atribuicao: "NT 026/2026, seção 8.7 e Quadro 4",
+  recomposicao: "NT 026/2026, seção 3.6",
+  fogo: "NT 026/2026, seção 3.8",
+  viabilidade: "NT 026/2026, seção 7.2",
+  dmc: "NT 026/2026, seção 5.9",
+};
+
+function soma(n: (number | null)[]): number | null {
+  if (n.some((x) => x === null)) return null;
+  return (n as number[]).reduce((a, b) => a + b, 0);
+}
+
+export function ritoDesmatamento(caso: Caso): ResultadoRito {
+  const r = caso.rito;
+  const rlSa = soma([r.areaReservaLegalHa, r.areaSemAutorizacaoHa]);
+  const app = r.areaAppHa;
+  const protegida = ouTres(limiteTres(app, 0, ">"), limiteTres(r.areaReservaLegalHa, 0, ">"));
+  const crit = (id: string, pergunta: string, resposta: Resposta, evidencia: string, seSim: 1 | 2 | 3, seNao: 1 | 2 | 3, diligencia: string): CriterioFaixa => ({ id, pergunta, resposta, evidencia, seSim, seNao, diligencia, fonte: S.rito });
+  const areas = `Área de preservação permanente: ${r.areaAppHa ?? "não informada"} ha; reserva legal: ${r.areaReservaLegalHa ?? "não informada"} ha; sem autorização: ${r.areaSemAutorizacaoHa ?? "não informada"} ha. Fonte: ${r.fonteAreas || "não informada"}.`;
+  return enquadrar(
+    [
+      crit("app", "Houve supressão em área de preservação permanente?", limiteTres(app, 0, ">"), areas, 2, 1, "Medir a área suprimida em área de preservação permanente."),
+      crit("app20", "A área de preservação permanente suprimida soma 20 ha ou mais?", limiteTres(app, 20, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente."),
+      crit("rlsa20", "Reserva legal e supressão sem autorização somam 20 ha ou mais (convenção de triagem alinhada aos pisos)?", limiteTres(rlSa, 20, ">="), areas, 2, 1, "Medir a área suprimida em reserva legal e fora das áreas protegidas."),
+      crit("rlsa100", "Reserva legal e supressão sem autorização somam 100 ha ou mais (convenção de triagem alinhada aos pisos)?", limiteTres(rlSa, 100, ">="), areas, 3, 1, "Medir a área suprimida em reserva legal e fora das áreas protegidas."),
+      crit("imovel1000", "Há área protegida suprimida em imóvel acima de 1.000 ha?", eTres(r.imovelAcima1000ha.resposta, protegida), r.imovelAcima1000ha.evidencia, 3, 1, "Confirmar a área do imóvel no CAR ou na matrícula."),
+      crit("vereda", "A supressão atingiu vereda ou área úmida?", r.veredaAreaUmida.resposta, r.veredaAreaUmida.evidencia, 3, 1, "Verificar em imagem que distinga vereda e área úmida, ou em campo."),
+      crit("reincidencia", "Há reincidência (não é o primeiro evento no imóvel)?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
+      crit("fraude", "Há fraude documental?", r.fraudeDocumental.resposta, r.fraudeDocumental.evidencia, 3, 1, "Conferir autorizações, CAR e documentos apresentados."),
+      crit("embargo", "Houve quebra de embargo ou de compromisso?", r.quebraEmbargo.resposta, r.quebraEmbargo.evidencia, 3, 1, "Consultar embargos e compromissos anteriores."),
+      crit("lavoura", "A área foi convertida em lavoura ou está sem regenerantes?", r.lavouraSemRegenerantes.resposta, r.lavouraSemRegenerantes.evidencia, 2, 1, "Verificar o uso atual e a presença de regenerantes."),
+      crit("potencial", "O diagnóstico mínimo indica potencial de regeneração?", r.potencialRegeneracao.resposta, r.potencialRegeneracao.evidencia, 1, 2, "Registrar o potencial de regeneração no diagnóstico mínimo."),
+    ],
+    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. Os limites de 20 e 100 ha acompanham, por convenção de triagem, os pisos de atribuição; a faixa não define, por si, a atribuição.",
+    S.rito,
+  );
+}
+
+export function atribuicaoDesmatamento(caso: Caso): ResultadoAtribuicao {
+  const r = caso.rito;
+  const rlSa = soma([r.areaReservaLegalHa, r.areaSemAutorizacaoHa]);
+  const protegida = ouTres(limiteTres(r.areaAppHa, 0, ">"), limiteTres(r.areaReservaLegalHa, 0, ">"));
+  return sugerirAtribuicao(
+    [
+      {
+        orgao: "regional",
+        condicoes: [
+          { descricao: "supressão ilegal de área de preservação permanente a partir de 5 ha", resposta: limiteTres(r.areaAppHa, 5, ">="), diligencia: "Medir a área suprimida em área de preservação permanente." },
+          { descricao: "supressão de reserva legal ou sem autorização a partir de 20 ha", resposta: limiteTres(rlSa, 20, ">="), diligencia: "Medir a área suprimida em reserva legal e sem autorização." },
+          { descricao: "supressão que transcenda mais de uma comarca", resposta: r.maisDeUmaComarca.resposta, diligencia: "Verificar se o polígono alcança mais de uma comarca." },
+        ],
+        fonte: "Resolução CPJ nº 003/2026, arts. 3º, I e II, e 7º",
+      },
+      {
+        orgao: "gaema",
+        frente: "frente de desmatamentos",
+        condicoes: [
+          { descricao: "área de preservação permanente a partir de 20 ha", resposta: limiteTres(r.areaAppHa, 20, ">="), diligencia: "Medir a área suprimida em área de preservação permanente." },
+          { descricao: "reserva legal ou supressão sem autorização a partir de 100 ha", resposta: limiteTres(rlSa, 100, ">="), diligencia: "Medir a área suprimida em reserva legal e sem autorização." },
+          { descricao: "área protegida de qualquer extensão em imóvel acima de 1.000 ha", resposta: eTres(r.imovelAcima1000ha.resposta, protegida), diligencia: "Confirmar a área do imóvel." },
+          { descricao: "fogo associado ao desmatamento nas mesmas poligonais", resposta: r.fogoAssociado.resposta, diligencia: "Cruzar as cicatrizes de queimada com o polígono." },
+        ],
+        fonte: "Portaria GAEMA nº 001/2026, arts. 4º a 6º; Resolução CPJ nº 003/2026, art. 5º",
+      },
+    ],
+    {
+      regra: "Supressão abaixo dos pisos regionais (área de preservação permanente abaixo de 5 ha e reserva legal ou supressão sem autorização abaixo de 20 ha), em uma só comarca",
+      fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, e 7º, §§ 1º e 2º",
+    },
+    [
+      "A Regional também atua na adequação ambiental de imóveis acima de quatro módulos fiscais quanto à reserva legal a partir de 20 ha e às áreas de preservação permanente a partir de 5 ha (Resolução CPJ nº 003/2026, art. 3º, II); a calculadora não colhe esse dado.",
+      "A Promotoria local, a Regional e o Gaema podem atuar em conjunto, com ciência e anuência recíprocas.",
+      "Leitura da calculadora: a reserva legal e a supressão sem autorização somam-se para comparar com os limites de 20 e 100 ha. Conferir.",
+    ],
+  );
+}
+
+export interface ViabilidadeCenario {
+  cenarioId: string;
+  titulo: string;
+  desembolso: number;
+  r1: number | null;
+  excedente: number;
+  hectaresAdicionais: number | null;
+}
+
+export interface ResultadoViabilidade {
+  valorTerraArea: Numero | null;
+  caixa: Numero | null;
+  limitePadrao: Numero | null;
+  limite: Numero | null;
+  alterado: boolean;
+  justificativa: string;
+  custoUnitario: number | null;
+  porCenario: ViabilidadeCenario[];
+}
+
+export interface ClasseResultado {
+  id: string;
+  valor: number;
+  conta: string;
+}
+
+export interface ResultadoReferenciaDmc {
+  valor: Numero;
+  semTravaNemPiso: number;
+  classes: ClasseResultado[];
+  trava: boolean;
+  piso: number | null;
+  semAjustesDeConduta: boolean;
+}
+
+export interface ExtrasDesmatamento {
+  problemas: Aviso[];
+  rito: ResultadoRito;
+  atribuicao: ResultadoAtribuicao;
+  posterior2008: Resposta;
+  parcelas: Parcela[];
+  hectaresFazer: { recomposicao: number | null; restauracao: number | null; total: number | null };
+  viabilidade: ResultadoViabilidade;
+  referenciaDmc: ResultadoReferenciaDmc | null;
+}
+
+const P_REGIME = { fora: 0.15, reserva_legal: 0.225, app: 0.2625 } as const;
+
+/** Referência de arbitramento do dano moral coletivo: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65). */
+export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro): ResultadoReferenciaDmc | null {
+  const ref = caso.danoMoral.referencia;
+  const vtn = caso.conferencia.valorTerra.valor;
+  if (ref.classes.length === 0) return null;
+  if (vtn === null) {
+    L?.aviso("proveito", "dmc.vtn", "A referência de arbitramento usa o Valor da Terra Nua por hectare: informe-o no passo da conferência.", S.dmc);
+    return null;
+  }
+  const fv = ref.fv;
+  const fi = faixa3 ? 1 : ref.fi ?? 1;
+  const rr = faixa3 ? 0 : ref.ajusteConduta ?? 0;
+  if (fv === null) {
+    L?.aviso("proveito", "dmc.fv", "Informe a vulnerabilidade socioeconômica (Fv: 0,3, 0,5 ou 1,0).", S.dmc);
+    return null;
+  }
+  if (rr < 0 || rr > 0.25) L?.erro("proveito", "dmc.r", "Os ajustes de conduta somados vão de 0 a 0,25.", S.dmc);
+  if (fi < 0.85 || fi > 1.25) L?.erro("proveito", "dmc.fi", "A integridade do imóvel (Fi) vai de 0,85 a 1,25.", S.dmc);
+  const classes: ClasseResultado[] = [];
+  let total = 0;
+  let travou = false;
+  for (const k of ref.classes) {
+    if (k.areaHa === null || k.fg === null || k.ff === null) {
+      L?.aviso("proveito", `dmc.classe.${k.id}`, "Classe da referência sem área, grau de alteração (Fg) ou fitofisionomia (Ff).", S.dmc);
+      return null;
+    }
+    const p = P_REGIME[k.regime];
+    const ajuste = fi * (1 - rr);
+    if (ajuste < 0.65) travou = true;
+    const v = k.areaHa * vtn * p * Math.min(k.fg * k.ff, 2) * fv * Math.max(ajuste, 0.65);
+    classes.push({ id: k.id, valor: v, conta: `${num(k.areaHa, 2)} × ${reais(vtn)} × ${porcento(p, 2)} × mín(${numCurto(k.fg, 2)} × ${numCurto(k.ff, 2)}; 2) × ${numCurto(fv, 2)} × máx(${numCurto(fi, 2)} × (1 − ${numCurto(rr, 2)}); 0,65) = ${reais(v)}` });
+    total += v;
+  }
+  const piso = ref.pisoReais.valor;
+  const final = piso !== null ? Math.max(total, piso) : total;
+  if (piso !== null && !dataValida(ref.pisoReais.dataBase)) L?.aviso("proveito", "dmc.pisoData", "O piso entra como valor fixo em reais na data-base: informe a data-base, para a correção por índice de preços.", S.dmc);
+  const valor = numero(
+    "dmc.referencia",
+    "Referência de arbitramento do dano moral coletivo (não é tarifa)",
+    final,
+    "R$",
+    "Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65)" + (piso !== null ? ", com o piso em reais" : ""),
+    classes.map((c) => c.conta).join("; ") + (piso !== null ? `; piso de ${reais(piso)} (valor fixo em reais em ${dataBR(ref.pisoReais.dataBase)})` : ""),
+    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2)), ent("Ajustes de conduta (r)", numCurto(rr, 2)), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
+    S.dmc,
+    "Referência que orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste se aplica a parcela material." + (faixa3 ? " Faixa 3: a referência não recebe Fi nem os ajustes de conduta." : ""),
+  );
+  return { valor, semTravaNemPiso: total, classes, trava: travou, piso, semAjustesDeConduta: faixa3 };
+}
+
+export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): ExtrasDesmatamento {
+  const L = new Registro();
+  const rito = ritoDesmatamento(caso);
+  const atribuicao = atribuicaoDesmatamento(caso);
+  for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
+  if (caso.modo === "triagem" && rito.faixaMinima > 1) {
+    L.aviso("rito", "rito.triagem", `O caso está na ${rito.faixaMinima === 3 ? "faixa 3" : "faixa 2"}: os fatores do Quadro A5 e os valores do Quadro A7 servem à faixa 1. Use o modo completo, com o parecer técnico.`, S.rito);
+  }
+
+  const t0 = caso.marcos.t0;
+  const posterior2008: Resposta = dataValida(t0) ? (t0 > DATA_MARCO_2008 ? "sim" : "nao") : "nao_apurado";
+  if (posterior2008 === "sim") {
+    L.info("recuperar", "recomposicao.obrigatoria", "Supressão posterior a 22/7/2008: a recomposição no próprio local é obrigatória, e a compensação de reserva legal do art. 66 da Lei nº 12.651/2012 não a substitui.", S.recomposicao);
+  } else if (posterior2008 === "nao") {
+    L.info("recuperar", "recomposicao.anterior", "Supressão anterior a 22/7/2008: o art. 66 da Lei nº 12.651/2012 pode regularizar o déficit de reserva legal; a restauração adicional mede o tempo de perda e continua devida.", S.recomposicao);
+  }
+  if (caso.rito.fogoLimpeza.resposta === "sim") L.info("onde", "fogo.limpeza", "Fogo de limpeza: integra o mesmo evento. O carbono da vegetação suprimida entra uma só vez, pela equação do desmatamento.", S.fogo);
+  if (caso.rito.fogoEscapou.resposta === "sim") L.aviso("onde", "fogo.escapou", "O fogo escapou do polígono: a vegetação atingida fora dele é dano próprio, a apurar pelo módulo de incêndio (NT 027/2026), sem os coeficientes da supressão.", S.fogo);
+
+  // Duas moedas
+  const A = caso.area.hectares;
+  const forma = caso.compensacao.forma;
+  const areaProjeto = calculo.compensacao ? (caso.compensacao.areaProjetoHa ?? calculo.compensacao.areaExigida.valor) : null;
+  const restauracao = forma === "especie" ? areaProjeto : 0;
+  const hectaresFazer = { recomposicao: A, restauracao, total: A !== null && restauracao !== null ? A + restauracao : null };
+
+  // Parcelas: nenhuma sai da memória; só muda a forma de cumprimento.
+  const parcelas: Parcela[] = [];
+  const cen = calculo.cenarios;
+  const rec = cen?.fazerParcelas[0] ?? null;
+  parcelas.push({
+    id: "recomposicao",
+    nome: ROTULO_RECOMPOSICAO,
+    estado: rec ? "quantificada" : "pendente_prova",
+    valor: rec,
+    fisico: [],
+    natureza: "fazer",
+    motivo: (posterior2008 === "sim" ? "Obrigatória no local (supressão posterior a 22/7/2008). " : "") + (rec ? "Obrigação de fazer, em espécie." : "Falta a técnica ou o custo por hectare."),
+    diligencia: rec ? "" : "Indicar a técnica de recuperação e o custo por hectare.",
+    secao: "NT 026/2026, seções 3.6 e 5.4",
+  });
+  const custoProj = calculo.compensacao?.custoProjeto ?? null;
+  parcelas.push({
+    id: "restauracao",
+    nome: ROTULO_RESTAURACAO,
+    estado: custoProj ? "quantificada" : "pendente_prova",
+    valor: custoProj,
+    fisico: calculo.perda && calculo.compensacao ? [calculo.perda.total, calculo.compensacao.areaExigida] : [],
+    natureza: forma === "especie" ? "fazer" : "dinheiro",
+    motivo: `${AJUDA_RESTAURACAO} Forma de cumprimento: ${forma === "especie" ? "em espécie" : "em dinheiro, pelo custo do projeto"}.`,
+    diligencia: custoProj ? "" : "Completar a perda, o projeto e o custo por hectare.",
+    secao: "NT 026/2026, seções 5.5 e 5.6",
+  });
+  parcelas.push({
+    id: "clima",
+    nome: "Dano climático",
+    estado: calculo.clima ? "quantificada" : "pendente_prova",
+    valor: calculo.clima?.valorIntegral ?? null,
+    fisico: calculo.clima ? [calculo.clima.emissaoTotal] : [],
+    natureza: "dinheiro",
+    motivo: "Emissão integral; forma de cumprimento: em dinheiro ou por medição nos marcos (conta de carbono). A recuperação não reduz a parcela.",
+    diligencia: calculo.clima ? "" : "Completar estoque de carbono, preço e câmbio.",
+    secao: "NT 026/2026, seção 5.7",
+  });
+  const pv = caso.proveito;
+  parcelas.push({
+    id: "proveito",
+    nome: "Proveito econômico ilícito",
+    estado: calculo.proveito ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "zero_comprovado") : "pendente_prova",
+    valor: calculo.proveito,
+    fisico: [],
+    natureza: "dinheiro",
+    motivo: calculo.proveito ? "Vantagem provada, em dinheiro." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Inexistência declarada sem prova." : "Inexistência comprovada.") : "Não apurado: sem prova, não se presume.",
+    diligencia: calculo.proveito ? "" : "Provar a vantagem e sua relação com a supressão (quesitos do Anexo II).",
+    secao: "NT 026/2026, seção 5.8",
+  });
+  const dm = caso.danoMoral;
+  parcelas.push({
+    id: "dano_moral",
+    nome: "Dano moral coletivo (fora dos subtotais)",
+    estado: dm.valorArbitrado !== null ? "quantificada" : "pendente_prova",
+    valor: dm.valorArbitrado !== null ? numero("dmc", "Dano moral coletivo arbitrado", dm.valorArbitrado, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado), [], S.dmc) : null,
+    fisico: [],
+    natureza: "registro",
+    motivo: dm.valorArbitrado !== null ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.",
+    diligencia: dm.valorArbitrado !== null ? "" : "Arbitrar pelos critérios do REsp 2.200.069/MT.",
+    secao: S.dmc,
+  });
+
+  // Limite de viabilidade
+  const vtn = caso.conferencia.valorTerra;
+  const valorTerraArea = vtn.valor !== null && A !== null ? numero("viab.vtn", "Valor da Terra Nua da área afetada", vtn.valor * A, "R$", "VTN por hectare × área", `${reais(vtn.valor)} × ${num(A, 2)} ha = ${reais(vtn.valor * A)}`, [entP("VTN por hectare", vtn, reais(vtn.valor))], S.viabilidade) : null;
+  const cx = caso.viabilidade.caixaDocumentado;
+  const caixa = cx.valor !== null ? numero("viab.caixa", "Caixa documentado no período do parcelamento", cx.valor, "R$", "Informado com a prova", reais(cx.valor), [entP("Caixa documentado", cx, reais(cx.valor))], S.viabilidade) : null;
+  const candidatos = [valorTerraArea?.valor, caixa?.valor].filter((x): x is number => typeof x === "number");
+  const limitePadrao = candidatos.length
+    ? numero("viab.padrao", "Limite de viabilidade (referência padrão)", Math.min(...candidatos), "R$", "O menor entre o VTN da área afetada e o caixa documentado", candidatos.map((x) => reais(x)).join(" e ") + ` → ${reais(Math.min(...candidatos))}`, [], S.viabilidade)
+    : null;
+  const alt = caso.viabilidade.limiteAlterado;
+  const alterado = alt !== null && (limitePadrao === null || Math.abs(alt - limitePadrao.valor) > 0.005);
+  if (alterado && vazio(caso.viabilidade.justificativa)) L.erro("conferencia", "viab.justificativa", "O limite de viabilidade foi alterado: registre a justificativa. Ela vai para a memória, ao lado do valor original.", S.viabilidade);
+  const limite = alterado && alt !== null
+    ? numero("viab.limite", "Limite de viabilidade adotado (alterado)", alt, "R$", "Informado, com justificativa", reais(alt), [ent("Justificativa", caso.viabilidade.justificativa || "não registrada")], S.viabilidade, `Referência padrão: ${limitePadrao ? reais(limitePadrao.valor) : "não calculada"}.`)
+    : limitePadrao;
+  const custoUnit = caso.compensacao.custoPorHa.valor;
+  const porCenario: ViabilidadeCenario[] = (cen?.lista ?? []).map((c) => {
+    const desembolso = c.pecunia.valor;
+    const excedente = limite ? Math.max(0, desembolso - limite.valor) : 0;
+    return {
+      cenarioId: c.id,
+      titulo: c.titulo,
+      desembolso,
+      r1: valorTerraArea ? desembolso / valorTerraArea.valor : null,
+      excedente,
+      hectaresAdicionais: excedente > 0 && custoUnit ? excedente / custoUnit : excedente > 0 ? null : 0,
+    };
+  });
+  if (porCenario.some((p) => p.excedente > 0)) {
+    L.info("resultado", "viab.excedente", "O desembolso acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, sem desconto nem renúncia de parcela. Descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro.", S.viabilidade);
+  }
+
+  const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
+
+  return {
+    problemas: L.lista,
+    rito,
+    atribuicao,
+    posterior2008,
+    parcelas,
+    hectaresFazer,
+    viabilidade: { valorTerraArea, caixa, limitePadrao, limite, alterado, justificativa: caso.viabilidade.justificativa, custoUnitario: custoUnit, porCenario },
+    referenciaDmc,
+  };
+}
+
+export { hectares };
