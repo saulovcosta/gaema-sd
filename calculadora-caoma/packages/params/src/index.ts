@@ -1,0 +1,80 @@
+/**
+ * Tabelas de triagem versionadas. Cada valor traz fonte, data-base (quando a fonte a
+ * informa) e a versão da tabela. Para atualizar um número, edita-se o JSON e sobe-se a
+ * versão: o código de cálculo não muda.
+ */
+import custos from "../tabelas/custos-recuperacao.json";
+import estoques from "../tabelas/estoques-carbono.json";
+import fogo from "../tabelas/fatores-fogo.json";
+import preco from "../tabelas/preco-carbono.json";
+import premissas from "../tabelas/premissas-triagem.json";
+
+export interface ItemTabela {
+  id: string;
+  rotulo: string;
+  valor: number | null;
+  unidade: string;
+  fonte: string;
+  dataBase: string | null;
+  nota?: string;
+  formacaoSugerida?: "savanica" | "florestal" | null;
+}
+
+export interface Tabela {
+  id: string;
+  titulo: string;
+  versao: string;
+  dataBase: string | null;
+  fonte: string;
+  observacoes: string;
+  itens: ItemTabela[];
+}
+
+export interface Tabelas {
+  custos: Tabela;
+  estoques: Tabela;
+  preco: Tabela;
+  fogo: Tabela;
+  premissas: Tabela;
+}
+
+export const TABELAS: Tabelas = {
+  custos: custos as Tabela,
+  estoques: estoques as Tabela,
+  preco: preco as Tabela,
+  fogo: fogo as Tabela,
+  premissas: premissas as Tabela,
+};
+
+export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas];
+
+/** Confere a forma de uma tabela. Devolve a lista de defeitos (vazia = tabela válida). */
+export function validarTabela(t: unknown): string[] {
+  const erros: string[] = [];
+  if (typeof t !== "object" || t === null) return ["a tabela não é um objeto"];
+  const tab = t as Record<string, unknown>;
+  for (const campo of ["id", "titulo", "versao", "fonte", "observacoes"]) {
+    if (typeof tab[campo] !== "string" || (tab[campo] as string).trim() === "") erros.push(`campo obrigatório ausente: ${campo}`);
+  }
+  if (!("dataBase" in tab) || !(tab.dataBase === null || /^\d{4}-\d{2}-\d{2}$/.test(String(tab.dataBase)))) {
+    erros.push("dataBase deve ser AAAA-MM-DD ou null (quando a fonte não a informa)");
+  }
+  if (!Array.isArray(tab.itens) || tab.itens.length === 0) {
+    erros.push("a tabela não tem itens");
+    return erros;
+  }
+  const ids = new Set<string>();
+  for (const bruto of tab.itens as unknown[]) {
+    const i = bruto as Record<string, unknown>;
+    const id = typeof i.id === "string" ? i.id : "(sem id)";
+    if (typeof i.id !== "string" || i.id === "") erros.push("item sem id");
+    if (ids.has(id)) erros.push(`id repetido: ${id}`);
+    ids.add(id);
+    if (typeof i.rotulo !== "string" || i.rotulo === "") erros.push(`${id}: sem rótulo`);
+    if (!(i.valor === null || (typeof i.valor === "number" && Number.isFinite(i.valor)))) erros.push(`${id}: valor deve ser número ou null`);
+    if (typeof i.unidade !== "string" || i.unidade === "") erros.push(`${id}: sem unidade`);
+    if (typeof i.fonte !== "string" || i.fonte.trim() === "") erros.push(`${id}: sem fonte`);
+    if (!("dataBase" in i) || !(i.dataBase === null || /^\d{4}-\d{2}-\d{2}$/.test(String(i.dataBase)))) erros.push(`${id}: dataBase deve ser AAAA-MM-DD ou null`);
+  }
+  return erros;
+}

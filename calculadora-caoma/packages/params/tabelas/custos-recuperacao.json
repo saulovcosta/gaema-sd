@@ -1,0 +1,16 @@
+{
+  "id": "custos-recuperacao",
+  "titulo": "Custo de recuperação ou de compensação por hectare, por técnica",
+  "versao": "2026.12-nt8.2",
+  "dataBase": null,
+  "fonte": "Nota Técnica CAOMA v8.2, Anexo III, Quadro A7: Portaria Ibama nº 118/2022, bioma Cerrado, com os valores corrigidos adotados na orientação do CAOMA sobre desmatamento",
+  "observacoes": "Valores de referência para triagem, substituíveis pela prova do caso e sujeitos a atualização. O Quadro A7 não informa a data-base da correção: PENDENTE de confirmação pelo CAOMA. Enquanto isso, a calculadora avisa que a data-base não consta da tabela.",
+  "itens": [
+    { "id": "savanica.plantio", "rotulo": "Formações savânicas: plantio total", "valor": 19375, "unidade": "R$/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (Portaria Ibama nº 118/2022, Cerrado, valores corrigidos adotados na orientação do CAOMA sobre desmatamento)", "dataBase": null },
+    { "id": "savanica.semeadura", "rotulo": "Formações savânicas: semeadura direta", "valor": 18689, "unidade": "R$/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (Portaria Ibama nº 118/2022, Cerrado, valores corrigidos adotados na orientação do CAOMA sobre desmatamento)", "dataBase": null },
+    { "id": "savanica.conducao", "rotulo": "Formações savânicas: condução da regeneração natural", "valor": 1898, "unidade": "R$/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (Portaria Ibama nº 118/2022, Cerrado, valores corrigidos adotados na orientação do CAOMA sobre desmatamento)", "dataBase": null },
+    { "id": "florestal.plantio", "rotulo": "Formações florestais: plantio total", "valor": 18142, "unidade": "R$/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (Portaria Ibama nº 118/2022, Cerrado, valores corrigidos adotados na orientação do CAOMA sobre desmatamento)", "dataBase": null },
+    { "id": "florestal.semeadura", "rotulo": "Formações florestais: semeadura direta", "valor": 21556, "unidade": "R$/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (Portaria Ibama nº 118/2022, Cerrado, valores corrigidos adotados na orientação do CAOMA sobre desmatamento)", "dataBase": null },
+    { "id": "florestal.conducao", "rotulo": "Formações florestais: condução da regeneração natural", "valor": 3489, "unidade": "R$/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (Portaria Ibama nº 118/2022, Cerrado, valores corrigidos adotados na orientação do CAOMA sobre desmatamento)", "dataBase": null }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "estoques-carbono",
+  "titulo": "Estoque de carbono por hectare, por fitofisionomia",
+  "versao": "2026.12-nt8.2",
+  "dataBase": null,
+  "fonte": "Nota Técnica CAOMA v8.2, Anexo III, Quadro A7: nível de referência de emissões florestais do Cerrado, conforme a orientação do CAOMA sobre desmatamento",
+  "observacoes": "Não inclui o carbono do solo. As fontes de estoque podem divergir (seção 7.4 e Anexo III da nota): o parecer declara a fonte, a fitofisionomia e os reservatórios. O campo formacaoSugerida é sugestão do aplicativo (AUTORAL) para escolher a linha de custo do Quadro A7, que só distingue formações savânicas e florestais; onde a nota não permite sugerir, fica nulo e o usuário escolhe.",
+  "itens": [
+    { "id": "cerrado_denso_tipico_ralo", "rotulo": "Cerrado denso, típico e ralo", "valor": 39.92, "unidade": "tC/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (nível de referência de emissões florestais do Cerrado; 146,4 tCO₂ por hectare)", "dataBase": null, "formacaoSugerida": "savanica" },
+    { "id": "campo_sujo_parque_cerrado", "rotulo": "Campo sujo e parque de cerrado", "valor": 27, "unidade": "tC/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (nível de referência de emissões florestais do Cerrado; cerca de 27 tC, 99,0 tCO₂ por hectare)", "dataBase": null, "nota": "O Quadro A7 informa valor aproximado (cerca de 27 tC).", "formacaoSugerida": null },
+    { "id": "cerradao", "rotulo": "Cerradão", "valor": 49.76, "unidade": "tC/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (nível de referência de emissões florestais do Cerrado; 182,5 tCO₂ por hectare)", "dataBase": null, "formacaoSugerida": "florestal" },
+    { "id": "mata_ciliar_galeria", "rotulo": "Mata ciliar e de galeria", "valor": 98.27, "unidade": "tC/ha", "fonte": "NT CAOMA v8.2, Quadro A7 (nível de referência de emissões florestais do Cerrado; 360,3 tCO₂ por hectare)", "dataBase": null, "formacaoSugerida": "florestal" }
+  ]
+}

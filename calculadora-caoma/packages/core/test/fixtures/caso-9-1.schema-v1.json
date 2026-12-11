@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "exemplo-9-1-v1",
+  "modo": "completo",
+  "procedimento": "EXEMPLO 9.1 (hipotético)",
+  "poligono": "P-01",
+  "versaoCalculo": "1",
+  "observacoes": "Arquivo no formato antigo (esquema 1), para o teste de migração.",
+  "fonteGeral": "Valor hipotético do exemplo da seção 9.1 da Nota Técnica CAOMA v8.2",
+  "dataBase": "2026-12-10",
+  "evento": "supressao",
+  "areaHa": 10,
+  "fitofisionomia": "Cerrado (formação savânica), convertido em pastagem",
+  "formacao": "savanica",
+  "dataEvento": "2023-12-10",
+  "dataAcordo": "2026-12-10",
+  "deficitInicialPct": 100,
+  "deficitResidualPct": 10,
+  "prazoRecuperacaoAnos": 15,
+  "tecnica": "conducao",
+  "custoRecuperacaoPorHa": 1900,
+  "custoPlantioPorHa": 19000,
+  "projeto": {
+    "areaHa": 5.0,
+    "ganhoPct": 90,
+    "prazoAnos": 15,
+    "permanente": true,
+    "tecnica": "conducao",
+    "custoPorHa": 1900,
+    "tco2PorHa": 132
+  },
+  "carbono": {
+    "estoqueTCHa": 40,
+    "precoUSD": 5,
+    "cambio": 5.5
+  },
+  "protecaoProjeto": "servidao_averbada",
+  "protecaoAreaRecuperada": "servidao_averbada",
+  "usoProjetoNaDataDoAcordo": "Área degradada do próprio imóvel",
+  "usoAreaNaDataDoAcordo": "Pastagem",
+  "naoComercializacao": true,
+  "estoqueRecompostoPct": 90,
+  "proveito": {
+    "rendaPorHaAno": 300,
+    "anos": 3,
+    "medida": "Arrendamento por hectare por ano",
+    "prova": "Prova hipotética do exemplo"
+  },
+  "valorServicos": 2000,
+  "valorServicosExcluiEmissao": true,
+  "valorTerra": 8000
+}

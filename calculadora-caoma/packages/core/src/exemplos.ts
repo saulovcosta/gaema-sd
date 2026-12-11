@@ -1,0 +1,266 @@
+/**
+ * Caso em branco e os dois exemplos da Nota Técnica v8.2 (seções 9.1 e 9.3).
+ * Os exemplos usam VALORES HIPOTÉTICOS, escolhidos pela nota apenas para mostrar
+ * a mecânica do método. Nenhum deles é parâmetro de referência.
+ */
+import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
+import { VERSAO_ESQUEMA, VERSAO_NOTA } from "./tipos";
+
+export function parametroVazio(): Parametro {
+  return { valor: null, fonte: "", dataBase: null, tabela: null };
+}
+
+function p(valor: number, fonte: string, dataBase: string | null = null): Parametro {
+  return { valor, fonte, dataBase, tabela: null };
+}
+
+export function casoVazio(id: string): Caso {
+  return {
+    schemaVersion: VERSAO_ESQUEMA,
+    versaoNota: VERSAO_NOTA,
+    id,
+    modo: "triagem",
+    identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
+    evento: "supressao",
+    area: { hectares: null, fonte: "" },
+    fitofisionomia: { id: null, descricao: "", formacao: null },
+    marcos: { t0: null, fonteT0: "", t1: null, tipoT1: "acordo", fonteT1: "" },
+    perda: {
+      deficitInicial: null,
+      deficitResidual: null,
+      prazoRecuperacaoAnos: null,
+      fonte: "",
+      residualIncluiCarbono: false,
+      intervalosPassados: [],
+    },
+    recuperacao: { tecnica: null, custoPorHa: parametroVazio() },
+    compensacao: {
+      forma: "especie",
+      contabilidade: "desconto",
+      areaProjetoHa: null,
+      ganho: null,
+      prazoAnos: null,
+      permanencia: "permanente",
+      tecnica: null,
+      custoPorHa: parametroVazio(),
+      fonte: "",
+    },
+    clima: {
+      preco: parametroVazio(),
+      cambio: parametroVazio(),
+      supressao: { estoqueCarbono: parametroVazio() },
+      incendio: {
+        materialCombustivel: parametroVazio(),
+        unidadeMaterial: null,
+        fatorCombustao: parametroVazio(),
+        fatorEmissao: parametroVazio(),
+        acrescimoDemaisGases: false,
+      },
+    },
+    contaCarbono: {
+      projeto: {
+        regimeProtecao: null,
+        usoNaDataDoAcordo: "",
+        linhaDeBaseTCO2: null,
+        declaracaoNaoComercializacao: false,
+        fixacaoPrevistaTCO2PorHa: parametroVazio(),
+      },
+      areaRecuperada: {
+        regimeProtecao: null,
+        usoNaDataDoAcordo: "",
+        linhaDeBaseTCO2: null,
+        declaracaoNaoComercializacao: false,
+        fracaoEstoqueRecomposta: parametroVazio(),
+      },
+      medidasPrevencaoManejo: false,
+      marcos: [],
+    },
+    proveito: { rendaPorHaAno: parametroVazio(), anos: null, medida: "", prova: "" },
+    danoMoral: {
+      contribuicaoCausal: "",
+      situacaoSocioeconomica: "",
+      extensaoPerenidade: "",
+      gravidadeCulpa: "",
+      proveitoObtido: "",
+      valorArbitrado: null,
+      dataBase: null,
+    },
+    conferencia: {
+      valorServicos: parametroVazio(),
+      vExcluiEmissao: false,
+      valorTerra: parametroVazio(),
+      custoPlantioPorHa: parametroVazio(),
+      multaInformada: null,
+    },
+    revisoes: [],
+  };
+}
+
+export function marcoCarbonoVazio(id: string): MarcoCarbono {
+  return {
+    id,
+    rotulo: "",
+    data: null,
+    tipo: "trajetoria",
+    projeto: { previstoTCO2: null, estoqueMedidoTCO2: null, metodo: "" },
+    areaRecuperada: { previstoTCO2: null, estoqueMedidoTCO2: null, metodo: "" },
+    precoProtocoloUSD: null,
+    cambioNaData: null,
+    fatorAtualizacao: null,
+    fonte: "",
+  };
+}
+
+export function revisaoVazia(id: string): RevisaoMarco {
+  return {
+    id,
+    rotulo: "",
+    data: null,
+    deficitMedioObservado: null,
+    deficitNoMarco: null,
+    deficitResidualProjetado: null,
+    prazoRestanteAnos: null,
+    compensacaoSatisfeitaHaAno: null,
+    fonte: "",
+  };
+}
+
+const HIP_91 = "Valor hipotético do exemplo da seção 9.1 da Nota Técnica CAOMA v8.2";
+const HIP_93 = "Valor hipotético do exemplo da seção 9.3 da Nota Técnica CAOMA v8.2";
+const DATA_EXEMPLO = "2026-12-10";
+
+/** Seção 9.1: supressão de 10 ha de cerrado convertidos em pastagem (valores hipotéticos). */
+export function exemploSupressao91(): Caso {
+  const caso = casoVazio("exemplo-9-1");
+  caso.modo = "completo";
+  caso.identificacao = {
+    procedimento: "EXEMPLO 9.1 (hipotético)",
+    poligono: "P-01",
+    versaoCalculo: "1",
+    observacoes: "Exemplo ilustrativo da seção 9.1 da nota. Valores hipotéticos: não são parâmetro de referência.",
+  };
+  caso.evento = "supressao";
+  caso.area = { hectares: 10, fonte: HIP_91 };
+  caso.fitofisionomia = { id: null, descricao: "Cerrado (formação savânica), convertido em pastagem", formacao: "savanica" };
+  caso.marcos = { t0: "2023-12-10", fonteT0: HIP_91, t1: DATA_EXEMPLO, tipoT1: "acordo", fonteT1: HIP_91 };
+  caso.perda = {
+    deficitInicial: 1,
+    deficitResidual: 0.1,
+    prazoRecuperacaoAnos: 15,
+    fonte: `${HIP_91}: atributo mais lento (estrato rasteiro), que perde tudo e recupera 90% em 15 anos`,
+    residualIncluiCarbono: false,
+    intervalosPassados: [],
+  };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO) };
+  caso.compensacao = {
+    forma: "especie",
+    contabilidade: "desconto",
+    areaProjetoHa: 5.0,
+    ganho: 0.9,
+    prazoAnos: 15,
+    permanencia: "permanente",
+    tecnica: "conducao",
+    custoPorHa: p(1900, HIP_91, DATA_EXEMPLO),
+    fonte: `${HIP_91}: projeto que eleva área degradada de 0% a 90% da função de referência em 15 anos (Quadro A10)`,
+  };
+  caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", DATA_EXEMPLO);
+  caso.clima.cambio = p(5.5, HIP_91, DATA_EXEMPLO);
+  caso.clima.supressao.estoqueCarbono = p(40, HIP_91);
+  caso.contaCarbono.projeto = {
+    regimeProtecao: "servidao_averbada",
+    usoNaDataDoAcordo: "Área degradada do próprio imóvel, fora da reserva legal e das áreas de preservação permanente",
+    linhaDeBaseTCO2: 0,
+    declaracaoNaoComercializacao: true,
+    fixacaoPrevistaTCO2PorHa: p(132, `${HIP_91} (Quadro A11): 132 tCO₂ por hectare em 15 anos`),
+  };
+  caso.contaCarbono.areaRecuperada = {
+    regimeProtecao: "servidao_averbada",
+    usoNaDataDoAcordo: "Pastagem",
+    linhaDeBaseTCO2: 0,
+    declaracaoNaoComercializacao: true,
+    fracaoEstoqueRecomposta: p(0.9, `${HIP_91} (Quadro A11): a área recuperada recompõe 90% do estoque em 15 anos`),
+  };
+  caso.proveito = {
+    rendaPorHaAno: p(300, HIP_91, DATA_EXEMPLO),
+    anos: 3,
+    medida: "Arrendamento por hectare por ano",
+    prova: "Prova hipotética do exemplo (contrato, imagens temporais e relatórios)",
+  };
+  caso.conferencia = {
+    valorServicos: p(2000, `${HIP_91}: valor dos serviços finais, que exclui a emissão do evento`, DATA_EXEMPLO),
+    vExcluiEmissao: true,
+    valorTerra: p(8000, HIP_91, DATA_EXEMPLO),
+    custoPlantioPorHa: p(19000, HIP_91, DATA_EXEMPLO),
+    multaInformada: null,
+  };
+  return caso;
+}
+
+/** Seção 9.2: o mesmo caso, com a revisão no marco de trajetória do terceiro ano. */
+export function exemploRevisao92(): Caso {
+  const caso = exemploSupressao91();
+  caso.id = "exemplo-9-2";
+  caso.identificacao.procedimento = "EXEMPLO 9.2 (hipotético)";
+  caso.revisoes = [
+    {
+      id: "marco-ano-3",
+      rotulo: "Marco de trajetória do 3º ano",
+      data: "2029-12-10",
+      deficitMedioObservado: 0.94,
+      deficitNoMarco: 0.88,
+      deficitResidualProjetado: 0.1,
+      prazoRestanteAnos: 15,
+      compensacaoSatisfeitaHaAno: 0,
+      fonte: "Valor hipotético do exemplo da seção 9.2 da Nota Técnica CAOMA v8.2",
+    },
+  ];
+  return caso;
+}
+
+/** Seção 9.3: incêndio em 10 ha de cerrado sem conversão (valores hipotéticos). */
+export function exemploIncendio93(): Caso {
+  const caso = casoVazio("exemplo-9-3");
+  caso.modo = "completo";
+  caso.identificacao = {
+    procedimento: "EXEMPLO 9.3 (hipotético)",
+    poligono: "P-01",
+    versaoCalculo: "1",
+    observacoes: "Exemplo ilustrativo da seção 9.3 da nota. Valores hipotéticos: não são parâmetro de referência.",
+  };
+  caso.evento = "incendio";
+  caso.area = { hectares: 10, fonte: HIP_93 };
+  caso.fitofisionomia = { id: null, descricao: "Cerrado, sem conversão posterior do uso do solo", formacao: "savanica" };
+  caso.marcos = { t0: "2023-08-10", fonteT0: HIP_93, t1: "2026-08-10", tipoT1: "acordo", fonteT1: HIP_93 };
+  caso.perda = {
+    deficitInicial: 0.6,
+    deficitResidual: 0,
+    prazoRecuperacaoAnos: 0,
+    fonte: `${HIP_93}: déficit inicial de 60% e regeneração por rebrota em três anos contados do evento`,
+    residualIncluiCarbono: false,
+    intervalosPassados: [{ anos: 3, deficitMedio: 0.3, fonte: `${HIP_93}: o déficit cai de 60% a zero em três anos (média de 30%)` }],
+  };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10") };
+  caso.compensacao = {
+    forma: "dinheiro",
+    contabilidade: "desconto",
+    areaProjetoHa: null,
+    ganho: 0.9,
+    prazoAnos: 15,
+    permanencia: "permanente",
+    tecnica: "conducao",
+    custoPorHa: p(1900, HIP_91, "2026-08-10"),
+    fonte: "Premissas do Quadro A5 da nota: projeto que alcança 90% da função de referência em 15 anos",
+  };
+  caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", "2026-08-10");
+  caso.clima.cambio = p(5.5, HIP_91, "2026-08-10");
+  caso.clima.incendio = {
+    materialCombustivel: p(20, HIP_93),
+    unidadeMaterial: "materia_seca",
+    fatorCombustao: p(0.73, "Protocolo do CNJ: savanas e campos (seção 5.7 da nota)"),
+    fatorEmissao: p(1613, "Protocolo do CNJ: savanas e campos, em g de CO₂ por kg de matéria seca (seção 5.7 da nota)"),
+    acrescimoDemaisGases: true,
+  };
+  caso.conferencia.valorServicos = p(2000, `${HIP_91}: valor dos serviços finais, que exclui a emissão do evento`, "2026-08-10");
+  caso.conferencia.vExcluiEmissao = true;
+  return caso;
+}
