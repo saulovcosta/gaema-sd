@@ -2,23 +2,32 @@
  * Desenha em DOCX (Word) o documento que o núcleo montou, no padrão de formatação das notas
  * técnicas do CAOMA: Times New Roman 12, texto justificado com recuo de 1,25 cm na primeira linha,
  * entrelinha 1,15, margens de 3 cm (superior e esquerda) e 2 cm (inferior e direita), títulos
- * numerados em negrito, quadros com "Quadro N." acima, cabeçalho sombreado, bordas pretas,
- * células justificadas (menos o cabeçalho) e "Fonte:" abaixo. Sem a marca institucional.
+ * numerados em negrito, quadros com "Quadro N." acima, cabeçalho sombreado, bordas pretas e
+ * "Fonte:" abaixo. Hifenização automática em português, para o justificado não abrir buracos.
+ *
+ * Recursos de leitura (visual law): cabeçalho de identificação com filete em todas as páginas,
+ * quadro "Em resumo" no início (vem do núcleo), avisos em caixa sombreada com barra lateral e a
+ * situação de cada parcela com fundo de cor e o nome escrito (a cor nunca é a única informação).
+ * Sem a marca institucional: a ferramenta não foi conferida pelo CAOMA.
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
+import { ajustarTabela } from "./tabela";
 import {
   AlignmentType,
   BorderStyle,
   Document,
   Footer,
+  Header,
   Packer,
   PageNumber,
   Paragraph,
   ShadingType,
   Table,
   TableCell,
+  TableLayoutType,
   TableRow,
+  TabStopType,
   TextRun,
   WidthType,
   HeadingLevel,
@@ -29,12 +38,22 @@ const CORPO = 24; // 12 pt
 const LINHA = 276; // 1,15
 const RECUO = 709; // 1,25 cm
 const LARGURA_UTIL = 9071; // A4 com margens de 3 e 2 cm, em twips
+const IDIOMA = { value: "pt-BR" };
 
 const borda = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 const bordas = { top: borda, bottom: borda, left: borda, right: borda };
 
-function run(texto: string, o: { negrito?: boolean; italico?: boolean; tamanho?: number } = {}): TextRun {
-  return new TextRun({ text: texto, bold: o.negrito, italics: o.italico, size: o.tamanho ?? CORPO, font: FONTE, color: "000000" });
+/** Fundo da situação da parcela; o texto continua escrito na célula. */
+const COR_ESTADO: Record<string, string> = {
+  quantificada: "E2EFDA",
+  "zero comprovado": "E2EFDA",
+  "pendente de prova": "FFF2CC",
+  "exige perícia": "FCE4D6",
+  "não aplicável": "EDEDED",
+};
+
+function run(texto: string, o: { negrito?: boolean; italico?: boolean; tamanho?: number; cor?: string } = {}): TextRun {
+  return new TextRun({ text: texto, bold: o.negrito, italics: o.italico, size: o.tamanho ?? CORPO, font: FONTE, color: o.cor ?? "000000", language: IDIOMA });
 }
 
 function corpo(texto: string, o: { negrito?: boolean; recuo?: boolean } = {}): Paragraph {
@@ -46,27 +65,36 @@ function corpo(texto: string, o: { negrito?: boolean; recuo?: boolean } = {}): P
   });
 }
 
-function celula(texto: string, cabecalho: boolean, largura: number): TableCell {
+/** Coluna estreita (menos de 5 cm) vai à esquerda: justificar poucas palavras abre buracos. */
+const LARGURA_JUSTIFICA = 2835;
+
+function celula(texto: string, cabecalho: boolean, largura: number, tamanho: number): TableCell {
+  const cor = cabecalho ? "D9D9D9" : COR_ESTADO[texto.trim()];
   return new TableCell({
     width: { size: largura, type: WidthType.DXA },
     borders: bordas,
-    shading: cabecalho ? { type: ShadingType.CLEAR, fill: "D9D9D9", color: "auto" } : undefined,
+    shading: cor ? { type: ShadingType.CLEAR, fill: cor, color: "auto" } : undefined,
     margins: { top: 40, bottom: 40, left: 80, right: 80 },
     children: [
       new Paragraph({
-        alignment: cabecalho ? AlignmentType.CENTER : AlignmentType.JUSTIFIED,
+        alignment: cabecalho ? AlignmentType.CENTER : largura >= LARGURA_JUSTIFICA ? AlignmentType.JUSTIFIED : AlignmentType.LEFT,
         spacing: { before: 0, after: 0, line: 240 },
-        children: [run(texto, { negrito: cabecalho, tamanho: 18 })],
+        children: [run(texto, { negrito: cabecalho, tamanho })],
       }),
     ],
   });
 }
 
-function larguras(n: number): number[] {
-  if (n <= 2) return [Math.round(LARGURA_UTIL * 0.32), LARGURA_UTIL - Math.round(LARGURA_UTIL * 0.32)];
-  const primeira = Math.round(LARGURA_UTIL * 0.24);
+/** Larguras que somam a largura útil: a primeira coluna (o nome da linha) fica mais larga. */
+export function largurasDocx(n: number): number[] {
+  if (n <= 1) return [LARGURA_UTIL];
+  if (n === 2) return [Math.round(LARGURA_UTIL * 0.32), LARGURA_UTIL - Math.round(LARGURA_UTIL * 0.32)];
+  const fracao = n >= 7 ? 0.17 : n >= 5 ? 0.2 : 0.26;
+  const primeira = Math.round(LARGURA_UTIL * fracao);
   const resto = Math.floor((LARGURA_UTIL - primeira) / (n - 1));
-  return [primeira, ...Array.from({ length: n - 1 }, () => resto)];
+  const lista = [primeira, ...Array.from({ length: n - 1 }, () => resto)];
+  lista[lista.length - 1] = (lista[lista.length - 1] ?? 0) + (LARGURA_UTIL - lista.reduce((a, b) => a + b, 0));
+  return lista;
 }
 
 const LETRAS = "abcdefghijklmnopqrstuvwxyz";
@@ -78,7 +106,8 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
         new Paragraph({
           heading: b.nivel === 1 ? HeadingLevel.HEADING_1 : b.nivel === 2 ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_3,
           keepNext: true,
-          alignment: AlignmentType.JUSTIFIED,
+          keepLines: true,
+          alignment: AlignmentType.LEFT,
           spacing: b.nivel === 3 ? { before: 260, after: 140, line: LINHA } : { before: 360, after: 180, line: LINHA },
           children: [run(b.nivel === 3 ? b.texto : b.texto.toLocaleUpperCase("pt-BR"), { negrito: true })],
         }),
@@ -99,26 +128,32 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
       return [
         new Paragraph({
           alignment: AlignmentType.JUSTIFIED,
-          spacing: { before: 120, after: 160, line: LINHA },
-          border: { top: { ...borda, space: 4 }, bottom: { ...borda, space: 4 }, left: { ...borda, space: 4 }, right: { ...borda, space: 4 } },
+          spacing: { before: 160, after: 200, line: LINHA },
+          indent: { left: 113, right: 113 },
+          shading: { type: ShadingType.CLEAR, fill: "F2F2F2", color: "auto" },
+          border: { left: { style: BorderStyle.SINGLE, size: 24, color: "000000", space: 6 } },
           children: [run(b.texto, { negrito: true })],
         }),
       ];
     case "tabela": {
       quadro.n += 1;
-      const w = larguras(b.cabecalho.length);
+      b = ajustarTabela(b);
+      const n = b.cabecalho.length;
+      const w = largurasDocx(n);
+      const tamanho = n >= 7 ? 16 : 18;
       return [
-        new Paragraph({ keepNext: true, alignment: AlignmentType.JUSTIFIED, spacing: { before: 200, after: 80, line: LINHA }, children: [run(`Quadro ${quadro.n}. ${b.legenda}`, { negrito: true, tamanho: 22 })] }),
+        new Paragraph({ keepNext: true, keepLines: true, alignment: AlignmentType.LEFT, spacing: { before: 200, after: 80, line: LINHA }, children: [run(`Quadro ${quadro.n}. ${b.legenda}`, { negrito: true, tamanho: 22 })] }),
         new Table({
           width: { size: LARGURA_UTIL, type: WidthType.DXA },
           columnWidths: w,
+          layout: TableLayoutType.FIXED,
           alignment: AlignmentType.CENTER,
           rows: [
-            new TableRow({ tableHeader: true, children: b.cabecalho.map((c, i) => celula(c, true, w[i] ?? 1000)) }),
-            ...b.linhas.map((l) => new TableRow({ cantSplit: true, children: l.map((c, i) => celula(c, false, w[i] ?? 1000)) })),
+            new TableRow({ tableHeader: true, cantSplit: true, children: b.cabecalho.map((c, i) => celula(c, true, w[i] ?? 1000, tamanho)) }),
+            ...b.linhas.map((l) => new TableRow({ cantSplit: true, children: l.map((c, i) => celula(c, false, w[i] ?? 1000, tamanho)) })),
           ],
         }),
-        new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 60, after: 200, line: LINHA }, children: [run("Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.", { tamanho: 20 })] }),
+        new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 60, after: 200, line: LINHA }, children: [run("Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.", { tamanho: 20 })] }),
       ];
     }
   }
@@ -127,27 +162,44 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
 /** Monta o arquivo Word. Função pura sobre o documento do núcleo. */
 export function montarDocx(doc: Documento): Document {
   const quadro = { n: 0 };
+  const filete = { style: BorderStyle.SINGLE, size: 8, color: "000000", space: 4 };
   return new Document({
     creator: "Calculadora CAOMA de Dano Ambiental",
     title: doc.titulo,
     description: doc.subtitulo,
-    styles: { default: { document: { run: { font: FONTE, size: CORPO }, paragraph: { alignment: AlignmentType.JUSTIFIED, spacing: { line: LINHA } } } } },
+    hyphenation: { autoHyphenation: true, hyphenationZone: 357 },
+    styles: { default: { document: { run: { font: FONTE, size: CORPO, language: IDIOMA }, paragraph: { alignment: AlignmentType.JUSTIFIED, spacing: { line: LINHA } } } } },
     sections: [
       {
-        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1701, bottom: 1134, left: 1701, right: 1134 } } },
+        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1701, bottom: 1134, left: 1701, right: 1134, header: 709, footer: 567 } } },
+        headers: {
+          default: new Header({
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.LEFT,
+                tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],
+                border: { bottom: filete },
+                spacing: { after: 0 },
+                children: [run("Calculadora CAOMA de Dano Ambiental", { negrito: true, tamanho: 18 }), run("\tDocumento de apoio, versão de teste, sem conferência do CAOMA", { tamanho: 16 })],
+              }),
+            ],
+          }),
+        },
         footers: {
           default: new Footer({
             children: [
               new Paragraph({
-                alignment: AlignmentType.JUSTIFIED,
-                children: [run(`${doc.rodape} Página `, { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE })],
+                alignment: AlignmentType.LEFT,
+                tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],
+                border: { top: { ...filete, size: 4 } },
+                children: [run(doc.rodape, { tamanho: 16 }), run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
               }),
             ],
           }),
         },
         children: [
-          new Paragraph({ heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER, spacing: { after: 120, line: LINHA }, children: [run(doc.titulo.toLocaleUpperCase("pt-BR"), { negrito: true })] }),
-          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 400, line: LINHA }, children: [run(doc.subtitulo, { tamanho: 22 })] }),
+          new Paragraph({ heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER, spacing: { before: 120, after: 120, line: LINHA }, children: [run(doc.titulo.toLocaleUpperCase("pt-BR"), { negrito: true })] }),
+          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 360, line: LINHA }, border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 8 } }, children: [run(doc.subtitulo, { tamanho: 22 })] }),
           ...doc.blocos.flatMap((b) => blocos(b, quadro)),
         ],
       },

@@ -2,6 +2,17 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.2.1 (2026-12-11)
+
+Formatação e leitura dos documentos (Word e PDF), a partir do teste do usuário dentro do Claude (salvar Word, PDF e caso funcionou):
+
+- Cabeçalho de identificação com filete em todas as páginas e rodapé com filete e "Página N de M"; sem logotipo institucional (a ferramenta não foi conferida pelo CAOMA).
+- Quadro "Em resumo" no início da memória: cada parcela, a situação e o valor ou o próximo passo; situação com fundo de cor e nome escrito.
+- Avisos em caixa sombreada com barra lateral.
+- Quadros sempre dentro da largura da página; quadros largos com poucas linhas são girados (cada coluna vira uma linha), sem partir palavras.
+- Colunas estreitas alinhadas à esquerda; texto corrido e colunas largas continuam justificados; hifenização automática em português no Word.
+- Título e legenda de quadro nunca ficam sozinhos no pé da página; seção sem números diz o que falta.
+
 ## 1.2.0 (2026-12-11)
 
 Dez faltas do mapa dos critérios, conforme as notas; onde a nota não dá número, entram campo, trava ou aviso, sem valor inventado.

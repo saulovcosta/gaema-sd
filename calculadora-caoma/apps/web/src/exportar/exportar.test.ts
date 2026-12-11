@@ -2,8 +2,8 @@ import { calcularCaso, exemploRevisao92, gerarClausulas, gerarFicha, gerarMemori
 import { Packer } from "docx";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { montarDocx } from "./docx";
-import { definicaoPdf } from "./pdf";
+import { largurasDocx, montarDocx } from "./docx";
+import { definicaoPdf, largurasPdf } from "./pdf";
 
 const META = { dataEmissao: "2026-12-11", versaoAplicativo: "0.1.0" };
 const caso = exemploRevisao92();
@@ -67,12 +67,24 @@ describe("Exportação em Word e PDF", () => {
   it("a definição do PDF leva todos os blocos, na ordem, com título e rodapé", () => {
     for (const doc of [gerarMemoria(caso, calculo, META), gerarFicha(caso, calculo, META), gerarClausulas(caso, calculo, META)]) {
       const def = definicaoPdf(doc) as { content: unknown[]; footer: (a: number, b: number) => unknown };
-      expect(def.content).toHaveLength(doc.blocos.length + 2);
+      // título, subtítulo e filete, mais um item por bloco
+      expect(def.content).toHaveLength(doc.blocos.length + 3);
       const texto = JSON.stringify(def.content);
       expect(texto).toContain(doc.titulo.toLocaleUpperCase("pt-BR"));
       expect(JSON.stringify(def.footer(1, 3))).toContain("Página 1 de 3");
     }
     expect(JSON.stringify(definicaoPdf(gerarFicha(caso, calculo, META)))).toContain("R$ 59.720");
+  });
+
+  it("todo quadro cabe na largura útil do A4 e a situação da parcela tem cor e nome escritos", () => {
+    for (let n = 1; n <= 10; n += 1) {
+      const soma = largurasPdf(n).reduce((a, b) => a + b + 8.5, 0);
+      expect(soma).toBeLessThanOrEqual((21 - 5) * 28.3465 + 1e-6);
+      expect(largurasDocx(n).reduce((a, b) => a + b, 0)).toBe(9071);
+    }
+    const t = JSON.stringify(definicaoPdf(gerarMemoria(caso, calculo, META)));
+    expect(t).toContain("#E2EFDA");
+    expect(t).toContain("Em resumo".toLocaleUpperCase("pt-BR"));
   });
 
   it("segue a formatação das notas do CAOMA: Times New Roman 12, justificado, recuo de 1,25 cm, quadros numerados", async () => {

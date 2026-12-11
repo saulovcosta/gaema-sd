@@ -441,3 +441,8 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Fogos sucessivos:** intervalos por estrato que somam tₑ (NT 027/2026, seção 3.3).
 - **Esquemas:** desmatamento 5, incêndio 4, mineração 4.
 
+## DEC-044 — Calculadora CAOMA, versão 1.2.1: formatação dos documentos e marca institucional (11/12/2026)
+- **Visual law dentro do padrão das notas:** cabeçalho e rodapé de identificação com filete, quadro "Em resumo", situação das parcelas com cor e nome escrito, avisos em caixa sombreada, quadros dentro da largura útil (girados quando largos), colunas estreitas à esquerda, hifenização em português no Word.
+- **Marca institucional:** o logotipo do Caoma e do Ministério Público (cabeçalho das notas técnicas) não entra nos documentos gerados pela página pública, porque a ferramenta não foi conferida pelo CAOMA e qualquer pessoa com o link geraria documento com a marca. Entra só com autorização do CAOMA, por decisão registrada.
+- **Teste do usuário dentro do Claude:** salvar Word, PDF e caso funcionou (informado pelo usuário em 11/12/2026).
+

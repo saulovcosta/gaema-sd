@@ -175,7 +175,7 @@ Fase 6, em 03/10/2026:
 
 ## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 a DEC-041)
 
-Atualizado em 11/12/2026, versão 1.2.0 (1.1.0: quadro "O que move o resultado", circunstâncias do dano moral coletivo e mapa dos critérios; 1.2.0: dez faltas do mapa implementadas). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+Atualizado em 11/12/2026, versão 1.2.1 (1.2.1: formatação e leitura do Word e do PDF; 1.1.0: quadro "O que move o resultado", circunstâncias do dano moral coletivo e mapa dos critérios; 1.2.0: dez faltas do mapa implementadas). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
 
 - UNITÁRIO: `npm test` → 274 testes aprovados (os três módulos com os custos da Portaria Ibama nº 118/2022, regra da soma da supressão irregular, pesos na mineração, travas, esquemas e migrações, tabelas, documentos, exportação, teste de todas as variáveis). `npm run typecheck` sem erros.
 - NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações em 19 telas e nenhum pedido externo).

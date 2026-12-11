@@ -12,7 +12,7 @@ import { dataBR } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
-import { blocosAtribuicao, blocosConflitos, blocosParcelas, blocosRito } from "./docmodulos";
+import { blocosAtribuicao, blocosConflitos, blocosParcelas, blocosResumo, blocosRito } from "./docmodulos";
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
 import { NOME_RESPOSTA } from "./comum";
 import { NOME_ESFERA } from "./apoio";
@@ -194,6 +194,8 @@ function tabelaCenarios(c: Calculo): Bloco[] {
 export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const b: Bloco[] = [];
   const usadas = tabelasUsadas(c);
+  const exResumo = calcularExtrasDesmatamento(caso, c);
+  b.push(...blocosResumo(exResumo.parcelas, c.problemas.filter((x) => x.nivel === "erro").length));
   b.push(...blocoProblemas(c));
 
   b.push(h(2, "1. Identificação"));

@@ -94,6 +94,7 @@ export function blocosParcelas(parcelas: Parcela[]): Bloco[] {
 export function blocosNumeros(numeros: (Numero | null | undefined)[]): Bloco[] {
   const lista = numeros.filter((n): n is Numero => !!n && Number.isFinite(n.valor));
   const b: Bloco[] = [];
+  if (lista.length === 0) b.push(p("Ainda não há números calculados: faltam as entradas indicadas nas pendências do início deste documento."));
   for (const n of lista) {
     b.push(h(3, n.rotulo));
     b.push(
@@ -135,6 +136,26 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
   ];
 }
 
+/**
+ * Quadro de abertura (visual law): o que o documento contém, em uma tabela curta, antes do detalhe.
+ * Não soma parcelas de naturezas diferentes.
+ */
+export function blocosResumo(parcelas: Parcela[], pendencias: number): Bloco[] {
+  return [
+    h(2, "Em resumo"),
+    tabela(
+      "O que esta memória contém",
+      ["Parcela", "Situação", "Valor ou próximo passo"],
+      parcelas.map((x) => [x.nome, NOME_ESTADO[x.estado], x.valor ? rotuloParcela(x) : x.diligencia || x.motivo]),
+    ),
+    p(
+      pendencias > 0
+        ? `Há ${pendencias} ${pendencias === 1 ? "pendência" : "pendências"} de entrada, listada${pendencias === 1 ? "" : "s"} logo abaixo. Enquanto houver pendência, a memória é parcial e não deve instruir peça ou termo.`
+        : "Não há pendência de entrada. Cada número traz, adiante, a fórmula, a conta, as entradas e a fonte.",
+    ),
+  ];
+}
+
 function blocosDeducoes(lista: DeducaoOutraEsfera[], r: ResultadoDeducoes, parcelas: Parcela[], fonte: string): Bloco[] {
   if (lista.length === 0) return [p("Nenhum pagamento ou execução em outra esfera foi informado.")];
   const nome = (id: string): string => parcelas.find((x) => x.id === id)?.nome ?? (id || "não escolhida");
@@ -173,7 +194,7 @@ function blocosDanoMoral(dm: DanoMoral, extra: string[][], lista: CircunstanciaD
 // ---------------------------------------------------------------------------
 
 export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento): Documento {
-  const b: Bloco[] = [...blocosAvisos(c.problemas)];
+  const b: Bloco[] = [...blocosResumo(c.parcelas, c.problemas.filter((x) => x.nivel === "erro").length), ...blocosAvisos(c.problemas)];
   if (!c.imputacao.permitida) b.push(aviso("Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo));
   b.push(h(2, "1. Identificação"));
   b.push(
@@ -317,7 +338,7 @@ export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, me
 // ---------------------------------------------------------------------------
 
 export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, meta: MetaDocumento): Documento {
-  const b: Bloco[] = [...blocosAvisos(c.problemas)];
+  const b: Bloco[] = [...blocosResumo(c.parcelas, c.problemas.filter((x) => x.nivel === "erro").length), ...blocosAvisos(c.problemas)];
   for (const a of c.alertaUniao) b.push(aviso(a));
   b.push(h(2, "1. Identificação e lavra"));
   b.push(
