@@ -180,7 +180,7 @@ Atualizado em 11/12/2026, versão 0.3.0. Projeto separado, em `calculadora-caoma
 - UNITÁRIO: `npm test` → 221 testes aprovados (os três módulos, travas, esquema 4 e migrações, tabelas, documentos, exportação no padrão das notas, teste de todas as variáveis nos três módulos). `npm run typecheck` sem erros.
 - NAVEGADOR AUTOMATIZADO: `npm run e2e` → 113 de 113 conferências aprovadas no Chromium (os três módulos, valores de teste das notas, rótulos tE e tA, duas moedas, documentos, PDF, DOCX, JSON, uso sem internet, teclado, 390 px, axe-core sem violações em 19 telas, nenhum pedido externo).
 - NAVEGADOR AUTOMATIZADO: versão de artefato (`npm run build:artefato`), servida localmente → 18 de 18.
-- Página de artefato: a versão publicada é a 0.2.0; a 0.3.0 espera confirmação do usuário para ser republicada (o artefato é público). Uso dentro do Claude: NÃO EXECUTADO.
+- Página de artefato pública republicada com a 0.3.0 em 11/12/2026, com confirmação do usuário. Uso dentro do Claude: NÃO EXECUTADO.
 - Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (107 itens, nenhum divergente; pendências na seção 6).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.
 - Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas (atribuição conferida só contra as notas); Portaria Ibama nº 118/2022 não aberta; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; duas decisões registradas como conflito (soma de reserva legal e supressão sem autorização; agregação de atributos na mineração).
