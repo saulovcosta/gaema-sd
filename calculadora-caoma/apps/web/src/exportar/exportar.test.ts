@@ -1,0 +1,77 @@
+import { calcularCaso, exemploRevisao92, gerarClausulas, gerarFicha, gerarMemoria } from "@caoma/core";
+import { Packer } from "docx";
+import { inflateRawSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { montarDocx } from "./docx";
+import { definicaoPdf } from "./pdf";
+
+const META = { dataEmissao: "2026-12-11", versaoAplicativo: "0.1.0" };
+const caso = exemploRevisao92();
+const calculo = calcularCaso(caso);
+
+/** Extrai um arquivo de dentro do .docx (que é um zip) sem depender de biblioteca. */
+function lerDoZip(zip: Buffer, nome: string): string {
+  let pos = 0;
+  while (pos < zip.length - 4 && zip.readUInt32LE(pos) === 0x04034b50) {
+    const metodo = zip.readUInt16LE(pos + 8);
+    const tamanhoComprimido = zip.readUInt32LE(pos + 18);
+    const tamanhoNome = zip.readUInt16LE(pos + 26);
+    const tamanhoExtra = zip.readUInt16LE(pos + 28);
+    const arquivo = zip.subarray(pos + 30, pos + 30 + tamanhoNome).toString("utf8");
+    const inicio = pos + 30 + tamanhoNome + tamanhoExtra;
+    if (arquivo === nome) {
+      const dados = zip.subarray(inicio, inicio + tamanhoComprimido);
+      return (metodo === 0 ? dados : inflateRawSync(dados)).toString("utf8");
+    }
+    pos = inicio + tamanhoComprimido;
+  }
+  // Quando o zip usa descritor de dados, procura pelo diretório central.
+  const fim = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  let p = zip.readUInt32LE(fim + 16);
+  const total = zip.readUInt16LE(fim + 10);
+  for (let i = 0; i < total; i += 1) {
+    const metodo = zip.readUInt16LE(p + 10);
+    const tamanhoComprimido = zip.readUInt32LE(p + 20);
+    const tamanhoNome = zip.readUInt16LE(p + 28);
+    const tamanhoExtra = zip.readUInt16LE(p + 30);
+    const tamanhoComentario = zip.readUInt16LE(p + 32);
+    const deslocamento = zip.readUInt32LE(p + 42);
+    const arquivo = zip.subarray(p + 46, p + 46 + tamanhoNome).toString("utf8");
+    if (arquivo === nome) {
+      const nomeLocal = zip.readUInt16LE(deslocamento + 26);
+      const extraLocal = zip.readUInt16LE(deslocamento + 28);
+      const inicio = deslocamento + 30 + nomeLocal + extraLocal;
+      const dados = zip.subarray(inicio, inicio + tamanhoComprimido);
+      return (metodo === 0 ? dados : inflateRawSync(dados)).toString("utf8");
+    }
+    p += 46 + tamanhoNome + tamanhoExtra + tamanhoComentario;
+  }
+  throw new Error(`arquivo ${nome} não encontrado no zip`);
+}
+
+describe("Exportação em Word e PDF", () => {
+  it("o DOCX da memória leva os números do caso", async () => {
+    const buffer = await Packer.toBuffer(montarDocx(gerarMemoria(caso, calculo, META)));
+    const xml = lerDoZip(buffer, "word/document.xml");
+    for (const trecho of ["112,5 ha-ano", "R$ 40.370", "R$ 37.500", "R$ 59.720", "R$ 77.870", "Subtotal antes de monitoramento e garantia."]) {
+      expect(xml, trecho).toContain(trecho);
+    }
+  });
+
+  it("o DOCX das cláusulas leva a cláusula da conta de carbono preenchida", async () => {
+    const buffer = await Packer.toBuffer(montarDocx(gerarClausulas(caso, calculo, META)));
+    const xml = lerDoZip(buffer, "word/document.xml");
+    expect(xml).toContain("A parcela climática corresponde à emissão de 1.468 tCO₂");
+  });
+
+  it("a definição do PDF leva todos os blocos, na ordem, com título e rodapé", () => {
+    for (const doc of [gerarMemoria(caso, calculo, META), gerarFicha(caso, calculo, META), gerarClausulas(caso, calculo, META)]) {
+      const def = definicaoPdf(doc) as { content: unknown[]; footer: (a: number, b: number) => unknown };
+      expect(def.content).toHaveLength(doc.blocos.length + 2);
+      const texto = JSON.stringify(def.content);
+      expect(texto).toContain(doc.titulo);
+      expect(JSON.stringify(def.footer(1, 3))).toContain("Página 1 de 3");
+    }
+    expect(JSON.stringify(definicaoPdf(gerarFicha(caso, calculo, META)))).toContain("R$ 59.720");
+  });
+});
