@@ -173,15 +173,19 @@ Fase 6, em 03/10/2026:
 
 **NÃO EXECUTADOS:** teste da interface e do relatório com **leitor de tela** e com **pessoas usuárias** (campo e escritório); **autenticação real**; uso fora de 127.0.0.1; **abertura, validação e publicação do XLSForm no Survey123 Connect**; formato real de exportação do Survey123; qualquer acesso a ArcGIS, Radar Ambiental ou Painel do art. 18; sincronização em rede ou aparelho reais (GPS real); mapa base offline; carga e desempenho; backup agendado, retenção e guarda institucional da âncora; **revisão independente humana ou de terceiros**; capacitação de turma; varredura de dependências em rotina automática; teste em navegadores além do Chromium e em celular físico.
 
-## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038)
+## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 e DEC-039)
 
-Atualizado em 11/12/2026. Projeto separado, em `calculadora-caoma/`. Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+Atualizado em 11/12/2026, versão 0.2.0. Projeto separado, em `calculadora-caoma/`. Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
 
-- UNITÁRIO: `npm test` → 112 testes aprovados (fórmulas da Nota Técnica CAOMA v8.2, travas, esquema e migração do arquivo, tabelas, documentos, exportação). `npm run typecheck` sem erros.
-- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 70 de 70 conferências aprovadas no Chromium (números dos exemplos, digitação campo a campo, PDF, DOCX, JSON, importação do esquema 1, uso sem internet, teclado, 390 px, axe-core sem violações nas telas percorridas, nenhum pedido a endereço externo).
+- UNITÁRIO: `npm test` → 137 testes aprovados (fórmulas da Nota Técnica CAOMA v8.2, travas, esquema 3 e migrações do arquivo, tabelas, documentos, exportação, resumo em linguagem simples e teste de todas as variáveis). `npm run typecheck` sem erros.
+- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 82 de 82 conferências aprovadas no Chromium (números dos exemplos, digitação campo a campo, PDF, DOCX, JSON, importação do esquema 1, uso sem internet, teclado, 390 px, axe-core sem violações nas telas percorridas, nenhum pedido a endereço externo).
+- NAVEGADOR AUTOMATIZADO: versão para página de artefato do Claude (`npm run build:artefato`), servida localmente → 18 de 18 conferências aprovadas.
+- Página de artefato publicada, privada ao dono. Uso dentro do Claude (salvar arquivos, guardar casos, instalar como aplicativo de computador): NÃO EXECUTADO.
+- Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (49 itens comparados por programa ou lidos em portal oficial, nenhum divergente; pendências na seção 6 da matriz).
+- Duas leituras críticas por agentes de IA (fidelidade à nota e uso por leigos): não valem como revisão humana. O que ficou sem tratar está na seção 12 do README da pasta.
 - Criação dos projetos de celular (Capacitor) e de computador (Tauri) pelos scripts: executada numa cópia de teste.
-- NÃO EXECUTADOS: compilação e uso dos aplicativos de celular e de computador; salvamento de arquivos dentro deles; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência dos números e dos textos pelo CAOMA.
-- Pendências: data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5 (ver README da pasta); identificador, ícone e assinatura institucionais.
+- NÃO EXECUTADOS: compilação e uso dos aplicativos de celular e de computador; salvamento de arquivos dentro deles; hospedagem em endereço com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência dos números e dos textos pelo CAOMA.
+- Pendências: data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; fator 3,67 diante dos valores do Quadro A7 (que fecham com 44/12); fatores do fogo para formação florestal; texto da Portaria Ibama nº 118/2022 não aberto; número oficial da nota; identificador, ícone e assinatura institucionais.
 
 ## Falta
 

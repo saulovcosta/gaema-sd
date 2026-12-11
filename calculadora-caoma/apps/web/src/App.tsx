@@ -1,10 +1,13 @@
 /** Casca do aplicativo: cabeçalho, navegação entre passos e gravação local. Só chama o núcleo. */
-import { aplicarTriagem, calcularCaso, clonarCaso, precoMinimoDaTabela, problemasDoPasso, VERSAO_NOTA } from "@caoma/core";
+import { aplicarTriagem, calcularCaso, clonarCaso, importarCaso, precoMinimoDaTabela, problemasDoPasso, VERSAO_ESQUEMA, VERSAO_NOTA } from "@caoma/core";
 import type { Calculo, Caso, PassoId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { gravarCaso, lerCaso } from "./armazenamento";
+import { gravarCaso, lerCaso, prepararSalvamento } from "./armazenamento";
 import { Inicio } from "./inicio";
+import { Ligacao } from "./ligacao";
+import { Palavras } from "./palavras";
+import { assinarRota, irPara, lerRotaBruta, NO_ARTEFATO } from "./rota";
 import { PASSO_MARCOS, PASSOS, type DefinicaoPasso, type PropsPasso } from "./passos";
 import { Resultado } from "./resultado";
 
@@ -24,16 +27,9 @@ interface Rota {
 }
 
 function lerRota(): Rota {
-  const partes = window.location.hash.replace(/^#\/?/, "").split("/");
-  if (partes[0] === "caso" && partes[1]) {
-    const passo = TODOS.find((p) => p.id === partes[2])?.id ?? "onde";
-    return { casoId: decodeURIComponent(partes[1]), passo };
-  }
-  return { casoId: null, passo: "onde" };
-}
-
-function irPara(casoId: string | null, passo: PassoId = "onde"): void {
-  window.location.hash = casoId ? `#/caso/${encodeURIComponent(casoId)}/${passo}` : "#/";
+  const bruta = lerRotaBruta();
+  if (!bruta.casoId) return { casoId: null, passo: "onde" };
+  return { casoId: bruta.casoId, passo: TODOS.find((p) => p.id === bruta.passo)?.id ?? "onde" };
 }
 
 function situacao(calculo: Calculo, passo: PassoId): "falta" | "atencao" | "ok" {
@@ -57,8 +53,21 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
     setNaoAchado(false);
     void lerCaso(casoId).then((r) => {
       if (!vivo) return;
-      if (r) setCaso(r.caso.modo === "triagem" ? aplicarTriagem(r.caso, TABELAS) : r.caso);
-      else setNaoAchado(true);
+      if (!r) {
+        setNaoAchado(true);
+        return;
+      }
+      // Caso guardado por versão anterior do aplicativo: passa pela mesma conversão do arquivo importado.
+      let lido = r.caso;
+      if (lido.schemaVersion !== VERSAO_ESQUEMA) {
+        try {
+          lido = importarCaso(lido).caso;
+        } catch {
+          setNaoAchado(true);
+          return;
+        }
+      }
+      setCaso(lido.modo === "triagem" ? aplicarTriagem(lido, TABELAS) : lido);
     });
     return () => {
       vivo = false;
@@ -78,6 +87,8 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
   useEffect(() => {
     if (!aberto) return;
     titulo.current?.focus();
+    // No celular, o trilho rola de lado: traz o passo atual para a vista.
+    document.querySelector('.passo-link[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "center" });
     window.scrollTo(0, 0);
   }, [passo, aberto]);
 
@@ -97,9 +108,9 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
       <div className="conteudo">
         <h1>Caso não encontrado neste aparelho</h1>
         <p>Ele pode ter sido apagado ou aberto em outro aparelho.</p>
-        <a className="botao" href="#/">
+        <Ligacao className="botao" casoId={null}>
           Ver os casos deste aparelho
-        </a>
+        </Ligacao>
       </div>
     );
   }
@@ -124,18 +135,23 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
             const s = situacao(calculo, p.id);
             return (
               <li key={p.id} className={p.id === "marcos" ? "depois" : undefined}>
-                <a href={`#/caso/${encodeURIComponent(casoId)}/${p.id}`} aria-current={p.id === passo ? "step" : undefined} className={`passo-link ${s}`}>
+                <Ligacao casoId={casoId} passo={p.id} atual={p.id === passo} className={`passo-link ${s}`}>
                   <span className="passo-numero" aria-hidden="true">
                     {p.id === "marcos" ? "+" : i + 1}
                   </span>
                   <span className="passo-nome">{p.curto}</span>
                   <span className="so-leitor">, {TEXTO_SITUACAO[s]}</span>
                   <span className={`marca ${s}`} aria-hidden="true" />
-                </a>
+                </Ligacao>
               </li>
             );
           })}
         </ol>
+        <p className="trilho-legenda">
+          <span className="marca ok" aria-hidden="true" /> sem pendência
+          <span className="marca atencao" aria-hidden="true" /> com aviso
+          <span className="marca falta" aria-hidden="true" /> falta preencher
+        </p>
         </div>
       </nav>
 
@@ -145,19 +161,19 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
           {definicao.pergunta}
         </h1>
         <p className="explicacao">{definicao.explicacao}</p>
-        <definicao.Tela caso={caso} calculo={calculo} mudar={mudar} />
+        <definicao.Tela caso={caso} calculo={calculo} mudar={mudar} casoId={casoId} />
         <div className="navegacao">
           {anterior ? (
-            <a className="botao secundario" href={`#/caso/${encodeURIComponent(casoId)}/${anterior.id}`}>
+            <Ligacao className="botao secundario" casoId={casoId} passo={anterior.id}>
               Voltar: {anterior.curto}
-            </a>
+            </Ligacao>
           ) : (
             <span />
           )}
           {proximo ? (
-            <a className="botao" href={`#/caso/${encodeURIComponent(casoId)}/${proximo.id}`}>
+            <Ligacao className="botao" casoId={casoId} passo={proximo.id}>
               Seguir: {proximo.curto}
-            </a>
+            </Ligacao>
           ) : null}
         </div>
         <p className="estado" role="status" aria-live="polite">
@@ -171,15 +187,16 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: PassoId }): ReactN
 export function App(): ReactNode {
   const [rota, setRota] = useState<Rota>(lerRota);
   const [semRede, setSemRede] = useState(!navigator.onLine);
+  const [palavras, setPalavras] = useState(false);
 
   useEffect(() => {
-    const aoMudar = (): void => setRota(lerRota());
+    prepararSalvamento();
     const rede = (): void => setSemRede(!navigator.onLine);
-    window.addEventListener("hashchange", aoMudar);
+    const soltar = assinarRota(() => setRota(lerRota()));
     window.addEventListener("online", rede);
     window.addEventListener("offline", rede);
     return () => {
-      window.removeEventListener("hashchange", aoMudar);
+      soltar();
       window.removeEventListener("online", rede);
       window.removeEventListener("offline", rede);
     };
@@ -195,22 +212,28 @@ export function App(): ReactNode {
       <a className="pular" href="#conteudo">
         Ir para o conteúdo
       </a>
+      <aside className="faixa-teste" aria-label="Aviso sobre esta versão">
+        <p>Versão de teste, ainda não conferida pelo CAOMA. Não substitui o parecer técnico.</p>
+      </aside>
       <header className="topo">
-        <a className="marca-app" href="#/">
+        <Ligacao className="marca-app" casoId={null}>
           <img src="favicon.svg" alt="" width="32" height="32" />
           <span>
             <span className="marca-nome">Calculadora CAOMA</span>
             <span className="marca-sub">de Dano Ambiental</span>
           </span>
-        </a>
+        </Ligacao>
         <p className="topo-info">
-          {semRede ? "Sem internet: tudo continua funcionando. " : ""}
-          Nota Técnica v{VERSAO_NOTA}. Dados só neste aparelho.
+          {semRede && !NO_ARTEFATO ? "Sem internet: tudo continua funcionando. " : ""}
+          Nota Técnica v{VERSAO_NOTA}. {NO_ARTEFATO ? "Nada é enviado a servidor." : "Dados só neste aparelho."}
         </p>
+        <button type="button" className="topo-link discreto" onClick={() => setPalavras(true)}>
+          Palavras usadas
+        </button>
         {rota.casoId ? (
-          <a className="topo-link" href="#/">
+          <Ligacao className="topo-link" casoId={null}>
             Meus casos
-          </a>
+          </Ligacao>
         ) : null}
       </header>
       {rota.casoId ? (
@@ -225,6 +248,7 @@ export function App(): ReactNode {
           Calculadora CAOMA de Dano Ambiental, versão {__VERSAO_APLICATIVO__}. Segue a Nota Técnica CAOMA v{VERSAO_NOTA}. Apoio ao cálculo: o resultado depende da prova de cada número e da declaração da sua fonte, e não substitui o parecer técnico.
         </p>
       </footer>
+      <Palavras aberto={palavras} fechar={() => setPalavras(false)} />
     </>
   );
 }

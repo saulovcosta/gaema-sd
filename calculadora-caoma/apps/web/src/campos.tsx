@@ -56,7 +56,10 @@ export function CampoNumero(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.valor]);
   const unidade = p.percentual ? "%" : p.unidade;
-  const descricoes = [p.ajuda ? `${id}-ajuda` : "", invalido ? `${id}-erro` : "", unidade ? `${id}-un` : ""].filter(Boolean).join(" ");
+  // O ponto pode ser milhar ou decimal: quando ele aparece, a tela repete como o número foi lido.
+  const lidoAgora = lerNumero(texto);
+  const eco = texto.includes(".") && lidoAgora !== null ? `Lido como ${lidoAgora.toLocaleString("pt-BR", { maximumFractionDigits: 6 })}${unidade ? ` ${unidade}` : ""}. Para decimais, use vírgula.` : null;
+  const descricoes = [p.ajuda ? `${id}-ajuda` : "", invalido ? `${id}-erro` : "", eco ? `${id}-eco` : "", unidade ? `${id}-un` : ""].filter(Boolean).join(" ");
   return (
     <div className="campo campo-numero">
       <label htmlFor={id}>{p.rotulo}</label>
@@ -89,6 +92,11 @@ export function CampoNumero(
       {invalido ? (
         <p className="erro-campo" id={`${id}-erro`}>
           Digite só o número, com vírgula para os decimais.
+        </p>
+      ) : null}
+      {eco ? (
+        <p className="eco-numero" id={`${id}-eco`}>
+          {eco}
         </p>
       ) : null}
       {p.ajuda ? (

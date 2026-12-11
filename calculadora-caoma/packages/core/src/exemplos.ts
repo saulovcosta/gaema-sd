@@ -29,6 +29,8 @@ export function casoVazio(id: string): Caso {
       deficitInicial: null,
       deficitResidual: null,
       prazoRecuperacaoAnos: null,
+      esperaAnos: 0,
+      referencia: { esperaAnos: null, duracaoAnos: null, fonte: "" },
       fonte: "",
       residualIncluiCarbono: false,
       intervalosPassados: [],
@@ -137,7 +139,8 @@ export function exemploSupressao91(): Caso {
     procedimento: "EXEMPLO 9.1 (hipotético)",
     poligono: "P-01",
     versaoCalculo: "1",
-    observacoes: "Exemplo ilustrativo da seção 9.1 da nota. Valores hipotéticos: não são parâmetro de referência.",
+    observacoes:
+      "Exemplo ilustrativo da seção 9.1 da nota. Valores hipotéticos: não são parâmetro de referência. Vêm da nota: área, percentuais, prazos, custos, estoque de carbono, preço, câmbio, proveito e o projeto de 5,0 ha permanente (Proposta C do Quadro 4). São do aplicativo, só para o exemplo abrir completo: as datas do calendário, a servidão averbada, a linha de base zero e as fontes escritas nos campos.",
   };
   caso.evento = "supressao";
   caso.area = { hectares: 10, fonte: HIP_91 };
@@ -147,6 +150,8 @@ export function exemploSupressao91(): Caso {
     deficitInicial: 1,
     deficitResidual: 0.1,
     prazoRecuperacaoAnos: 15,
+    esperaAnos: 0,
+    referencia: { esperaAnos: 1, duracaoAnos: 20, fonte: `${HIP_91}: cenário de referência com um ano de espera e 20 anos de recuperação (Quadro 4)` },
     fonte: `${HIP_91}: atributo mais lento (estrato rasteiro), que perde tudo e recupera 90% em 15 anos`,
     residualIncluiCarbono: false,
     intervalosPassados: [],
@@ -183,7 +188,7 @@ export function exemploSupressao91(): Caso {
   caso.proveito = {
     rendaPorHaAno: p(300, HIP_91, DATA_EXEMPLO),
     anos: 3,
-    medida: "Arrendamento por hectare por ano",
+    medida: "Vantagem provada por hectare por ano (a nota não diz qual foi a medida no exemplo)",
     prova: "Prova hipotética do exemplo (contrato, imagens temporais e relatórios)",
   };
   caso.conferencia = {
@@ -225,7 +230,8 @@ export function exemploIncendio93(): Caso {
     procedimento: "EXEMPLO 9.3 (hipotético)",
     poligono: "P-01",
     versaoCalculo: "1",
-    observacoes: "Exemplo ilustrativo da seção 9.3 da nota. Valores hipotéticos: não são parâmetro de referência.",
+    observacoes:
+      "Exemplo ilustrativo da seção 9.3 da nota. Valores hipotéticos: não são parâmetro de referência. Vêm da seção 9.3: área, déficit de 60%, rebrota em três anos, material combustível, fatores do fogo e o acréscimo de 6%. A seção 9.3 converte a perda só pelo valor dos serviços (R$ 18.000), que aqui aparece como conferência. São do aplicativo, para o exemplo abrir completo: a compensação em dinheiro pelo custo do projeto (premissas do Quadro A5 e custo do exemplo 9.1), as datas do calendário e o custo zero da rebrota.",
   };
   caso.evento = "incendio";
   caso.area = { hectares: 10, fonte: HIP_93 };
@@ -235,6 +241,8 @@ export function exemploIncendio93(): Caso {
     deficitInicial: 0.6,
     deficitResidual: 0,
     prazoRecuperacaoAnos: 0,
+    esperaAnos: 0,
+    referencia: { esperaAnos: null, duracaoAnos: null, fonte: "" },
     fonte: `${HIP_93}: déficit inicial de 60% e regeneração por rebrota em três anos contados do evento`,
     residualIncluiCarbono: false,
     intervalosPassados: [{ anos: 3, deficitMedio: 0.3, fonte: `${HIP_93}: o déficit cai de 60% a zero em três anos (média de 30%)` }],
@@ -248,11 +256,11 @@ export function exemploIncendio93(): Caso {
     prazoAnos: 15,
     permanencia: "permanente",
     tecnica: "conducao",
-    custoPorHa: p(1900, HIP_91, "2026-08-10"),
+    custoPorHa: p(1900, `${HIP_91}, reaproveitado aqui (a seção 9.3 não traz custo de projeto)`, "2026-08-10"),
     fonte: "Premissas do Quadro A5 da nota: projeto que alcança 90% da função de referência em 15 anos",
   };
   caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", "2026-08-10");
-  caso.clima.cambio = p(5.5, HIP_91, "2026-08-10");
+  caso.clima.cambio = p(5.5, `${HIP_91} (a seção 9.3 usa "o preço e o câmbio do exemplo anterior")`, "2026-08-10");
   caso.clima.incendio = {
     materialCombustivel: p(20, HIP_93),
     unidadeMaterial: "materia_seca",

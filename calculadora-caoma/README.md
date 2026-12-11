@@ -2,6 +2,8 @@
 
 Aplicativo de apoio ao cálculo do dano ambiental conforme a **Nota Técnica CAOMA sobre quantificação do dano ambiental, versão 8.2** (MPTO). Funciona no navegador, pode ser instalado e trabalha sem internet. Os dados ficam só no aparelho.
 
+"Versão 8.2" é como o arquivo da minuta foi entregue. O texto da nota traz "Nº ___/2026/CAOMA/MPTO"; quando houver número oficial, ele substitui a expressão nos documentos gerados.
+
 A calculadora faz as contas e mostra de onde vem cada número. Ela não substitui o parecer técnico: as respostas vêm do diagnóstico, salvo as que dependem de escolha jurídica do órgão de execução.
 
 ## 1. Nível de pronto
@@ -10,9 +12,12 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas, travas, esquema, tabelas, documentos e exportação (`npm test`) | UNITÁRIO | 112 testes aprovados |
+| Fórmulas, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 137 testes aprovados |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
-| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 70 de 70 conferências aprovadas |
+| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 82 de 82 conferências aprovadas |
+| Versão para página de artefato do Claude (`npm run build:artefato`), aberta por servidor local a 1280 e a 390 px | NAVEGADOR AUTOMATIZADO | 18 de 18 conferências aprovadas |
+| Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
+| Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 49 itens, nenhum divergente; pendências listadas na matriz |
 | Criação do projeto Android (Capacitor) e do projeto de computador (Tauri) pelos scripts | UNITÁRIO (só a criação dos projetos) | executada |
 | Compilação e uso do aplicativo de celular e do aplicativo de computador | NÃO EXECUTADO | exige Android Studio, Xcode ou as bibliotecas do Tauri |
 | Leitor de tela e teste com pessoas usuárias | NÃO EXECUTADO | |
@@ -20,6 +25,8 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 | Conferência dos números e dos textos pelo CAOMA | NÃO EXECUTADO | |
 
 O axe-core cobre só as regras automáticas de acessibilidade. Não se declara conformidade com a WCAG.
+
+A versão 0.2.0 passou por duas leituras críticas feitas por agentes de IA (fidelidade à nota e uso por leigos). Elas não valem como revisão humana nem como revisão de terceiros. O que foi corrigido está no [`CHANGELOG.md`](CHANGELOG.md); o que ficou em aberto está na seção 12.
 
 ## 2. Como usar
 
@@ -51,10 +58,11 @@ Para só abrir a calculadora, sem os comandos acima, há um script que instala, 
 scripts/abrir.sh
 ```
 
-Capturas de tela em [`docs/telas/`](docs/telas/): resultado, origem de um número e tela no celular.
+Capturas de tela em [`docs/telas/`](docs/telas/): início, resultado, compensação, origem de um número (captura da versão 0.1.0) e resultado no celular.
 
 - `npm run dev` abre a calculadora em `http://localhost:5173`.
 - `npm run build` gera a versão de distribuição em `apps/web/dist` (arquivos estáticos; basta hospedá-los em qualquer servidor com HTTPS para que o navegador ofereça a instalação).
+- `npm run build:artefato` gera em `apps/web/dist-artefato` a versão para publicar como página de artefato do Claude: sem service worker, sem troca de endereço, e com o salvamento de arquivos pelo recurso do próprio Claude. As contas e as telas são as mesmas.
 - `npm run e2e` precisa do Playwright e do Chromium instalados na máquina; sem eles, a verificação fica NÃO EXECUTADA.
 - `npm run verificar` roda tudo em sequência.
 
@@ -85,8 +93,9 @@ Arquivo: `packages/core/src/formulas.ts` (constantes em `constantes.ts`).
 
 | Nº | Conta | Função | Nota Técnica v8.2 |
 |---|---|---|---|
-| 1 | Perda passada = A × d × (t1 − t0); perda futura = A × (d + r)/2 × tR | `perdaPassada`, `perdaPassadaPorIntervalos`, `perdaFutura` | Seção 5.3; Anexo V, letras "c" e "e" |
-| 2 | Fator simples = [td + (1 + r)/2 × tR] ÷ [g × tp/2 + g × (30 − tp)], mais r ÷ g | `fatorSimples` | Seções 5.3 e 5.6; Quadros A5 e A10 |
+| 1 | Perda passada = A × d × (t1 − t0); perda futura = A × [d × D + (d − r) × tR/2 + r × tR], em que D é a espera até o início da recuperação (com D = 0, é A × (d + r)/2 × tR) | `perdaPassada`, `perdaPassadaPorIntervalos`, `perdaFutura` | Seção 5.3; Anexo V, letras "c" e "e" |
+| 1 | Cenário de referência: a mesma perda com outra espera e outra duração, só para comparar (120 ha-ano e diferença de 31,5 no exemplo) | `comparacaoDeCenarios` | Seção 5.3, Quadro 4 |
+| 2 | Fator simples = [td + (1 + r)/2 × tR] ÷ [g × tp/2 + g × (30 − tp)], mais r ÷ g. A nota não escreve essa expressão: ela foi deduzida da conta do Quadro A10 (11,25 ÷ 20,25) e reproduz os Quadros A5 e A10 | `fatorSimples` | Seções 5.3 e 5.6; Quadros A5 e A10 |
 | 3 | Fator com desconto de 3% ao ano, data-base em t1, ponto médio de cada ano | `fatorComDesconto` | Seção 5.5; Quadros A5 e A10 |
 | 4 | Conversão: projeto em área; custo do projeto; valor dos serviços só para conferência | `areaExigida`, `custoDoProjeto`, `valorDosServicos` | Seção 5.5 |
 | 5 | Clima, supressão: A × C × 3,67 × preço × câmbio | `emissaoSupressao`, `valorClima` | Seção 5.7; seção 6.1 |
@@ -108,7 +117,9 @@ Outras correspondências:
 | Memória de cálculo | `documentos.ts`, `gerarMemoria` | Anexo I, Quadro A1 |
 | Ficha de negociação | `documentos.ts`, `gerarFicha` | Anexo III, Quadro A2 |
 | Cláusulas | `documentos.ts`, `gerarClausulas` | Anexo IV (texto literal, com os números do caso) |
-| Perguntas dos passos | `apps/web/src/passos.tsx` | Anexo V |
+| Perguntas dos passos | `apps/web/src/passos.tsx` | Anexo V (seis perguntas literais, duas junções de letras e uma redação própria; ver a matriz de citações) |
+| Vocabulário e resumo em linguagem simples | `simples.ts` | Anexo V: sete frases literais, comparadas com a nota por programa fora do repositório (matriz de citações); um teste acusa alteração nelas. As demais explicações são da calculadora e aparecem com essa indicação |
+| Desenho da perda ao longo do tempo | `trajetoria.ts` (pontos) e `apps/web/src/figura.tsx` (desenho) | Seção 5.3 |
 | Tabelas de triagem | `packages/params/tabelas/*.json` | Quadros A5 e A7; seção 5.7 |
 
 ### O que a calculadora não tem, de propósito
@@ -144,12 +155,17 @@ O teste do Quadro A5 recalcula os 24 valores do quadro. Vinte e três batem com 
 1. **Prazo fracionário na contabilidade com desconto.** A nota calcula com anos inteiros. Quando o prazo tem fração de ano, o pedaço que sobra é contado pelo ponto médio dele mesmo. Com prazos inteiros o resultado é igual ao do Quadro A10. A tela avisa (`desconto.fracao`).
 2. **Déficit inicial diferente de 100% no fator simples.** A expressão da nota supõe supressão total. O código usa d × td + (d + r)/2 × tR, que se reduz à expressão da nota quando d = 1.
 3. **Perda passada por intervalos.** Opcional, pela soma A × d × Δt da seção 5.3, para casos em que o déficit variou antes do acordo (como no incêndio da seção 9.3).
-4. **Área do projeto informada menor que a calculada.** No exemplo, 5,0 ha informados contra 5,03 ha calculados: só aviso (`projeto.menor`), porque a nota apresenta a área com uma casa decimal.
+4. **Área do projeto.** Em branco, a calculadora usa a área que a conta pede (`areaProjeto.pelaConta`). Informada e menor que a da conta, gera aviso (`projeto.menor`) com o que falta; diferença só de arredondamento a uma casa (5,0 ha contra 5,03 ha, como no exemplo da nota) não gera aviso.
 5. **Crédito previsto da área recuperada.** É a fração do estoque original que a área deve recompor, multiplicada pela emissão (hipótese do Quadro A11). A fração é entrada do caso, com fonte.
 6. **Crédito do projeto.** Além de permanente, o projeto precisa de regime de proteção informado (reserva legal, APP ou servidão averbada).
 7. **Demais gases do incêndio (6%).** Ficam sempre em dinheiro; a rebrota não os abate (seção 9.3).
 8. **Valor da terra.** A calculadora mostra a razão e o aviso da seção 7.2. Não há limiar numérico, porque a nota não fixa nenhum.
-9. **Esquema 1 do arquivo.** Definido como o formato inicial, plano, com percentuais de 0 a 100. A migração para o esquema 2 está em `esquema.ts` e é testada.
+9. **Esquema 1 do arquivo.** Definido como o formato inicial, plano, com percentuais de 0 a 100. As migrações (1 para 2 e 2 para 3) estão em `esquema.ts` e são testadas.
+10. **Fator 3,67.** O texto da nota e o Protocolo do CNJ usam 3,67, e o exemplo da seção 9.1 (1.468 tCO₂) fecha com ele. Os valores em tCO₂ por hectare do Quadro A7 (146,4; 99,0; 182,5; 360,3) só fecham com 44/12. A calculadora usa 3,67 e dá 146,5 no cerrado típico. Nenhuma constante foi ajustada; a diferença foi relatada para o CAOMA decidir.
+11. **Déficit inicial igual a zero** é aceito (a perda fica zero e a tela informa). Antes era recusado.
+12. **Compensação convertida em dinheiro:** não há projeto executado, então o crédito de carbono do projeto é zero.
+13. **Triagem fora do alcance da nota:** incêndio e mata ciliar ou de galeria em modo de triagem geram aviso, porque a nota reserva a triagem a casos de pequena extensão, fora de áreas úmidas e de APP (seções 1 e 5.1).
+14. **Fatores do fogo para formação florestal (0,32 e 1.580):** o Protocolo do CNJ os atribui à Amazônia e à Mata Atlântica; a nota só traz 0,73 e 1.613 para o Cerrado. A calculadora os sugere para cerradão e mata ciliar ou de galeria (AUTORAL); o usuário pode trocar.
 
 ## 8. Tabelas de triagem
 
@@ -173,9 +189,9 @@ Rótulos de proveniência:
 
 ## 9. Arquivo do caso
 
-O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. A versão atual do esquema é a 2. `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
+O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. A versão atual do esquema é a 3 (acrescentou a espera até o início da recuperação e o cenário de referência). `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
 
-Para criar uma versão 3: subir `VERSAO_ESQUEMA`, escrever `migrar2para3`, incluí-la em `MIGRACOES` e acrescentar um arquivo de exemplo da versão 2 nos testes.
+Para criar uma versão 4: subir `VERSAO_ESQUEMA`, escrever `migrar3para4`, incluí-la em `MIGRACOES` e acrescentar um arquivo de exemplo da versão 3 nos testes.
 
 ## 10. Aplicativo de celular e de computador
 
@@ -212,13 +228,27 @@ npm run gerar
 
 Sem empacotar nada, a calculadora já pode ser instalada pelo navegador (Chrome, Edge ou Safari) quando hospedada em HTTPS: o navegador oferece "Instalar aplicativo" ou "Adicionar à tela de início".
 
+### Qual caminho usar
+
+| Objetivo | Caminho | Estado |
+|---|---|---|
+| Mostrar e testar com colegas, sem instalar nada | Página de artefato do Claude (`npm run build:artefato`) | Publicada e privada ao dono; uso dentro do Claude NÃO EXECUTADO |
+| Uso corrente em computador e celular, inclusive sem internet | Hospedar `apps/web/dist` em endereço com HTTPS e instalar pelo navegador | Verificado em navegador automatizado com servidor local; hospedagem NÃO EXECUTADA |
+| Aplicativo com instalador próprio | `apps/desktop` (Tauri) e `apps/mobile` (Capacitor) | Só a criação dos projetos foi testada |
+
+A página de artefato depende do Claude e de internet. O aplicativo instalado pelo navegador não depende de nenhum dos dois. Por isso o segundo caminho é o indicado para uso corrente.
+
 ## 11. Identidade visual
 
 A interface usa a paleta e a tipografia Archivo do sistema visual "Argos Inteligência Ambiental" indicado no pedido. O símbolo do Argos e a marca do MPTO **não** foram usados: o ícone do aplicativo é próprio e provisório. A definição da marca cabe à instituição.
 
 ## 12. Pendências
 
-- Conferência pelo CAOMA: números, textos da memória, da ficha e das cláusulas, e a diferença do Quadro A5.
+- Conferência pelo CAOMA: números, textos da memória, da ficha e das cláusulas, a diferença do Quadro A5, o fator 3,67 diante do Quadro A7 e os fatores do fogo para formação florestal.
+- Pendências de citação: ver a seção 6 da [matriz](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) (texto da Portaria Ibama nº 118/2022 não aberto; número oficial da nota).
+- Uso da página de artefato dentro do Claude (salvar arquivos, guardar casos, instalar como aplicativo): NÃO EXECUTADO.
+- Apontamentos de fidelidade à nota ainda não tratados: condições da conta de carbono não conferidas uma a uma (método com parecer, garantia desde a assinatura, projeto adicional à reserva legal e às APPs); marcos M0 e M1, indicadores e faixa de tolerância da seção 8.2; resultado só sai com todas as parcelas preenchidas, sem faixas; sem campo para deduções da via penal ou administrativa nem para créditos já verificados; incêndio com uma só área, sem estratos de severidade; atributo medido não é registrado; déficit do evento e déficit na data do acordo no mesmo campo; regra do excedente da conta de carbono; rótulos fixos de "acordo" também no ajuizamento; proveito só como renda por hectare por ano; preço abaixo do mínimo gera só aviso; quesitos do Anexo II não são gerados; aviso de subtotal mais curto que o da nota; fator total com projeto de 30 anos mostrado em uma só área.
+- Apontamentos de uso por leigos ainda não tratados: títulos das colunas dos cenários; campos de fonte em uma só linha; campo de data em navegador sem português; foco ao remover um marco; textos longos de ajuda em alguns passos.
 - Data-base dos custos do Quadro A7.
 - Leitor de tela, pessoas usuárias, outros navegadores e celular físico.
 - Compilação e teste dos aplicativos de celular e de computador; identificador e assinatura institucionais.

@@ -155,9 +155,9 @@ async function preencherCaso91(page) {
   await page.getByLabel("Fonte desta data").fill(HIP);
   // Passo 3
   await irAoPasso(page, "Quanto se perdeu");
-  await page.getByLabel("Déficit inicial (d)").fill("100");
-  await page.getByLabel("Prazo de recuperação (tR)").fill("15");
-  await page.getByLabel("Déficit residual (r)").fill("10");
+  await page.getByLabel("Quanto dos serviços da vegetação foi perdido").fill("100");
+  await page.getByLabel("Duração da recuperação", { exact: true }).fill("15");
+  await page.getByLabel("Quanto não volta mesmo depois da recuperação").fill("10");
   await page.getByLabel("Fonte do déficit, do prazo e do resíduo").fill(HIP);
   // Passo 4
   await irAoPasso(page, "Como recuperar");
@@ -167,8 +167,8 @@ async function preencherCaso91(page) {
   await irAoPasso(page, "Compensação");
   await page.getByRole("radio", { name: /^Projeto em área equivalente/ }).check();
   await page.getByRole("radio", { name: /^Com desconto de 3% ao ano/ }).check();
-  await page.getByLabel("Ganho do projeto (g)").fill("90");
-  await page.getByLabel("Prazo para o projeto atingir o ganho (tp)").fill("15");
+  await page.getByLabel("Até quanto o projeto recupera dos serviços da vegetação").fill("90");
+  await page.getByLabel("Em quantos anos o projeto chega lá").fill("15");
   await page.getByRole("radio", { name: /^Permanente/ }).check();
   await page.getByLabel("Área do projeto").fill("5,0");
   await grupo(page, "Técnica do projeto").getByRole("radio", { name: "Condução da regeneração natural" }).check();
@@ -195,7 +195,7 @@ async function preencherCaso91(page) {
   await irAoPasso(page, "Proveito e dano moral");
   await parametro(page, "Ganho provado por hectare e por ano", "300", HIP, D);
   await page.getByLabel("Por quantos anos").fill("3");
-  await page.getByLabel("O que foi medido").fill("Arrendamento");
+  await page.getByLabel("O que foi medido").fill("Vantagem provada");
   await page.getByLabel("Prova do ganho").fill("Prova hipotética");
   // Passo 8
   await irAoPasso(page, "Conferência");
@@ -244,6 +244,22 @@ try {
   const textoResultado = await page.locator("#conteudo").innerText();
   conferir("obrigações de fazer: R$ 28.500", textoResultado.includes("R$ 28.500"));
   conferir("configuração mais onerosa: R$ 464.370", textoResultado.includes("R$ 464.370"));
+  conferir("valor em destaque é o que se paga em dinheiro: R$ 9.000 no 1º cenário", cen.conta_duas_areas?.pecunia === "R$ 9.000", JSON.stringify(cen.conta_duas_areas));
+  const resumo = await page.locator("[data-resumo]").allInnerTexts();
+  conferir("resumo em poucas palavras com cinco itens", resumo.length === 5 && resumo.join(" ").includes("5,03 ha") && resumo.join(" ").includes("R$ 9.000"), resumo.join(" | ").slice(0, 200));
+  conferir("figura da perda ao longo do tempo desenhada", (await page.locator(".figura svg .fig-linha").count()) === 1);
+  await page.locator(".figura-quadro").focus();
+  await page.keyboard.press("End");
+  conferir("figura responde ao teclado", /%/.test((await page.locator(".figura [role=status]").innerText()) ?? ""));
+  conferir("faixa de versão de teste visível", (await page.locator(".faixa-teste").innerText()).includes("Versão de teste"));
+  await page.getByRole("button", { name: "Palavras usadas" }).click();
+  conferir("vocabulário abre com as frases do Anexo V", (await page.locator("dialog[open]").innerText()).includes("Dez anos não são regra: o prazo vem do diagnóstico."));
+  await axe(page, "vocabulário aberto");
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Memória de cálculo" }).focus();
+  await page.keyboard.press("ArrowRight");
+  conferir("abas dos documentos mudam pelas setas", (await page.getByRole("tab", { name: "Ficha de negociação" }).getAttribute("aria-selected")) === "true");
+  await page.getByRole("tab", { name: "Memória de cálculo" }).click();
   await axe(page, "resultado");
   await page.screenshot({ path: join(saida, "02-resultado.png"), fullPage: true });
 
@@ -257,6 +273,10 @@ try {
   conferir("emissão de 1.468 tCO₂ na tela", textoClima.includes("1.468 tCO₂"));
   await axe(page, "clima e conta de carbono");
   await page.screenshot({ path: join(saida, "03-clima.png"), fullPage: true });
+
+  await irAoPasso(page, "Quanto se perdeu");
+  const textoRef = await page.locator("#conteudo").innerText();
+  conferir("cenário de referência: 120,0 ha-ano e diferença de 31,5", textoRef.includes("120,0 ha-ano") && textoRef.includes("31,5 ha-ano"));
 
   console.log("4. Marcos (revisão da seção 9.2)");
   await irAoPasso(page, "Acompanhar os marcos");
@@ -287,9 +307,9 @@ try {
   await page.getByRole("tab", { name: "Ficha de negociação" }).click();
   const pdfFicha = await baixar(page, "Baixar em PDF");
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
-  const json = await baixar(page, "Baixar o caso (JSON)");
+  const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 2 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 3 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
@@ -316,6 +336,29 @@ try {
   conferir("digitado: R$ 77.870", cen.clima_dinheiro?.esforco === "R$ 77.870");
   conferir("digitado: sem itens em falta", (await page.locator(".bloqueio").count()) === 0, (await page.locator(".problema.erro").allInnerTexts()).join(" | "));
 
+  console.log("6b. Área do projeto acompanha a conta; número com ponto é repetido");
+  await irAoPasso(page, "Compensação");
+  await page.getByRole("button", { name: /^Usar a área que a conta pede/ }).click();
+  await irAoPasso(page, "Quanto se perdeu");
+  await page.getByLabel("Duração da recuperação", { exact: true }).fill("20");
+  await irAoPasso(page, "Resultado");
+  const cenLongo = await lerCenarios(page);
+  conferir("sem área informada, mudar o prazo de recuperação muda os cenários", cenLongo.clima_dinheiro?.esforco !== "R$ 77.870" && (await page.locator(".bloqueio").count()) === 0, JSON.stringify(cenLongo.clima_dinheiro));
+  await irAoPasso(page, "Quanto se perdeu");
+  await page.getByLabel("Duração da recuperação", { exact: true }).fill("15");
+  await irAoPasso(page, "Compensação");
+  await page.getByLabel("Área do projeto").fill("5,0");
+  await irAoPasso(page, "Onde e quanto");
+  await page.getByLabel("Área atingida").fill("10.125");
+  conferir("número com ponto é repetido como foi lido", (await page.locator(".eco-numero").innerText()).includes("Lido como 10.125 ha"));
+  await page.getByLabel("Área atingida").fill("10");
+  await page.getByLabel("Área atingida").fill("");
+  await irAoPasso(page, "Resultado");
+  conferir("pendência do resultado leva ao passo", (await page.locator(".problemas .ir-ao-passo").first().innerText()).includes("Onde e quanto"));
+  await page.locator(".problemas .ir-ao-passo").first().click();
+  await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
+  await page.getByLabel("Área atingida").fill("10");
+
   console.log("7. Travas na tela");
   await irAoPasso(page, "Clima e carbono");
   await grupo(page, "Área recuperada").getByRole("radio", { name: /^Nenhum/ }).check();
@@ -339,8 +382,8 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 2/).waitFor();
-  conferir("aviso de migração do esquema 1 para o 2", true);
+  await page.getByText(/convertido para o esquema 3/).waitFor();
+  conferir("aviso de migração do esquema 1 para o 3", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();

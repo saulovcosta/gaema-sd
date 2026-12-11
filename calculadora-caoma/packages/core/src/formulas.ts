@@ -33,9 +33,32 @@ export function perdaPassadaPorIntervalos(areaHa: number, intervalos: readonly I
   return areaHa * intervalos.reduce((soma, i) => soma + i.deficitMedio * i.anos, 0);
 }
 
-/** Perda futura = A × (d + r)/2 × tR (déficit cai de d a r de modo uniforme, com início em t1). */
-export function perdaFutura(areaHa: number, d: number, r: number, tR: number): number {
-  return ((areaHa * (d + r)) / 2) * tR;
+/**
+ * Perda futura = A × [d × D + (d − r) × Tr/2 + r × Tr] (seção 5.3).
+ * D é o tempo de espera entre t1 e o início efetivo da recuperação; Tr, a duração da recuperação.
+ * Com D = 0, a expressão é a mesma coisa que A × (d + r)/2 × Tr.
+ */
+export function perdaFutura(areaHa: number, d: number, r: number, tR: number, espera = 0): number {
+  return areaHa * (d * espera + ((d - r) * tR) / 2 + r * tR);
+}
+
+/**
+ * Comparação entre a trajetória pactuada e o cenário de referência em horizonte comum (seção 9.1):
+ * a curva que termina antes é estendida com o déficit residual até o fim da outra.
+ * Só informa; não gera cobrança nem abatimento.
+ */
+export function comparacaoDeCenarios(e: {
+  areaHa: number;
+  deficitResidual: number;
+  futuraPactuada: number;
+  fimPactuada: number;
+  futuraReferencia: number;
+  fimReferencia: number;
+}): { pactuadaEstendida: number; referenciaEstendida: number; diferenca: number } {
+  const fim = Math.max(e.fimPactuada, e.fimReferencia);
+  const pactuadaEstendida = e.futuraPactuada + e.areaHa * e.deficitResidual * (fim - e.fimPactuada);
+  const referenciaEstendida = e.futuraReferencia + e.areaHa * e.deficitResidual * (fim - e.fimReferencia);
+  return { pactuadaEstendida, referenciaEstendida, diferenca: referenciaEstendida - pactuadaEstendida };
 }
 
 // ---------------------------------------------------------------------------
@@ -49,6 +72,8 @@ export interface EntradaFator {
   tR: number;
   g: number;
   tp: number;
+  /** D: anos de espera entre t1 e o início efetivo da recuperação (padrão: zero). */
+  espera?: number;
   /** Se informado, substitui o déficit constante d na perda passada. Do evento para o acordo. */
   intervalosPassados?: readonly Intervalo[];
 }
@@ -72,7 +97,7 @@ export function fatorSimples(e: EntradaFator): FatorSimples {
   const passadaPorHa = e.intervalosPassados?.length
     ? perdaPassadaPorIntervalos(1, e.intervalosPassados)
     : perdaPassada(1, e.d, e.td);
-  const perdaPorHa = passadaPorHa + perdaFutura(1, e.d, e.r, e.tR);
+  const perdaPorHa = passadaPorHa + perdaFutura(1, e.d, e.r, e.tR, e.espera ?? 0);
   const ganhoPorHa = (e.g * e.tp) / 2 + e.g * (HORIZONTE_SIMPLES_ANOS - e.tp);
   const interina = perdaPorHa / ganhoPorHa;
   const residuo = e.r / e.g;
@@ -176,8 +201,11 @@ export function fatorComDesconto(e: EntradaFator & { permanente: boolean; taxa?:
     passada = integrar(0, e.td, (s) => e.d * capitalizar(s));
   }
 
-  const futura = e.tR > EPS ? integrar(0, e.tR, (t) => (e.d - ((e.d - e.r) * t) / e.tR) * descontar(t)) : 0;
-  const residuoPerda = e.r * descontoAteInfinito(e.tR, taxa);
+  // Perda futura: o déficit fica em d durante a espera (D) e cai de d a r, de modo uniforme, em tR anos.
+  const espera = e.espera ?? 0;
+  const deficitEm = (t: number): number => (t <= espera || e.tR <= EPS ? e.d : e.d - ((e.d - e.r) * (t - espera)) / e.tR);
+  const futura = espera + e.tR > EPS ? integrar(0, espera + e.tR, (t) => deficitEm(t) * descontar(t), [espera]) : 0;
+  const residuoPerda = e.r * descontoAteInfinito(espera + e.tR, taxa);
 
   const ganhoEm = (t: number): number => (e.tp > EPS ? e.g * Math.min(1, t / e.tp) : e.g);
   const ganhoAte = (fim: number): number => integrar(0, fim, (t) => ganhoEm(t) * descontar(t), [e.tp]);
@@ -214,7 +242,7 @@ export function custoDoProjeto(areaProjetoHa: number, custoPorHa: number): numbe
   return areaProjetoHa * custoPorHa;
 }
 
-/** V = PI × v. Via subsidiária e de conferência: nunca entra no total. */
+/** V = PI × v. Na nota, via subsidiária e de conferência; nesta calculadora, só conferência (não entra no total). */
 export function valorDosServicos(perdaHaAno: number, v: number): number {
   return perdaHaAno * v;
 }
@@ -323,15 +351,22 @@ export function simulacaoDefasagem(e: {
   prazoProjetoAnos: number;
   creditoProjeto: number;
   creditoAreaRecuperada: number;
+  /** D: anos de espera até o início da recuperação (padrão: zero). */
+  esperaAnos?: number;
 }): { antesDoAcordo: number; duranteRecuperacao: number; excedente: number; anosParaIgualar: number | null } {
   const antesDoAcordo = e.debitoCO2 * e.anosAteAcordo;
+  const espera = e.esperaAnos ?? 0;
   const fixadoEm = (t: number): number => {
     const projeto = e.prazoProjetoAnos > EPS ? e.creditoProjeto * Math.min(1, t / e.prazoProjetoAnos) : e.creditoProjeto;
     const area =
-      e.prazoRecuperacaoAnos > EPS ? e.creditoAreaRecuperada * Math.min(1, t / e.prazoRecuperacaoAnos) : e.creditoAreaRecuperada;
+      e.prazoRecuperacaoAnos > EPS
+        ? e.creditoAreaRecuperada * Math.min(1, Math.max(0, t - espera) / e.prazoRecuperacaoAnos)
+        : t >= espera
+          ? e.creditoAreaRecuperada
+          : 0;
     return projeto + area;
   };
-  const duranteRecuperacao = integrar(0, e.prazoRecuperacaoAnos, (t) => e.debitoCO2 - fixadoEm(t), [e.prazoProjetoAnos]);
+  const duranteRecuperacao = integrar(0, espera + e.prazoRecuperacaoAnos, (t) => e.debitoCO2 - fixadoEm(t), [e.prazoProjetoAnos, espera]);
   const excedente = Math.max(0, e.creditoProjeto + e.creditoAreaRecuperada - e.debitoCO2);
   const anosParaIgualar = excedente > EPS ? (antesDoAcordo + duranteRecuperacao) / excedente : null;
   return { antesDoAcordo, duranteRecuperacao, excedente, anosParaIgualar };
@@ -361,6 +396,8 @@ export interface EntradaRevisao {
   deficitResidualProjetado: number;
   prazoRestanteAnos: number;
   compensacaoSatisfeitaHaAno: number;
+  /** D: anos de espera até o início da recuperação na trajetória pactuada (padrão: zero). */
+  esperaAnos?: number;
 }
 
 export interface SaidaRevisao {
@@ -386,16 +423,18 @@ export interface SaidaRevisao {
  * perda anterior a t1: a revisão nunca a alcança.
  */
 export function revisaoNoMarco(e: EntradaRevisao): SaidaRevisao {
-  const fracao = e.prazoRecuperacaoAnos > EPS ? Math.min(1, e.anosDesdeAcordo / e.prazoRecuperacaoAnos) : 1;
+  const espera = e.esperaAnos ?? 0;
+  const anosNaRampa = Math.max(0, Math.min(e.anosDesdeAcordo - espera, e.prazoRecuperacaoAnos));
+  const fracao = e.prazoRecuperacaoAnos > EPS ? anosNaRampa / e.prazoRecuperacaoAnos : e.anosDesdeAcordo >= espera ? 1 : 0;
   const deficitPrevistoNoMarco = e.deficitInicial - (e.deficitInicial - e.deficitResidual) * fracao;
-  const anosNaRampa = Math.min(e.anosDesdeAcordo, e.prazoRecuperacaoAnos);
   const perdaPrevistaAteMarco =
+    e.areaHa * e.deficitInicial * Math.min(e.anosDesdeAcordo, espera) +
     perdaFutura(e.areaHa, e.deficitInicial, deficitPrevistoNoMarco, anosNaRampa) +
-    e.areaHa * e.deficitResidual * Math.max(0, e.anosDesdeAcordo - e.prazoRecuperacaoAnos);
+    e.areaHa * e.deficitResidual * Math.max(0, e.anosDesdeAcordo - espera - e.prazoRecuperacaoAnos);
   const perdaObservada = e.areaHa * e.deficitMedioObservado * e.anosDesdeAcordo;
   const perdaProjetada = perdaFutura(e.areaHa, e.deficitNoMarco, e.deficitResidualProjetado, e.prazoRestanteAnos);
   const perdaRevista = perdaObservada + perdaProjetada;
-  const perdaFuturaEstimada = perdaFutura(e.areaHa, e.deficitInicial, e.deficitResidual, e.prazoRecuperacaoAnos);
+  const perdaFuturaEstimada = perdaFutura(e.areaHa, e.deficitInicial, e.deficitResidual, e.prazoRecuperacaoAnos, espera);
   return {
     deficitPrevistoNoMarco,
     perdaPrevistaAteMarco,

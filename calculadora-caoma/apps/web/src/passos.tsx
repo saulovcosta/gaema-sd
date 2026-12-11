@@ -8,12 +8,14 @@ import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, type Opcao } from "./campos";
+import { FiguraDaPerda } from "./figura";
 import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
 
 export interface PropsPasso {
   caso: Caso;
   calculo: Calculo;
   mudar: (acao: (c: Caso) => void) => void;
+  casoId?: string;
 }
 
 export interface DefinicaoPasso {
@@ -64,7 +66,7 @@ function Onde({ caso, calculo, mudar }: PropsPasso): ReactNode {
           valor={caso.modo}
           onChange={(v) => mudar((c) => void (c.modo = v))}
           opcoes={[
-            { valor: "triagem", rotulo: "Triagem", detalhe: "Usa os padrões das tabelas da nota. Serve para a primeira estimativa, antes do diagnóstico." },
+            { valor: "triagem", rotulo: "Triagem", detalhe: "Usa os fatores e os valores de referência do Anexo III da nota. Só para dano de pequena extensão, fora de área úmida e de preservação permanente. Não dispensa o diagnóstico mínimo." },
             { valor: "completo", rotulo: "Completo", detalhe: "Todos os valores podem ser editados, e cada um pede a fonte." },
           ]}
         />
@@ -143,7 +145,7 @@ function Quando({ caso, calculo, mudar }: PropsPasso): ReactNode {
             { valor: "ajuizamento", rotulo: "Ajuizamento" },
           ]}
         />
-        <CampoData rotulo="Data do acordo ou do ajuizamento (t1)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="É a data-base do cálculo. A perda anterior a ela é definitiva." />
+        <CampoData rotulo="Data do acordo ou do ajuizamento (t1)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva." />
         <CampoTexto rotulo="Fonte desta data" valor={caso.marcos.fonteT1} onChange={(v) => mudar((c) => void (c.marcos.fonteT1 = v))} />
       </Grupo>
       {calculo.perda ? (
@@ -159,36 +161,43 @@ function Quando({ caso, calculo, mudar }: PropsPasso): ReactNode {
 function Perda({ caso, calculo, mudar }: PropsPasso): ReactNode {
   return (
     <>
-      <Grupo titulo="Quanto dos serviços da vegetação foi perdido">
+      <Grupo titulo="O tamanho da perda" ajuda="Hectare-ano é a perda de serviços de um hectare durante um ano.">
         <CampoNumero
-          rotulo="Déficit inicial (d)"
+          rotulo="Quanto dos serviços da vegetação foi perdido"
           percentual
           valor={caso.perda.deficitInicial}
           onChange={(v) => mudar((c) => void (c.perda.deficitInicial = v))}
-          ajuda="De 0% a 100%. Se a vegetação foi toda suprimida, 100%."
+          ajuda="De 0% a 100%. Se a vegetação foi toda suprimida, 100%. Na nota, este número é o déficit inicial (d)."
         />
       </Grupo>
       <Grupo titulo="Quanto tempo para recuperar, e o que não volta">
         <CampoNumero
-          rotulo="Prazo de recuperação (tR)"
+          rotulo="Espera até a recuperação começar"
+          unidade="anos"
+          valor={caso.perda.esperaAnos ?? 0}
+          onChange={(v) => mudar((c) => void (c.perda.esperaAnos = v ?? 0))}
+          ajuda="Tempo entre a data do acordo ou do ajuizamento e o início efetivo da recuperação. Se ela começa logo, deixe zero. Durante a espera, a perda continua inteira."
+        />
+        <CampoNumero
+          rotulo="Duração da recuperação"
           unidade="anos"
           valor={caso.perda.prazoRecuperacaoAnos}
           onChange={(v) => mudar((c) => void (c.perda.prazoRecuperacaoAnos = v))}
-          ajuda="Contado da data do acordo ou do ajuizamento. Dez anos não são regra: o prazo vem do diagnóstico."
+          ajuda="Do início da recuperação até o seu fim (tR). Dez anos não são regra: o prazo vem do diagnóstico."
         />
         <CampoNumero
-          rotulo="Déficit residual (r)"
+          rotulo="Quanto não volta mesmo depois da recuperação"
           percentual
           valor={caso.perda.deficitResidual}
           onChange={(v) => mudar((c) => void (c.perda.deficitResidual = v))}
-          ajuda="O que não volta mesmo depois da recuperação, de 0% a 100%."
+          ajuda="De 0% a 100%. Na nota, este número é o déficit residual (r)."
         />
         <CampoTexto rotulo="Fonte do déficit, do prazo e do resíduo" valor={caso.perda.fonte} onChange={(v) => mudar((c) => void (c.perda.fonte = v))} linhas={2} />
         <Marcar
-          rotulo="O déficit residual lançado inclui o carbono"
+          rotulo="O percentual que não volta, informado acima, já conta o carbono"
           valor={caso.perda.residualIncluiCarbono}
           onChange={(v) => mudar((c) => void (c.perda.residualIncluiCarbono = v))}
-          ajuda="Quando a emissão é cobrada na parcela climática, o carbono fica fora do dano residual. Deixe desmarcado se o resíduo mede só os outros atributos."
+          ajuda="Deixe desmarcado se o percentual mede só os outros atributos da vegetação. Se ele contar o carbono, o carbono seria cobrado duas vezes (aqui e no clima): a calculadora para e pede ao técnico o percentual sem o carbono."
         />
       </Grupo>
       <Grupo
@@ -212,12 +221,37 @@ function Perda({ caso, calculo, mudar }: PropsPasso): ReactNode {
           Adicionar intervalo
         </button>
       </Grupo>
+      <Grupo
+        titulo="Cenário de referência (opcional, só informa)"
+        ajuda="Como seria a recuperação sem a antecipação combinada no acordo: quando começaria e quanto duraria, segundo o diagnóstico. A linha aparece na memória de cálculo e não gera cobrança nem abatimento. Na ação civil pública, lance o cenário de referência nos campos acima."
+      >
+        <CampoNumero
+          rotulo="Espera no cenário de referência"
+          unidade="anos"
+          valor={caso.perda.referencia?.esperaAnos ?? null}
+          onChange={(v) => mudar((c) => void (c.perda.referencia = { ...(c.perda.referencia ?? { duracaoAnos: null, fonte: "" }), esperaAnos: v }))}
+        />
+        <CampoNumero
+          rotulo="Duração da recuperação no cenário de referência"
+          unidade="anos"
+          valor={caso.perda.referencia?.duracaoAnos ?? null}
+          onChange={(v) => mudar((c) => void (c.perda.referencia = { ...(c.perda.referencia ?? { esperaAnos: null, fonte: "" }), duracaoAnos: v }))}
+        />
+        <CampoTexto
+          rotulo="Fonte do cenário de referência"
+          valor={caso.perda.referencia?.fonte ?? ""}
+          onChange={(v) => mudar((c) => void (c.perda.referencia = { ...(c.perda.referencia ?? { esperaAnos: null, duracaoAnos: null }), fonte: v }))}
+        />
+      </Grupo>
+      <FiguraDaPerda caso={caso} calculo={calculo} />
       {calculo.perda ? (
         <Razao titulo="Perda em hectares-ano">
           <LinhaNumero numero={calculo.perda.passada} />
           <LinhaNumero numero={calculo.perda.futura} />
           <LinhaNumero numero={calculo.perda.total} forte />
           <LinhaNumero numero={calculo.perda.residualHaEquivalente} />
+          <LinhaNumero numero={calculo.perda.referencia} />
+          <LinhaNumero numero={calculo.perda.diferencaReferencia} />
           <p className="ajuda">Hectare-ano é um hectare sem os serviços da vegetação durante um ano. Mede perda; não é hectare de terra a entregar.</p>
         </Razao>
       ) : null}
@@ -257,7 +291,7 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
   const comp = calculo.compensacao;
   return (
     <>
-      <Grupo titulo="Como a perda de tempo será compensada" ajuda="A ordem da nota é: projeto em área equivalente; se não for possível, o custo do projeto em dinheiro.">
+      <Grupo titulo="Como o tempo de perda será compensado" ajuda="A ordem da nota é: projeto em área equivalente; se não for possível, o custo do projeto em dinheiro.">
         <Escolha
           rotulo="Forma da compensação"
           valor={caso.compensacao.forma}
@@ -268,18 +302,18 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
           ]}
         />
         <Escolha
-          rotulo="Contabilidade"
+          rotulo="Como comparar a perda e o ganho ao longo do tempo"
           valor={caso.compensacao.contabilidade}
           onChange={(v) => mudar((c) => void (c.compensacao.contabilidade = v))}
           opcoes={[
-            { valor: "desconto", rotulo: "Com desconto de 3% ao ano", detalhe: "Data-base na data do acordo, ponto médio de cada ano." },
-            { valor: "simples", rotulo: "Simples, em 30 anos", detalhe: "Sem desconto, com horizonte de 30 anos." },
+            { valor: "desconto", rotulo: "Com desconto de 3% ao ano", detalhe: "Os anos mais distantes pesam menos. A conta parte da data do acordo." },
+            { valor: "simples", rotulo: "Simples, em 30 anos", detalhe: "Todos os anos pesam igual, e o ganho do projeto é contado por 30 anos." },
           ]}
         />
       </Grupo>
       <Grupo titulo="O projeto de compensação">
-        <CampoNumero rotulo="Ganho do projeto (g)" percentual valor={caso.compensacao.ganho} onChange={(v) => mudar((c) => void (c.compensacao.ganho = v))} ajuda="Quanto da função de referência o projeto alcança, de 0% a 100%." />
-        <CampoNumero rotulo="Prazo para o projeto atingir o ganho (tp)" unidade="anos" valor={caso.compensacao.prazoAnos} onChange={(v) => mudar((c) => void (c.compensacao.prazoAnos = v))} />
+        <CampoNumero rotulo="Até quanto o projeto recupera dos serviços da vegetação" percentual valor={caso.compensacao.ganho} onChange={(v) => mudar((c) => void (c.compensacao.ganho = v))} ajuda="De 0% a 100% da função da vegetação de referência. Na nota, este número é o ganho (g)." />
+        <CampoNumero rotulo="Em quantos anos o projeto chega lá" unidade="anos" valor={caso.compensacao.prazoAnos} onChange={(v) => mudar((c) => void (c.compensacao.prazoAnos = v))} ajuda="Na nota, este prazo é o tp." />
         <Escolha
           rotulo="Duração do projeto"
           valor={caso.compensacao.permanencia}
@@ -294,8 +328,22 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
           unidade="ha"
           valor={caso.compensacao.areaProjetoHa}
           onChange={(v) => mudar((c) => void (c.compensacao.areaProjetoHa = v))}
-          ajuda="Área que o responsável oferece ou que o órgão exige. A calculadora compara com a área exigida pela conta."
+          ajuda={
+            comp
+              ? `Deixe em branco para usar a área que a conta pede (${hectares(comp.areaExigida.valor)}); ela muda sozinha quando mudam datas, percentuais e prazos. Se já houver projeto definido, informe a área dele.`
+              : "Deixe em branco para usar a área que a conta pede. Se já houver projeto definido, informe a área dele."
+          }
         />
+        {comp && caso.compensacao.forma === "especie" && caso.compensacao.areaProjetoHa !== null ? (
+          <button type="button" className="botao secundario" onClick={() => mudar((c) => void (c.compensacao.areaProjetoHa = null))}>
+            Usar a área que a conta pede ({hectares(comp.areaExigida.valor)})
+          </button>
+        ) : null}
+        {caso.recuperacao.tecnica && caso.compensacao.tecnica !== caso.recuperacao.tecnica ? (
+          <button type="button" className="botao secundario" onClick={() => mudar((c) => void (c.compensacao.tecnica = c.recuperacao.tecnica))}>
+            Usar a mesma técnica da recuperação
+          </button>
+        ) : null}
         <Escolha rotulo="Técnica do projeto" valor={caso.compensacao.tecnica} opcoes={TECNICAS} onChange={(v) => mudar((c) => void (c.compensacao.tecnica = v))} />
         <CampoParametro
           rotulo="Custo do projeto por hectare"
@@ -351,7 +399,7 @@ function AreaDaConta(p: {
         unidade="tCO₂"
         valor={p.area.linhaDeBaseTCO2}
         onChange={(v) => p.mudarArea((a) => void (a.linhaDeBaseTCO2 = v))}
-        ajuda="Total da área. Só conta como crédito o que for fixado além disso."
+        ajuda="Total da área. Só conta como crédito o que for fixado além disso. Este número é descontado do que for medido nos marcos; não muda a previsão desta tela."
       />
       {p.children}
       <Marcar
@@ -371,7 +419,7 @@ function Clima({ caso, calculo, mudar }: PropsPasso): ReactNode {
   return (
     <>
       <Grupo titulo="Preço de referência" ajuda="O dano climático é a emissão do evento multiplicada pelo preço. Recuperar a área não apaga essa conta.">
-        <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂" modo={caso.modo} parametro={caso.clima.preco} onChange={(novo) => mudar((c) => void (c.clima.preco = novo))} />
+        <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂" comDataBase modo={caso.modo} parametro={caso.clima.preco} onChange={(novo) => mudar((c) => void (c.clima.preco = novo))} />
         <CampoParametro
           rotulo="Câmbio"
           unidade="R$ por US$"
@@ -379,7 +427,7 @@ function Clima({ caso, calculo, mudar }: PropsPasso): ReactNode {
           modo={caso.modo}
           parametro={caso.clima.cambio}
           onChange={(novo) => mudar((c) => void (c.clima.cambio = novo))}
-          ajuda="Não há padrão: informe a cotação da data-base do caso, com a fonte."
+          ajuda="Quanto valia 1 dólar em reais. Não há padrão: informe a cotação, a data dela e a fonte. A nota registra duas soluções (a cotação da data da condenação ou a da data do evento, com correção e juros desde então) e o CAOMA sugere a segunda. Não misture o câmbio de uma data com a atualização desde outra."
         />
       </Grupo>
       {caso.evento === "supressao" ? (
@@ -415,7 +463,7 @@ function Clima({ caso, calculo, mudar }: PropsPasso): ReactNode {
           <CampoParametro rotulo="Fator de combustão (FC)" unidade="fração" modo={caso.modo} parametro={inc.fatorCombustao} onChange={(novo) => mudar((c) => void (c.clima.incendio.fatorCombustao = novo))} />
           <CampoParametro rotulo="Fator de emissão (FE)" unidade="g de CO₂/kg" modo={caso.modo} parametro={inc.fatorEmissao} onChange={(novo) => mudar((c) => void (c.clima.incendio.fatorEmissao = novo))} />
           <Marcar
-            rotulo="Acrescentar 6% pelos demais gases (metano e óxido nitroso)"
+            rotulo="Acrescentar 6% pelos demais gases"
             valor={inc.acrescimoDemaisGases}
             onChange={(v) => mudar((c) => void (c.clima.incendio.acrescimoDemaisGases = v))}
             ajuda="O acréscimo é sempre pago em dinheiro: não pode ser abatido por rebrota."
@@ -565,7 +613,7 @@ function Conferencia({ caso, calculo, mudar }: PropsPasso): ReactNode {
   const conf = calculo.conferencia;
   return (
     <>
-      <Grupo titulo="Algo foi contado duas vezes?" ajuda="A calculadora aplica as travas da matriz de não duplicidade (Quadro 2 da nota).">
+      <Grupo titulo="Algo foi contado duas vezes?" ajuda="A calculadora confere sete dos vinte pares da matriz de não duplicidade (Quadro 2 da nota). Os demais dependem de conferência nos autos e estão listados na memória de cálculo.">
         <ul className="travas">
           {TRAVAS_FIXAS.map((t) => (
             <li key={t}>{t}</li>
@@ -579,7 +627,7 @@ function Conferencia({ caso, calculo, mudar }: PropsPasso): ReactNode {
           ajuda="Fica anotada na memória. Não entra em nenhuma conta."
         />
       </Grupo>
-      <Grupo titulo="Valor dos serviços (só conferência)" ajuda="Serve para conferir a ordem de grandeza. Não entra nos totais.">
+      <Grupo titulo="Valor dos serviços (conferência)" ajuda="A nota trata o valor dos serviços como via subsidiária e de conferência. Aqui ele serve só para conferir a ordem de grandeza e não entra nos totais.">
         <CampoParametro
           rotulo="Valor anual dos serviços (v)"
           unidade="R$/ha/ano"
@@ -747,7 +795,7 @@ function Marcos({ caso, calculo, mudar }: PropsPasso): ReactNode {
 
       <Grupo
         titulo="Revisão da perda nos marcos de trajetória"
-        ajuda="No marco, revê-se só a parte futura da perda, para mais ou para menos. A perda anterior ao acordo é definitiva e não muda."
+        ajuda="No marco, revê-se só a parte futura da perda, para mais ou para menos. A perda anterior ao acordo é definitiva e não muda, salvo erro material de área, data ou unidade."
       >
         {caso.revisoes.map((rv, i) => {
           const r = calculo.revisoes.find((x) => x.id === rv.id);
@@ -783,7 +831,7 @@ function Marcos({ caso, calculo, mudar }: PropsPasso): ReactNode {
                     <dd>{haAno(r.saldo)}</dd>
                     {r.variacaoEmAreaHa !== null ? (
                       <>
-                        <dt>Variação convertida em área de projeto</dt>
+                        <dt>Variação convertida em área de projeto (pela regra simples, como na seção 9.2)</dt>
                         <dd>{hectares(r.variacaoEmAreaHa)}</dd>
                       </>
                     ) : null}
@@ -820,7 +868,7 @@ export const PASSOS: DefinicaoPasso[] = [
   { id: "perda", curto: "Quanto se perdeu", pergunta: "Quanto se perdeu?", explicacao: "Diga, de 0% a 100%, quanto dos serviços da vegetação foi perdido, quanto tempo leva para recuperar e o que não volta.", Tela: Perda },
   { id: "recuperar", curto: "Como recuperar", pergunta: "Como recuperar?", explicacao: "Indique a técnica que o diagnóstico recomenda para a própria área e o custo por hectare.", Tela: Recuperar },
   { id: "compensacao", curto: "Compensação", pergunta: "Como compensar esse tempo de perda?", explicacao: "Com área nova, recuperada em lugar equivalente. Se a compensação for paga em dinheiro, paga-se o custo do projeto.", Tela: Compensacao },
-  { id: "clima", curto: "Clima e carbono", pergunta: "E o clima?", explicacao: "Calcule a emissão do evento e decida se a parcela será paga em dinheiro ou cumprida pela conta de carbono.", Tela: Clima },
+  { id: "clima", curto: "Clima e carbono", pergunta: "E o clima?", explicacao: "Informe o preço, o dólar e o carbono que havia. A forma de cumprir (dinheiro ou conta de carbono) aparece no Resultado, em três cenários.", Tela: Clima },
   { id: "proveito", curto: "Proveito e dano moral", pergunta: "O responsável lucrou? Há dano moral coletivo?", explicacao: "Some o ganho provado e, se for o caso, motive o dano moral coletivo.", Tela: Proveito },
   { id: "conferencia", curto: "Conferência", pergunta: "Algo foi contado duas vezes? O resultado é plausível?", explicacao: "Passe a soma pela matriz de não duplicidade e compare com o valor da terra.", Tela: Conferencia },
 ];

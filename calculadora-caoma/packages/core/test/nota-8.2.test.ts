@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   areaExigida,
   calcularCaso,
+  comparacaoDeCenarios,
   creditosPrevistos,
   emissaoIncendio,
   emissaoSupressao,
@@ -285,5 +286,64 @@ describe("Caso de incêndio da seção 9.3 pelo orquestrador", () => {
   });
   it("fator de compensação cai para cerca de 0,04 (Anexo III)", () => {
     perto(calc.compensacao!.desconto.fatorTotal.valor, 0.04, TOL_FATOR);
+  });
+});
+
+describe("Tempo de espera e cenário de referência (seções 5.2, 5.3 e 9.1; Quadro 4)", () => {
+  it("fórmula da nota com espera zero dá os mesmos 82,5 ha-ano: 10 × [1,0 × 0 + 0,9 × 15/2 + 0,1 × 15]", () => {
+    perto(perdaFutura(A, d, r, tR, 0), 82.5, 1e-9);
+    perto(perdaFutura(A, d, r, tR), 82.5, 1e-9);
+  });
+
+  it("cenário de referência do Quadro 4: 10 × [1,0 × 1 + 0,9 × 20/2 + 0,1 × 20] = 120 ha-ano", () => {
+    perto(perdaFutura(A, d, r, 20, 1), 120, 1e-9);
+  });
+
+  it("horizonte comum da seção 9.1: a curva pactuada chega a 88,5 ha-ano e a diferença é de 31,5 (e não 37,5)", () => {
+    const c = comparacaoDeCenarios({ areaHa: A, deficitResidual: r, futuraPactuada: 82.5, fimPactuada: 15, futuraReferencia: 120, fimReferencia: 21 });
+    perto(c.pactuadaEstendida, 88.5, 1e-9);
+    perto(c.referenciaEstendida, 120, 1e-9);
+    perto(c.diferenca, 31.5, 1e-9);
+  });
+
+  it("o exemplo 9.1 traz a linha informativa de 120 ha-ano e a diferença de 31,5, sem mudar nenhum total", () => {
+    const calc = calcularCaso(exemploSupressao91());
+    perto(calc.perda?.referencia?.valor ?? NaN, 120, 1e-9);
+    perto(calc.perda?.diferencaReferencia?.valor ?? NaN, 31.5, 1e-9);
+    perto(calc.perda?.total.valor ?? NaN, 112.5, 1e-9);
+    perto(calc.cenarios?.lista[2]?.esforcoTotal.valor ?? NaN, 77870, TOL_REAIS);
+  });
+
+  it("com espera, o fator com desconto confere com a soma direta, ano a ano, no ponto médio", () => {
+    const D = 2;
+    const direto =
+      Array.from({ length: D }, (_, k) => d * Math.pow(1.03, -(k + 0.5))).reduce((s, v) => s + v, 0) +
+      Array.from({ length: tR }, (_, k) => (d - ((d - r) * (k + 0.5)) / tR) * Math.pow(1.03, -(D + k + 0.5))).reduce((s, v) => s + v, 0);
+    const f = fatorComDesconto({ d, r, td, tR, g, tp, espera: D, permanente: true });
+    perto(f.futura, direto, 1e-9);
+    const semEspera = fatorComDesconto({ d, r, td, tR, g, tp, permanente: true });
+    expect(f.futura).toBeGreaterThan(semEspera.futura);
+    expect(f.residuoPerda).toBeLessThan(semEspera.residuoPerda);
+    perto(fatorComDesconto({ d, r, td, tR, g, tp, espera: 0, permanente: true }).total, semEspera.total, 1e-12);
+  });
+
+  it("com espera, a perda do caso segue a fórmula da nota e a revisão parte da mesma trajetória", () => {
+    const caso = exemploSupressao91();
+    caso.perda.esperaAnos = 1;
+    caso.perda.prazoRecuperacaoAnos = 20;
+    const calc = calcularCaso(caso);
+    perto(calc.perda?.futura.valor ?? NaN, 120, 1e-9);
+    expect(calc.perda?.futura.formula).toContain("d × D");
+    const rev = revisaoNoMarco({ areaHa: A, deficitInicial: d, deficitResidual: r, prazoRecuperacaoAnos: 20, esperaAnos: 1, anosDesdeAcordo: 1, deficitMedioObservado: 1, deficitNoMarco: 1, deficitResidualProjetado: r, prazoRestanteAnos: 20, compensacaoSatisfeitaHaAno: 0 });
+    perto(rev.deficitPrevistoNoMarco, 1, 1e-9);
+    perto(rev.perdaPrevistaAteMarco, 10, 1e-9);
+    perto(rev.perdaFuturaEstimada, 120, 1e-9);
+    perto(rev.variacao, 0, 1e-9);
+  });
+
+  it("espera negativa é recusada", () => {
+    const caso = exemploSupressao91();
+    caso.perda.esperaAnos = -1;
+    expect(calcularCaso(caso).problemas.some((p) => p.codigo === "espera.valor" && p.nivel === "erro")).toBe(true);
   });
 });

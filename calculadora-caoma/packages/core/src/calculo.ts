@@ -16,6 +16,7 @@ import {
   fatorComDesconto,
   fatorSimples,
   fixadoAlemDaLinhaDeBase,
+  comparacaoDeCenarios,
   perdaFutura,
   perdaPassada,
   perdaPassadaPorIntervalos,
@@ -211,10 +212,15 @@ function condicoesDoCredito(
   const motivos: string[] = [];
   if (!area.declaracaoNaoComercializacao) {
     motivos.push(
-      "Falta a declaração de que as toneladas não serão vendidas como crédito de carbono nem usadas em outro compromisso. Sem ela, nenhum crédito é aceito.",
+      `${tipo === "projeto" ? "Projeto de compensação" : "Área recuperada"}: falta a declaração de que as toneladas não serão vendidas como crédito de carbono nem usadas em outro compromisso. Sem ela, nenhum crédito é aceito.`,
     );
   }
   if (tipo === "projeto") {
+    if (caso.compensacao.forma === "dinheiro") {
+      motivos.push(
+        "A compensação foi convertida em dinheiro: não há projeto executado pelo responsável e, por isso, não há toneladas de projeto a aceitar na conta de carbono.",
+      );
+    }
     if (caso.compensacao.permanencia !== "permanente") {
       motivos.push("O projeto é garantido por apenas 30 anos. O crédito do projeto exige permanência.");
     }
@@ -260,6 +266,25 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     L.aviso("onde", "fito.falta", "Diga que vegetação havia na área (fitofisionomia).");
   }
 
+  if (!completo) {
+    if (caso.evento === "incendio") {
+      L.aviso(
+        "onde",
+        "triagem.incendio",
+        "A nota destina o protocolo completo aos incêndios. O modo de triagem serve aqui só como primeira aproximação: antes de levar o número a uma minuta, refaça a conta no modo completo, com o parecer.",
+        "Seções 1 e 5.1",
+      );
+    }
+    if (caso.fitofisionomia.id === "mata_ciliar_galeria") {
+      L.aviso(
+        "onde",
+        "triagem.areaProtegida",
+        "Mata ciliar e de galeria costuma estar em área de preservação permanente. A nota limita a triagem aos danos de pequena extensão fora de áreas úmidas e de preservação permanente: confira e, sendo o caso, use o modo completo.",
+        "Seção 5.1",
+      );
+    }
+  }
+
   // ------------------------------------------------------------------ Passo 2: desde quando
   let td: number | null = null;
   const { t0, t1 } = caso.marcos;
@@ -280,8 +305,16 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 3: quanto se perdeu
   const d = L.fracao("perda", "d", "quanto dos serviços da vegetação foi perdido (déficit inicial)", caso.perda.deficitInicial, {
-    permiteZero: false,
+    permiteZero: true,
   });
+  if (d === 0) {
+    L.info(
+      "perda",
+      "d.zero",
+      "Com déficit inicial de 0%, não há perda de serviços a compensar: os hectares-ano e a área de projeto ficam em zero. As demais parcelas (clima, proveito, dano moral) seguem as próprias contas.",
+      SECOES.perda,
+    );
+  }
   let r = L.fracao("perda", "r", "o que não volta depois da recuperação (déficit residual)", caso.perda.deficitResidual, {
     permiteZero: true,
   });
@@ -292,6 +325,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     L.erro("perda", "tR.valor", "O prazo de recuperação não pode ser negativo.");
   } else {
     tR = caso.perda.prazoRecuperacaoAnos;
+  }
+  // D: espera entre t1 e o início efetivo da recuperação (seção 5.3). Em branco vale zero.
+  let espera = 0;
+  const esperaLancada: unknown = caso.perda.esperaAnos;
+  if (typeof esperaLancada === "number") {
+    if (!Number.isFinite(esperaLancada) || esperaLancada < 0) L.erro("perda", "espera.valor", "O tempo de espera até o início da recuperação não pode ser negativo.");
+    else espera = esperaLancada;
   }
   if (d !== null && r !== null && r > d) {
     L.erro("perda", "r.maior", "O déficit residual não pode ser maior que o déficit inicial.");
@@ -351,7 +391,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       `${numCurto(td, 2)} anos`,
       `de ${dataBR(t0)} (${caso.marcos.fonteT0 || "fonte não informada"}) a ${dataBR(t1)}`,
     );
-    const entTR = ent("Prazo de recuperação (tR)", `${numCurto(tR, 2)} anos`, caso.perda.fonte);
+    const entTR = ent("Duração da recuperação (Tr)", `${numCurto(tR, 2)} anos`, caso.perda.fonte);
+    const entEspera = ent("Espera até o início da recuperação (D)", `${numCurto(espera, 2)} anos`, caso.perda.fonte);
     const nTd = numero("td", "Tempo entre o evento e o acordo", td, "anos", "t1 − t0", `${dataBR(t1)} − ${dataBR(t0)}`, [entTd], "Seção 4");
     const vPassada = intervalos ? perdaPassadaPorIntervalos(A, intervalos) : perdaPassada(A, d, td);
     const passada = intervalos
@@ -375,17 +416,19 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           `${numCurto(A)} × ${numCurto(d)} × ${numCurto(td, 2)}`,
           [entArea, entD, entTd],
           SECOES.perda,
-          "Definitiva: não se extingue pela promessa de recuperar e não é alcançada pela revisão nos marcos.",
+          "Definitiva, ressalvada a correção de erro material de área, data ou unidade: não se extingue pela promessa de recuperar e não é alcançada pela revisão nos marcos.",
         );
-    const vFutura = perdaFutura(A, d, r, tR);
+    const vFutura = perdaFutura(A, d, r, tR, espera);
     const futura = numero(
       "perda.futura",
       "Perda interina futura (estimada)",
       vFutura,
       "ha-ano",
-      "A × (d + r)/2 × tR",
-      `${numCurto(A)} × (${numCurto(d)} + ${numCurto(r)})/2 × ${numCurto(tR, 2)}`,
-      [entArea, entD, entR, entTR],
+      espera > 0 ? "A × [d × D + (d − r) × Tr/2 + r × Tr]" : "A × (d + r)/2 × Tr, que é a fórmula da nota com espera zero: A × [d × D + (d − r) × Tr/2 + r × Tr]",
+      espera > 0
+        ? `${numCurto(A)} × [${numCurto(d)} × ${numCurto(espera, 2)} + ${numCurto(d - r)} × ${numCurto(tR, 2)}/2 + ${numCurto(r)} × ${numCurto(tR, 2)}]`
+        : `${numCurto(A)} × (${numCurto(d)} + ${numCurto(r)})/2 × ${numCurto(tR, 2)}`,
+      espera > 0 ? [entArea, entD, entR, entEspera, entTR] : [entArea, entD, entR, entTR],
       SECOES.perda,
       "Estimativa pela trajetória pactuada ou de referência; sujeita a revisão nos marcos de verificação.",
     );
@@ -410,7 +453,44 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       SECOES.residual,
       "Mede a perda permanente, contada a partir do fim da recuperação. Não é a área do projeto.",
     );
-    perda = { td: nTd, passada, futura, total, residualHaEquivalente };
+    // Cenário de recuperação de referência (seção 5.2 e Quadro 4): só informa.
+    let referencia: Numero | null = null;
+    let diferencaReferencia: Numero | null = null;
+    const ref = caso.perda.referencia as Caso["perda"]["referencia"] | undefined;
+    if (ref && (ref.esperaAnos !== null || ref.duracaoAnos !== null)) {
+      const dRef = ref.esperaAnos ?? 0;
+      const tRef = ref.duracaoAnos;
+      if (tRef === null || !Number.isFinite(tRef) || tRef < 0 || !Number.isFinite(dRef) || dRef < 0) {
+        L.aviso("perda", "referencia.campos", "Cenário de referência: informe a espera e a duração da recuperação, em anos, para calcular a linha informativa.", "Seção 5.2");
+      } else {
+        L.fonte("perda", "referencia", "cenário de recuperação de referência", ref.fonte);
+        const vRef = perdaFutura(A, d, r, tRef, dRef);
+        referencia = numero(
+          "perda.referencia",
+          "Perda futura no cenário de referência (informativa)",
+          vRef,
+          "ha-ano",
+          "A × [d × D + (d − r) × Tr/2 + r × Tr], com a espera e a duração do cenário de referência",
+          `${numCurto(A)} × [${numCurto(d)} × ${numCurto(dRef, 2)} + ${numCurto(d - r)} × ${numCurto(tRef, 2)}/2 + ${numCurto(r)} × ${numCurto(tRef, 2)}]`,
+          [entArea, entD, entR, ent("Espera no cenário de referência", `${numCurto(dRef, 2)} anos`, ref.fonte), ent("Duração da recuperação no cenário de referência", `${numCurto(tRef, 2)} anos`, ref.fonte)],
+          "Seções 5.2 e 9.1 (Quadro 4)",
+          "Só informa. Não gera cobrança nem abatimento: a perda futura já foi estimada pela trajetória pactuada.",
+        );
+        const comp = comparacaoDeCenarios({ areaHa: A, deficitResidual: r, futuraPactuada: vFutura, fimPactuada: espera + tR, futuraReferencia: vRef, fimReferencia: dRef + tRef });
+        diferencaReferencia = numero(
+          "perda.diferencaReferencia",
+          "Diferença entre o cenário de referência e a trajetória pactuada, em horizonte comum (informativa)",
+          comp.diferenca,
+          "ha-ano",
+          "cenário de referência − trajetória pactuada, depois de estender com o déficit residual a curva que termina antes",
+          `${num(comp.referenciaEstendida, 1)} − ${num(comp.pactuadaEstendida, 1)}`,
+          [],
+          "Seção 9.1",
+          "Mostra o efeito da antecipação. Serve só para comparar cenários e não gera cobrança nem abatimento.",
+        );
+      }
+    }
+    perda = { td: nTd, passada, futura, total, residualHaEquivalente, referencia, diferencaReferencia };
   }
 
   // ------------------------------------------------------------------ Passo 4: como recuperar
@@ -433,15 +513,26 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     tp = comp.prazoAnos;
   }
   if (g !== null || tp !== null) L.fonte("compensacao", "projeto", "ganho e prazo do projeto de compensação", comp.fonte);
-  if (!comp.tecnica) L.erro("compensacao", "tecnicaComp.falta", "Escolha a técnica do projeto de compensação.");
+  if (!comp.tecnica) {
+    L.erro(
+      "compensacao",
+      "tecnicaComp.falta",
+      completo
+        ? "Escolha a técnica do projeto de compensação."
+        : "Escolha a técnica do projeto de compensação. Na triagem, o custo por hectare vem da tabela de referência assim que a técnica é escolhida.",
+    );
+  }
   const custoComp = L.parametro("compensacao", "custoComp", "custo do projeto de compensação por hectare", comp.custoPorHa, {
-    obrigatorio: true,
+    // Na triagem, sem técnica escolhida, o custo ainda não pôde vir da tabela: a pendência é a técnica.
+    obrigatorio: completo || Boolean(comp.tecnica),
     monetario: true,
   });
   let areaProjeto: number | null = null;
+  let areaProjetoPelaConta = false;
   if (comp.forma === "especie") {
     if (comp.areaProjetoHa === null || !Number.isFinite(comp.areaProjetoHa)) {
-      L.erro("compensacao", "areaProjeto.falta", "Informe a área do projeto de compensação, em hectares.");
+      // Sem área informada, o projeto tem o tamanho que a conta pede (definido adiante).
+      areaProjetoPelaConta = true;
     } else if (comp.areaProjetoHa <= 0) {
       L.erro("compensacao", "areaProjeto.valor", "A área do projeto precisa ser maior que zero.");
     } else {
@@ -455,7 +546,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   let compensacao: ResultadoCompensacao | null = null;
   if (perda && A !== null && d !== null && r !== null && tR !== null && td !== null && g !== null && tp !== null) {
-    const base = { d, r, td, tR, g, tp, ...(intervalos ? { intervalosPassados: intervalos } : {}) };
+    const base = { d, r, td, tR, g, tp, espera, ...(intervalos ? { intervalosPassados: intervalos } : {}) };
     const entG = ent("Ganho do projeto (g)", porcento(g), comp.fonte);
     const entTp = ent("Prazo do projeto (tp)", `${numCurto(tp, 2)} anos`, comp.fonte);
     const entArea = ent("Área degradada (A)", hectares(A), caso.area.fonte);
@@ -465,7 +556,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const simplesValida = tp <= HORIZONTE_SIMPLES_ANOS;
     const simples: ResultadoFator = {
       memoria: [
-        numero("simples.perdaPorHa", "Perda por hectare degradado", fs.perdaPorHa, "ha-ano/ha", "d × (t1 − t0) + (d + r)/2 × tR", `${num(perda.passada.valor / A, 2)} + ${num(perda.futura.valor / A, 2)}`, [], SECOES.fatorSimples),
+        numero("simples.perdaPorHa", "Perda por hectare degradado", fs.perdaPorHa, "ha-ano/ha", espera > 0 ? "d × (t1 − t0) + d × D + (d − r) × Tr/2 + r × Tr" : "d × (t1 − t0) + (d + r)/2 × Tr", `${num(perda.passada.valor / A, 2)} + ${num(perda.futura.valor / A, 2)}`, [], SECOES.fatorSimples),
         numero("simples.ganhoPorHa", "Ganho por hectare de projeto em 30 anos", fs.ganhoPorHa, "ha-ano/ha", "g × tp/2 + g × (30 − tp)", `${numCurto(g)} × ${numCurto(tp, 2)}/2 + ${numCurto(g)} × (30 − ${numCurto(tp, 2)})`, [entG, entTp], SECOES.fatorSimples),
       ],
       fatorInterina: numero("simples.fatorInterina", "Fator da perda interina (regra simples)", fs.interina, "fator", "perda por hectare ÷ ganho por hectare de projeto", `${num(fs.perdaPorHa, 2)} ÷ ${num(fs.ganhoPorHa, 2)}`, [], SECOES.fatorSimples),
@@ -484,8 +575,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const desconto: ResultadoFator = {
       memoria: [
         numero("desconto.passada", "Perda passada, capitalizada até a data do acordo", fd.passada, "ha-ano/ha", "soma de d × 1,03^(k − 0,5), k = 1..(t1 − t0)", `déficit dos ${numCurto(td, 2)} anos anteriores ao acordo, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.futura", "Perda futura, descontada", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, descontado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.residuo", "Dano residual, descontado", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(tR, 2)} anos, descontado`, [], SECOES.fatorDesconto),
+        numero("desconto.futura", "Perda futura, descontada", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, descontado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
+        numero("desconto.residuo", "Dano residual, descontado", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(espera + tR, 2)} anos, descontado`, [], SECOES.fatorDesconto),
         numero("desconto.ganho", permanente ? "Ganho do projeto permanente" : "Ganho do projeto garantido por 30 anos", fd.ganho, "ha-ano/ha", permanente ? "ganho linear de 0 a g em tp anos e g depois, sem termo final, descontado" : "ganho linear de 0 a g em tp anos e g até o 30º ano, descontado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} ${permanente ? "nos anos seguintes" : "até o 30º ano"}`, [entG, entTp], SECOES.fatorDesconto),
         ...(permanente
           ? []
@@ -500,7 +591,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       residuoSatisfeito: fd.residuoSatisfeito,
     };
 
-    if (!Number.isInteger(td) || !Number.isInteger(tR) || !Number.isInteger(tp)) {
+    if (!Number.isInteger(td) || !Number.isInteger(tR) || !Number.isInteger(tp) || !Number.isInteger(espera)) {
       L.info(
         "compensacao",
         "desconto.fracao",
@@ -519,8 +610,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         SECOES.fatorDesconto,
       );
     }
-    if (adotada === "simples" && !simplesValida) {
-      // erro já registrado acima
+    if (adotada === "simples" && !permanente && r > 0) {
+      L.aviso(
+        "compensacao",
+        "residuo.simplesSemPermanencia",
+        `O projeto é garantido por apenas 30 anos. Na regra simples, a parte do projeto que responde pelo dano residual (cerca de ${hectares(simples.areaResiduo.valor)}) conta com ganho permanente: essa parte precisa de proteção permanente ou de conversão em dinheiro pelo custo de área equivalente.`,
+        SECOES.residual,
+      );
     }
     const areaEx = numero(
       "compensacao.areaExigida",
@@ -536,6 +632,15 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         : "Contabilidade simples, sem desconto, com ganho contado por 30 anos.",
     );
 
+    if (areaProjetoPelaConta && areaEx.valor > 0) {
+      areaProjeto = areaEx.valor;
+      L.info(
+        "compensacao",
+        "areaProjeto.pelaConta",
+        `A área do projeto não foi informada. A calculadora usa a área que a conta pede (${hectares(areaEx.valor)}), que acompanha as datas, os percentuais e os prazos. Se já houver projeto definido, informe a área dele.`,
+        SECOES.conversao,
+      );
+    }
     let custoProjeto: Numero | null = null;
     let folga: number | null = null;
     if (custoComp !== null) {
@@ -569,11 +674,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     if (comp.forma === "especie" && areaProjeto !== null) {
       const referencia = adotada === "desconto" && !permanente ? desconto.areaInterina.valor : areaEx.valor;
       folga = areaProjeto - referencia;
-      if (folga < -1e-9) {
+      // A nota apresenta as áreas com uma casa decimal: só avisa quando a diferença passa do arredondamento.
+      if (Math.round(areaProjeto * 10) < Math.round(referencia * 10)) {
         L.aviso(
           "compensacao",
           "projeto.menor",
-          `A área informada do projeto (${hectares(areaProjeto)}) é ${hectares(-folga)} menor que a calculada (${hectares(referencia)}). A nota apresenta as áreas com uma casa decimal; confira se a diferença é só de arredondamento.`,
+          `O projeto informado (${hectares(areaProjeto)}) é menor que o exigido pela conta (${hectares(referencia)}). Faltam ${hectares(-folga)}: aumente o projeto ou trate a diferença no termo.`,
           SECOES.fatorDesconto,
         );
       }
@@ -586,7 +692,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     obrigatorio: true,
     monetario: true,
   });
-  const cambio = L.parametro("clima", "cambio", "câmbio (R$ por US$) da data-base", caso.clima.cambio, {
+  const cambio = L.parametro("clima", "cambio", "a cotação do dólar (quanto valia 1 dólar em reais), com a data da cotação e a fonte", caso.clima.cambio, {
     obrigatorio: true,
     monetario: true,
   });
@@ -726,7 +832,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const cc = caso.contaCarbono;
     const fix = cc.projeto.fixacaoPrevistaTCO2PorHa;
     const frac = cc.areaRecuperada.fracaoEstoqueRecomposta;
-    const areaParaCredito = comp.areaProjetoHa !== null && comp.areaProjetoHa > 0 ? comp.areaProjetoHa : 0;
+    const areaParaCredito = comp.forma === "especie" && areaProjeto !== null && areaProjeto > 0 ? areaProjeto : 0;
     if (fix.valor !== null && fix.valor > 0 && !fix.tabela) L.fonte("clima", "fixacao", "fixação prevista por hectare de projeto", fix.fonte);
     if (frac.valor !== null && frac.valor > 0 && !frac.tabela) L.fonte("clima", "fracaoEstoque", "fração do estoque que a área recuperada recompõe", frac.fonte);
     if (frac.valor !== null && (frac.valor < 0 || frac.valor > 1)) {
@@ -799,7 +905,10 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       medir("projeto", m.projeto, cc.projeto, condProjeto);
       medir("área recuperada", m.areaRecuperada, cc.areaRecuperada, condArea);
       if (medido === null) notas.push("Sem medição neste marco: a projeção não conta como cumprimento.");
-      else ultimoAceito = aceito;
+      else {
+        ultimoAceito = aceito;
+        if (vazio(m.fonte)) L.aviso("marcos", `marcoCarbono.${m.id}.fonte`, `Marco "${m.rotulo || "sem nome"}": indique a fonte da medição (laudo ou parecer técnico e a sua data).`, SECOES.contaCarbono);
+      }
       const s = saldoDaConta(emissaoCO2, aceito);
       const p = precoDoSaldoNoMarco({
         precoInicialReaisPorT: precoReais,
@@ -823,6 +932,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         criterioPreco: p.criterio,
         saldoReais: s.saldo * p.preco,
         diferencaPrevistoAceito: Math.max(0, previsto - aceito),
+        fonte: m.fonte.trim(),
         notas,
       });
     }
@@ -830,7 +940,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const tdSim = td;
     const simulacao =
       tdSim !== null && tR !== null && tp !== null && aceitoProjeto + aceitoArea > 0
-        ? simulacaoDefasagem({ debitoCO2: emissaoCO2, anosAteAcordo: tdSim, prazoRecuperacaoAnos: tR, prazoProjetoAnos: tp, creditoProjeto: aceitoProjeto, creditoAreaRecuperada: aceitoArea })
+        ? simulacaoDefasagem({ debitoCO2: emissaoCO2, anosAteAcordo: tdSim, prazoRecuperacaoAnos: tR, prazoProjetoAnos: tp, creditoProjeto: aceitoProjeto, creditoAreaRecuperada: aceitoArea, esperaAnos: espera })
         : null;
 
     conta = {
@@ -1013,7 +1123,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       v !== null
         ? numero(
             "conferencia.servicos",
-            "Perda interina pelo valor dos serviços (só conferência)",
+            "Perda interina pelo valor dos serviços (conferência)",
             valorDosServicos(perda.total.valor, v),
             "R$",
             "perda em hectares-ano × v",
@@ -1070,6 +1180,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         deficitInicial: d,
         deficitResidual: r,
         prazoRecuperacaoAnos: tR,
+        esperaAnos: espera,
         anosDesdeAcordo: anos,
         deficitMedioObservado: rv.deficitMedioObservado as number,
         deficitNoMarco: rv.deficitNoMarco as number,

@@ -1,7 +1,7 @@
 {
   "name": "calculadora-caoma",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Calculadora CAOMA de Dano Ambiental (MPTO), conforme a Nota Técnica CAOMA sobre quantificação do dano ambiental, versão 8.2",
   "type": "module",
   "workspaces": [
@@ -14,6 +14,7 @@
     "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/params --noEmit && tsc -p apps/web --noEmit",
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
+    "build:artefato": "npm run build:artefato -w apps/web",
     "preview": "npm run preview -w apps/web",
     "e2e": "node apps/web/e2e/fluxo.mjs",
     "verificar": "npm run typecheck && npm test && npm run build && npm run e2e"

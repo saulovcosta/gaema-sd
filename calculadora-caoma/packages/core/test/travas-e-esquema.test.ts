@@ -385,3 +385,53 @@ describe("Triagem com as tabelas versionadas", () => {
     expect(t.perda.deficitInicial).toBeNull(); // as premissas do Quadro A5 não se aplicam a incêndio
   });
 });
+
+describe("Ajustes da revisão de dezembro de 2026", () => {
+  it("déficit inicial zero é aceito e dá perda nula, sem derrubar o cálculo (teste pedido na seção 10 da nota)", () => {
+    const caso = exemploSupressao91();
+    caso.perda.deficitInicial = 0;
+    caso.perda.deficitResidual = 0;
+    caso.compensacao.areaProjetoHa = null;
+    const c = calcularCaso(caso);
+    expect(codigos(c, "erro")).toEqual([]);
+    expect(c.perda!.total.valor).toBe(0);
+    expect(c.compensacao!.areaExigida.valor).toBe(0);
+    expect(codigos(c, "info")).toContain("d.zero");
+  });
+
+  it("sem área de projeto informada, vale a área que a conta pede, e ela acompanha os passos anteriores", () => {
+    const caso = exemploSupressao91();
+    caso.compensacao.areaProjetoHa = null;
+    const c = calcularCaso(caso);
+    expect(codigos(c, "erro")).toEqual([]);
+    expect(codigos(c, "info")).toContain("areaProjeto.pelaConta");
+    expect(c.compensacao!.custoProjeto!.valor).toBeCloseTo(c.compensacao!.areaExigida.valor * 1900, 6);
+    const antes = c.cenarios!.lista[0]!.esforcoTotal.valor;
+    caso.perda.prazoRecuperacaoAnos = 20;
+    const depois = calcularCaso(caso).cenarios!.lista[0]!.esforcoTotal.valor;
+    expect(depois).toBeGreaterThan(antes);
+  });
+
+  it("a diferença de arredondamento do exemplo (5,0 ha informados, 5,03 ha calculados) não gera aviso", () => {
+    expect(codigos(calcularCaso(exemploSupressao91()), "aviso")).not.toContain("projeto.menor");
+    const caso = exemploSupressao91();
+    caso.compensacao.areaProjetoHa = 4;
+    expect(codigos(calcularCaso(caso), "aviso")).toContain("projeto.menor");
+  });
+
+  it("compensação convertida em dinheiro não gera crédito de projeto na conta de carbono", () => {
+    const caso = exemploSupressao91();
+    caso.compensacao.forma = "dinheiro";
+    const c = calcularCaso(caso);
+    expect(c.contaCarbono!.projeto.aceitoPrevisto.valor).toBe(0);
+    expect(c.contaCarbono!.projeto.previsto.valor).toBe(0);
+    expect(c.contaCarbono!.projeto.motivos.join(" ")).toContain("convertida em dinheiro");
+  });
+
+  it("regra simples com projeto de 30 anos avisa que o resíduo pede permanência", () => {
+    const caso = exemploSupressao91();
+    caso.compensacao.contabilidade = "simples";
+    caso.compensacao.permanencia = "trinta_anos";
+    expect(codigos(calcularCaso(caso), "aviso")).toContain("residuo.simplesSemPermanencia");
+  });
+});

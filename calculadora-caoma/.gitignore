@@ -10,3 +10,4 @@ apps/mobile/ios/
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
 apps/web/e2e-saida/
+apps/web/dist-artefato/

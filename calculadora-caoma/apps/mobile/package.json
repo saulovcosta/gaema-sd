@@ -1,6 +1,6 @@
 {
   "name": "@caoma/mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Invólucro de celular (Capacitor) da Calculadora CAOMA. Não tem lógica própria: empacota apps/web/dist.",
   "scripts": {

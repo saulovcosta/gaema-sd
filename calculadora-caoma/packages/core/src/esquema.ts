@@ -142,6 +142,12 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.perda.deficitInicial = numeroOuNulo(c.perda.deficitInicial);
   c.perda.deficitResidual = numeroOuNulo(c.perda.deficitResidual);
   c.perda.prazoRecuperacaoAnos = numeroOuNulo(c.perda.prazoRecuperacaoAnos);
+  c.perda.esperaAnos = numeroOuNulo(c.perda.esperaAnos) ?? 0;
+  c.perda.referencia = {
+    esperaAnos: numeroOuNulo(c.perda.referencia.esperaAnos),
+    duracaoAnos: numeroOuNulo(c.perda.referencia.duracaoAnos),
+    fonte: typeof c.perda.referencia.fonte === "string" ? c.perda.referencia.fonte : "",
+  };
   c.perda.intervalosPassados = (c.perda.intervalosPassados as unknown[]).filter(ehObjeto).map(
     (i): IntervaloPassado => ({
       anos: numeroOuNulo(i.anos),
@@ -265,6 +271,8 @@ function migrar1para2(v1: Objeto): Objeto {
       deficitInicial: pct(v1.deficitInicialPct),
       deficitResidual: pct(v1.deficitResidualPct),
       prazoRecuperacaoAnos: numeroOuNulo(v1.prazoRecuperacaoAnos),
+      esperaAnos: 0,
+      referencia: { esperaAnos: null, duracaoAnos: null, fonte: "" },
       fonte: texto(v1.fonteDeficit) || fonteGeral,
       residualIncluiCarbono: false,
       intervalosPassados: [],
@@ -331,8 +339,18 @@ function migrar1para2(v1: Objeto): Objeto {
   return v2 as unknown as Objeto;
 }
 
+/**
+ * Esquema 3: a perda futura ganhou o tempo de espera (D) e o cenário de referência (seção 5.3 da nota).
+ * Arquivo do esquema 2 não tem esses campos: entra com espera zero e sem cenário de referência,
+ * o que dá exatamente o mesmo resultado de antes (os padrões vêm do caso em branco).
+ */
+function migrar2para3(v2: Objeto): Objeto {
+  return v2;
+}
+
 const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   1: migrar1para2,
+  2: migrar2para3,
 };
 
 /** Lê um arquivo de caso (texto JSON ou objeto), migra e devolve o caso no formato atual. */

@@ -3,6 +3,8 @@ import { casoVazio, dataBR, ErroDeImportacao, exemploIncendio93, exemploRevisao9
 import type { Caso } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apagarCaso, gravarCaso, guardaSoNaMemoria, listarCasos, novoId, type Registro } from "./armazenamento";
+import { InstalarComoAplicativo } from "./instalar";
+import { NO_ARTEFATO } from "./rota";
 
 const EXEMPLOS: { rotulo: string; detalhe: string; criar: () => Caso }[] = [
   { rotulo: "Supressão de 10 ha de cerrado", detalhe: "Exemplo da seção 9.1 da nota, com valores hipotéticos.", criar: exemploSupressao91 },
@@ -50,7 +52,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
             Começar um caso novo
           </button>
           <button type="button" className="botao secundario" onClick={() => arquivo.current?.click()}>
-            Abrir arquivo de caso (JSON)
+            Abrir um caso salvo em arquivo
           </button>
           <input
             ref={arquivo}
@@ -80,8 +82,10 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       <section aria-labelledby="titulo-casos">
         <h2 id="titulo-casos">Casos neste aparelho</h2>
         <p className="ajuda">
-          Os casos ficam guardados só neste aparelho. Nada é enviado pela internet. Para levar um caso a outro aparelho, baixe o arquivo JSON no último passo.
-          {guardaSoNaMemoria() ? " Atenção: este navegador não permitiu guardar dados; os casos somem ao fechar a página. Baixe o arquivo JSON antes de sair." : ""}
+          {NO_ARTEFATO
+            ? "Nesta página do Claude, os casos ficam no navegador deste aparelho e podem não ser guardados de uma visita para a outra. Nada é enviado a servidor. Antes de sair, use “Salvar o caso em arquivo”, no último passo."
+            : "Os casos ficam guardados só neste aparelho. Nada é enviado pela internet. Para levar um caso a outro aparelho, use “Salvar o caso em arquivo”, no último passo."}
+          {guardaSoNaMemoria() ? " Atenção: este navegador não permitiu guardar dados; os casos somem ao fechar a página. Salve o caso em arquivo antes de sair." : ""}
         </p>
         {casos === null ? (
           <p>Carregando.</p>
@@ -143,6 +147,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
           ))}
         </ul>
       </section>
+      <InstalarComoAplicativo />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 /** Passo 9: três cenários lado a lado, separando obrigações de fazer, pecúnia e esforço total; documentos de saída. */
-import { exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, nomeDoArquivo, problemasDoPasso, reais, temErro, valorFormatado } from "@caoma/core";
+import { exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, temErro, valorFormatado } from "@caoma/core";
 import type { Bloco, Cenario, Documento, Problema } from "@caoma/core";
 import { useMemo, useState, type ReactNode } from "react";
 import { baixarArquivo, hojeISO } from "./armazenamento";
+import { FiguraDaPerda } from "./figura";
 import { LinhaNumero, ListaProblemas, Proveniencia, Razao } from "./numeros";
 import type { PropsPasso } from "./passos";
 
@@ -56,22 +57,22 @@ function CartaoCenario({ cenario, fazer }: { cenario: Cenario; fazer: string }):
       <p className="cenario-descricao">{cenario.descricao}</p>
       <dl>
         <div className="par">
-          <dt>Obrigações de fazer</dt>
+          <dt>Serviço executado pelo responsável (custo estimado)</dt>
           <dd>{fazer}</dd>
         </div>
         <div className="par">
-          <dt>Clima a pagar em dinheiro</dt>
+          <dt>Clima, a pagar em dinheiro</dt>
           <dd>
             {valorFormatado(cenario.saldoClimaReais)}
             <span className="menor">{valorFormatado(cenario.saldoClimaTCO2)}</span>
           </dd>
         </div>
-        <div className="par">
-          <dt>Pecúnia</dt>
+        <div className="par total">
+          <dt>A pagar em dinheiro (pecúnia)</dt>
           <dd data-campo="pecunia">{valorFormatado(cenario.pecunia)}</dd>
         </div>
-        <div className="par total">
-          <dt>Esforço total</dt>
+        <div className="par soma">
+          <dt>Esforço total (executar + pagar)</dt>
           <dd data-campo="esforco">{valorFormatado(cenario.esforcoTotal)}</dd>
         </div>
         <div className="par">
@@ -79,15 +80,15 @@ function CartaoCenario({ cenario, fazer }: { cenario: Cenario; fazer: string }):
           <dd>{valorFormatado(cenario.esforcoPorHa)}</dd>
         </div>
       </dl>
-      {cenario.notas.length > 0 ? (
-        <ul className="notas">
-          {cenario.notas.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      ) : null}
-      <Proveniencia numero={cenario.pecunia} nome="a pecúnia" />
-      <Proveniencia numero={cenario.esforcoTotal} nome="o esforço total" />
+      <ul className="notas">
+        {cenario.notas.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+      <div className="cenario-origem">
+        <Proveniencia numero={cenario.pecunia} nome="a pecúnia" />
+        <Proveniencia numero={cenario.esforcoTotal} nome="o esforço total" />
+      </div>
     </section>
   );
 }
@@ -100,7 +101,7 @@ const NOMES_DOC: Record<IdDocumento, { rotulo: string; sufixo: string }> = {
   clausulas: { rotulo: "Cláusulas", sufixo: "clausulas" },
 };
 
-export function Resultado({ caso, calculo }: PropsPasso): ReactNode {
+export function Resultado({ caso, calculo, casoId }: PropsPasso): ReactNode {
   const [aberto, setAberto] = useState<IdDocumento>("memoria");
   const [estado, setEstado] = useState<string>("");
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__ }), []);
@@ -112,14 +113,41 @@ export function Resultado({ caso, calculo }: PropsPasso): ReactNode {
   const cen = calculo.cenarios;
   const pendencias: Problema[] = calculo.problemas.filter((p) => p.nivel === "erro");
 
+  const [textoDoCaso, setTextoDoCaso] = useState<string | null>(null);
+  const resumo = useMemo(() => resumoSimples(caso, calculo), [caso, calculo]);
+  const SEM_SALVAR = "Aqui não é possível salvar arquivos. Abra a calculadora pelo navegador ou pelo aplicativo instalado para baixar o PDF e o Word.";
+
   const baixar = async (tipo: "pdf" | "docx"): Promise<void> => {
-    setEstado(`Preparando o arquivo ${tipo.toUpperCase()} de ${NOMES_DOC[aberto].rotulo.toLowerCase()}.`);
+    const nome = `${tipo.toUpperCase()} de ${NOMES_DOC[aberto].rotulo.toLowerCase()}`;
+    setEstado(`Preparando o arquivo ${nome}.`);
     try {
       const blob = tipo === "pdf" ? await (await import("./exportar/pdf")).gerarPdf(doc) : await (await import("./exportar/docx")).gerarDocx(doc);
-      baixarArquivo(blob, nomeDoArquivo(caso, NOMES_DOC[aberto].sufixo, tipo));
-      setEstado(`Arquivo ${tipo.toUpperCase()} de ${NOMES_DOC[aberto].rotulo.toLowerCase()} baixado.`);
+      const r = await baixarArquivo(blob, nomeDoArquivo(caso, NOMES_DOC[aberto].sufixo, tipo));
+      setEstado(r === "baixado" ? `Arquivo ${nome} baixado.` : r === "recusado" ? `O arquivo ${nome} não foi salvo.` : SEM_SALVAR);
     } catch (erro) {
-      setEstado(`Não foi possível gerar o arquivo ${tipo.toUpperCase()}. ${erro instanceof Error ? erro.message : ""}`);
+      setEstado(`Não foi possível gerar o arquivo ${nome}. ${erro instanceof Error ? erro.message : ""}`);
+    }
+  };
+
+  const baixarCaso = async (): Promise<void> => {
+    const texto = exportarCaso(caso);
+    try {
+      const r = await baixarArquivo(new Blob([texto], { type: "application/json" }), nomeDoArquivo(caso, "caso", "json"));
+      if (r === "indisponivel") {
+        setTextoDoCaso(texto);
+        setEstado("Aqui não é possível salvar arquivos. O texto do caso está logo abaixo: copie e guarde em um arquivo com final .json.");
+      } else setEstado(r === "baixado" ? "Arquivo do caso (JSON) baixado." : "O arquivo do caso não foi salvo.");
+    } catch (erro) {
+      setEstado(erro instanceof Error ? erro.message : "Não foi possível salvar o arquivo do caso.");
+    }
+  };
+
+  const copiarCaso = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(textoDoCaso ?? "");
+      setEstado("Texto do caso copiado.");
+    } catch {
+      setEstado("Não foi possível copiar sozinho. Selecione o texto do caso e copie.");
     }
   };
 
@@ -127,19 +155,52 @@ export function Resultado({ caso, calculo }: PropsPasso): ReactNode {
     <>
       {temErro(calculo) ? (
         <section className="bloqueio" role="alert">
-          <h2>O cálculo ainda não está completo</h2>
-          <p>Enquanto houver itens marcados como “Falta”, os totais abaixo podem estar ausentes ou parciais. Os documentos saem com a lista de pendências.</p>
+          <h2>{pendencias.length === 1 ? "Falta 1 resposta para fechar a conta" : `Faltam ${pendencias.length} respostas para fechar a conta`}</h2>
+          <p>Cada item da lista abaixo leva ao passo em que a resposta é dada. Enquanto houver pendência, os totais podem estar ausentes ou parciais, e os documentos saem com a lista do que falta.</p>
+        </section>
+      ) : null}
+      <ListaProblemas problemas={pendencias} titulo="O que falta preencher" casoId={casoId} />
+
+      {resumo.length > 0 ? (
+        <section className="resumo" aria-labelledby="titulo-resumo">
+          <h2 id="titulo-resumo">Em poucas palavras</h2>
+          <dl>
+            {resumo.map((i) => (
+              <div key={i.id} data-resumo={i.id}>
+                <dt>{i.titulo}</dt>
+                <dd>{i.texto}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="ajuda">Resumo para leitura rápida. Valem os números e as fontes da memória de cálculo.</p>
         </section>
       ) : null}
 
+      {cen ? <FiguraDaPerda caso={caso} calculo={calculo} /> : null}
+
       {cen ? (
         <>
+          <section className="cenarios" aria-labelledby="titulo-cenarios">
+            <h2 id="titulo-cenarios">Três formas de cumprir a parcela do clima</h2>
+            <p className="cenarios-explica">A recuperação da área e o proveito são iguais nos três. Muda só o quanto da parcela do clima é cumprido em espécie, pela conta de carbono, e o quanto é pago em dinheiro.</p>
+            <p className="aviso-subtotal" data-aviso="subtotal">
+              {cen.aviso}
+            </p>
+            <p className="cenarios-explica">Os valores ainda não incluem o custo de monitorar nem a garantia, que são definidos no termo.</p>
+            <div className="cenarios-grade">
+              {cen.lista.map((c) => (
+                <CartaoCenario key={c.id} cenario={c} fazer={reais(cen.fazer.valor)} />
+              ))}
+            </div>
+          </section>
+
+          <h2 className="titulo-secao">As contas por trás</h2>
           <Razao titulo="Obrigações de fazer">
             {cen.fazerParcelas.map((n) => (
               <LinhaNumero key={n.id} numero={n} />
             ))}
             <LinhaNumero numero={cen.fazer} forte />
-            <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele não é pago ao fundo nem se soma à pecúnia.</p>
+            <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele não é pagamento em dinheiro e não se soma à pecúnia.</p>
           </Razao>
 
           {cen.pecuniaComum.length > 0 ? (
@@ -150,19 +211,7 @@ export function Resultado({ caso, calculo }: PropsPasso): ReactNode {
             </Razao>
           ) : null}
 
-          <section className="cenarios" aria-labelledby="titulo-cenarios">
-            <h2 id="titulo-cenarios">Três cenários para a parcela climática</h2>
-            <p className="aviso-subtotal" data-aviso="subtotal">
-              {cen.aviso}
-            </p>
-            <div className="cenarios-grade">
-              {cen.lista.map((c) => (
-                <CartaoCenario key={c.id} cenario={c} fazer={reais(cen.fazer.valor)} />
-              ))}
-            </div>
-          </section>
-
-          <Razao titulo="Fora dos subtotais">
+          <Razao titulo="Só para comparar (fora dos subtotais)">
             <LinhaNumero numero={cen.maisOneroso} />
             <p className="ajuda">
               {caso.danoMoral.valorArbitrado !== null
@@ -173,14 +222,30 @@ export function Resultado({ caso, calculo }: PropsPasso): ReactNode {
         </>
       ) : null}
 
-      <ListaProblemas problemas={pendencias} titulo="O que falta preencher" />
       <ListaProblemas problemas={problemasDoPasso(calculo, "resultado")} titulo="Avisos do resultado" />
 
       <section className="documentos" aria-labelledby="titulo-documentos">
         <h2 id="titulo-documentos">Documentos do caso</h2>
         <div className="abas" role="tablist" aria-label="Documento a visualizar">
           {(Object.keys(NOMES_DOC) as IdDocumento[]).map((id) => (
-            <button key={id} type="button" role="tab" id={`aba-${id}`} aria-selected={aberto === id} aria-controls="painel-documento" className={aberto === id ? "aba ativa" : "aba"} onClick={() => setAberto(id)}>
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`aba-${id}`}
+              aria-selected={aberto === id}
+              aria-controls="painel-documento"
+              tabIndex={aberto === id ? 0 : -1}
+              className={aberto === id ? "aba ativa" : "aba"}
+              onClick={() => setAberto(id)}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                const ids = Object.keys(NOMES_DOC) as IdDocumento[];
+                const novo = ids[(ids.indexOf(id) + (e.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length]!;
+                setAberto(novo);
+                document.getElementById(`aba-${novo}`)?.focus();
+              }}
+            >
               {NOMES_DOC[id].rotulo}
             </button>
           ))}
@@ -192,13 +257,22 @@ export function Resultado({ caso, calculo }: PropsPasso): ReactNode {
           <button type="button" className="botao" onClick={() => void baixar("docx")}>
             Baixar em Word (DOCX)
           </button>
-          <button type="button" className="botao secundario" onClick={() => baixarArquivo(new Blob([exportarCaso(caso)], { type: "application/json" }), nomeDoArquivo(caso, "caso", "json"))}>
-            Baixar o caso (JSON)
+          <button type="button" className="botao secundario" onClick={() => void baixarCaso()}>
+            Salvar o caso em arquivo
           </button>
         </div>
         <p className="estado" role="status" aria-live="polite">
           {estado}
         </p>
+        {textoDoCaso !== null ? (
+          <div className="texto-caso">
+            <label htmlFor="texto-do-caso">Texto do caso (JSON)</label>
+            <textarea id="texto-do-caso" readOnly rows={8} value={textoDoCaso} onFocus={(e) => e.target.select()} />
+            <button type="button" className="botao secundario" onClick={() => void copiarCaso()}>
+              Copiar o texto do caso
+            </button>
+          </div>
+        ) : null}
         <div className="papel" role="tabpanel" id="painel-documento" aria-labelledby={`aba-${aberto}`} tabIndex={0}>
           <h3 className="doc-titulo">{doc.titulo}</h3>
           <p className="doc-subtitulo">{doc.subtitulo}</p>

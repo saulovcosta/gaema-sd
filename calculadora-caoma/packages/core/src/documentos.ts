@@ -218,7 +218,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     tabela("Marcos temporais", ["Marco", "Data", "Fonte"], [
       ["t0 (evento)", dataBR(caso.marcos.t0), caso.marcos.fonteT0 || "não informada"],
       [`t1 (${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"})`, dataBR(caso.marcos.t1), caso.marcos.fonteT1 || "não informada"],
-      ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos depois de t1` : "não informado", caso.perda.fonte || "não informada"],
+      ["Espera até o início da recuperação (D)", `${numCurto(caso.perda.esperaAnos ?? 0, 2)} anos depois de t1`, caso.perda.fonte || "não informada"],
+      ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto((caso.perda.esperaAnos ?? 0) + caso.perda.prazoRecuperacaoAnos, 2)} anos depois de t1 (duração da recuperação, Tr: ${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos)` : "não informado", caso.perda.fonte || "não informada"],
     ]),
   );
   b.push(p(`Incerteza da data do evento: ${NAO_COLETADO}`));
@@ -250,9 +251,17 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(h(2, "7. Hectares-ano"));
   if (c.perda) {
     b.push(
-      tabela("Perda em hectares-ano", ["Linha", "Fórmula", "Conta", "Resultado"], [c.perda.passada, c.perda.futura, c.perda.total].map((n) => [n.rotulo, n.formula, n.conta, valorFormatado(n)])),
+      tabela("Perda em hectares-ano", ["Linha", "Fórmula", "Conta", "Resultado"], [c.perda.passada, c.perda.futura, c.perda.total, ...(c.perda.referencia ? [c.perda.referencia] : []), ...(c.perda.diferencaReferencia ? [c.perda.diferencaReferencia] : [])].map((n) => [n.rotulo, n.formula, n.conta, valorFormatado(n)])),
     );
-    b.push(p("A perda passada é definitiva e não é alcançada pela revisão. A perda futura é estimativa, sujeita a revisão nos marcos de verificação. Perda no cenário de recuperação de referência (informativa): não calculada pela calculadora."));
+    b.push(
+      p(
+        `A perda passada é definitiva e não é alcançada pela revisão, ressalvada a correção de erro material de área, data ou unidade. A perda futura é estimativa, sujeita a revisão nos marcos de verificação. ${
+          c.perda.referencia
+            ? "A linha do cenário de recuperação de referência só informa: não gera cobrança nem abatimento."
+            : "Perda no cenário de recuperação de referência (informativa): não informada no caso."
+        }`,
+      ),
+    );
   } else {
     b.push(p("Não calculado: há entradas pendentes."));
   }
@@ -296,7 +305,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         [comp.custoProjeto?.rotulo ?? "Custo do projeto", comp.custoProjeto ? `${valorFormatado(comp.custoProjeto)} = ${comp.custoProjeto.conta}` : "não calculado"],
       ]),
     );
-    b.push(p("Ordem de conversão da perda (seção 5.5): primeiro, projeto em área equivalente; segundo, custo desse projeto, quando a obrigação for convertida em dinheiro; por último, valor dos serviços, apenas como conferência."));
+    b.push(p("Ordem de conversão da perda (seção 5.5): primeiro, projeto em área equivalente; segundo, custo desse projeto, quando a obrigação for convertida em dinheiro; por último, valor dos serviços, que a nota trata como via subsidiária e de conferência. A calculadora mostra esse valor só como conferência: não converte a perda por ele."));
   } else {
     b.push(p("Não calculado: há entradas pendentes."));
   }
@@ -346,7 +355,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     if (motivos.length) b.push({ tipo: "lista", itens: motivos });
     if (cc.marcos.length) {
       b.push(
-        tabela("Marcos da conta de carbono (em tCO₂)", ["Marco", "Data", "Previsto", "Medido", "Aceito", "Saldo", "Saldo em dinheiro"], cc.marcos.map((m) => [`${m.rotulo || "sem nome"} (${m.tipo === "resultado" ? "resultado" : "trajetória"})`, dataBR(m.data), num(m.previsto, 0), m.medido === null ? "sem medição" : num(m.medido, 0), num(m.aceito, 0), num(m.saldoTCO2, 0), `${reais(m.saldoReais)} a ${reaisCentavos(m.precoReaisPorT)}/t (${m.criterioPreco})`])),
+        tabela("Marcos da conta de carbono (em tCO₂)", ["Marco", "Data", "Previsto", "Medido", "Aceito", "Saldo", "Saldo em dinheiro", "Fonte da medição"], cc.marcos.map((m) => [`${m.rotulo || "sem nome"} (${m.tipo === "resultado" ? "resultado" : "trajetória"})`, dataBR(m.data), num(m.previsto, 0), m.medido === null ? "sem medição" : num(m.medido, 0), num(m.aceito, 0), num(m.saldoTCO2, 0), `${reais(m.saldoReais)} a ${reaisCentavos(m.precoReaisPorT)}/t (${m.criterioPreco})`, m.fonte || "não informada"])),
       );
       const notas = cc.marcos.flatMap((m) => m.notas.map((n) => `${m.rotulo || "Marco"}: ${n}`));
       if (notas.length) b.push({ tipo: "lista", itens: notas });
@@ -354,7 +363,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       b.push(p("Ainda não há marco lançado. Remoções projetadas não equivalem a prestações cumpridas: os créditos só se confirmam pela medição nos marcos."));
     }
     if (cc.simulacao) {
-      b.push(p(`SIMULAÇÃO (indicador opcional, não fixa data de quitação): pela convenção de somar o saldo líquido de cada ano, a defasagem entre a emissão e a remoção soma ${num(cc.simulacao.antesDoAcordo, 0)} toneladas-ano antes do acordo e ${num(cc.simulacao.duranteRecuperacao, 0)} durante a recuperação.${cc.simulacao.anosParaIgualar !== null ? ` O excedente de ${num(cc.simulacao.excedente, 0)} tCO₂, mantido de forma permanente, iguala essa soma cerca de ${num(cc.simulacao.anosParaIgualar, 0)} anos depois do fim da recuperação.` : " Não há excedente previsto: a parcela não se quita apenas com a fixação prevista, e a diferença é paga em dinheiro."}`));
+      b.push(p(`SIMULAÇÃO (indicador opcional, não fixa data de quitação): pela convenção de somar o saldo líquido de cada ano, a defasagem entre a emissão e a remoção soma ${num(cc.simulacao.antesDoAcordo, 0)} toneladas-ano antes do acordo e ${num(cc.simulacao.duranteRecuperacao, 0)} durante a recuperação.${cc.simulacao.anosParaIgualar !== null ? ` O excedente de ${num(cc.simulacao.excedente, 0)} tCO₂, mantido de forma permanente, iguala essa soma cerca de ${num(cc.simulacao.anosParaIgualar, 1)} anos depois do fim da recuperação.` : " Não há excedente previsto: a parcela não se quita apenas com a fixação prevista, e a diferença é paga em dinheiro."}`));
     }
   }
 
@@ -380,7 +389,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(p("O dano moral coletivo é arbitrado com motivação própria, sem fórmula, sem fração automática das demais parcelas e sem métrica em hectares-ano. Não entra nos subtotais dos cenários."));
 
   b.push(h(2, "15. Conciliação"));
-  b.push(p("Travas da matriz de não duplicidade (Quadro 2) conferidas pela calculadora:"));
+  b.push(p("O Quadro 2 da nota tem 20 pares de parcelas. A calculadora confere os sete abaixo:"));
   b.push({
     tipo: "lista",
     itens: [
@@ -393,7 +402,11 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       `Esferas penal, administrativa e cível: multa não abate a reparação nem lhe serve de teto${caso.conferencia.multaInformada ? ` (multa registrada só como informação: ${reais(caso.conferencia.multaInformada)})` : ""}.`,
     ],
   });
-  b.push(p("Pares que dependem de conferência nos autos: polígonos e proteção legal; fogo e supressão posterior; acordo, projeto ou cota anterior; responsáveis solidários; reparação no órgão ambiental; compensação do SNUC. Créditos já verificados pelo mesmo objeto: registrar com a prova."));
+  b.push(
+    p(
+      "Os outros treze pares dependem de conferência nos autos, e a calculadora não os verifica: recuperação e custo evitado; perda interina e dano residual; emissão e perda de remoção; fogo e supressão posterior; serviços intermediários e finais; polígonos e proteção legal; acordo, projeto ou cota anterior e nova prestação; perda interina e dano residual no projeto permanente; perda passada, correção e juros; proveito por valorização e recuperação; responsáveis solidários; reparação no órgão ambiental e compromisso ou sentença; compensação do SNUC e reparação. No par das esferas penal, administrativa e cível, a nota manda deduzir o que já foi pago ou executado como reparação do mesmo dano em outra esfera: a calculadora não tem campo para essa dedução. Créditos já verificados pelo mesmo objeto: registrar com a prova.",
+    ),
+  );
 
   b.push(h(2, "16. Forma de reparação e hipóteses de revisão"));
   b.push(...tabelaCenarios(c));
@@ -439,7 +452,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento): Documen
   provas.push(`Déficit inicial, déficit residual e prazo de recuperação: ${caso.perda.fonte || "fonte não informada"}.`);
   if (c.proveito) provas.push(`Proveito econômico: ${caso.proveito.prova}.`);
   else provas.push("Proveito econômico: sem prova lançada; não se presume.");
-  if (caso.conferencia.valorServicos.valor !== null) provas.push(`Valor anual dos serviços (só conferência): ${caso.conferencia.valorServicos.fonte || "fonte não informada"}.`);
+  if (caso.conferencia.valorServicos.valor !== null) provas.push(`Valor anual dos serviços (conferência): ${caso.conferencia.valorServicos.fonte || "fonte não informada"}.`);
   for (const a of c.problemas.filter((x) => x.codigo.endsWith(".fonte"))) provas.push(a.mensagem);
   b.push({ tipo: "lista", itens: provas });
 
@@ -452,7 +465,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento): Documen
   b.push({
     tipo: "lista",
     itens: [
-      "Compensação da perda interina e do dano residual: em espécie, em área equivalente (de preferência no próprio imóvel, sob servidão ambiental), ou em dinheiro, pelo custo do projeto.",
+      "Compensação da perda interina e do dano residual: em espécie, em área equivalente (de preferência na mesma fitofisionomia e na mesma bacia), ou em dinheiro, pelo custo do projeto.",
       "Parcela climática: em dinheiro, pela emissão integral, ou em espécie, pela conta de carbono medida nos marcos, com proteção permanente das áreas e garantia.",
       "Técnica de recuperação: pelo diagnóstico, sem preferência prévia pelo plantio sobre a regeneração natural conduzida.",
       "Prazos, parcelamento vinculado aos marcos, forma e intensidade das garantias.",
@@ -534,7 +547,11 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
       `Fixação prevista (projeção, não é cumprimento): ${num(cc.projeto.previsto.valor, 0)} tCO₂ no projeto e ${num(cc.areaRecuperada.previsto.valor, 0)} tCO₂ na área recuperada.`,
       `Emissão ainda não creditada, coberta pela garantia: ${valorFormatado(cc.emissaoNaoCreditada)}.`,
     ];
-    if (c.clima.demaisGases) itens.push(`Demais gases do fogo (${valorFormatado(c.clima.demaisGases)}): continuam devidos em dinheiro.`);
+    if (c.clima.demaisGases) {
+      itens.push(
+        `No incêndio, a parcela climática inteira é de ${valorFormatado(c.clima.emissaoTotal)} (emissão de gás carbônico mais o acréscimo dos demais gases). A conta de carbono alcança só a emissão de gás carbônico, de ${emissao} tCO₂; os demais gases (${valorFormatado(c.clima.demaisGases)}) continuam devidos em dinheiro.`,
+      );
+    }
     b.push({ tipo: "lista", itens: [...itens, ...cc.projeto.motivos, ...cc.areaRecuperada.motivos] });
   } else {
     b.push(p("A parcela climática corresponde à emissão de [•] tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. (Cláusula não preenchida: o dano climático ainda não foi calculado.)"));

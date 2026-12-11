@@ -157,6 +157,35 @@ h1:focus-visible {
   text-align: right;
 }
 
+.faixa-teste {
+  margin: 0;
+  background: var(--sol);
+  color: var(--grafite);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-stretch: 96%;
+  text-align: center;
+  padding: 0.3rem 1rem;
+}
+
+.faixa-teste p {
+  margin: 0;
+}
+
+.topo-link.discreto {
+  background: transparent;
+  color: var(--nevoa);
+  border: 1px solid rgb(238 242 238 / 55%);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+.topo-link.discreto:hover {
+  background: rgb(238 242 238 / 12%);
+}
+
 .topo-link {
   color: var(--mata);
   background: var(--sol);
@@ -1007,7 +1036,7 @@ tbody th {
 
 .cenario .par.total dd {
   color: var(--sol);
-  font-size: 1.8rem;
+  font-size: clamp(1.45rem, 2.3vw, 1.8rem);
   font-weight: 800;
   font-stretch: 124%;
   line-height: 1.1;
@@ -1040,10 +1069,49 @@ tbody th {
   box-shadow: 0 0 0 6px #000;
 }
 
+.cenarios-explica {
+  color: #dfe7e2;
+  max-width: 46rem;
+  margin-bottom: 0.9rem;
+}
+
+.cenario .notas:empty {
+  display: none;
+}
+
+/* Lado a lado, as linhas dos três cenários ficam na mesma altura (subgrade). */
 @media (min-width: 52rem) {
   .cenarios-grade {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.5rem;
+    column-gap: 1.75rem;
+    row-gap: 0;
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    .cenario {
+      display: grid;
+      grid-row: span 9;
+      grid-template-rows: subgrid;
+    }
+
+    .cenario dl {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      margin: 0;
+    }
+
+    .cenario .notas:empty {
+      display: block;
+    }
+
+    .cenario .par {
+      align-items: center;
+    }
+
+    .cenario-descricao {
+      min-height: 0;
+    }
   }
 }
 
@@ -1251,6 +1319,241 @@ tbody th {
   padding: 0.6rem 0.8rem 0.6rem 1.8rem;
 }
 
+/* Resumo em linguagem simples */
+.resumo {
+  background: var(--papel);
+  border-left: 6px solid var(--cerrado);
+  padding: 1.1rem 1.25rem 0.6rem;
+  margin: 0 0 1.5rem;
+}
+
+.resumo h2 {
+  font-size: 1.35rem;
+  font-stretch: 120%;
+  margin-bottom: 0.7rem;
+}
+
+.resumo dl {
+  margin: 0 0 0.6rem;
+  max-width: var(--medida);
+}
+
+.resumo dl > div {
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--linha);
+}
+
+.resumo dt {
+  font-weight: 700;
+  font-stretch: 108%;
+  color: var(--mata);
+}
+
+.resumo dd {
+  margin: 0.1rem 0 0;
+}
+
+.titulo-secao {
+  font-size: 1.2rem;
+  margin: 0 0 0.75rem;
+}
+
+/* Figura: a perda ao longo do tempo */
+.figura {
+  background: var(--papel);
+  margin: 0 0 1.5rem;
+  padding: 1.1rem 1.25rem 0.9rem;
+}
+
+.figura.vazia {
+  color: var(--texto-3);
+  font-size: 0.95rem;
+}
+
+.figura figcaption {
+  max-width: var(--medida);
+  margin-bottom: 0.6rem;
+}
+
+.figura-titulo {
+  display: block;
+  font-weight: 700;
+  font-stretch: 112%;
+  font-size: 1.1rem;
+  color: var(--mata);
+  margin-bottom: 0.2rem;
+}
+
+.figura-texto {
+  color: var(--texto-2);
+  font-size: 0.95rem;
+}
+
+.figura-quadro {
+  position: relative;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.figura-quadro svg {
+  display: block;
+  overflow: visible;
+}
+
+.fig-grade {
+  stroke: var(--linha);
+  stroke-width: 1;
+}
+
+.fig-area {
+  fill: var(--cerrado);
+  fill-opacity: 0.16;
+}
+
+.fig-linha {
+  fill: none;
+  stroke: var(--cerrado);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.fig-marca {
+  stroke: var(--texto-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.fig-mira {
+  stroke: var(--grafite);
+  stroke-width: 1;
+}
+
+.fig-ponto {
+  fill: var(--cerrado);
+  stroke: var(--papel);
+  stroke-width: 2;
+}
+
+.fig-eixo {
+  fill: var(--texto-3);
+  font-size: 0.78rem;
+  font-stretch: 94%;
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-nome {
+  fill: var(--grafite);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.fig-dica {
+  position: absolute;
+  margin: 0;
+  background: var(--grafite);
+  color: var(--nevoa);
+  font-size: 0.82rem;
+  line-height: 1.3;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--raio);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.fig-dica strong {
+  font-size: 1rem;
+  font-stretch: 112%;
+}
+
+.fig-dica span {
+  display: block;
+  color: #cfd9d3;
+}
+
+.figura-tabela {
+  margin-top: 0.4rem;
+  font-size: 0.92rem;
+}
+
+.figura-tabela summary {
+  cursor: pointer;
+  color: var(--cerrado);
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+
+/* Palavras usadas */
+.palavras {
+  border: 0;
+  padding: 0;
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  background: var(--papel);
+  color: var(--grafite);
+  border-top: 6px solid var(--cerrado);
+}
+
+.palavras::backdrop {
+  background: rgb(18 53 42 / 60%);
+}
+
+.palavras-corpo {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.palavras h2 {
+  font-size: 1.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.palavras h3 {
+  font-size: 1.05rem;
+  margin: 1rem 0 0.2rem;
+}
+
+.palavras dl {
+  margin: 0.4rem 0 0.8rem;
+}
+
+.palavras dl > div {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--linha);
+}
+
+.palavras dt {
+  font-weight: 700;
+  color: var(--mata);
+}
+
+.palavras dd {
+  margin: 0.1rem 0 0;
+}
+
+/* Texto do caso, quando não é possível salvar arquivo */
+.texto-caso {
+  margin: 0.5rem 0 1rem;
+}
+
+.texto-caso label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.texto-caso textarea {
+  display: block;
+  width: 100%;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.8rem;
+  border: 1px solid var(--texto-3);
+  border-radius: var(--raio);
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  background: var(--papel);
+  color: var(--grafite);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .botao {
     transition: background-color 0.12s ease, border-color 0.12s ease;
@@ -1258,6 +1561,7 @@ tbody th {
 }
 
 @media print {
+  .faixa-teste,
   .topo,
   .trilho,
   .navegacao,
@@ -1271,4 +1575,57 @@ tbody th {
     max-height: none;
     border: 0;
   }
+}
+
+/* Legenda das marcas do trilho, eco do número lido e caminho até o passo */
+.trilho-legenda {
+  margin: 0;
+  padding: 0 1rem 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.45rem;
+  font-size: 0.78rem;
+  color: var(--texto-3);
+}
+
+.trilho-legenda .marca {
+  margin-left: 0.5rem;
+}
+
+.trilho-legenda .marca:first-child {
+  margin-left: 0;
+}
+
+.eco-numero {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--mata);
+}
+
+.ir-ao-passo {
+  display: inline-block;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cenario .par.soma dd {
+  font-weight: 700;
+}
+
+.grupo > .botao,
+.grupo .botao.secundario + .botao.secundario {
+  justify-self: start;
+}
+
+.instalar {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linha);
+}
+
+.instalar p {
+  max-width: 40rem;
+  color: var(--texto-2);
 }

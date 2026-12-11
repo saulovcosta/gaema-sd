@@ -9,3 +9,5 @@ export * from "./esquema";
 export * from "./triagem";
 export * from "./documentos";
 export * from "./entrada";
+export * from "./trajetoria";
+export * from "./simples";

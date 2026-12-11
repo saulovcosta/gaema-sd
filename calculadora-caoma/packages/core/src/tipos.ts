@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 2 as const;
+export const VERSAO_ESQUEMA = 3 as const;
 export const VERSAO_NOTA = "8.2" as const;
 
 export type Evento = "supressao" | "incendio";
@@ -119,8 +119,15 @@ export interface Caso {
     deficitInicial: number | null;
     /** r: déficit residual, de 0 a 1. */
     deficitResidual: number | null;
-    /** tR: prazo de recuperação contado de t1, em anos. */
+    /** Tr: duração da recuperação, em anos, contada do seu início efetivo (que é t1 quando não há espera). */
     prazoRecuperacaoAnos: number | null;
+    /** D: anos de espera entre t1 e o início efetivo da recuperação (seção 5.3). Zero quando começa em t1. */
+    esperaAnos: number;
+    /**
+     * Cenário de recuperação de referência (seção 5.2): só informa, no acordo, quanto seria a perda
+     * futura sem a antecipação pactuada. Vazio = linha não calculada.
+     */
+    referencia: { esperaAnos: number | null; duracaoAnos: number | null; fonte: string };
     fonte: string;
     /** O déficit residual lançado inclui o atributo carbono? */
     residualIncluiCarbono: boolean;
@@ -256,6 +263,10 @@ export interface ResultadoPerda {
   futura: Numero;
   total: Numero;
   residualHaEquivalente: Numero;
+  /** Perda futura no cenário de referência (informativa); null se não informado. */
+  referencia: Numero | null;
+  /** Diferença entre o cenário de referência e a trajetória pactuada, em horizonte comum (informativa). */
+  diferencaReferencia: Numero | null;
 }
 
 export interface ResultadoFator {
@@ -317,6 +328,8 @@ export interface ResultadoMarcoCarbono {
   saldoReais: number;
   /** Previsto menos aceito: exigível na data do marco em caso de atraso ou insucesso. */
   diferencaPrevistoAceito: number;
+  /** Laudo ou parecer que atesta a medição do marco, como declarado no caso. */
+  fonte: string;
   notas: string[];
 }
 

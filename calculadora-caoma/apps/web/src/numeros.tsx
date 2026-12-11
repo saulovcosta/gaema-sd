@@ -1,4 +1,5 @@
 /** Exibição de números do núcleo: cada um mostra fórmula, conta, entradas, fonte, data-base e versão da tabela. */
+import { Ligacao } from "./ligacao";
 import { dataBR, valorFormatado } from "@caoma/core";
 import type { Numero, Problema } from "@caoma/core";
 import type { ReactNode } from "react";
@@ -79,7 +80,21 @@ export function Razao(p: { titulo: string; children: ReactNode; vazio?: string }
 
 const NIVEL: Record<Problema["nivel"], string> = { erro: "Falta", aviso: "Atenção", info: "Lembrete" };
 
-export function ListaProblemas({ problemas, titulo }: { problemas: Problema[]; titulo?: string }): ReactNode {
+const NOME_PASSO: Record<Problema["passo"], string> = {
+  onde: "Onde e quanto",
+  quando: "Desde quando",
+  perda: "Quanto se perdeu",
+  recuperar: "Como recuperar",
+  compensacao: "Compensação",
+  clima: "Clima e carbono",
+  proveito: "Proveito e dano moral",
+  conferencia: "Conferência",
+  resultado: "Resultado",
+  marcos: "Acompanhar os marcos",
+};
+
+/** Com `casoId`, cada item traz o caminho até o passo em que a resposta é dada. */
+export function ListaProblemas({ problemas, titulo, casoId }: { problemas: Problema[]; titulo?: string; casoId?: string | undefined }): ReactNode {
   if (problemas.length === 0) return null;
   const ordem = { erro: 0, aviso: 1, info: 2 } as const;
   const lista = [...problemas].sort((a, b) => ordem[a.nivel] - ordem[b.nivel]);
@@ -93,6 +108,14 @@ export function ListaProblemas({ problemas, titulo }: { problemas: Problema[]; t
             <span>
               {p.mensagem}
               {p.secao ? <span className="secao"> ({p.secao})</span> : null}
+              {casoId && p.passo !== "resultado" ? (
+                <>
+                  {" "}
+                  <Ligacao casoId={casoId} passo={p.passo} className="ir-ao-passo">
+                    Ir ao passo “{NOME_PASSO[p.passo]}”
+                  </Ligacao>
+                </>
+              ) : null}
             </span>
           </li>
         ))}

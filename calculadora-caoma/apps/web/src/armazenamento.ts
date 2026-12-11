@@ -3,6 +3,7 @@
  * Aqui não há conta: só leitura e gravação.
  */
 import type { Caso } from "@caoma/core";
+import { NO_ARTEFATO } from "./rota";
 
 export interface Registro {
   id: string;
@@ -17,12 +18,20 @@ let memoria: Map<string, Registro> | null = null;
 
 function abrir(): Promise<IDBDatabase> {
   return new Promise((resolver, rejeitar) => {
+    // Em página embutida, o pedido pode ficar sem resposta: depois de 3 s, vale a guarda em memória.
+    const espera = setTimeout(() => rejeitar(new Error("sem resposta do armazenamento")), 3000);
     const pedido = indexedDB.open(BANCO, 1);
     pedido.onupgradeneeded = () => {
       if (!pedido.result.objectStoreNames.contains(LOJA)) pedido.result.createObjectStore(LOJA, { keyPath: "id" });
     };
-    pedido.onsuccess = () => resolver(pedido.result);
-    pedido.onerror = () => rejeitar(pedido.error);
+    pedido.onsuccess = () => {
+      clearTimeout(espera);
+      resolver(pedido.result);
+    };
+    pedido.onerror = () => {
+      clearTimeout(espera);
+      rejeitar(pedido.error);
+    };
   });
 }
 
@@ -96,7 +105,49 @@ export function hojeISO(): string {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
 
-export function baixarArquivo(conteudo: Blob, nome: string): void {
+export type ResultadoDeBaixar = "baixado" | "recusado" | "indisponivel";
+
+interface SalvarDoClaude {
+  save(pedido: { filename: string; data: Blob | string }): Promise<{ status: string }>;
+}
+
+let salvarDoClaude: Promise<SalvarDoClaude | null> | null = null;
+
+/** Recurso que a página do Claude oferece (ou `null`, se esta vista não o tiver). A resposta pode demorar. */
+export function recursoDoClaude<T>(nome: string): Promise<T | null> {
+  const claude = (window as unknown as { claude?: { use(nome: string): Promise<unknown> } }).claude;
+  if (!claude) return Promise.resolve(null);
+  return claude.use(nome).then(
+    (r) => (r as T | null) ?? null,
+    () => null,
+  );
+}
+
+/**
+ * Dentro do artefato, o próprio Claude salva o arquivo, depois de confirmação de quem usa.
+ * O pedido é feito uma vez, quando a tela abre; cada clique espera no máximo 6 s pela resposta.
+ */
+function pedirSalvarDoClaude(): Promise<SalvarDoClaude | null> {
+  if (!salvarDoClaude) salvarDoClaude = recursoDoClaude<SalvarDoClaude>("downloads");
+  const espera = new Promise<null>((resolver) => setTimeout(() => resolver(null), 6000));
+  return Promise.race([salvarDoClaude, espera]);
+}
+
+/** Entrega um arquivo a quem usa. No artefato, pode não haver como salvar: a tela oferece copiar o texto. */
+export async function baixarArquivo(conteudo: Blob, nome: string): Promise<ResultadoDeBaixar> {
+  if (NO_ARTEFATO) {
+    const salvar = await pedirSalvarDoClaude();
+    if (!salvar) return "indisponivel";
+    try {
+      await salvar.save({ filename: nome, data: conteudo });
+      return "baixado";
+    } catch (erro) {
+      const codigo = (erro as { code?: string } | null)?.code;
+      if (codigo === "declined") return "recusado";
+      if (codigo === "rate_limited") throw new Error("Já há um pedido de salvamento aberto. Responda a ele e tente de novo.");
+      return "indisponivel";
+    }
+  }
   const url = URL.createObjectURL(conteudo);
   const link = document.createElement("a");
   link.href = url;
@@ -105,4 +156,10 @@ export function baixarArquivo(conteudo: Blob, nome: string): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return "baixado";
+}
+
+/** Prepara o salvamento assim que a tela abre, para o primeiro clique não esperar. */
+export function prepararSalvamento(): void {
+  if (NO_ARTEFATO) void pedirSalvarDoClaude();
 }

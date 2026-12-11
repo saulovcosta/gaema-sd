@@ -396,3 +396,14 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Escolhas de implementação** (prazo fracionário no desconto, déficit inicial diferente de 100% no fator simples, perda passada por intervalos e outras): listadas no README da pasta, seção 7, para conferência do CAOMA.
 - **Identidade:** paleta e tipografia do sistema visual indicado pelo usuário; sem a marca do MPTO e sem o símbolo desse sistema; ícone próprio e provisório.
 - **Só dados sintéticos:** os exemplos são os hipotéticos da própria nota.
+
+## DEC-039 — Calculadora CAOMA, versão 0.2.0: espera até a recuperação, esquema 3, versão de artefato (11/12/2026)
+- **Espera D (seção 5.3 da nota):** a perda futura passa a ser A × [d × D + (d − r) × tR/2 + r × tR]. Com D = 0, o resultado é o da versão anterior. O cenário de referência do Quadro 4 entra só para comparar, fora dos subtotais. O arquivo do caso sobe para o esquema 3, com migração testada.
+- **Área do projeto:** em branco, segue a área que a conta pede; informada e menor, gera aviso com o que falta. Diferença só de arredondamento a uma casa não gera aviso.
+- **Compensação em dinheiro:** não há projeto executado; o crédito de carbono do projeto é zero.
+- **Triagem:** incêndio e mata ciliar ou de galeria em modo de triagem geram aviso (seções 1 e 5.1 da nota), sem bloquear.
+- **Fator 3,67 mantido.** Os valores em tCO₂ por hectare do Quadro A7 fecham com 44/12; o texto da nota, o Protocolo do CNJ e o exemplo da seção 9.1 usam 3,67. Nenhuma constante foi ajustada; a diferença (146,5 contra 146,4 no cerrado típico) foi relatada para o CAOMA decidir.
+- **Linguagem:** rótulos em palavras comuns; símbolos só na ajuda. Frases literais do Anexo V ficam separadas das explicações da calculadora, e um teste acusa alteração nas literais, que foram comparadas com a nota na matriz de citações.
+- **Dois alvos de distribuição:** `npm run build` (aplicativo instalável, funciona sem internet) e `npm run build:artefato` (página de artefato do Claude, sem service worker, com salvamento pelo recurso do Claude). As contas e as telas são as mesmas. O uso corrente indicado é o aplicativo instalável em endereço com HTTPS; o artefato serve para mostrar e testar.
+- **Citações:** matriz de conferência em `calculadora-caoma/docs/`. REsp 2.200.069/MT lido no portal do STJ; Recomendações CNJ nº 145/2023 e nº 156/2024 lidas no portal de atos do CNJ; parâmetros do Protocolo lidos no PDF do Anexo II; Constituição lida no portal da Câmara. Texto da Portaria Ibama nº 118/2022: não aberto (pendência).
+- **Limite:** as leituras críticas desta rodada foram feitas por agentes de IA e não valem como revisão humana nem de terceiros.
