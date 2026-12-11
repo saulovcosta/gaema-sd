@@ -7,6 +7,7 @@ import {
   gerarClausulas,
   gerarFicha,
   gerarMemoria,
+  numerosDaMemoria,
   type Documento,
 } from "../src/index";
 
@@ -23,7 +24,7 @@ describe("Documentos de saída", () => {
   it("memória de cálculo traz os campos do Anexo I e os números do caso", () => {
     const m = gerarMemoria(caso, calc, META);
     const t = texto(m);
-    for (const campo of ["Identificação", "Polígono", "Marcos", "Referência e meta", "Atributo e indicador", "Déficit", "Hectares-ano", "Dano residual", "Recuperação", "Valor monetário", "Dano climático", "Proveito econômico", "Dano moral coletivo", "Conciliação", "Forma de reparação"]) {
+    for (const campo of ["Identificação", "Polígono", "Marcos", "Referência, meta, atributo e indicador", "Déficit", "Hectares-ano", "Dano residual", "Recuperação", "Valor monetário", "Dano climático", "Proveito econômico", "Dano moral coletivo", "Conciliação", "Forma de reparação"]) {
       expect(t, campo).toContain(campo);
     }
     for (const numero of ["112,5 ha-ano", "R$ 40.370", "1.468 tCO₂", "R$ 28.500", "R$ 37.500", "R$ 59.720", "R$ 77.870", "R$ 464.370", "R$ 9.000", "101,7", "19,2"]) {
@@ -33,17 +34,33 @@ describe("Documentos de saída", () => {
     expect(t).toContain("11/12/2026");
   });
 
-  it("cada número da memória mostra fórmula, conta, entradas com fonte e seção da nota", () => {
-    const m = gerarMemoria(caso, calc, META);
-    const tabela = m.blocos.find((b) => b.tipo === "tabela" && b.legenda === "Proveniência de cada número");
-    expect(tabela).toBeDefined();
-    if (tabela?.tipo !== "tabela") throw new Error("sem tabela");
-    expect(tabela.linhas.length).toBeGreaterThan(40);
-    for (const linha of tabela.linhas) {
-      expect(linha).toHaveLength(5);
-      expect(linha[2], linha[0]).not.toBe("");
-      expect(linha[4], linha[0]).toMatch(/Seç|Quadro/);
+  it("versão 1.3.0: nenhum número perde fórmula, conta, entrada ou fonte (síntese + anexo, sem repetir quadros)", () => {
+    for (const c0 of [exemploSupressao91(), exemploRevisao92()]) {
+      const c1 = calcularCaso(c0);
+      const t = texto(gerarMemoria(c0, c1, META));
+      const esc = (x: string): string => JSON.stringify(x).slice(1, -1);
+      const nums = numerosDaMemoria(c1);
+      expect(nums.length).toBeGreaterThan(40);
+      for (const n of nums) {
+        expect(t, `fórmula de ${n.rotulo}`).toContain(esc(n.formula));
+        expect(t, `conta de ${n.rotulo}`).toContain(esc(n.conta));
+        for (const e of n.entradas) {
+          expect(t, `entrada ${e.nome} de ${n.rotulo}`).toContain(esc(`${e.nome} = ${e.valor}`));
+          if (e.fonte) expect(t, `fonte de ${e.nome}`).toContain(esc(e.fonte));
+        }
+      }
+      // A síntese vem antes do anexo, e o quadro das formas de cumprir aparece uma só vez.
+      expect(t.indexOf("Em resumo")).toBeLessThan(t.indexOf("Anexo: detalhamento do cálculo"));
+      expect(t.split("Três cenários sobre a mesma memória").length - 1).toBe(1);
+      expect(t.split("Parcelas: nenhuma sai da memória").length - 1).toBe(1);
     }
+  });
+
+  it("versão 1.3.0: caso incompleto mostra cálculo incompleto e as pendências, sem o quadro das formas de cumprir", () => {
+    const c0 = casoVazio("vazio");
+    const t = texto(gerarMemoria(c0, calcularCaso(c0), META));
+    expect(t).toContain("Cálculo incompleto");
+    expect(t).not.toContain("Três cenários sobre a mesma memória");
   });
 
   it("a versão da tabela aparece quando o valor vem de tabela de triagem", () => {

@@ -41,41 +41,6 @@ function circ(c: Circunstancia): string {
 // Blocos comuns
 // ---------------------------------------------------------------------------
 
-export function blocosRito(rito: ResultadoRito): Bloco[] {
-  const b: Bloco[] = [];
-  b.push(
-    p(
-      `${NOME_FAIXA[rito.faixa]}${rito.definitiva ? "." : `, provisória: pode ser a ${NOME_FAIXA[rito.faixaMinima].toLowerCase()} se as pendências se resolverem a favor da menor.`} A faixa indica a profundidade do diagnóstico e não altera a medida do dano.`,
-      true,
-    ),
-  );
-  b.push(p(`Regra aplicada: ${rito.regra} (${rito.fonte}).`));
-  b.push(
-    tabela(
-      "Critérios do rito",
-      ["Critério", "Resposta", "Evidência", "Se sim", "Se não"],
-      rito.criterios.map((c) => [c.pergunta, NOME_RESPOSTA[c.resposta], c.evidencia || "não registrada", `faixa ${c.seSim}`, `faixa ${c.seNao}`]),
-    ),
-  );
-  if (rito.pendencias.length) {
-    b.push(tabela("Dados pendentes que podem mudar a faixa", ["Critério não apurado", "Pode levar à", "Diligência necessária"], rito.pendencias.map((x) => [x.pergunta, `faixa ${x.podeLevarA}`, x.diligencia])));
-  }
-  return b;
-}
-
-export function blocosAtribuicao(a: ResultadoAtribuicao): Bloco[] {
-  const b: Bloco[] = [];
-  b.push(
-    tabela(
-      "Atribuição sugerida (não decorre da faixa)",
-      ["Órgão de execução", "Situação", "Regra aplicada", "Fonte", "Diligência"],
-      a.sugestoes.map((s) => [s.nome, s.situacao === "sugerida" ? "sugerida" : "pendente de dado", s.regra, s.fonte, s.diligencias.join(" ") || "nenhuma"]),
-    ),
-  );
-  b.push({ tipo: "lista", itens: a.observacoes });
-  return b;
-}
-
 export function blocosParcelas(parcelas: Parcela[]): Bloco[] {
   const forma = (x: Parcela): string => (x.natureza === "fazer" ? "em espécie (obrigação de fazer)" : x.natureza === "dinheiro" ? "em dinheiro" : "à parte (fora dos subtotais)");
   const b: Bloco[] = [
@@ -90,29 +55,106 @@ export function blocosParcelas(parcelas: Parcela[]): Bloco[] {
   return b;
 }
 
-export function blocosNumeros(numeros: (Numero | null | undefined)[]): Bloco[] {
-  const lista = numeros.filter((n): n is Numero => !!n && Number.isFinite(n.valor));
-  const b: Bloco[] = [];
-  if (lista.length === 0) b.push(p("Ainda não há números calculados: faltam as entradas indicadas nas pendências do início deste documento."));
-  for (const n of lista) {
-    b.push(h(3, n.rotulo));
-    b.push(
-      tabela(n.rotulo, ["Campo", "Conteúdo"], [
-        ["Resultado", valorFormatado(n)],
-        ["Fórmula", n.formula],
-        ["Conta", n.conta],
-        ["Na nota", n.secao],
-        ...(n.observacao ? [["Observação", n.observacao]] : []),
-      ]),
-    );
-    if (n.entradas.length) b.push(tabela(`Entradas de ${n.rotulo}`, ["Entrada", "Valor", "Fonte", "Data-base", "Tabela"], n.entradas.map((e) => [e.nome, e.valor, e.fonte || "não informada", e.dataBase ? dataBR(e.dataBase) : "não informado", e.tabela ?? "valor do caso"])));
-  }
+/**
+ * Números em quadro compacto (versão 1.3.0): uma linha por número, com valor, fórmula, conta e seção, e um
+ * quadro único das entradas, sem repetir a mesma entrada. Nada se perde: só não se repete.
+ */
+export function blocosNumerosCompactos(numeros: (Numero | null | undefined)[], legenda = "Fórmula e conta de cada número"): Bloco[] {
+  const vistos = new Set<Numero>();
+  const lista = numeros.filter((n): n is Numero => !!n && Number.isFinite(n.valor) && !vistos.has(n) && (vistos.add(n), true));
+  if (lista.length === 0) return [p("Ainda não há números calculados: faltam as entradas indicadas nas pendências.")];
+  return [
+    tabela(legenda, ["Número", "Valor", "Fórmula e conta", "Na nota"], lista.map((n) => [n.rotulo, valorFormatado(n), `${n.formula}\n${n.conta}${n.observacao ? `\n${n.observacao}` : ""}`, n.secao])),
+    ...blocosEntradas(lista),
+  ];
+}
+
+/**
+ * Entradas dos números, cada uma uma só vez, agrupadas pela fonte: a fonte longa (laudo, exemplo da nota,
+ * tabela) aparece uma vez, com as entradas que vêm dela, seus valores, data-base e tabela.
+ */
+export function blocosEntradas(numeros: Numero[], legenda = "Entradas: fonte, data-base e tabela"): Bloco[] {
+  const grupos = new Map<string, Set<string>>();
+  for (const n of numeros)
+    for (const e of n.entradas) {
+      const fonte = `${e.fonte || "fonte não informada"}${e.tabela ? `; tabela ${e.tabela}` : ""}`;
+      const item = `${e.nome} = ${e.valor} (data-base: ${e.dataBase ? dataBR(e.dataBase) : "não informada"})`;
+      if (!grupos.has(fonte)) grupos.set(fonte, new Set());
+      grupos.get(fonte)?.add(item);
+    }
+  return grupos.size ? [tabela(legenda, ["Fonte", "Entradas, valor e data-base"], [...grupos].map(([f, itens]) => [f, [...itens].join("; ")]))] : [];
+}
+
+/** Faixa do rito em uma frase, para a síntese; os critérios vão ao anexo (blocosRitoCriterios). */
+export function blocosRitoResumo(rito: ResultadoRito): Bloco[] {
+  return [
+    p(
+      `${NOME_FAIXA[rito.faixa]}${rito.definitiva ? "." : `, provisória: pode ser a ${NOME_FAIXA[rito.faixaMinima].toLowerCase()} se as pendências se resolverem a favor da menor.`} A faixa indica a profundidade do diagnóstico e não altera a medida do dano.`,
+      true,
+    ),
+    p(`Regra aplicada: ${rito.regra} (${rito.fonte}).`),
+  ];
+}
+
+export function blocosRitoCriterios(rito: ResultadoRito): Bloco[] {
+  // Um quadro só: o critério não apurado que pode mudar a faixa leva a diligência na coluna da evidência.
+  const pend = new Map(rito.pendencias.map((x) => [x.id, x]));
+  return [
+    tabela(
+      "Critérios do rito",
+      ["Critério", "Resposta", "Evidência ou diligência", "Se sim", "Se não"],
+      rito.criterios.map((c) => {
+        const d = pend.get(c.id);
+        return [c.pergunta, NOME_RESPOSTA[c.resposta], d ? `Pode levar à faixa ${d.podeLevarA}. Diligência: ${d.diligencia}` : c.evidencia || "não registrada", `faixa ${c.seSim}`, `faixa ${c.seNao}`];
+      }),
+    ),
+  ];
+}
+
+/**
+ * Síntese de abertura (versão 1.3.0): identificação, parcelas com estado e valor, formas de cumprir, faixa e
+ * atribuição. Com pendência de entrada, as formas de cumprir dão lugar a "cálculo incompleto" e à lista
+ * das pendências, sem colunas com R$ 0.
+ */
+export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[]; erros: string[]; cenarios: Bloco[]; rito: ResultadoRito; atribuicao: ResultadoAtribuicao; alertas?: string[] }): Bloco[] {
+  const n = o.erros.length;
+  const b: Bloco[] = [
+    h(2, "Em resumo"),
+    p(
+      n > 0
+        ? `Cálculo incompleto: ${n === 1 ? "há 1 pendência de entrada, listada" : `há ${n} pendências de entrada, listadas`} no item 3. Enquanto houver pendência, a memória é parcial e não deve instruir peça ou termo.`
+        : "Esta síntese traz a identificação, as parcelas com estado e valor, as formas de cumprir, a faixa do rito e a atribuição. O anexo traz cada número com fórmula, conta, entradas e fonte.",
+      n > 0,
+    ),
+    ...(o.alertas ?? []).map(aviso),
+    h(2, "1. Identificação"),
+    tabela("Identificação", ["Campo", "Conteúdo"], o.identificacao),
+    h(2, "2. Parcelas, estado e valor"),
+    ...blocosParcelas(o.parcelas),
+    h(2, "3. Formas de cumprir"),
+  ];
+  if (n > 0) {
+    b.push(aviso("Cálculo incompleto. As formas de cumprir aparecem quando as pendências abaixo forem resolvidas."));
+    b.push({ tipo: "lista", itens: o.erros });
+  } else b.push(...o.cenarios);
+  b.push(h(2, "4. Faixa do rito e atribuição"));
+  b.push(...blocosRitoResumo(o.rito));
+  b.push(
+    tabela(
+      "Atribuição sugerida (não decorre da faixa)",
+      ["Órgão de execução", "Situação", "Regra aplicada", "Fonte", "Diligência"],
+      o.atribuicao.sugestoes.map((s) => [s.nome, s.situacao === "sugerida" ? "sugerida" : "pendente de dado", s.regra, s.fonte, s.diligencias.join(" ") || "nenhuma"]),
+    ),
+  );
+  b.push(h(2, "Anexo: detalhamento do cálculo"));
+  b.push(p("O anexo registra as entradas, as fórmulas, as contas e as fontes de cada número da síntese, os critérios do rito e da atribuição e as conferências de não duplicidade."));
   return b;
 }
 
-function blocosAvisos(lista: { nivel: string; mensagem: string }[]): Bloco[] {
-  const erros = lista.filter((x) => x.nivel === "erro");
-  return erros.length ? [aviso(`Cálculo incompleto. Pendências: ${erros.map((x) => x.mensagem).join(" ")}`)] : [];
+/** Avisos (não pendências) no começo do anexo. */
+export function blocosAvisosAnexo(lista: { nivel: string; mensagem: string; secao?: string }[]): Bloco[] {
+  const avisos = lista.filter((x) => x.nivel !== "erro");
+  return avisos.length ? [h(3, "Avisos"), { tipo: "lista", itens: avisos.map((a) => (a.secao ? `${a.mensagem} (${a.secao})` : a.mensagem)) }] : [];
 }
 
 function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; parcial: boolean; notas: string[] }[]): Bloco[] {
@@ -123,26 +165,6 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
       cen.map((c) => [c.titulo, reais(c.fazer.valor), c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado", reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""), reais(c.esforco.valor), c.notas.join(" ") || "nenhuma"]),
     ),
     p("O arranjo em três colunas é da calculadora, para comparar as formas de cumprir: as notas não fixam três cenários."),
-  ];
-}
-
-/**
- * Quadro de abertura (visual law): o que o documento contém, em uma tabela curta, antes do detalhe.
- * Não soma parcelas de naturezas diferentes.
- */
-export function blocosResumo(parcelas: Parcela[], pendencias: number): Bloco[] {
-  return [
-    h(2, "Em resumo"),
-    tabela(
-      "O que esta memória contém",
-      ["Parcela", "Situação", "Valor ou próximo passo"],
-      parcelas.map((x) => [x.nome, NOME_ESTADO[x.estado], x.valor ? rotuloParcela(x) : x.diligencia || x.motivo]),
-    ),
-    p(
-      pendencias > 0
-        ? `Há ${pendencias} ${pendencias === 1 ? "pendência" : "pendências"} de entrada, listada${pendencias === 1 ? "" : "s"} logo abaixo. Enquanto houver pendência, a memória é parcial e não deve instruir peça ou termo.`
-        : "Não há pendência de entrada. Cada número traz, adiante, a fórmula, a conta, as entradas e a fonte.",
-    ),
   ];
 }
 
@@ -203,25 +225,29 @@ export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: R
     ]),
   );
   b.push(tabela("O que a restauração ativa cumpre em espécie", ["Parcela", "Situação", "Detalhe"], res.quitacao.map((q) => [q.parcela, q.situacao, q.detalhe])));
-  if (res.custo) b.push(...blocosNumeros([res.custo]));
+  if (res.custo) b.push(...blocosNumerosCompactos([res.custo], "Custo da restauração ativa"));
   b.push(p(`O investimento em restauração ativa não reduz a medida do dano e cumpre em espécie as parcelas a que corresponde (${fonte}). O que ele cumpre aparece como quitado em espécie, nunca como abatido do dano, e não alcança a perda passada, as sanções nem o dano moral coletivo (regra de aplicação da calculadora, a partir da NT 026/2026, seção 5.4).`));
   return b;
 }
 
 export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento): Documento {
-  const b: Bloco[] = [...blocosResumo(c.parcelas, c.problemas.filter((x) => x.nivel === "erro").length), ...blocosAvisos(c.problemas)];
-  if (!c.imputacao.permitida) b.push(aviso("Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo));
-  b.push(h(2, "1. Identificação"));
-  b.push(
-    tabela("Identificação", ["Campo", "Conteúdo"], [
+  const b: Bloco[] = blocosSintese({
+    identificacao: [
       ["Procedimento", caso.identificacao.procedimento || "não informado"],
       ["Polígono", caso.identificacao.poligono || "não informado"],
       ["Método", "NT 027/2026, quantificação do dano ambiental por incêndio florestal e queimada ilegal"],
       ["Ferramenta", `${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}; emitido em ${dataBR(meta.dataEmissao)}`],
       ["Observações", caso.identificacao.observacoes || "não informado"],
-    ]),
-  );
-  b.push(h(2, "2. Evento"));
+    ],
+    parcelas: c.parcelas,
+    erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
+    cenarios: blocosCenarios(c.cenarios),
+    rito: c.rito,
+    atribuicao: c.atribuicao,
+    alertas: c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo],
+  });
+  b.push(...blocosAvisosAnexo(c.problemas));
+  b.push(h(3, "A.1. Evento"));
   b.push(
     tabela("Evento", ["Campo", "Conteúdo", "Fonte"], [
       ["Data do fogo", dataBR(caso.datas.fogo), caso.datas.fonteFogo || "não informada"],
@@ -234,7 +260,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       ["Houve gasto com o combate", circ(caso.combate.houve), "não se aplica"],
     ]),
   );
-  b.push(h(2, "3. Nexo causal"));
+  b.push(h(3, "A.2. Nexo causal"));
   b.push(
     tabela("Nexo", ["Elemento", "Registro"], [
       ["Origem da ignição", caso.nexo.origem === null ? "não registrada" : caso.nexo.origem === "confirmada" ? "confirmada" : caso.nexo.origem === "provavel" ? "provável" : "indeterminada"],
@@ -246,7 +272,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     ]),
   );
   b.push(p("O dever de conservação da área de preservação permanente e da reserva legal atingidas recai sobre o titular do imóvel, ainda que o fogo tenha partido de terceiro (Lei nº 12.651/2012, arts. 7º e 17), e pode ser exigido independentemente da imputação do incêndio."));
-  b.push(h(2, "4. Estratos e trajetória"));
+  b.push(h(3, "A.3. Estratos e trajetória"));
   b.push(
     tabela(
       "Estratos",
@@ -267,9 +293,9 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     ),
   );
   b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × tₑ + A × (d + r) ÷ 2 × T. A parte anterior ao acordo é definitiva; a posterior é projetada e revisável nos marcos. ${TEXTO_CONVENCAO} Resíduo: cada hectare equivalente pede cerca de 1,11 hectare de projeto permanente (÷ 0,9).`));
-  b.push(h(2, "5. Números: fórmula, conta, entradas e fonte"));
+  b.push(h(3, "A.4. Números: fórmula, conta, entradas e fonte"));
   b.push(
-    ...blocosNumeros([
+    ...blocosNumerosCompactos([
       ...c.estratos.flatMap((e) => [e.interina, e.passada, e.futura, e.residualEquivalente, e.emissao]),
       c.perda?.interina,
       c.perda?.passada,
@@ -293,17 +319,13 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
   if (c.combate.recusados.length) b.push(tabela("Itens de combate fora da soma", ["Item", "Valor", "Motivo"], c.combate.recusados.map((r) => [r.item.item || "item", reais(r.item.valor ?? 0), r.motivo])));
   if (c.combate.aceitos.length)
     b.push(tabela("Custos de combate", ["Item", "Data", "Valor", "Já ressarcido", "Quem suportou", "Tipo", "Fonte"], c.combate.aceitos.map((i) => [i.item, dataBR(i.data), reais(i.valor ?? 0), reais(i.jaRessarcido ?? 0), i.quemSuportou || "não informado", i.tipo === "direto" ? "direto" : `rateio (${i.metodoRateio})`, i.fonte])));
-  b.push(h(2, "6. Parcelas"));
-  b.push(...blocosParcelas(c.parcelas));
   b.push(...blocosDanoMoral(caso.danoMoral, [["Poluição atmosférica relevante demonstrada", circ(caso.danoMoral.poluicaoAtmosferica)]], CIRCUNSTANCIAS_DM_INCENDIO, "NT 027/2026, seção 3.7"));
-  b.push(h(2, "7. Formas de cumprir"));
-  b.push(...blocosCenarios(c.cenarios));
   b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 027/2026, seções 3.2 e 3.5"));
-  b.push(h(2, "8. Rito por faixas"));
-  b.push(...blocosRito(c.rito));
-  b.push(h(2, "9. Atribuição sugerida"));
-  b.push(...blocosAtribuicao(c.atribuicao));
-  b.push(h(2, "10. Não duplicidade (Quadro 1)"));
+  b.push(h(3, "A.5. Critérios do rito"));
+  b.push(...blocosRitoCriterios(c.rito));
+  b.push(h(3, "A.6. Atribuição"));
+  b.push({ tipo: "lista", itens: c.atribuicao.observacoes });
+  b.push(h(3, "A.7. Não duplicidade (Quadro 1)"));
   b.push(
     tabela("Quadro 1 aplicado", ["Situação", "Tratamento no caso"], [
       ["Rebrota e dano climático", "Emissão integral; nenhum crédito pela rebrota espontânea" + (c.clima?.creditoAdicional ? "; ganho adicional produzido pelo termo previsto só para o CO₂" : "")],
@@ -316,7 +338,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     ]),
   );
   b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 027/2026, seção 2.2"));
-  b.push(h(2, "11. Execução"));
+  b.push(h(3, "A.8. Execução"));
   b.push(p("Os marcos, o responsável pela verificação, o saldo, a garantia, a destinação e a quitação por parcela são fixados no termo. Um marco de verificação não produz quitação por si."));
   return { id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b };
 }
@@ -352,17 +374,25 @@ export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, me
 // ---------------------------------------------------------------------------
 
 export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, meta: MetaDocumento): Documento {
-  const b: Bloco[] = [...blocosResumo(c.parcelas, c.problemas.filter((x) => x.nivel === "erro").length), ...blocosAvisos(c.problemas)];
-  for (const a of c.alertaUniao) b.push(aviso(a));
-  if (c.piso) b.push(aviso(c.piso));
-  b.push(h(2, "1. Identificação e lavra"));
-  b.push(
-    tabela("Lavra", ["Campo", "Conteúdo"], [
+  const b: Bloco[] = blocosSintese({
+    identificacao: [
       ["Procedimento", caso.identificacao.procedimento || "não informado"],
       ["Polígono", caso.identificacao.poligono || "não informado"],
       ["Método", "NT 028/2026, quantificação do dano ambiental por mineração ilegal"],
       ["Ferramenta", `${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}; emitido em ${dataBR(meta.dataEmissao)}`],
       ["Observações", caso.identificacao.observacoes || "nenhuma"],
+    ],
+    parcelas: c.parcelas,
+    erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
+    cenarios: blocosCenarios(c.cenarios),
+    rito: c.rito,
+    atribuicao: c.atribuicao,
+    alertas: [...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
+  });
+  b.push(...blocosAvisosAnexo(c.problemas));
+  b.push(h(3, "A.1. Lavra"));
+  b.push(
+    tabela("Lavra", ["Campo", "Conteúdo"], [
       ["Atividade", caso.atividade.descricao || "não descrita"],
       ["Licença ambiental", circ(caso.atividade.licenca)],
       ["Título minerário", circ(caso.atividade.tituloMinerario)],
@@ -373,10 +403,10 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     ]),
   );
   b.push(tabela("Componentes", ["Componente", "Tipo", "Área (ha)", "Vegetação suprimida (ha)", "Fonte"], caso.componentes.map((k) => [k.nome || NOME_COMPONENTE[k.tipo], NOME_COMPONENTE[k.tipo], k.areaHa === null ? "não informado" : numCurto(k.areaHa, 4), k.vegetacaoSuprimidaHa === null ? "não informado" : numCurto(k.vegetacaoSuprimidaHa, 4), k.fonte || "não informada"])));
-  b.push(h(2, "2. Volumes"));
+  b.push(h(3, "A.2. Volumes"));
   const v = caso.volumes;
   b.push(tabela("Volumes", ["Grandeza", "Valor"], [["Movimentado", v.movimentadoM3 === null ? "não informado" : `${numCurto(v.movimentadoM3, 2)} m³`], ["Aproveitável", v.aproveitavelM3 === null ? "não informado" : `${numCurto(v.aproveitavelM3, 2)} m³`], ["Vendido", v.vendidoM3 === null ? "não informado" : `${numCurto(v.vendidoM3, 2)} m³`], ["Método", v.metodo || "não informado"], ["Conversões", v.conversoes || "não informadas"], ["Incerteza", v.incerteza || "não informada"]]));
-  b.push(h(2, "3. Trajetória por componente e atributo"));
+  b.push(h(3, "A.3. Trajetória por componente e atributo"));
   b.push(
     tabela(
       "Linhas de perda",
@@ -388,9 +418,9 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     ),
   );
   b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. Regra de agregação (seção 3.3): ${caso.agregacao.regra === "pesos" ? `pesos declarados que somam 1 em cada componente, PI do componente = Σ peso × PI da linha (${caso.agregacao.justificativa || "sem justificativa"})` : "em cada componente, a linha do atributo de maior perda, sem somar atributos"}. ${TEXTO_CONVENCAO}`));
-  b.push(h(2, "4. Números: fórmula, conta, entradas e fonte"));
+  b.push(h(3, "A.4. Números: fórmula, conta, entradas e fonte"));
   b.push(
-    ...blocosNumeros([
+    ...blocosNumerosCompactos([
       ...c.linhas.flatMap((l) => [l.interina, l.passada, l.futura, l.residualEquivalente]),
       c.perda?.passada,
       c.perda?.futura,
@@ -415,7 +445,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       const fora = c.proveito.naoAbatidos.find((x) => x.pagamento.id === pg.id);
       return [pg.tipo === "cfem" ? "CFEM" : "Restituição à União", pg.objeto || "não informado", pg.periodo || "não informado", pg.quantidade || "não informado", pg.valor === null ? "não informado" : reais(pg.valor), pg.documento || "não informado", fora ? `não: ${fora.motivo}` : "sim, até o limite do proveito"];
     })));
-  b.push(h(2, "5. Dano hídrico e contaminação"));
+  b.push(h(3, "A.5. Dano hídrico e contaminação"));
   b.push(tabela("Água", ["Pergunta", "Resposta"], [["Carreamento, assoreamento ou alteração do leito", circ(caso.agua.atingida)], ["Indício de mercúrio, cianeto ou outro tóxico", circ(caso.agua.toxico)], ["Barragem ou bacia de rejeitos", circ(caso.agua.rejeitos)], ["Contaminação de água ou de solo", circ(caso.agua.contaminacao)]]));
   if (caso.agua.fichas.length)
     b.push(tabela("Fichas por trecho (sem conversão em hectare-ano)", ["Trecho", "Atributo", "Conexão a jusante", "Extensão", "Volume sedimentado", "Duração", "Receptor", "Evidência", "Referência", "Fonte cessada"], caso.agua.fichas.map((f) => [f.trecho, f.atributo, f.conexaoJusante, f.extensao, f.volumeSedimentado, f.duracao, f.receptor, f.evidencia, f.referencia, NOME_RESPOSTA[f.fonteCessada]])));
@@ -437,16 +467,12 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Proveito: prova", caso.proveito.prova || "não informada"],
     ]),
   );
-  b.push(h(2, "6. Parcelas"));
-  b.push(...blocosParcelas(c.parcelas));
   b.push(...blocosDanoMoral(caso.danoMoral, [], CIRCUNSTANCIAS_DM_MINERACAO, "NT 028/2026, seção 3.8"));
-  b.push(h(2, "7. Formas de cumprir"));
-  b.push(...blocosCenarios(c.cenarios));
   b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 028/2026, seções 3.2 e 3.6"));
-  b.push(h(2, "8. Rito por faixas"));
-  b.push(...blocosRito(c.rito));
-  b.push(h(2, "9. Atribuição sugerida"));
-  b.push(...blocosAtribuicao(c.atribuicao));
+  b.push(h(3, "A.6. Critérios do rito"));
+  b.push(...blocosRitoCriterios(c.rito));
+  b.push(h(3, "A.7. Atribuição"));
+  b.push({ tipo: "lista", itens: c.atribuicao.observacoes });
   const at = caso.atribuicao;
   b.push(
     tabela("Dados da atribuição", ["Dado", "Registro"], [
@@ -459,7 +485,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     ]),
   );
   b.push(tabela("Bens da União diversos do minério", ["Pergunta", "Resposta"], [["Rio que banhe mais de um Estado (CF, art. 20, III)", circ(caso.uniao.rioFederal)], ["Terra indígena (CF, art. 20, XI)", circ(caso.uniao.terraIndigena)], ["Unidade de conservação federal", circ(caso.uniao.ucFederal)]]));
-  b.push(h(2, "10. Não duplicidade (Quadro 1)"));
+  b.push(h(3, "A.8. Não duplicidade (Quadro 1)"));
   b.push(
     tabela("Quadro 1 aplicado", ["Situação", "Tratamento no caso"], [
       ["Plano de recuperação e custos evitados", "O plano é obrigação de fazer; o custo dele não volta como proveito"],
@@ -471,7 +497,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Ganho do projeto e várias parcelas", "A memória indica que função de cada projeto foi creditada a cada parcela"],
     ]),
   );
-  b.push(h(2, "11. Execução"));
+  b.push(h(3, "A.9. Execução"));
   b.push(p("As medidas urgentes, a recuperação aprovada e o monitoramento de resultado têm marcos próprios; um único marco não dá quitação de todos os atributos."));
   return { id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b };
 }

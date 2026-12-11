@@ -513,6 +513,9 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       ) : null}
       <ListaAvisos avisos={erros} titulo="O que falta preencher" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
       {!calc.imputacao.permitida ? <p className="nota-lateral">Memória preliminar: estima a extensão do dano sem imputá-lo. A proposta de compromisso fica bloqueada até o nexo ser fundamentado.</p> : null}
+      {erros.length ? (
+        <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências acima forem resolvidas.</p>
+      ) : (
       <BlocoCenarios
         titulo="Três formas de cumprir"
         explica="A recuperação, os custos de combate e o proveito são iguais nos três. Muda a forma de cumprir a compensação e a parcela do clima. A rebrota espontânea não gera crédito."
@@ -532,6 +535,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
           origem: c.climaDinheiro ? [{ numero: c.climaDinheiro, nome: "o clima em dinheiro" }] : [],
         }))}
       />
+      )}
       <ListaParcelas parcelas={calc.parcelas} />
       <div className="rito-atribuicao">
         <BlocoRito rito={calc.rito} />

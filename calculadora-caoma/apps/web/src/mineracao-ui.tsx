@@ -584,6 +584,9 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
           {calc.piso}
         </p>
       ) : null}
+      {erros.length ? (
+        <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências acima forem resolvidas.</p>
+      ) : (
       <BlocoCenarios
         titulo="Três formas de cumprir"
         explica="O plano de recuperação e o proveito são iguais nos três. Muda a forma de cumprir a compensação e a parcela do clima."
@@ -603,6 +606,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
           origem: c.climaDinheiro ? [{ numero: c.climaDinheiro, nome: "o clima em dinheiro" }] : [],
         }))}
       />
+      )}
       <ListaParcelas parcelas={calc.parcelas} />
       <div className="rito-atribuicao">
         <BlocoRito rito={calc.rito} />

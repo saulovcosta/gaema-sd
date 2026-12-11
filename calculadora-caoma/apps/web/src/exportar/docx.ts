@@ -13,7 +13,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela, alineaDoItem } from "./tabela";
+import { ajustarTabela, alineaDoItem, fracoesPorConteudo } from "./tabela";
 import {
   AlignmentType,
   BorderStyle,
@@ -90,6 +90,13 @@ function celula(texto: string, cabecalho: boolean, largura: number, tamanho: num
 }
 
 /** Larguras que somam a largura útil: a primeira coluna (o nome da linha) fica mais larga. */
+/** Larguras em twips a partir das frações do conteúdo, somando exatamente a largura útil. */
+export function largurasDocxDe(fracoes: number[]): number[] {
+  const lista = fracoes.map((f) => Math.floor(f * LARGURA_UTIL));
+  lista[lista.length - 1] = (lista[lista.length - 1] ?? 0) + (LARGURA_UTIL - lista.reduce((a, b) => a + b, 0));
+  return lista;
+}
+
 export function largurasDocx(n: number): number[] {
   if (n <= 1) return [LARGURA_UTIL];
   if (n === 2) return [Math.round(LARGURA_UTIL * 0.32), LARGURA_UTIL - Math.round(LARGURA_UTIL * 0.32)];
@@ -142,7 +149,7 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
       quadro.n += 1;
       b = ajustarTabela(b);
       const n = b.cabecalho.length;
-      const w = largurasDocx(n);
+      const w = largurasDocxDe(fracoesPorConteudo(b));
       const tamanho = n >= 7 ? 16 : 18;
       return [
         new Paragraph({ keepNext: true, keepLines: true, alignment: AlignmentType.LEFT, spacing: { before: 200, after: 80, line: LINHA }, children: [run(`Quadro ${quadro.n}. ${b.legenda}`, { negrito: true, tamanho: 22 })] }),

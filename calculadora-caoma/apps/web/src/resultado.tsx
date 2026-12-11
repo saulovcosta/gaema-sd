@@ -24,7 +24,8 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
     ],
     [caso, calculo, meta],
   );
-  const cen = calculo.cenarios;
+  const incompleto = calculo.problemas.some((x) => x.nivel === "erro");
+  const cen = incompleto ? null : calculo.cenarios;
   const pendencias: Problema[] = calculo.problemas.filter((p) => p.nivel === "erro");
   const resumo = useMemo(() => resumoSimples(caso, calculo), [caso, calculo]);
   const hf = extras.hectaresFazer;
@@ -56,6 +57,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
 
       {cen ? <FiguraDaPerda caso={caso} calculo={calculo} /> : null}
 
+      {incompleto ? <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências indicadas nesta tela forem resolvidas.</p> : null}
       {cen ? (
         <BlocoCenarios
           titulo="Três formas de cumprir a parcela do clima"

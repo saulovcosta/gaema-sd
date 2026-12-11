@@ -118,3 +118,83 @@ describe("Alíneas", () => {
     expect(alineaDoItem("Informe a data do fogo.", 0)).toEqual({ letra: "a)", texto: "Informe a data do fogo." });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Versão 1.3.0: PDF gerado de verdade e lido por extração de texto (pdftotext, do Poppler)
+// ---------------------------------------------------------------------------
+import { aplicarReferenciasIncendio, aplicarReferenciasMineracao, calcularIncendio, calcularMineracao, exemploIncendioNT027, exemploMineracaoNT028, exemploSupressao91, gerarMemoriaIncendio, gerarMemoriaMineracao, type Documento } from "@caoma/core";
+import { TABELAS } from "@caoma/params";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const temPdftotext = ((): boolean => {
+  try {
+    execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+async function pdfEmTexto(doc: Documento): Promise<{ texto: string; paginas: number }> {
+  const { default: pdfMake } = await import("pdfmake/build/pdfmake");
+  const dir = fileURLToPath(new URL("./fontes/", import.meta.url));
+  const vfs: Record<string, string> = {};
+  for (const f of ["Regular", "Bold", "Italic", "BoldItalic"]) vfs[`LiberationSerif-${f}.ttf`] = readFileSync(`${dir}LiberationSerif-${f}.ttf`).toString("base64");
+  pdfMake.addVirtualFileSystem(vfs);
+  pdfMake.addFonts({ Serifa: { normal: "LiberationSerif-Regular.ttf", bold: "LiberationSerif-Bold.ttf", italics: "LiberationSerif-Italic.ttf", bolditalics: "LiberationSerif-BoldItalic.ttf" } });
+  const saida = pdfMake.createPdf(definicaoPdf(doc)) as unknown as { getBuffer: () => Promise<Buffer> };
+  const arquivo = join(mkdtempSync(join(tmpdir(), "caoma-pdf-")), "doc.pdf");
+  writeFileSync(arquivo, await saida.getBuffer());
+  const texto = execFileSync("pdftotext", ["-layout", arquivo, "-"]).toString("utf8");
+  const paginas = Number(/Pages:\s+(\d+)/.exec(execFileSync("pdfinfo", [arquivo]).toString("utf8"))?.[1] ?? NaN);
+  return { texto, paginas };
+}
+
+const memorias = (): { nome: string; doc: Documento }[] => {
+  const d = exemploSupressao91();
+  const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
+  const m = aplicarReferenciasMineracao(exemploMineracaoNT028(), TABELAS);
+  return [
+    { nome: "desmatamento 9.1", doc: gerarMemoria(d, calcularCaso(d), META) },
+    { nome: "incêndio", doc: gerarMemoriaIncendio(i, calcularIncendio(i), META) },
+    { nome: "mineração", doc: gerarMemoriaMineracao(m, calcularMineracao(m), META) },
+  ];
+};
+
+/** Termos de histórico que não podem aparecer nos documentos (item 1 da auditoria da 1.3.0). */
+const TERMOS_DE_HISTORICO = ["minuta anterior", "pedido", "especificação", "primeiro pedido", "confirmado pelo usuário", "não aberta pela calculadora", "Conflitos registrados"];
+
+describe("Versão 1.3.0: texto extraído do Word e do PDF", () => {
+  it("nenhum termo de histórico no Word das três memórias", async () => {
+    for (const { nome, doc } of memorias()) {
+      const xml = lerDoZip(await Packer.toBuffer(montarDocx(doc)), "word/document.xml").toLowerCase();
+      for (const t of TERMOS_DE_HISTORICO) expect(xml, `${nome}: ${t}`).not.toContain(t.toLowerCase());
+    }
+  });
+
+  it.skipIf(!temPdftotext)("PDF: sem termos de histórico, com ÷ 1.000 (nunca 10⁻³) e custo por hectare com centavos", async () => {
+    const textos: string[] = [];
+    for (const { nome, doc } of memorias()) {
+      const { texto } = await pdfEmTexto(doc);
+      const plano = texto.replace(/\s+/g, " ");
+      textos.push(plano);
+      for (const t of TERMOS_DE_HISTORICO) expect(plano.toLowerCase(), `${nome}: ${t}`).not.toContain(t.toLowerCase());
+      expect(plano, nome).not.toContain("10⁻³");
+      expect(plano, nome).not.toContain("10-3");
+    }
+    expect(textos[1]).toContain("÷ 1.000");
+    // Condução da regeneração em formação savânica: Portaria (R$ 1.580,50) corrigida pelo IPCA = R$ 1.898,15.
+    expect(textos[1]).toContain("R$ 1.898,15");
+  }, 60000);
+
+  it.skipIf(!temPdftotext)("PDF da memória do exemplo 9.1: síntese antes do anexo e até 16 páginas (eram 25 na versão 1.2.2)", async () => {
+    const d = exemploSupressao91();
+    const { texto, paginas } = await pdfEmTexto(gerarMemoria(d, calcularCaso(d), META));
+    expect(texto.indexOf("EM RESUMO")).toBeLessThan(texto.indexOf("ANEXO: DETALHAMENTO DO CÁLCULO"));
+    expect(paginas).toBeLessThanOrEqual(16);
+  }, 60000);
+});

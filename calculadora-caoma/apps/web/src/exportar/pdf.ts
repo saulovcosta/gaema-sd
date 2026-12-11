@@ -11,7 +11,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela, alineaDoItem } from "./tabela";
+import { ajustarTabela, alineaDoItem, fracoesPorConteudo } from "./tabela";
 import { CABECALHO_CAOMA, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
 type Conteudo = Record<string, unknown>;
@@ -62,7 +62,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
       quadro.n += 1;
       b = ajustarTabela(b);
       const colunas = b.cabecalho.length;
-      const widths = largurasPdf(colunas);
+      const widths = fracoesPorConteudo(b).map((f) => f * LARGURA_UTIL - 8.5);
       const tam = colunas >= 7 ? 8 : 9;
       // Coluna estreita (menos de 5 cm) não é justificada: sem hifenização, o justificado abre buracos.
       const alinhar = (i: number): string => ((widths[i] ?? 0) >= 5 * CM ? "justify" : "left");
@@ -113,7 +113,9 @@ export function definicaoPdf(doc: Documento): Conteudo {
       margin: [3 * CM, 4, 2 * CM, 0],
     }),
     // Título ou legenda de quadro nunca fica sozinho no pé da página.
-    pageBreakBefore: (no: { headlineLevel?: number; startPosition: { top: number } }, seguintes: unknown[]) => Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > 700),
+    // O título de seção pede espaço para a legenda e as primeiras linhas do quadro que o segue.
+    pageBreakBefore: (no: { headlineLevel?: number; startPosition: { top: number } }, seguintes: unknown[]) =>
+      Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > (no.headlineLevel === 4 ? 700 : 660)),
     content: [
       { text: doc.titulo.toLocaleUpperCase("pt-BR"), style: "titulo" },
       { text: doc.subtitulo, style: "subtitulo" },

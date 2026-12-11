@@ -30,3 +30,49 @@ export function alineaDoItem(texto: string, posicao: number): { letra: string; t
   if (m) return { letra: `${m[1]})`, texto: texto.slice(m[0].length) };
   return { letra: `${"abcdefghijklmnopqrstuvwxyz"[posicao % 26]})`, texto };
 }
+
+/**
+ * Frações da largura útil para cada coluna, proporcionais ao texto (versão 1.3.0): coluna de poucas palavras
+ * ("faixa 3", "sim") fica estreita e a de texto longo fica larga, o que reduz a altura das linhas. Cada
+ * coluna recebe ao menos a largura da palavra mais longa dela. Soma 1. Não muda texto nem número.
+ */
+export function fracoesPorConteudo(b: Tabela): number[] {
+  const n = b.cabecalho.length;
+  if (n <= 1) return [1];
+  // Célula curta (valor, estado, "faixa 3") não se parte: conta inteira; nas longas, conta a palavra mais longa.
+  const palavra = (t: string): number => (t.length <= 14 ? t.length : Math.min(16, Math.max(0, ...t.split(/\s+/).map((w) => w.length))));
+  const media: number[] = [];
+  const minimo: number[] = [];
+  for (let j = 0; j < n; j += 1) {
+    const celulas = b.linhas.map((l) => (l[j] ?? "").length);
+    const m = celulas.length ? celulas.reduce((a, c) => a + Math.min(c, 400), 0) / celulas.length : 10;
+    media.push(Math.pow(Math.max(m, 4), 0.8));
+    // Largura mínima: a unidade mais longa da coluna, a cerca de 5 pt por letra em corpo 9, mais a margem
+    // interna, sobre os 453 pt da largura útil. A palavra mais longa do cabeçalho também cabe.
+    const pal = Math.max(palavra(b.cabecalho[j] ?? "") , ...b.linhas.map((l) => palavra(l[j] ?? "")));
+    minimo.push(Math.min(0.3, (pal * 5 + 10) / 453));
+  }
+  // Distribui o que sobra dos mínimos na proporção do texto, sem deixar coluna abaixo do mínimo.
+  const fr = new Array<number>(n).fill(0);
+  const livres = new Set(Array.from({ length: n }, (_, j) => j));
+  let resto = 1;
+  for (let volta = 0; volta < n; volta += 1) {
+    const soma = [...livres].reduce((a, j) => a + (media[j] ?? 0), 0);
+    let fixou = false;
+    for (const j of [...livres]) {
+      const f = (resto * (media[j] ?? 0)) / soma;
+      if (f < (minimo[j] ?? 0)) {
+        fr[j] = minimo[j] ?? 0;
+        resto -= fr[j] ?? 0;
+        livres.delete(j);
+        fixou = true;
+      }
+    }
+    if (!fixou) {
+      for (const j of livres) fr[j] = (resto * (media[j] ?? 0)) / soma;
+      break;
+    }
+  }
+  const total = fr.reduce((a, c) => a + c, 0);
+  return fr.map((f) => f / total);
+}
