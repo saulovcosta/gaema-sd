@@ -328,7 +328,7 @@ try {
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 5 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 6 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
@@ -401,7 +401,7 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 5/).waitFor();
+  await page.getByText(/convertido para o esquema 6/).waitFor();
   conferir("aviso de migração do esquema 1 para o 4", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
@@ -422,9 +422,9 @@ try {
   await irAoPasso(page, "Como recuperar");
   await page.getByRole("radio", { name: "Condução da regeneração natural" }).check();
   const custo = grupo(page, "Custo da recuperação por hectare");
-  conferir("triagem: custo da condução vem da tabela (1.898)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1898"));
+  conferir("triagem: custo da condução vem da tabela (1.898,15, Portaria corrigida pelo IPCA)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1898,15"));
   conferir("triagem: valor da tabela fica travado", (await custo.getByLabel("Valor", { exact: true }).getAttribute("readonly")) !== null);
-  conferir("triagem: mostra tabela e versão", /custos-recuperacao, versão 2026\.12-nt026-portaria-118/.test(await custo.innerText()));
+  conferir("triagem: mostra tabela e versão", /custos-portaria-118-ipca, versão 2026\.12-ipca-2026-09/.test(await custo.innerText()));
   await irAoPasso(page, "Clima e carbono");
   conferir("triagem: estoque de 39,92 tC/ha", await aguardarValor(grupo(page, "Estoque de carbono").getByLabel("Valor", { exact: true }), "39,92"));
   conferir("triagem: câmbio sem padrão", (await grupo(page, "Câmbio").getByLabel("Valor", { exact: true }).inputValue()) === "");
@@ -445,8 +445,8 @@ try {
   await axe(page, "incêndio, clima");
   await irAoPasso(page, "Recuperar e compensar");
   const textoCompI = await page.locator("#conteudo").innerText();
-  conferir("incêndio: 0,4444 ha × R$ 1.580,50/ha (Portaria Ibama nº 118/2022) = R$ 702", textoCompI.includes("0,44 ha") && textoCompI.includes("R$ 702"), "");
-  conferir("incêndio: rótulo da Portaria Ibama nº 118/2022 na tela", textoCompI.includes("Portaria Ibama nº 118/2022, dados de 2016 a 2019, sem atualização"));
+  conferir("incêndio: 0,4444 ha × R$ 1.898,15/ha (Portaria Ibama nº 118/2022 corrigida pelo IPCA) = R$ 844", textoCompI.includes("0,44 ha") && textoCompI.includes("R$ 844"), "");
+  conferir("incêndio: rótulo da Portaria Ibama nº 118/2022 na tela", textoCompI.includes("Portaria Ibama nº 118/2022, corrigida pelo IPCA"));
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   const textoResI = await page.locator("#conteudo").innerText();

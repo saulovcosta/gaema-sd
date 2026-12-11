@@ -451,3 +451,10 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Onde:** só no Word e no PDF: a imagem do cabeçalho das NT 026, 027 e 028/2026 (logotipo do Caoma e do Ministério Público do Estado do Tocantins, com o filete), idêntica nas três notas, e o endereço do rodapé delas. A tela da calculadora continua sem a marca.
 - **O que não muda:** a faixa "Versão de teste, ainda não conferida pelo CAOMA" na tela e a menção "versão de teste" no rodapé dos documentos ficam até decisão em contrário; a autorização da marca não equivale à conferência dos números.
 
+
+## DEC-046 — Calculadora CAOMA, versão 1.3.0: auditoria da 1.2.1 (11/12/2026)
+- **Custos:** uma tabela só, a Portaria Ibama nº 118/2022 (Cerrado) corrigida pelo IPCA de out/2022 a set/2026 (6.407,93 e 7.695,82, conferidos no SIDRA, tabela 1737); outra data-base só com o número-índice do mês informado. A NT 026 arredonda ao real; a calculadora mantém os centavos.
+- **Regras de aplicação** saem dos documentos de caso e ficam na página "Sobre" e em `docs/Regras_de_aplicacao_calculadora-caoma.md`, sem histórico.
+- **Restauração ativa** é cumprimento em espécie, nunca abatimento: não altera parcela; o ganho maior só com parecer e só reduz a área de projeto exigida (área ÷ ganho relativo, leitura da calculadora para "na proporção do ganho demonstrado", NT 026/2026, seção 5.4).
+- **Memória:** síntese + anexo; nenhum número perde fórmula, conta, entrada ou fonte (teste). A meta de 12 páginas do exemplo 9.1 não foi alcançada (16): o que falta cortar seria conteúdo, e isso depende de decisão do usuário.
+- **Não aplicado** da primeira revisão colada pelo usuário: 40 tC e 293,6 tCO₂ na NT 028, 12 hectares-ano e 2,22 ha na NT 027, e troca de tE/tA, porque as notas dizem o contrário.

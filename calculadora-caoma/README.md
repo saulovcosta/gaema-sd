@@ -18,7 +18,7 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 274 testes aprovados (versão 1.2.0) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 301 testes aprovados (versão 1.3.0) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
 | Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 114 de 114 conferências aprovadas |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar; seis tamanhos de tela, na vertical e na horizontal | NAVEGADOR AUTOMATIZADO | 30 de 30 conferências aprovadas |
@@ -46,6 +46,8 @@ A versão 0.2.0 passou por duas leituras críticas feitas por agentes de IA (fid
 ### Formatação dos documentos gerados
 
 Word e PDF seguem o padrão das notas técnicas do CAOMA: Times New Roman 12 (no PDF, Liberation Serif, de métricas iguais, licença SIL OFL 1.1), texto justificado com recuo de 1,25 cm, entrelinha 1,15, margens de 3 cm (superior e esquerda) e 2 cm (inferior e direita), títulos numerados em negrito, quadros numerados com cabeçalho cinza, bordas pretas e "Fonte:" abaixo. Os documentos levam o cabeçalho e o endereço das notas técnicas do CAOMA (logotipo do Caoma e do Ministério Público do Estado do Tocantins), com uso autorizado pelo coordenador do CAOMA em 11/12/2026 (DEC-045). A tela da calculadora não usa a marca.
+
+Regras de aplicação das notas (onde o texto pede escolha de leitura): [`docs/Regras_de_aplicacao_calculadora-caoma.md`](docs/Regras_de_aplicacao_calculadora-caoma.md), também na página "Sobre a calculadora".
 
 ## 2. Como usar
 
@@ -223,7 +225,7 @@ Rótulos de proveniência:
 
 ## 9. Arquivo do caso
 
-O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. A versão atual do esquema do desmatamento é a 4 (acrescentou o módulo, o nome da nota sem versão, o rito, o limite de viabilidade, o estado do proveito e a referência de arbitramento do dano moral coletivo). Os casos de incêndio e de mineração têm esquema próprio (versão 1), com o campo `modulo`. Caso de incêndio feito no desmatamento por versão anterior é convertido para o módulo de incêndio, com aviso. `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
+O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. Versões atuais do esquema: desmatamento 6, incêndio 5 e mineração 5 (a 1.3.0 acrescentou a data-base do IPCA, a restauração ativa e a substância lavrada). Os casos de incêndio e de mineração têm esquema próprio, com o campo `modulo`. Caso de incêndio feito no desmatamento por versão anterior é convertido para o módulo de incêndio, com aviso. `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
 
 Para criar uma versão 5: subir `VERSAO_ESQUEMA`, escrever `migrar4para5`, incluí-la em `MIGRACOES` e acrescentar um arquivo de exemplo da versão 4 nos testes.
 

@@ -175,17 +175,17 @@ Fase 6, em 03/10/2026:
 
 ## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 a DEC-041)
 
-Atualizado em 11/12/2026, versão 1.2.2 (1.2.2: cabeçalho e endereço das notas do CAOMA nos documentos, com autorização do coordenador do CAOMA; 1.2.1: formatação e leitura do Word e do PDF; 1.1.0: quadro "O que move o resultado", circunstâncias do dano moral coletivo e mapa dos critérios; 1.2.0: dez faltas do mapa implementadas). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+Atualizado em 11/12/2026, versão 1.3.0 (1.3.0: auditoria da 1.2.1, com custos da Portaria corrigidos pelo IPCA, memória com síntese e anexo, restauração ativa, regras de aplicação fora dos documentos; 1.2.2: cabeçalho e endereço das notas do CAOMA nos documentos, com autorização do coordenador do CAOMA; 1.2.1: formatação do Word e do PDF; 1.2.0: dez faltas do mapa; 1.1.0: quadro "O que move o resultado"). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
 
-- UNITÁRIO: `npm test` → 274 testes aprovados (os três módulos com os custos da Portaria Ibama nº 118/2022, regra da soma da supressão irregular, pesos na mineração, travas, esquemas e migrações, tabelas, documentos, exportação, teste de todas as variáveis). `npm run typecheck` sem erros.
-- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações em 19 telas e nenhum pedido externo).
-- NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → 30 de 30 (build de artefato aberto fora do Claude: Word, PDF e caso baixados pelo navegador; canal do Claude simulado, aceito e recusado, sem download comum; botões Voltar e Avançar; celular e tablet na vertical e na horizontal, notebook e monitor sem rolagem lateral, com texto justificado e topo compacto).
+- UNITÁRIO: `npm test` → 301 testes aprovados, entre eles a extração de texto do PDF gerado (pdftotext) e a conferência de que cada número da memória mantém fórmula, conta, entradas e fonte. `npm run typecheck` sem erros.
+- NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações e nenhum pedido externo).
+- NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → todas as conferências aprovadas (build de artefato aberto fora do Claude; seis tamanhos de tela na vertical e na horizontal).
 - Python (`scripts/testar.sh`): 593 aprovados, 1 pulado.
-- Mapa dos critérios: `calculadora-caoma/docs/Mapa_criterios_tecnicos_calculadora-caoma.docx` e `.tsv` (685 critérios das NT 026, 027 e 028; 80 faltas depois da 1.2.0, 59 delas na NT 026). Extração e cruzamento por agentes de IA, com trechos conferidos por programa e amostra de 6 itens conferida; o restante não foi conferido um a um.
-- Página de artefato pública republicada com a 1.2.1 em 11/12/2026 (versão do artefato 1797009753-1850), com confirmação do usuário; arquivos publicados conferidos por hash com o build. Uso dentro do Claude: NÃO EXECUTADO.
-- Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (109 itens, nenhum divergente; Portaria Ibama nº 118/2022 conferida em cópia da página do DOU).
+- Memória do exemplo 9.1 em PDF: 16 páginas (eram 25); meta de 12 não alcançada.
+- Página de artefato pública: segue a 1.2.1 (versão 1797009753-1850). A 1.2.2 e a 1.3.0 só serão publicadas com confirmação do usuário. Uso dentro do Claude: NÃO EXECUTADO.
+- Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md`; IPCA de out/2022 e set/2026 conferido no SIDRA (tabela 1737).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.
-- Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas pela calculadora (dispositivos vêm das notas revisadas e da releitura informada pelo usuário); orientação do CAOMA sobre o fator 1,201 não aberta; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; estoque de carbono da floresta de transição Cerrado-Amazônia sem referência nas notas.
+- Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas pela calculadora; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; estoque de carbono da floresta de transição Cerrado-Amazônia sem referência nas notas.
 
 ## Falta
 

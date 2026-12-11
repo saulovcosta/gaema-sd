@@ -2,6 +2,22 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.3.0 (2026-12-11)
+
+Auditoria da versão 1.2.1, aplicada sobre a 1.2.2 (logotipo nos documentos, ainda não publicada).
+
+- Regras de aplicação: a seção "Conflitos registrados" saiu do Word, do PDF e da tela de Resultado. As regras, reescritas sem histórico, ficam na página "Sobre a calculadora" e em `docs/Regras_de_aplicacao_calculadora-caoma.md` (gerado e conferido por teste). Teste falha se "minuta anterior", "pedido", "especificação", "primeiro pedido", "confirmado pelo usuário" ou "não aberta pela calculadora" aparecerem no Word ou no PDF.
+- Custos: tabela única `custos-portaria-118-ipca` (Portaria Ibama nº 118/2022, Cerrado, corrigida pelo IPCA de outubro de 2022 a setembro de 2026, fator 1,20098 = 7.695,82 ÷ 6.407,93, IBGE/SIDRA, tabela 1737), nos três módulos. Para outra data-base, informam-se o mês e o número-índice do IPCA; a memória mostra base, índices e fator. Incêndio: R$ 844 (era R$ 702); mineração: R$ 4.078 e R$ 41.620; desmatamento sem mudança.
+- Valores por hectare com centavos; "10⁻³" virou "÷ 1.000". Teste por extração de texto do PDF (pdftotext).
+- Memória mais curta: síntese no início (identificação, parcelas com estado e valor, formas de cumprir, faixa e atribuição) e detalhamento em anexo, sem repetir quadros; números em quadro compacto e entradas agrupadas pela fonte; colunas dos quadros proporcionais ao texto. Exemplo 9.1: de 25 para 16 páginas no PDF, sem perder fórmula, conta, entrada ou fonte (teste confere cada número). A meta de 12 páginas não foi alcançada.
+- Caso incompleto: "cálculo incompleto" e a lista das pendências, sem colunas com R$ 0, na memória e na tela de Resultado.
+- Restauração ativa (plantio, semeadura, enriquecimento) nos três módulos (NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, seção 3.2): área, técnica, custo comprovado, diagnóstico da área receptora e marcos; cumpre em espécie, nesta ordem, a recuperação, a compensação em área receptora adicional e o clima por medição (no incêndio, só o CO₂ adicional à rebrota); com parecer, o ganho maior divide a área de projeto exigida; nunca muda parcela nem alcança perda passada, sanções ou dano moral coletivo ("quitado em espécie", nunca "abatido do dano").
+- Desmatamento: compensação do SNUC dentro de "Situações particulares", recolhida, com o aviso "Só em empreendimento licenciado de significativo impacto (Lei nº 9.985/2000, art. 36)".
+- Mineração: substância lavrada; com ouro ou indício de produto tóxico, aviso de que o valor é piso e referência à Calculadora de Impactos do Garimpo do MPF (NT 028/2026, seção 3.5).
+- Incêndio: o estrato do exemplo passa a "Cerrado".
+- Critérios em branco do dano moral, fonte e data-base faltantes viram aviso, sem impedir o cálculo; alíneas dos quesitos sem duplicar.
+- Esquemas: desmatamento 6, incêndio 5, mineração 5 (arquivos anteriores abrem com aviso).
+
 ## 1.2.2 (2026-12-11)
 
 - Word e PDF com o cabeçalho das NT 026, 027 e 028/2026 (logotipo do Caoma e do Ministério Público do Estado do Tocantins, com o filete) e o endereço do rodapé das notas. Uso autorizado pelo coordenador do CAOMA em 11/12/2026 (DEC-045). A tela da calculadora continua sem a marca.
