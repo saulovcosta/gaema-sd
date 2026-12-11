@@ -182,7 +182,7 @@ Atualizado em 11/12/2026, versão 1.3.0 (1.3.0: auditoria da 1.2.1, com custos d
 - NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → todas as conferências aprovadas (build de artefato aberto fora do Claude; seis tamanhos de tela na vertical e na horizontal).
 - Python (`scripts/testar.sh`): 593 aprovados, 1 pulado.
 - Memória do exemplo 9.1 em PDF: 16 páginas (eram 25); meta de 12 não alcançada.
-- Página de artefato pública: segue a 1.2.1 (versão 1797009753-1850). A 1.2.2 e a 1.3.0 só serão publicadas com confirmação do usuário. Uso dentro do Claude: NÃO EXECUTADO.
+- Página de artefato pública republicada com a 1.3.0 (inclui o cabeçalho da 1.2.2) em 11/12/2026, versão do artefato 1797013201-60cf, com confirmação do usuário; os 13 arquivos publicados conferidos por hash com o build. Uso dentro do Claude: NÃO EXECUTADO.
 - Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md`; IPCA de out/2022 e set/2026 conferido no SIDRA (tabela 1737).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.
 - Pendências: Resolução CPJ nº 003/2026 e Portaria GAEMA nº 001/2026 não abertas pela calculadora; data-base dos custos do Quadro A7; diferença de 0,01 numa célula do Quadro A5; estoque de carbono da floresta de transição Cerrado-Amazônia sem referência nas notas.
