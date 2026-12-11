@@ -61,7 +61,7 @@ export interface QuadroSensibilidade {
 }
 
 const NOTA =
-  "Quadro de teste: cada linha recalcula o caso com uma só variável alterada para cima e para baixo na porcentagem indicada, e mostra a diferença de cada indicador. A porcentagem é convenção de exibição da calculadora, não parâmetro das notas; o valor do caso continua o informado. Só entram variáveis que medem o dano. Frações (déficit, fatores, ganho) não passam de 100%: quando a variável já está no limite, a subida aparece como “sem mudança”. Conduta, colaboração e circunstâncias do dano moral coletivo não reduzem parcela material (NT 026/2026, seção 2, i) e por isso não aparecem aqui.";
+  "Quadro de teste: cada linha recalcula o caso com uma só variável alterada para cima e para baixo na porcentagem indicada, e mostra o valor que cada indicador teria, com a diferença por extenso. A porcentagem é convenção de exibição da calculadora, não parâmetro das notas; o valor do caso continua o informado. Só entram variáveis que medem o dano. Frações (déficit, fatores, ganho) não passam de 100%: quando a variável já está no limite, a subida aparece como “sem mudança”. Conduta, colaboração e circunstâncias do dano moral coletivo não reduzem parcela material (NT 026/2026, seção 2, i) e por isso não aparecem aqui.";
 
 export function quadroSensibilidade<C, K>(
   caso: C,

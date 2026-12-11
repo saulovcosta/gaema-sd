@@ -2257,8 +2257,11 @@ tbody th {
 }
 
 .sensibilidade td:nth-last-child(-n + 2) {
-  white-space: nowrap;
   text-align: right;
+}
+
+.sensibilidade-valor {
+  white-space: nowrap;
 }
 
 .sensibilidade th[scope="col"]:nth-last-child(-n + 2) {
@@ -2287,4 +2290,10 @@ tbody th {
     padding-left: 0.2rem;
     padding-right: 0.2rem;
   }
+}
+
+.sensibilidade-dif {
+  display: block;
+  font-size: 0.8em;
+  color: var(--texto-3);
 }

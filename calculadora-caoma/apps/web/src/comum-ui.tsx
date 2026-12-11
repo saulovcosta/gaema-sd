@@ -467,15 +467,31 @@ export function CircunstanciasDanoMoral(p: { lista: CircunstanciaDanoMoral[]; va
   );
 }
 
-function sinal(valor: number | null, unidade: EfeitoSensibilidade["unidade"]): string {
-  if (valor === null) return "não fecha";
-  if (Math.abs(valor) < 1e-9) return "sem mudança";
-  const s = valor > 0 ? "+" : "−";
-  const a = Math.abs(valor);
-  if (unidade === "R$") return `${s} ${reais(a)}`;
-  if (unidade === "ha-ano") return `${s} ${haAno(a, 1)}`;
-  if (unidade === "ha") return `${s} ${hectares(a, 2)}`;
-  return `${s} ${a.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${unidade}`;
+function formatar(valor: number, unidade: EfeitoSensibilidade["unidade"]): string {
+  if (unidade === "R$") return reais(valor);
+  if (unidade === "ha-ano") return haAno(valor, 1);
+  if (unidade === "ha") return hectares(valor, 2);
+  return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${unidade}`;
+}
+
+/** Valor que resultaria na hipótese, com a diferença por extenso: nunca um número negativo solto. */
+function hipotese(base: number, diferenca: number | null, unidade: EfeitoSensibilidade["unidade"]): ReactNode {
+  if (diferenca === null) return "o cálculo não fecha";
+  if (Math.abs(diferenca) < 1e-9)
+    return (
+      <>
+        <span className="sensibilidade-valor">{formatar(base, unidade)}</span>
+        <span className="sensibilidade-dif">(sem mudança)</span>
+      </>
+    );
+  return (
+    <>
+      <span className="sensibilidade-valor">{formatar(base + diferenca, unidade)}</span>
+      <span className="sensibilidade-dif">
+        ({formatar(Math.abs(diferenca), unidade)} {diferenca > 0 ? "a mais" : "a menos"})
+      </span>
+    </>
+  );
 }
 
 /**
@@ -498,7 +514,7 @@ export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number)
       ) : (
         <div className="rolagem" tabIndex={0} role="group" aria-label="Efeito de cada variável">
           <table>
-            <caption>Efeito de cada variável, da que mais move reais para a que menos move</caption>
+            <caption>Valor que resultaria em cada hipótese, da variável que mais move reais para a que menos move</caption>
             <thead>
               <tr>
                 <th scope="col">Variável (fonte)</th>
@@ -517,9 +533,12 @@ export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number)
                         <span className="sensibilidade-fonte">{l.secao}</span>
                       </th>
                     ) : null}
-                    <td>{e.rotulo}</td>
-                    <td>{sinal(e.menos, e.unidade)}</td>
-                    <td>{sinal(e.mais, e.unidade)}</td>
+                    <td>
+                      {e.rotulo}
+                      <span className="sensibilidade-dif">no caso: {formatar(e.base, e.unidade)}</span>
+                    </td>
+                    <td>{hipotese(e.base, e.menos, e.unidade)}</td>
+                    <td>{hipotese(e.base, e.mais, e.unidade)}</td>
                   </tr>
                 )),
               )}
