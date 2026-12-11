@@ -45,6 +45,14 @@ npm run build
 npm run e2e
 ```
 
+Para só abrir a calculadora, sem os comandos acima, há um script que instala, gera e serve em `http://127.0.0.1:4173/`:
+
+```bash
+scripts/abrir.sh
+```
+
+Capturas de tela em [`docs/telas/`](docs/telas/): resultado, origem de um número e tela no celular.
+
 - `npm run dev` abre a calculadora em `http://localhost:5173`.
 - `npm run build` gera a versão de distribuição em `apps/web/dist` (arquivos estáticos; basta hospedá-los em qualquer servidor com HTTPS para que o navegador ofereça a instalação).
 - `npm run e2e` precisa do Playwright e do Chromium instalados na máquina; sem eles, a verificação fica NÃO EXECUTADA.
