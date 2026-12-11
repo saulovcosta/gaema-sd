@@ -428,3 +428,9 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Incêndio, faixa 3:** mantida conforme a NT 027/2026; conflito tratado.
 - **Interface:** botões Voltar e Avançar com histórico próprio; opção de floresta de transição Cerrado-Amazônia sem estoque sugerido; "média" com acento; ajuda do campo "Fonte da área"; "0.444" lido como decimal.
 
+## DEC-042 — Calculadora CAOMA, versão 1.1.0: sensibilidade, circunstâncias do dano moral coletivo e mapa dos critérios (11/12/2026)
+- **Quadro "O que move o resultado"** (`packages/core/src/sensibilidade.ts`): recalcula o caso com uma variável técnica por vez, para cima e para baixo, e mostra o valor de cada hipótese com a diferença por extenso. Variação de teste de 10% (AUTORAL, convenção de exibição, editável). Só variáveis que medem o dano; conduta e colaboração ficam fora (NT 026/2026, seção 2, i).
+- **Dano moral coletivo:** circunstâncias da NT 027/2026 (seção 3.7) e da NT 028/2026 (seção 3.8), sem peso numérico, na memória; esquema 3 dos dois módulos.
+- **Restauração:** cumpre parcelas em espécie (recomposição, compensação, conta de carbono nos marcos; no incêndio, só o CO₂ adicional com parecer) e não abate perda passada; técnica pelo diagnóstico, sem preferência prévia (NT 026/2026, seção 5.4).
+- **Mapa dos critérios:** 685 critérios cruzados com o código; o repositório guarda o mapa sem os trechos literais das notas (as notas não ficam no repositório). As faltas que mudam valor aguardam decisão do usuário sobre a ordem de implementação.
+

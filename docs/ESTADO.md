@@ -175,12 +175,13 @@ Fase 6, em 03/10/2026:
 
 ## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 a DEC-041)
 
-Atualizado em 11/12/2026, versão 1.0.1 (correções da auditoria, preparadas como 0.3.1; na 1.0.1, texto justificado e topo compacto no celular). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+Atualizado em 11/12/2026, versão 1.1.0 (1.0.1: texto justificado e topo compacto; 1.1.0: quadro "O que move o resultado", circunstâncias do dano moral coletivo no incêndio e na mineração e mapa dos critérios técnicos). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
 
-- UNITÁRIO: `npm test` → 231 testes aprovados (os três módulos com os custos da Portaria Ibama nº 118/2022, regra da soma da supressão irregular, pesos na mineração, travas, esquemas e migrações, tabelas, documentos, exportação, teste de todas as variáveis). `npm run typecheck` sem erros.
+- UNITÁRIO: `npm test` → 241 testes aprovados (os três módulos com os custos da Portaria Ibama nº 118/2022, regra da soma da supressão irregular, pesos na mineração, travas, esquemas e migrações, tabelas, documentos, exportação, teste de todas as variáveis). `npm run typecheck` sem erros.
 - NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações em 19 telas e nenhum pedido externo).
 - NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → 30 de 30 (build de artefato aberto fora do Claude: Word, PDF e caso baixados pelo navegador; canal do Claude simulado, aceito e recusado, sem download comum; botões Voltar e Avançar; celular e tablet na vertical e na horizontal, notebook e monitor sem rolagem lateral, com texto justificado e topo compacto).
 - Python (`scripts/testar.sh`): 593 aprovados, 1 pulado.
+- Mapa dos critérios: `calculadora-caoma/docs/Mapa_criterios_tecnicos_calculadora-caoma.docx` e `.tsv` (685 critérios das NT 026, 027 e 028; 99 faltas, 73 delas na NT 026). Extração e cruzamento por agentes de IA, com trechos conferidos por programa e amostra de 6 itens conferida; o restante não foi conferido um a um.
 - Página de artefato pública republicada com a 1.0.0 em 11/12/2026 (versão do artefato 1797003571-ba2b), com confirmação do usuário; arquivos publicados conferidos por hash com o build. Uso dentro do Claude: NÃO EXECUTADO.
 - Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md` (109 itens, nenhum divergente; Portaria Ibama nº 118/2022 conferida em cópia da página do DOU).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.
