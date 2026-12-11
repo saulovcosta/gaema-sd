@@ -7,3 +7,4 @@ export * from "./calculo";
 export * from "./exemplos";
 export * from "./esquema";
 export * from "./triagem";
+export * from "./documentos";
