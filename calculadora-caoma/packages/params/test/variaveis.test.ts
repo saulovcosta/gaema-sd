@@ -131,7 +131,30 @@ function situacoes(): { nome: string; caso: Caso }[] {
   nt026.viabilidade = { caixaDocumentado: { valor: 20000, fonte: "extratos hipotéticos", dataBase: "2026-12-10", tabela: null }, limiteAlterado: 25000, justificativa: "justificativa hipotética" };
   nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, ajusteConduta: 0.1, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null } };
 
+  // Versão 1.2.0: situações particulares (NT 026/2026, seções 3.7, 4, 5.1, 5.2, 5.4, 7.1, 8.2 e Anexo III).
+  const particulares = exemploSupressao91();
+  particulares.area.jaDegradadaHa = 2;
+  particulares.area.obrigacoesPreexistentes = "termo anterior hipotético";
+  particulares.recuperacao.monitoramento = { valor: 3000, fonte: "orçamento hipotético", dataBase: "2026-12-10", tabela: null };
+  particulares.compensacao.custosAdicionais = {
+    terraOuServidao: { valor: 4000, fonte: "orçamento hipotético", dataBase: "2026-12-10", tabela: null },
+    garantia: { valor: 1000, fonte: "orçamento hipotético", dataBase: "2026-12-10", tabela: null },
+    monitoramento: { valor: 2000, fonte: "orçamento hipotético", dataBase: "2026-12-10", tabela: null },
+  };
+  particulares.compensacao.snuc = { areaCumpridaHa: 1, perdaSatisfeita: "parte da perda passada (hipotético)", prova: "termo de compensação hipotético" };
+  particulares.deducoes = [{ id: "d1", esfera: "administrativa", parcela: "proveito", descricao: "pagamento hipotético", valor: 1000, prova: "guia hipotética", multa: false }];
+  const autorizada = exemploSupressao91();
+  autorizada.autorizacaoPosterior = { data: "2025-12-10", areaCobertaHa: 4, conferida: { resposta: "sim", evidencia: "vistoria hipotética" }, documento: "autorização hipotética" };
+  const antecipada = exemploSupressao91();
+  antecipada.perda.inicioAntecipado = { data: "2025-12-10", deficitNoAcordo: 0.8, prova: "relatório técnico hipotético" };
+  const troca = exemploRevisao92();
+  for (const rv of troca.revisoes) rv.trocaTecnica = { nova: "plantio", custoPorHa: 16000, motivo: "indicadores hipotéticos não atingidos" };
+
   return [
+    { nome: "1.2.0: situações particulares", caso: particulares },
+    { nome: "1.2.0: autorização posterior", caso: autorizada },
+    { nome: "1.2.0: início antecipado", caso: antecipada },
+    { nome: "1.2.0: troca de técnica no marco", caso: troca },
     { nome: "exemplo 9.1", caso: exemploSupressao91() },
     { nome: "exemplo 9.2", caso: exemploRevisao92() },
     { nome: "exemplo 9.3", caso: exemploIncendio93() },

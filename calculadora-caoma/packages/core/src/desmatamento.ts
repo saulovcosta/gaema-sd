@@ -8,7 +8,7 @@
  * A referência de arbitramento só aparece no bloco do dano moral coletivo: não é tarifa e nenhum
  * de seus fatores ou ajustes toca parcela material.
  */
-import { ent, entP, numero, Registro, vazio, type Aviso, type Parcela } from "./apoio";
+import { conciliarDeducoes, ent, entP, numero, Registro, vazio, type Aviso, type Parcela, type ResultadoDeducoes } from "./apoio";
 import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
@@ -174,6 +174,8 @@ export interface ExtrasDesmatamento {
   hectaresFazer: { recomposicao: number | null; restauracao: number | null; total: number | null };
   viabilidade: ResultadoViabilidade;
   referenciaDmc: ResultadoReferenciaDmc | null;
+  /** Pagamentos ou execuções pelo mesmo objeto em outra esfera (NT 026/2026, seção 7.1). */
+  deducoes: ResultadoDeducoes;
 }
 
 const P_REGIME = { fora: 0.15, reserva_legal: 0.225, app: 0.2625 } as const;
@@ -247,12 +249,25 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   if (caso.rito.fogoLimpeza.resposta === "sim") L.info("onde", "fogo.limpeza", "Fogo de limpeza: integra o mesmo evento. O carbono da vegetação suprimida entra uma só vez, pela equação do desmatamento.", S.fogo);
   if (caso.rito.fogoEscapou.resposta === "sim") L.aviso("onde", "fogo.escapou", "O fogo escapou do polígono: a vegetação atingida fora dele é dano próprio, a apurar pelo módulo de incêndio (NT 027/2026), sem os coeficientes da supressão.", S.fogo);
 
+  // Área já degradada antes do evento (NT 026/2026, seção 5.1)
+  const jd = caso.area.jaDegradadaHa;
+  if (jd !== null) {
+    if (!Number.isFinite(jd) || jd <= 0) L.erro("onde", "jaDegradada.valor", "Área já degradada antes do evento: informe um valor maior que zero, ou deixe em branco.", "NT 026/2026, seção 5.1");
+    else if (caso.area.hectares !== null && jd > caso.area.hectares) L.erro("onde", "jaDegradada.maior", "A área já degradada antes do evento não pode passar da área atingida.", "NT 026/2026, seção 5.1");
+    else {
+      L.aviso("perda", "jaDegradada.deficit", `Há ${hectares(jd)} já degradados antes do evento: essa parte não se valora como intacta. O déficit inicial se mede contra a trajetória provável da área sem o evento, e não contra a vegetação intacta (NT 026/2026, seção 5.1).${caso.perda.deficitInicial === 1 ? " O déficit inicial lançado é de 100%: confira se ele não atribui ao novo fato o déficit que já existia." : ""}`, "NT 026/2026, seção 5.1");
+      if (vazio(caso.area.obrigacoesPreexistentes)) L.aviso("onde", "jaDegradada.obrigacoes", "Registre as obrigações preexistentes sobre a área já degradada: elas não se extinguem e se registram em separado (NT 026/2026, seção 5.1).", "NT 026/2026, seção 5.1");
+    }
+  }
+
   // Duas moedas
   const A = caso.area.hectares;
   const forma = caso.compensacao.forma;
   const areaProjeto = calculo.compensacao ? (caso.compensacao.areaProjetoHa ?? calculo.compensacao.areaExigida.valor) : null;
   const restauracao = forma === "especie" ? areaProjeto : 0;
-  const hectaresFazer = { recomposicao: A, restauracao, total: A !== null && restauracao !== null ? A + restauracao : null };
+  const coberta = caso.autorizacaoPosterior?.areaCobertaHa ?? null;
+  const recompoe = A !== null && coberta !== null && calculo.perda && coberta > 0 && coberta <= A && !calculo.problemas.some((p) => p.codigo.startsWith("autorizacao.") && p.nivel === "erro") ? A - coberta : A;
+  const hectaresFazer = { recomposicao: recompoe, restauracao, total: recompoe !== null && restauracao !== null ? recompoe + restauracao : null };
 
   // Parcelas: nenhuma sai da memória; só muda a forma de cumprimento.
   const parcelas: Parcela[] = [];
@@ -350,6 +365,14 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   }
 
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
+  const deducoes = conciliarDeducoes(
+    L,
+    "conferencia",
+    "NT 026/2026, seção 7.1 e Quadro 2",
+    caso.deducoes ?? [],
+    parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })),
+    "NT 026/2026, seção 7.1",
+  );
 
   return {
     problemas: L.lista,
@@ -360,6 +383,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     hectaresFazer,
     viabilidade: { valorTerraArea, caixa, limitePadrao, limite, alterado, justificativa: caso.viabilidade.justificativa, custoUnitario: custoUnit, porCenario },
     referenciaDmc,
+    deducoes,
   };
 }
 

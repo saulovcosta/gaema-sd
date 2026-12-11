@@ -381,6 +381,109 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     if (ok) intervalos = lidos;
   }
 
+  // Recuperação iniciada e comprovada antes da assinatura (NT 026/2026, seções 4 e 8.1, i): a recuperação
+  // conta-se dessa data e a perda do intervalo segue a trajetória observada.
+  const ia = caso.perda.inicioAntecipado ?? { data: null, deficitNoAcordo: null, prova: "" };
+  let antecipado: { s: number; dAc: number } | null = null;
+  if (ia.data !== null || ia.deficitNoAcordo !== null || !vazio(ia.prova)) {
+    let ok = true;
+    let s: number | null = null;
+    if (!dataValida(ia.data)) {
+      L.erro("perda", "antecipado.data", "Informe a data comprovada do isolamento e do início da recuperação.", "Seção 4");
+      ok = false;
+    } else if (dataValida(t0) && td !== null) {
+      s = anosEntre(t0, ia.data);
+      if (s === null || s < 0 || s > td) {
+        L.erro("perda", "antecipado.intervalo", "A data do início antecipado precisa ficar entre o evento (tE) e o acordo (tA).", "Seção 4");
+        ok = false;
+      }
+    }
+    const dAc = ia.deficitNoAcordo;
+    if (dAc === null || !Number.isFinite(dAc) || dAc < 0 || dAc > 1) {
+      L.erro("perda", "antecipado.deficit", "Informe o déficit observado na data do acordo, de 0% a 100% (trajetória observada).", "Seção 4");
+      ok = false;
+    } else if (d !== null && dAc > d) {
+      L.erro("perda", "antecipado.maior", "O déficit observado no acordo não pode ser maior que o déficit inicial.", "Seção 4");
+      ok = false;
+    } else if (r !== null && dAc < r) {
+      L.erro("perda", "antecipado.menor", "O déficit observado no acordo não pode ser menor que o déficit residual.", "Seção 4");
+      ok = false;
+    }
+    if (vazio(ia.prova)) {
+      L.erro("perda", "antecipado.prova", "O início antecipado só conta se comprovado: informe o documento (vistoria, relatório técnico, imagem datada).", "Seção 4");
+      ok = false;
+    }
+    if (espera > 0) {
+      L.erro("perda", "antecipado.espera", "Com a recuperação já iniciada antes do acordo, não há espera depois dele: zere a espera.", "Seção 4");
+      ok = false;
+    }
+    if (ok && s !== null && tR !== null && td !== null && tR - (td - s) < 0) {
+      L.erro("perda", "antecipado.prazo", "O prazo da recuperação, contado do início comprovado, termina antes do acordo: confira o prazo.", "Seção 4");
+      ok = false;
+    }
+    if (ok && s !== null && dAc !== null) {
+      antecipado = { s, dAc };
+      L.info("perda", "antecipado.ok", `Recuperação contada do início comprovado (${dataBR(ia.data)}): o prazo de recuperação conta-se dessa data, e a perda até o acordo segue a trajetória observada (de ${porcento(d ?? 0)} a ${porcento(dAc)}).`, "Seção 4");
+    }
+  }
+
+  // Autorização válida posterior (NT 026/2026, seção 5.2): na parte coberta, a perda passada vai até a
+  // autorização e a futura deixa de correr.
+  const au = caso.autorizacaoPosterior ?? { data: null, areaCobertaHa: null, conferida: { resposta: "nao_apurado", evidencia: "" }, documento: "" };
+  let aut: { Ac: number; ta: number } | null = null;
+  if (au.data !== null || au.areaCobertaHa !== null) {
+    let ok = true;
+    let ta: number | null = null;
+    if (!dataValida(au.data)) {
+      L.erro("perda", "autorizacao.data", "Informe a data da autorização válida posterior.", "Seção 5.2");
+      ok = false;
+    } else if (dataValida(t0) && td !== null) {
+      ta = anosEntre(t0, au.data);
+      if (ta === null || ta < 0) {
+        L.erro("perda", "autorizacao.antes", "A autorização posterior não pode ser anterior ao evento.", "Seção 5.2");
+        ok = false;
+      } else if (ta > td) {
+        L.erro("perda", "autorizacao.depois", "Autorização posterior ao acordo: a perda futura da parte coberta se revê no marco de verificação, não aqui.", "Seção 5.2");
+        ok = false;
+      }
+    }
+    const Ac = au.areaCobertaHa;
+    if (Ac === null || !Number.isFinite(Ac) || Ac <= 0) {
+      L.erro("perda", "autorizacao.area", "Informe a área que a autorização cobre, em hectares.", "Seção 5.2");
+      ok = false;
+    } else if (A !== null && Ac > A + 1e-9) {
+      L.erro("perda", "autorizacao.maior", "A área coberta pela autorização não pode ser maior que a área atingida.", "Seção 5.2");
+      ok = false;
+    }
+    if (au.conferida.resposta !== "sim") {
+      L.erro("perda", "autorizacao.conferida", "A autorização só produz efeito conferidos o polígono, a conversão autorizada, as condições impostas e as compensações efetivamente cumpridas (NT 026/2026, seção 5.2).", "Seção 5.2");
+      ok = false;
+    }
+    if (vazio(au.documento)) {
+      L.erro("perda", "autorizacao.documento", "Informe o documento da autorização (número, órgão e data).", "Seção 5.2");
+      ok = false;
+    }
+    if (caso.perda.intervalosPassados.length > 0 || antecipado) {
+      L.erro("perda", "autorizacao.combinacao", "A autorização posterior não se combina, nesta calculadora, com intervalos da perda passada nem com o início antecipado: separe as áreas em casos distintos.", "Seção 5.2");
+      ok = false;
+    }
+    if (ok && Ac !== null && ta !== null) {
+      aut = { Ac, ta };
+      L.aviso("proveito", "autorizacao.proveito", "Com autorização posterior, o proveito abrange os custos evitados do licenciamento e o ganho do período de antecipação (NT 026/2026, seção 5.2): informe-os no proveito, com prova.", "Seção 5.2");
+    }
+  }
+  const Ar = A !== null ? A - (aut?.Ac ?? 0) : null;
+  const intervalosEf: Intervalo[] | null = intervalos
+    ? intervalos
+    : antecipado && td !== null && d !== null
+      ? [
+          ...(antecipado.s > 1e-9 ? [{ anos: antecipado.s, deficitMedio: d }] : []),
+          ...(td - antecipado.s > 1e-9 ? [{ anos: td - antecipado.s, deficitMedio: (d + antecipado.dAc) / 2 }] : []),
+        ]
+      : null;
+  const dFut = antecipado ? antecipado.dAc : d;
+  const tRFut = antecipado && tR !== null && td !== null ? tR - (td - antecipado.s) : tR;
+
   let perda: ResultadoPerda | null = null;
   if (A !== null && d !== null && r !== null && tR !== null && td !== null && (caso.perda.intervalosPassados.length === 0 || intervalos)) {
     const entArea = ent("Área (A)", hectares(A), caso.area.fonte);
@@ -394,8 +497,35 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const entTR = ent("Duração da recuperação (Tr)", `${numCurto(tR, 2)} anos`, caso.perda.fonte);
     const entEspera = ent("Espera até o início da recuperação (D)", `${numCurto(espera, 2)} anos`, caso.perda.fonte);
     const nTd = numero("td", "Tempo entre o evento e o acordo", td, "anos", "tA − tE", `${dataBR(t1)} − ${dataBR(t0)}`, [entTd], "Seção 4");
-    const vPassada = intervalos ? perdaPassadaPorIntervalos(A, intervalos) : perdaPassada(A, d, td);
-    const passada = intervalos
+    const AR = Ar as number;
+    const vPassadaResto = intervalosEf ? perdaPassadaPorIntervalos(AR, intervalosEf) : perdaPassada(AR, d, td);
+    const vPassadaCoberta = aut ? perdaPassada(aut.Ac, d, aut.ta) : 0;
+    const vPassada = vPassadaResto + vPassadaCoberta;
+    const passada = aut
+      ? numero(
+          "perda.passada",
+          "Perda interina passada",
+          vPassada,
+          "ha-ano",
+          "(A − Ac) × d × (tA − tE) + Ac × d × (tAut − tE)",
+          `${numCurto(AR)} × ${numCurto(d)} × ${numCurto(td, 2)} + ${numCurto(aut.Ac)} × ${numCurto(d)} × ${numCurto(aut.ta, 2)}`,
+          [entArea, entD, entTd, ent("Área coberta pela autorização (Ac)", hectares(aut.Ac), au.documento), ent("Tempo do evento à autorização (tAut − tE)", `${numCurto(aut.ta, 2)} anos`, au.documento)],
+          SECOES.perda,
+          "Na parte coberta pela autorização válida posterior, a perda passada conta-se até a autorização (NT 026/2026, seção 5.2).",
+        )
+      : antecipado && !intervalos && intervalosEf
+      ? numero(
+          "perda.passada",
+          "Perda interina passada",
+          vPassada,
+          "ha-ano",
+          "A × d × (tI − tE) + A × (d + dObs)/2 × (tA − tI)",
+          `${numCurto(AR)} × ${numCurto(d)} × ${numCurto(antecipado.s, 2)} + ${numCurto(AR)} × (${numCurto(d)} + ${numCurto(antecipado.dAc)})/2 × ${numCurto(td - antecipado.s, 2)}`,
+          [entArea, entD, entTd, ent("Início comprovado da recuperação (tI)", dataBR(ia.data), ia.prova), ent("Déficit observado no acordo (dObs)", porcento(antecipado.dAc), ia.prova)],
+          SECOES.perda,
+          "Recuperação iniciada e comprovada antes do acordo: a perda do intervalo segue a trajetória observada (NT 026/2026, seção 4).",
+        )
+      : intervalos
       ? numero(
           "perda.passada",
           "Perda interina passada",
@@ -418,7 +548,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           SECOES.perda,
           "Definitiva, ressalvada a correção de erro material de área, data ou unidade: não se extingue pela promessa de recuperar e não é alcançada pela revisão nos marcos.",
         );
-    const vFutura = perdaFutura(A, d, r, tR, espera);
+    const vFutura = perdaFutura(AR, dFut as number, r, tRFut as number, espera);
     const futura = numero(
       "perda.futura",
       "Perda interina futura (estimada)",
@@ -445,10 +575,10 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const residualHaEquivalente = numero(
       "perda.residual",
       "Dano residual (hectare equivalente de déficit)",
-      A * r,
+      AR * r,
       "ha",
-      "A × r",
-      `${numCurto(A)} × ${numCurto(r)}`,
+      aut ? "(A − Ac) × r" : "A × r",
+      `${numCurto(AR)} × ${numCurto(r)}`,
       [entArea, entR],
       SECOES.residual,
       "Mede a perda permanente, contada a partir do fim da recuperação. Não é a área do projeto.",
@@ -546,13 +676,23 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   let compensacao: ResultadoCompensacao | null = null;
   if (perda && A !== null && d !== null && r !== null && tR !== null && td !== null && g !== null && tp !== null) {
-    const base = { d, r, td, tR, g, tp, espera, ...(intervalos ? { intervalosPassados: intervalos } : {}) };
+    const base = { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) };
+    // Parte coberta por autorização posterior: só a perda passada até a autorização, sem futura nem resíduo.
+    const baseCoberta = aut
+      ? { d, r: 0, td, tR: 0, g, tp, espera: 0, intervalosPassados: [{ anos: aut.ta, deficitMedio: d }, ...(td - aut.ta > 1e-9 ? [{ anos: td - aut.ta, deficitMedio: 0 }] : [])] }
+      : null;
+    const pR = aut ? (A - aut.Ac) / A : 1;
+    const pC = aut ? aut.Ac / A : 0;
     const entG = ent("Ganho do projeto (g)", porcento(g), comp.fonte);
     const entTp = ent("Prazo do projeto (tp)", `${numCurto(tp, 2)} anos`, comp.fonte);
     const entArea = ent("Área degradada (A)", hectares(A), caso.area.fonte);
 
     // Regra simples
-    const fs = fatorSimples(base);
+    const fs0 = fatorSimples(base);
+    const fsC = baseCoberta ? fatorSimples(baseCoberta) : null;
+    const fs = fsC
+      ? { perdaPorHa: pR * fs0.perdaPorHa + pC * fsC.perdaPorHa, ganhoPorHa: fs0.ganhoPorHa, interina: pR * fs0.interina + pC * fsC.interina, residuo: pR * fs0.residuo, total: pR * fs0.total + pC * fsC.total }
+      : fs0;
     const simplesValida = tp <= HORIZONTE_SIMPLES_ANOS;
     const simples: ResultadoFator = {
       memoria: [
@@ -570,7 +710,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
     // Com desconto
     const permanente = comp.permanencia === "permanente";
-    const fd = fatorComDesconto({ ...base, permanente });
+    const fd0 = fatorComDesconto({ ...base, permanente });
+    const fdC = baseCoberta ? fatorComDesconto({ ...baseCoberta, permanente }) : null;
+    const fd = fdC
+      ? { ...fd0, passada: pR * fd0.passada + pC * fdC.passada, futura: pR * fd0.futura, residuoPerda: pR * fd0.residuoPerda, interina: pR * fd0.interina + pC * fdC.interina, residuo: pR * fd0.residuo, total: pR * fd0.total + pC * fdC.total }
+      : fd0;
+    if (aut) L.info("compensacao", "autorizacao.fator", `Fatores médios por hectare: ${hectares(A - aut.Ac)} seguem a conta comum; ${hectares(aut.Ac)} cobertos pela autorização posterior entram só com a perda passada até a autorização, sem perda futura nem resíduo (NT 026/2026, seção 5.2).`, "Seção 5.2");
     const taxaTexto = porcento(TAXA_DESCONTO);
     const desconto: ResultadoFator = {
       memoria: [
@@ -618,7 +763,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         SECOES.residual,
       );
     }
-    const areaEx = numero(
+    let areaEx = numero(
       "compensacao.areaExigida",
       "Área de projeto exigida (contabilidade adotada)",
       escolhido.areaTotal.valor,
@@ -631,6 +776,29 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         ? `Contabilidade com desconto de ${taxaTexto} ao ano e projeto ${permanente ? "permanente" : "garantido por 30 anos"}.`
         : "Contabilidade simples, sem desconto, com ganho contado por 30 anos.",
     );
+
+    // Compensação do SNUC já cumprida (NT 026/2026, seção 3.7): só o efetivamente cumprido, com a perda que satisfez.
+    const snuc = comp.snuc ?? { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" };
+    if (snuc.areaCumpridaHa !== null) {
+      const sv = snuc.areaCumpridaHa;
+      if (!Number.isFinite(sv) || sv <= 0) L.erro("compensacao", "snuc.valor", "Compensação do SNUC: informe a área de projeto efetivamente cumprida, maior que zero.", "Seção 3.7");
+      else if (vazio(snuc.prova) || vazio(snuc.perdaSatisfeita)) L.erro("compensacao", "snuc.prova", "Compensação do SNUC: a exclusão depende de qual prestação foi efetivamente cumprida e de qual perda ela satisfez (NT 026/2026, seção 3.7). Informe a prova e a perda satisfeita.", "Seção 3.7");
+      else {
+        const restante = Math.max(0, areaEx.valor - sv);
+        areaEx = numero(
+          "compensacao.areaExigida",
+          "Área de projeto exigida, descontada a compensação do SNUC já cumprida",
+          restante,
+          "ha",
+          "área exigida − área de projeto equivalente já cumprida no SNUC (mínimo zero)",
+          `${num(areaEx.valor, 2)} − ${num(sv, 2)} = ${num(restante, 2)}`,
+          [...areaEx.entradas, ent("Compensação do SNUC cumprida", hectares(sv), snuc.prova), ent("Perda que ela satisfez", snuc.perdaSatisfeita, snuc.prova)],
+          "Seção 3.7",
+          "Licença e compensação do SNUC não funcionam como quitação geral; o dano não previsto no licenciamento, ou causado fora dos limites da licença, segue o regime da reparação integral (NT 026/2026, seção 3.7).",
+        );
+        if (sv > escolhido.areaTotal.valor + 1e-9) L.aviso("compensacao", "snuc.excede", "A compensação do SNUC cumprida passa da área exigida: o excedente não alcança outras parcelas.", "Seção 3.7");
+      }
+    }
 
     if (areaProjetoPelaConta && areaEx.valor > 0) {
       areaProjeto = areaEx.valor;
@@ -668,6 +836,29 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           [entCusto],
           SECOES.conversao,
           "Conversão pelo custo da compensação, e não pelo valor dos serviços. O orçamento completo inclui terra ou servidão, implantação, manutenção, monitoramento e margem de risco.",
+        );
+      }
+    }
+    // Orçamento completo do projeto (NT 026/2026, Anexo III e seção 8.2): terra ou servidão, garantia e monitoramento.
+    const ca = comp.custosAdicionais;
+    if (custoProjeto && ca) {
+      const itens: { nome: string; p: Parametro; v: number }[] = [];
+      for (const [k, nome] of [["terraOuServidao", "terra ou servidão ambiental"], ["garantia", "garantia"], ["monitoramento", "monitoramento"]] as const) {
+        const v = L.parametro("compensacao", `custoAd.${k}`, `custo de ${nome} do projeto de compensação`, ca[k], { obrigatorio: false, monetario: true, permiteZero: true });
+        if (v !== null) itens.push({ nome, p: ca[k], v });
+      }
+      if (itens.length > 0) {
+        const total = custoProjeto.valor + itens.reduce((t, i) => t + i.v, 0);
+        custoProjeto = numero(
+          "compensacao.custo",
+          custoProjeto.rotulo,
+          total,
+          "R$",
+          `${custoProjeto.formula} + ${itens.map((i) => i.nome).join(" + ")}`,
+          `${num(custoProjeto.valor, 0)} + ${itens.map((i) => num(i.v, 0)).join(" + ")}`,
+          [...custoProjeto.entradas, ...itens.map((i) => entP(`Custo de ${i.nome}`, i.p, reais(i.v)))],
+          custoProjeto.secao,
+          "Orçamento completo do projeto compensatório: implantação, manutenção, disponibilidade da área e garantia (NT 026/2026, Anexo III); o monitoramento integra o orçamento e cabe ao responsável (seção 8.2).",
         );
       }
     }
@@ -1037,15 +1228,20 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const fazerRec = numero(
       "fazer.recuperacao",
       "Recomposição no local (recuperação da área lesada)",
-      A * custoRec,
+      (Ar ?? A) * custoRec,
       "R$",
-      "A × custo por hectare da técnica",
-      `${numCurto(A)} × ${num(custoRec, 0)}`,
+      aut ? "(A − Ac) × custo por hectare da técnica" : "A × custo por hectare da técnica",
+      `${numCurto(Ar ?? A)} × ${num(custoRec, 0)}`,
       [ent("Área (A)", hectares(A), caso.area.fonte), entP(`Custo por hectare (${nomeTecnica(caso.recuperacao.tecnica)})`, caso.recuperacao.custoPorHa, reais(custoRec))],
       "Seção 5.4",
       "Obrigação de fazer. O orçamento dimensiona a execução e a garantia; não é cobrado em dinheiro.",
     );
-    const fazerParcelas = comp.forma === "especie" ? [fazerRec, compensacao.custoProjeto] : [fazerRec];
+    const monRec = caso.recuperacao.monitoramento ? L.parametro("recuperar", "recMonitoramento", "custo do monitoramento da recuperação", caso.recuperacao.monitoramento, { obrigatorio: false, monetario: true, permiteZero: true }) : null;
+    const fazerMon =
+      monRec !== null
+        ? numero("fazer.monitoramento", "Monitoramento da recuperação", monRec, "R$", "orçamento do monitoramento", reais(monRec), [entP("Monitoramento", caso.recuperacao.monitoramento, reais(monRec))], "Seção 8.2", "O custo do monitoramento integra o orçamento do projeto e cabe ao responsável (NT 026/2026, seção 8.2).")
+        : null;
+    const fazerParcelas = [fazerRec, ...(fazerMon ? [fazerMon] : []), ...(comp.forma === "especie" ? [compensacao.custoProjeto] : [])];
     const fazer = numero(
       "fazer.total",
       "Obrigações de fazer",
@@ -1182,10 +1378,10 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       L.fonte("marcos", `revisao.${rv.id}`, `medição do marco "${nome}"`, rv.fonte);
       const satisfeita = rv.compensacaoSatisfeitaHaAno ?? 0;
       const s = revisaoNoMarco({
-        areaHa: A,
-        deficitInicial: d,
+        areaHa: Ar ?? A,
+        deficitInicial: dFut ?? d,
         deficitResidual: r,
-        prazoRecuperacaoAnos: tR,
+        prazoRecuperacaoAnos: tRFut ?? tR,
         esperaAnos: espera,
         anosDesdeAcordo: anos,
         deficitMedioObservado: rv.deficitMedioObservado as number,
@@ -1199,6 +1395,21 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         "A reestimativa não altera o cronograma da obrigação de fazer, não sana inadimplemento e não implica quitação ou devolução automática.",
       ];
       if (s.variacao > 0) notas.push("Trajetória mais lenta que a pactuada: o saldo aumenta. O acréscimo é formalizado por termo aditivo ou convertido em extensão da compensação ecológica.");
+      if (s.variacao > 0) notas.push("O custo necessário para concluir o projeto e o acréscimo de perda interina causado pelo atraso são objetos diferentes, ainda que tenham a mesma causa (NT 026/2026, seção 5.4).");
+      // Passagem à técnica ativa (NT 026/2026, seção 5.4)
+      let custoConcluir: Numero | null = null;
+      const tt = rv.trocaTecnica ?? { nova: null, custoPorHa: null, motivo: "" };
+      if (tt.nova !== null || tt.custoPorHa !== null) {
+        if (tt.nova === null) L.erro("marcos", `revisao.${rv.id}.troca`, `Revisão "${nome}": escolha a nova técnica.`, "Seção 5.4");
+        else if (tt.custoPorHa === null || !Number.isFinite(tt.custoPorHa) || tt.custoPorHa <= 0) L.erro("marcos", `revisao.${rv.id}.trocaCusto`, `Revisão "${nome}": informe o custo por hectare da nova técnica, com orçamento.`, "Seção 5.4");
+        else if (vazio(tt.motivo)) L.erro("marcos", `revisao.${rv.id}.trocaMotivo`, `Revisão "${nome}": diga quais indicadores a regeneração conduzida não atingiu.`, "Seção 5.4");
+        else {
+          if (caso.recuperacao.tecnica !== "conducao") L.aviso("marcos", `revisao.${rv.id}.trocaOrigem`, `Revisão "${nome}": a nota prevê a passagem à técnica ativa quando a regeneração conduzida não atinge os indicadores; a técnica pactuada não é a condução.`, "Seção 5.4");
+          const area = (Ar ?? A) as number;
+          custoConcluir = numero(`revisao.${rv.id}.custoConcluir`, `Custo para concluir pela nova técnica (${nomeTecnica(tt.nova)})`, area * tt.custoPorHa, "R$", "área a recuperar × custo por hectare da nova técnica", `${numCurto(area)} × ${num(tt.custoPorHa, 0)}`, [ent("Motivo da troca", tt.motivo, rv.fonte)], "Seção 5.4", "Obrigação de fazer. O acréscimo de perda interina que o atraso produzir é outro objeto e aparece na variação deste marco.");
+          notas.push(`Passagem à técnica ativa (${nomeTecnica(tt.nova)}): a regeneração conduzida não atingiu os indicadores (${tt.motivo}). O acréscimo de perda interina que o atraso produzir entra na variação deste marco (NT 026/2026, seção 5.4).`);
+        }
+      }
       if (s.variacao < 0) notas.push("Trajetória mais rápida que a pactuada: a parcela ainda não satisfeita diminui, sem devolução automática.");
       const ganhoSimples = compensacao?.simples.memoria.find((m) => m.id === "simples.ganhoPorHa")?.valor ?? null;
       revisoes.push({
@@ -1216,6 +1427,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         compensacaoSatisfeita: satisfeita,
         saldo: s.saldo,
         variacaoEmAreaHa: ganhoSimples && ganhoSimples > 0 ? s.variacao / ganhoSimples : null,
+        custoConcluir,
         notas,
       });
     }

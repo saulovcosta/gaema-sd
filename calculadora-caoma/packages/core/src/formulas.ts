@@ -76,6 +76,11 @@ export interface EntradaFator {
   espera?: number;
   /** Se informado, substitui o déficit constante d na perda passada. Do evento para o acordo. */
   intervalosPassados?: readonly Intervalo[];
+  /**
+   * Déficit de partida da perda futura, quando difere de d: recuperação iniciada e comprovada antes do
+   * acordo, com o déficit observado no acordo (NT 026/2026, seção 4). Padrão: d.
+   */
+  dFutura?: number;
 }
 
 export interface FatorSimples {
@@ -97,7 +102,7 @@ export function fatorSimples(e: EntradaFator): FatorSimples {
   const passadaPorHa = e.intervalosPassados?.length
     ? perdaPassadaPorIntervalos(1, e.intervalosPassados)
     : perdaPassada(1, e.d, e.td);
-  const perdaPorHa = passadaPorHa + perdaFutura(1, e.d, e.r, e.tR, e.espera ?? 0);
+  const perdaPorHa = passadaPorHa + perdaFutura(1, e.dFutura ?? e.d, e.r, e.tR, e.espera ?? 0);
   const ganhoPorHa = (e.g * e.tp) / 2 + e.g * (HORIZONTE_SIMPLES_ANOS - e.tp);
   const interina = perdaPorHa / ganhoPorHa;
   const residuo = e.r / e.g;
@@ -203,7 +208,8 @@ export function fatorComDesconto(e: EntradaFator & { permanente: boolean; taxa?:
 
   // Perda futura: o déficit fica em d durante a espera (D) e cai de d a r, de modo uniforme, em tR anos.
   const espera = e.espera ?? 0;
-  const deficitEm = (t: number): number => (t <= espera || e.tR <= EPS ? e.d : e.d - ((e.d - e.r) * (t - espera)) / e.tR);
+  const dF = e.dFutura ?? e.d;
+  const deficitEm = (t: number): number => (t <= espera || e.tR <= EPS ? dF : dF - ((dF - e.r) * (t - espera)) / e.tR);
   const futura = espera + e.tR > EPS ? integrar(0, espera + e.tR, (t) => deficitEm(t) * descontar(t), [espera]) : 0;
   const residuoPerda = e.r * descontoAteInfinito(espera + e.tR, taxa);
 

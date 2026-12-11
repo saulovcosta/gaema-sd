@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 4 as const;
+export const VERSAO_ESQUEMA = 5 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -91,6 +91,11 @@ export interface RevisaoMarco {
   /** Compensação já satisfeita pelo mesmo objeto, em ha-ano. */
   compensacaoSatisfeitaHaAno: number | null;
   fonte: string;
+  /**
+   * Passagem à técnica ativa quando a regeneração conduzida não atinge os indicadores (NT 026/2026, seção 5.4):
+   * nova técnica e custo por hectare para concluir, objeto diferente do acréscimo de perda pelo atraso.
+   */
+  trocaTecnica: { nova: Tecnica | null; custoPorHa: number | null; motivo: string };
 }
 
 export interface Caso {
@@ -107,7 +112,17 @@ export interface Caso {
     observacoes: string;
   };
   evento: Evento;
-  area: { hectares: number | null; fonte: string };
+  area: {
+    hectares: number | null;
+    fonte: string;
+    /**
+     * Parte da área que já estava degradada antes do evento (NT 026/2026, seção 5.1): não se valora como
+     * intacta; o déficit se mede contra a trajetória provável sem o evento. Só registro e aviso.
+     */
+    jaDegradadaHa: number | null;
+    /** Obrigações preexistentes sobre essa parte, registradas em separado. */
+    obrigacoesPreexistentes: string;
+  };
   fitofisionomia: { id: string | null; descricao: string; formacao: Formacao | null };
   marcos: {
     t0: DataISO | null;
@@ -138,8 +153,21 @@ export interface Caso {
      * Vazio = déficit d constante entre t0 e t1.
      */
     intervalosPassados: IntervaloPassado[];
+    /**
+     * Isolamento e início da recuperação comprovados antes da assinatura (NT 026/2026, seções 4 e 8.1, i):
+     * a recuperação conta-se dessa data, e a perda do intervalo segue a trajetória observada.
+     */
+    inicioAntecipado: { data: DataISO | null; deficitNoAcordo: number | null; prova: string };
   };
-  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro };
+  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro };
+  /**
+   * Autorização válida posterior à supressão (NT 026/2026, seção 5.2): na parte coberta, a perda passada
+   * conta-se até a autorização e a futura deixa de correr; o proveito abrange os custos evitados do
+   * licenciamento e o ganho da antecipação.
+   */
+  autorizacaoPosterior: { data: DataISO | null; areaCobertaHa: number | null; conferida: import("./comum").Circunstancia; documento: string };
+  /** Pagamentos ou execuções pelo mesmo objeto em outra esfera (NT 026/2026, seção 7.1 e Quadro 2). */
+  deducoes: import("./apoio").DeducaoOutraEsfera[];
   compensacao: {
     forma: FormaCompensacao;
     contabilidade: Contabilidade;
@@ -152,6 +180,13 @@ export interface Caso {
     tecnica: Tecnica | null;
     custoPorHa: Parametro;
     fonte: string;
+    /** Orçamento completo (NT 026/2026, Anexo III e seção 8.2): terra ou servidão, garantia e monitoramento. */
+    custosAdicionais: { terraOuServidao: Parametro; garantia: Parametro; monitoramento: Parametro };
+    /**
+     * Compensação do SNUC já cumprida (NT 026/2026, seção 3.7): só o que foi efetivamente cumprido e a perda
+     * que satisfez, em hectares de projeto equivalentes.
+     */
+    snuc: { areaCumpridaHa: number | null; perdaSatisfeita: string; prova: string };
   };
   clima: {
     /** US$ por tCO2 (ou tCO2e). */
@@ -462,6 +497,8 @@ export interface ResultadoRevisao {
   saldo: number;
   /** Variação convertida em área de projeto (contabilidade simples), quando houver ganho informado. */
   variacaoEmAreaHa: number | null;
+  /** Custo para concluir a recuperação pela nova técnica (obrigação de fazer), quando houver troca. */
+  custoConcluir: Numero | null;
   notas: string[];
 }
 

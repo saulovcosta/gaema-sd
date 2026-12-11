@@ -15,6 +15,7 @@ import { NOTA_DESMATAMENTO } from "./tipos";
 import { blocosAtribuicao, blocosConflitos, blocosParcelas, blocosRito } from "./docmodulos";
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
 import { NOME_RESPOSTA } from "./comum";
+import { NOME_ESFERA } from "./apoio";
 
 /** Origem dos custos de referência do desmatamento (versão 1.0.0). */
 export const NOTA_CUSTOS_DESMATAMENTO =
@@ -131,6 +132,7 @@ function todosOsNumeros(c: Calculo): Numero[] {
     if (c.cenarios.maisOneroso) lista.push(c.cenarios.maisOneroso);
   }
   if (c.conferencia?.valorServicos) lista.push(c.conferencia.valorServicos);
+  for (const rv of c.revisoes) if (rv.custoConcluir) lista.push(rv.custoConcluir);
   return lista;
 }
 
@@ -491,6 +493,31 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(p("A comparação com o Valor da Terra Nua usa só o desembolso e é controle das premissas, sem teto nem piso. O excedente acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, nunca em desconto ou renúncia de parcela."));
   b.push(h(2, "21. Conflitos registrados"));
   b.push(...blocosConflitos("desmatamento"));
+
+  b.push(h(2, "22. Situações particulares e deduções"));
+  const ia = caso.perda.inicioAntecipado;
+  const au = caso.autorizacaoPosterior;
+  const sn = caso.compensacao.snuc;
+  b.push(
+    tabela("Situações particulares da área e do tempo", ["Situação", "Registro"], [
+      ["Área já degradada antes do evento (seção 5.1)", caso.area.jaDegradadaHa !== null ? `${hectares(caso.area.jaDegradadaHa)}; não se valora como intacta. Obrigações preexistentes, em separado: ${caso.area.obrigacoesPreexistentes || "não registradas"}` : "não informada"],
+      ["Isolamento e início da recuperação antes do acordo (seções 4 e 8.1, i)", ia.data ? `desde ${dataBR(ia.data)}; déficit observado no acordo: ${ia.deficitNoAcordo !== null ? porcento(ia.deficitNoAcordo) : "não informado"}; prova: ${ia.prova || "não informada"}` : "não informado"],
+      ["Autorização válida posterior (seção 5.2)", au.data ? `${dataBR(au.data)}; área coberta: ${au.areaCobertaHa !== null ? hectares(au.areaCobertaHa) : "não informada"}; polígono, conversão, condições e compensações conferidos: ${NOME_RESPOSTA[au.conferida.resposta]} (${au.conferida.evidencia || "sem evidência"}); documento: ${au.documento || "não informado"}` : "não informada"],
+      ["Compensação do SNUC já cumprida (seção 3.7)", sn.areaCumpridaHa !== null ? `${hectares(sn.areaCumpridaHa)} de projeto; perda que satisfez: ${sn.perdaSatisfeita || "não informada"}; prova: ${sn.prova || "não informada"}` : "não informada"],
+    ]),
+  );
+  const dd = ex.deducoes;
+  if (caso.deducoes.length > 0) {
+    b.push(
+      tabela("Pagamentos ou execuções em outra esfera (seção 7.1 e Quadro 2)", ["Esfera", "Descrição", "Parcela", "Valor", "Abatido", "Motivo"], [
+        ...dd.aceitas.map((a) => [NOME_ESFERA[a.deducao.esfera], a.deducao.descricao || "sem descrição", ex.parcelas.find((x) => x.id === a.parcela)?.nome ?? a.parcela, a.deducao.valor !== null ? reais(a.deducao.valor) : "não informado", reais(a.abatido), `prova: ${a.deducao.prova}`]),
+        ...dd.recusadas.map((r) => [NOME_ESFERA[r.deducao.esfera], r.deducao.descricao || "sem descrição", ex.parcelas.find((x) => x.id === r.deducao.parcela)?.nome ?? (r.deducao.parcela || "não escolhida"), r.deducao.valor !== null ? reais(r.deducao.valor) : "não informado", "R$ 0", r.motivo]),
+      ]),
+    );
+    b.push(p("O que foi pago ou executado pelo mesmo objeto abate-se na extensão demonstrada. O que a via administrativa não alcançou, como a perda interina, o dano climático, o proveito econômico ou o dano moral coletivo, continua exigível; a multa, ainda que convertida em serviços ambientais, é sanção e não se abate (NT 026/2026, seção 7.1). As deduções não mudam o valor do dano: abatem o que já foi cumprido."));
+  } else {
+    b.push(p("Nenhum pagamento ou execução em outra esfera foi informado."));
+  }
 
   b.push(h(2, "Números do caso: fórmula, entradas, fonte, data-base e versão da tabela"));
   b.push(tabela("Proveniência de cada número", ["Número", "Valor", "Fórmula e conta", "Entradas, fonte, data-base e tabela", "Seção da nota"], todosOsNumeros(c).map(linhaNumero)));

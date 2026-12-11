@@ -6,6 +6,7 @@
  *
  * Importar um arquivo antigo produz o mesmo resultado que o caso equivalente no formato atual.
  */
+import { deducaoVazia, type DeducaoOutraEsfera } from "./apoio";
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
 import type { CompensacaoModulo } from "./apoio";
@@ -156,6 +157,16 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.modo = escolher(c.modo, ["triagem", "completo"] as const, "triagem");
   c.evento = escolher(c.evento, ["supressao", "incendio"] as const, "supressao");
   c.area.hectares = numeroOuNulo(c.area.hectares);
+  c.area.jaDegradadaHa = numeroOuNulo(c.area.jaDegradadaHa);
+  c.perda.inicioAntecipado.data = textoOuNulo(c.perda.inicioAntecipado.data);
+  c.perda.inicioAntecipado.deficitNoAcordo = numeroOuNulo(c.perda.inicioAntecipado.deficitNoAcordo);
+  c.recuperacao.monitoramento = normalizarParametro(c.recuperacao.monitoramento);
+  c.autorizacaoPosterior.data = textoOuNulo(c.autorizacaoPosterior.data);
+  c.autorizacaoPosterior.areaCobertaHa = numeroOuNulo(c.autorizacaoPosterior.areaCobertaHa);
+  normalizarCircunstancias(c.autorizacaoPosterior);
+  for (const k of ["terraOuServidao", "garantia", "monitoramento"] as const) c.compensacao.custosAdicionais[k] = normalizarParametro(c.compensacao.custosAdicionais[k]);
+  c.compensacao.snuc.areaCumpridaHa = numeroOuNulo(c.compensacao.snuc.areaCumpridaHa);
+  c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.fitofisionomia.id = textoOuNulo(c.fitofisionomia.id);
   c.fitofisionomia.formacao = escolher(c.fitofisionomia.formacao, ["savanica", "florestal"] as const, null);
   c.marcos.t0 = textoOuNulo(c.marcos.t0);
@@ -229,6 +240,8 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
     rev.deficitResidualProjetado = numeroOuNulo(rev.deficitResidualProjetado);
     rev.prazoRestanteAnos = numeroOuNulo(rev.prazoRestanteAnos);
     rev.compensacaoSatisfeitaHaAno = numeroOuNulo(rev.compensacaoSatisfeitaHaAno);
+    rev.trocaTecnica.nova = escolher(rev.trocaTecnica.nova, ["conducao", "semeadura", "plantio"] as const, null);
+    rev.trocaTecnica.custoPorHa = numeroOuNulo(rev.trocaTecnica.custoPorHa);
     return rev;
   });
   return c;
@@ -276,7 +289,7 @@ function migrar1para2(v1: Objeto): Objeto {
       observacoes: texto(v1.observacoes),
     },
     evento: v1.evento === "incendio" ? "incendio" : "supressao",
-    area: { hectares: numeroOuNulo(v1.areaHa), fonte: texto(v1.fonteArea) || fonteGeral },
+    area: { hectares: numeroOuNulo(v1.areaHa), fonte: texto(v1.fonteArea) || fonteGeral, jaDegradadaHa: null, obrigacoesPreexistentes: "" },
     fitofisionomia: {
       id: null,
       descricao: texto(v1.fitofisionomia),
@@ -298,10 +311,12 @@ function migrar1para2(v1: Objeto): Objeto {
       fonte: texto(v1.fonteDeficit) || fonteGeral,
       residualIncluiCarbono: false,
       intervalosPassados: [],
+      inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
     },
     recuperacao: {
       tecnica: escolher(v1.tecnica, TECNICAS, null),
       custoPorHa: par(v1.custoRecuperacaoPorHa, v1.fonteCusto, true),
+      monitoramento: { valor: null, fonte: "", dataBase: null, tabela: null },
     },
     compensacao: {
       forma: projeto.emDinheiro === true ? "dinheiro" : "especie",
@@ -313,6 +328,8 @@ function migrar1para2(v1: Objeto): Objeto {
       tecnica: escolher(projeto.tecnica, TECNICAS, null),
       custoPorHa: par(projeto.custoPorHa, projeto.fonteCusto, true),
       fonte: texto(projeto.fonte) || fonteGeral,
+      custosAdicionais: { terraOuServidao: { valor: null, fonte: "", dataBase: null, tabela: null }, garantia: { valor: null, fonte: "", dataBase: null, tabela: null }, monitoramento: { valor: null, fonte: "", dataBase: null, tabela: null } },
+      snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
     },
     clima: {
       preco: par(carbono.precoUSD, carbono.fontePreco, true),
@@ -393,6 +410,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   1: migrar1para2,
   2: migrar2para3,
   3: migrar3para4,
+  // 4 → 5 (versão 1.2.0): campos novos com valor vazio; o molde os preenche.
+  4: (v4: Objeto): Objeto => ({ ...v4 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -419,6 +438,16 @@ function normalizarParametros(obj: unknown): void {
 
 function numerosOuNulo<T extends object>(o: T, chaves: (keyof T)[]): void {
   for (const k of chaves) (o as Record<keyof T, unknown>)[k] = numeroOuNulo((o as Record<keyof T, unknown>)[k]);
+}
+
+function normalizarDeducoes(dados: unknown, avisos: string[]): DeducaoOutraEsfera[] {
+  return lista(dados, (id) => deducaoVazia(id), "deducoes", avisos).map((x) => {
+    x.esfera = escolher(x.esfera, ["administrativa", "penal", "civel"] as const, "administrativa");
+    x.valor = numeroOuNulo(x.valor);
+    x.multa = x.multa === true;
+    x.parcela = typeof x.parcela === "string" ? x.parcela : "";
+    return x;
+  });
 }
 
 function lista<T>(dados: unknown, modelo: (id: string) => T, caminho: string, avisos: string[]): T[] {

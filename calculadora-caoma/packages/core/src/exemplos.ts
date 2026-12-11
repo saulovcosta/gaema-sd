@@ -25,7 +25,7 @@ export function casoVazio(id: string): Caso {
     modo: "triagem",
     identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
     evento: "supressao",
-    area: { hectares: null, fonte: "" },
+    area: { hectares: null, fonte: "", jaDegradadaHa: null, obrigacoesPreexistentes: "" },
     fitofisionomia: { id: null, descricao: "", formacao: null },
     marcos: { t0: null, fonteT0: "", t1: null, tipoT1: "acordo", fonteT1: "" },
     perda: {
@@ -37,8 +37,11 @@ export function casoVazio(id: string): Caso {
       fonte: "",
       residualIncluiCarbono: false,
       intervalosPassados: [],
+      inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
     },
-    recuperacao: { tecnica: null, custoPorHa: parametroVazio() },
+    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio() },
+    autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
+    deducoes: [],
     compensacao: {
       forma: "especie",
       contabilidade: "desconto",
@@ -49,6 +52,8 @@ export function casoVazio(id: string): Caso {
       tecnica: null,
       custoPorHa: parametroVazio(),
       fonte: "",
+      custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
+      snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
     },
     clima: {
       preco: parametroVazio(),
@@ -152,6 +157,7 @@ export function revisaoVazia(id: string): RevisaoMarco {
     prazoRestanteAnos: null,
     compensacaoSatisfeitaHaAno: null,
     fonte: "",
+    trocaTecnica: { nova: null, custoPorHa: null, motivo: "" },
   };
 }
 
@@ -171,7 +177,7 @@ export function exemploSupressao91(): Caso {
       "Exemplo ilustrativo da seção 9.1 da nota. Valores hipotéticos: não são parâmetro de referência. Vêm da nota: área, percentuais, prazos, custos, estoque de carbono, preço, câmbio, proveito e o projeto de 5,0 ha permanente (Proposta C do Quadro 4). São do aplicativo, só para o exemplo abrir completo: as datas do calendário, a servidão averbada, a linha de base zero e as fontes escritas nos campos.",
   };
   caso.evento = "supressao";
-  caso.area = { hectares: 10, fonte: HIP_91 };
+  caso.area = { hectares: 10, fonte: HIP_91, jaDegradadaHa: null, obrigacoesPreexistentes: "" };
   caso.fitofisionomia = { id: null, descricao: "Cerrado (formação savânica), convertido em pastagem", formacao: "savanica" };
   caso.marcos = { t0: "2023-12-10", fonteT0: HIP_91, t1: DATA_EXEMPLO, tipoT1: "acordo", fonteT1: HIP_91 };
   caso.perda = {
@@ -183,8 +189,9 @@ export function exemploSupressao91(): Caso {
     fonte: `${HIP_91}: atributo mais lento (estrato rasteiro), que perde tudo e recupera 90% em 15 anos`,
     residualIncluiCarbono: false,
     intervalosPassados: [],
+    inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO) };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio() };
   caso.compensacao = {
     forma: "especie",
     contabilidade: "desconto",
@@ -195,6 +202,8 @@ export function exemploSupressao91(): Caso {
     tecnica: "conducao",
     custoPorHa: p(1900, HIP_91, DATA_EXEMPLO),
     fonte: `${HIP_91}: projeto que eleva área degradada de 0% a 90% da função de referência em 15 anos (Quadro A10)`,
+    custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
+    snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };
   caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", DATA_EXEMPLO);
   caso.clima.cambio = p(5.5, HIP_91, DATA_EXEMPLO);
@@ -246,6 +255,7 @@ export function exemploRevisao92(): Caso {
       prazoRestanteAnos: 15,
       compensacaoSatisfeitaHaAno: 0,
       fonte: "Valor hipotético do exemplo da seção 9.2 da NT 026/2026",
+      trocaTecnica: { nova: null, custoPorHa: null, motivo: "" },
     },
   ];
   return caso;
@@ -263,7 +273,7 @@ export function exemploIncendio93(): Caso {
       "Exemplo ilustrativo da seção 9.3 da nota. Valores hipotéticos: não são parâmetro de referência. Vêm da seção 9.3: área, déficit de 60%, rebrota em três anos, material combustível, fatores do fogo e o acréscimo de 6%. A seção 9.3 converte a perda só pelo valor dos serviços (R$ 18.000), que aqui aparece como conferência. São do aplicativo, para o exemplo abrir completo: a compensação em dinheiro pelo custo do projeto (premissas do Quadro A5 e custo do exemplo 9.1), as datas do calendário e o custo zero da rebrota.",
   };
   caso.evento = "incendio";
-  caso.area = { hectares: 10, fonte: HIP_93 };
+  caso.area = { hectares: 10, fonte: HIP_93, jaDegradadaHa: null, obrigacoesPreexistentes: "" };
   caso.fitofisionomia = { id: null, descricao: "Cerrado, sem conversão posterior do uso do solo", formacao: "savanica" };
   caso.marcos = { t0: "2023-08-10", fonteT0: HIP_93, t1: "2026-08-10", tipoT1: "acordo", fonteT1: HIP_93 };
   caso.perda = {
@@ -275,8 +285,9 @@ export function exemploIncendio93(): Caso {
     fonte: `${HIP_93}: déficit inicial de 60% e regeneração por rebrota em três anos contados do evento`,
     residualIncluiCarbono: false,
     intervalosPassados: [{ anos: 3, deficitMedio: 0.3, fonte: `${HIP_93}: o déficit cai de 60% a zero em três anos (média de 30%)` }],
+    inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10") };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio() };
   caso.compensacao = {
     forma: "dinheiro",
     contabilidade: "desconto",
@@ -287,6 +298,8 @@ export function exemploIncendio93(): Caso {
     tecnica: "conducao",
     custoPorHa: p(1900, `${HIP_91}, reaproveitado aqui (a seção 9.3 não traz custo de projeto)`, "2026-08-10"),
     fonte: "Premissas do Quadro A5 da nota: projeto que alcança 90% da função de referência em 15 anos",
+    custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
+    snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };
   caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", "2026-08-10");
   caso.clima.cambio = p(5.5, `${HIP_91} (a seção 9.3 usa "o preço e o câmbio do exemplo anterior")`, "2026-08-10");
