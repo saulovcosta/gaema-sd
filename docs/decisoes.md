@@ -446,3 +446,8 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Marca institucional:** o logotipo do Caoma e do Ministério Público (cabeçalho das notas técnicas) não entra nos documentos gerados pela página pública, porque a ferramenta não foi conferida pelo CAOMA e qualquer pessoa com o link geraria documento com a marca. Entra só com autorização do CAOMA, por decisão registrada.
 - **Teste do usuário dentro do Claude:** salvar Word, PDF e caso funcionou (informado pelo usuário em 11/12/2026).
 
+## DEC-045 — Calculadora CAOMA, versão 1.2.2: marca institucional nos documentos (11/12/2026)
+- **Autorização:** o usuário, Promotor de Justiça e coordenador do CAOMA, autorizou o uso da marca nos documentos gerados, porque a calculadora é do órgão (mensagem de 11/12/2026). Substitui, nesse ponto, a DEC-044.
+- **Onde:** só no Word e no PDF: a imagem do cabeçalho das NT 026, 027 e 028/2026 (logotipo do Caoma e do Ministério Público do Estado do Tocantins, com o filete), idêntica nas três notas, e o endereço do rodapé delas. A tela da calculadora continua sem a marca.
+- **O que não muda:** a faixa "Versão de teste, ainda não conferida pelo CAOMA" na tela e a menção "versão de teste" no rodapé dos documentos ficam até decisão em contrário; a autorização da marca não equivale à conferência dos números.
+

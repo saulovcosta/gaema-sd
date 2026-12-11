@@ -8,7 +8,8 @@
  * Recursos de leitura (visual law): cabeçalho de identificação com filete em todas as páginas,
  * quadro "Em resumo" no início (vem do núcleo), avisos em caixa sombreada com barra lateral e a
  * situação de cada parcela com fundo de cor e o nome escrito (a cor nunca é a única informação).
- * Sem a marca institucional: a ferramenta não foi conferida pelo CAOMA.
+ * Cabeçalho e endereço institucionais das notas do CAOMA, com uso autorizado pelo coordenador do
+ * CAOMA (DEC-045); a linha de identificação da calculadora fica no rodapé.
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
@@ -31,7 +32,10 @@ import {
   TextRun,
   WidthType,
   HeadingLevel,
+  ImageRun,
+  LineRuleType,
 } from "docx";
+import { bytesDoCabecalho, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
 const FONTE = "Times New Roman";
 const CORPO = 24; // 12 pt
@@ -168,19 +172,17 @@ export function montarDocx(doc: Documento): Document {
     title: doc.titulo,
     description: doc.subtitulo,
     hyphenation: { autoHyphenation: true, hyphenationZone: 357 },
-    styles: { default: { document: { run: { font: FONTE, size: CORPO, language: IDIOMA }, paragraph: { alignment: AlignmentType.JUSTIFIED, spacing: { line: LINHA } } } } },
+    styles: { default: { document: { run: { font: FONTE, size: CORPO, language: IDIOMA }, paragraph: { alignment: AlignmentType.JUSTIFIED, spacing: { line: LINHA, lineRule: LineRuleType.AUTO } } } } },
     sections: [
       {
-        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1701, bottom: 1134, left: 1701, right: 1134, header: 709, footer: 567 } } },
+        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 2438, bottom: 1474, left: 1701, right: 1134, header: 454, footer: 397 } } },
         headers: {
           default: new Header({
             children: [
               new Paragraph({
-                alignment: AlignmentType.LEFT,
-                tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],
-                border: { bottom: filete },
-                spacing: { after: 0 },
-                children: [run("Calculadora CAOMA de Dano Ambiental", { negrito: true, tamanho: 18 }), run("\tDocumento de apoio, versão de teste, sem conferência do CAOMA", { tamanho: 16 })],
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 0, line: 240, lineRule: LineRuleType.AUTO },
+                children: [new ImageRun({ type: "png", data: bytesDoCabecalho(), transformation: { width: 605, height: Math.round(605 * PROPORCAO_CABECALHO) }, altText: { name: "Cabeçalho", title: "Caoma, Centro de Apoio Operacional de Urbanismo, Habitação e Meio Ambiente; Ministério Público do Estado do Tocantins", description: "Logotipo do Caoma e do Ministério Público do Estado do Tocantins" } })],
               }),
             ],
           }),
@@ -188,11 +190,13 @@ export function montarDocx(doc: Documento): Document {
         footers: {
           default: new Footer({
             children: [
+              ...ENDERECO_CAOMA.map((linha) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [run(linha, { tamanho: 16 })] })),
               new Paragraph({
                 alignment: AlignmentType.LEFT,
                 tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],
                 border: { top: { ...filete, size: 4 } },
-                children: [run(doc.rodape, { tamanho: 16 }), run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
+                spacing: { before: 60 },
+                children: [run(`${doc.rodape} Documento de apoio gerado pela calculadora, versão de teste.`, { tamanho: 14 }), run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
               }),
             ],
           }),

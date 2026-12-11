@@ -21,3 +21,8 @@ declare module "*.ttf?inline" {
   const dados: string;
   export default dados;
 }
+
+declare module "*.png?inline" {
+  const dados: string;
+  export default dados;
+}

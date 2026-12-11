@@ -45,7 +45,7 @@ A versão 0.2.0 passou por duas leituras críticas feitas por agentes de IA (fid
 
 ### Formatação dos documentos gerados
 
-Word e PDF seguem o padrão das notas técnicas do CAOMA: Times New Roman 12 (no PDF, Liberation Serif, de métricas iguais, licença SIL OFL 1.1), texto justificado com recuo de 1,25 cm, entrelinha 1,15, margens de 3 cm (superior e esquerda) e 2 cm (inferior e direita), títulos numerados em negrito, quadros numerados com cabeçalho cinza, bordas pretas e "Fonte:" abaixo. A marca do MPTO não é usada.
+Word e PDF seguem o padrão das notas técnicas do CAOMA: Times New Roman 12 (no PDF, Liberation Serif, de métricas iguais, licença SIL OFL 1.1), texto justificado com recuo de 1,25 cm, entrelinha 1,15, margens de 3 cm (superior e esquerda) e 2 cm (inferior e direita), títulos numerados em negrito, quadros numerados com cabeçalho cinza, bordas pretas e "Fonte:" abaixo. Os documentos levam o cabeçalho e o endereço das notas técnicas do CAOMA (logotipo do Caoma e do Ministério Público do Estado do Tocantins), com uso autorizado pelo coordenador do CAOMA em 11/12/2026 (DEC-045). A tela da calculadora não usa a marca.
 
 ## 2. Como usar
 

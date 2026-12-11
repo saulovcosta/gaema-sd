@@ -6,11 +6,13 @@
  *
  * Recursos de leitura (visual law): cabeçalho de identificação com filete em todas as páginas,
  * avisos em caixa sombreada com barra lateral, situação das parcelas com fundo de cor e o nome
- * escrito, título nunca isolado no pé da página e quadros que cabem na largura útil. Sem a marca
- * institucional. Nenhum texto ou número nasce aqui.
+ * escrito, título nunca isolado no pé da página e quadros que cabem na largura útil. Cabeçalho e
+ * endereço institucionais das notas do CAOMA, com uso autorizado pelo coordenador do CAOMA (DEC-045).
+ * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
 import { ajustarTabela } from "./tabela";
+import { CABECALHO_CAOMA, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
 type Conteudo = Record<string, unknown>;
 
@@ -90,32 +92,23 @@ export function definicaoPdf(doc: Documento): Conteudo {
   const quadro = { n: 0 };
   return {
     pageSize: "A4",
-    pageMargins: [3 * CM, 3 * CM, 2 * CM, 2 * CM],
+    pageMargins: [3 * CM, 3.4 * CM, 2 * CM, 2.4 * CM],
     info: { title: doc.titulo, subject: doc.subtitulo, creator: "Calculadora CAOMA de Dano Ambiental" },
-    header: () => ({
-      stack: [
-        {
-          columns: [
-            { text: "Calculadora CAOMA de Dano Ambiental", style: "cabecalhoPagina", bold: true, width: "*" },
-            { text: "Documento de apoio, versão de teste, sem conferência do CAOMA", style: "cabecalhoPagina", alignment: "right", width: "auto" },
-          ],
-        },
-        { canvas: [{ type: "line", x1: 0, y1: 3, x2: LARGURA_UTIL, y2: 3, lineWidth: 0.8 }] },
-      ],
-      margin: [3 * CM, 1.5 * CM, 2 * CM, 0],
-    }),
+    images: { cabecalho: CABECALHO_CAOMA },
+    header: () => ({ image: "cabecalho", width: LARGURA_UTIL, height: LARGURA_UTIL * PROPORCAO_CABECALHO, margin: [3 * CM, 0.9 * CM, 2 * CM, 0] }),
     footer: (pagina: number, total: number) => ({
       stack: [
+        { text: ENDERECO_CAOMA.join("\n"), style: "rodape", alignment: "center", margin: [0, 0, 0, 3] },
         { canvas: [{ type: "line", x1: 0, y1: 0, x2: LARGURA_UTIL, y2: 0, lineWidth: 0.5 }] },
         {
           columns: [
-            { text: doc.rodape, style: "rodape", width: "*" },
+            { text: `${doc.rodape} Documento de apoio gerado pela calculadora, versão de teste.`, style: "rodape", width: "*" },
             { text: `Página ${pagina} de ${total}`, style: "rodape", alignment: "right", width: 80 },
           ],
           margin: [0, 4, 0, 0],
         },
       ],
-      margin: [3 * CM, 10, 2 * CM, 0],
+      margin: [3 * CM, 4, 2 * CM, 0],
     }),
     // Título ou legenda de quadro nunca fica sozinho no pé da página.
     pageBreakBefore: (no: { headlineLevel?: number; startPosition: { top: number } }, seguintes: unknown[]) => Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > 700),

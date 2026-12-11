@@ -76,6 +76,15 @@ describe("Exportação em Word e PDF", () => {
     expect(JSON.stringify(definicaoPdf(gerarFicha(caso, calculo, META)))).toContain("R$ 59.720");
   });
 
+  it("leva o cabeçalho e o endereço das notas do CAOMA (uso autorizado, DEC-045), no Word e no PDF", async () => {
+    const buffer = await Packer.toBuffer(montarDocx(gerarMemoria(caso, calculo, META)));
+    expect(lerDoZip(buffer, "word/header1.xml")).toContain("Ministério Público do Estado do Tocantins");
+    expect(lerDoZip(buffer, "word/footer1.xml")).toContain("Quadra 202 Norte");
+    const def = definicaoPdf(gerarMemoria(caso, calculo, META)) as { images: Record<string, string>; footer: (a: number, b: number) => unknown };
+    expect(def.images.cabecalho?.startsWith("data:image/png;base64,")).toBe(true);
+    expect(JSON.stringify(def.footer(1, 2))).toContain("Palmas/TO");
+  });
+
   it("todo quadro cabe na largura útil do A4 e a situação da parcela tem cor e nome escritos", () => {
     for (let n = 1; n <= 10; n += 1) {
       const soma = largurasPdf(n).reduce((a, b) => a + b + 8.5, 0);

@@ -2,6 +2,11 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.2.2 (2026-12-11)
+
+- Word e PDF com o cabeçalho das NT 026, 027 e 028/2026 (logotipo do Caoma e do Ministério Público do Estado do Tocantins, com o filete) e o endereço do rodapé das notas. Uso autorizado pelo coordenador do CAOMA em 11/12/2026 (DEC-045). A tela da calculadora continua sem a marca.
+- Rodapé: identificação da calculadora, "Documento de apoio gerado pela calculadora, versão de teste" e "Página N de M".
+
 ## 1.2.1 (2026-12-11)
 
 Formatação e leitura dos documentos (Word e PDF), a partir do teste do usuário dentro do Claude (salvar Word, PDF e caso funcionou):
