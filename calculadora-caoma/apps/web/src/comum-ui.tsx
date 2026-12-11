@@ -2,11 +2,11 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { conflitosDoModulo, haAno, hectares, reais, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { conflitosDoModulo, deducaoVazia, NOME_ESFERA, haAno, hectares, reais, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { baixarArquivo } from "./armazenamento";
-import { CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo } from "./campos";
+import { CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { Ligacao } from "./ligacao";
 import { Proveniencia } from "./numeros";
 
@@ -548,5 +548,37 @@ export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number)
       )}
       {quadro.semValor.length > 0 ? <p className="ajuda">Sem valor informado, fora do quadro: {quadro.semValor.join("; ")}.</p> : null}
     </section>
+  );
+}
+
+/** Pagamentos ou execuções pelo mesmo objeto em outra esfera (abatem na extensão demonstrada; multa nunca). */
+export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: { id: string; nome: string }[]; fonte: string; alterar: (f: (lista: DeducaoOutraEsfera[]) => void) => void; novoId: () => string }): ReactNode {
+  return (
+    <Grupo titulo="Pagamentos ou execuções em outra esfera" ajuda={`O que já foi pago ou executado pelo mesmo objeto abate-se na extensão demonstrada, até o valor da parcela; o que a outra esfera não alcançou continua exigível; a multa, ainda que convertida em serviços, é sanção e não se abate (${p.fonte}).`}>
+      {p.lista.map((d, i) => (
+        <fieldset className="parametro" key={d.id}>
+          <legend>{d.descricao || `Pagamento ${i + 1}`}</legend>
+          <div className="parametro-grade">
+            <Selecao
+              rotulo="Esfera"
+              valor={d.esfera}
+              opcoes={(Object.keys(NOME_ESFERA) as (keyof typeof NOME_ESFERA)[]).map((k) => ({ valor: k, rotulo: NOME_ESFERA[k].charAt(0).toUpperCase() + NOME_ESFERA[k].slice(1) }))}
+              onChange={(v) => p.alterar((l) => void (l[i]!.esfera = v as DeducaoOutraEsfera["esfera"]))}
+            />
+            <Selecao rotulo="Parcela do mesmo objeto" valor={d.parcela} opcoes={[{ valor: "", rotulo: "Escolha" }, ...p.parcelas.map((x) => ({ valor: x.id, rotulo: x.nome }))]} onChange={(v) => p.alterar((l) => void (l[i]!.parcela = v))} />
+            <CampoTexto rotulo="Descrição" valor={d.descricao} onChange={(v) => p.alterar((l) => void (l[i]!.descricao = v))} exemplo="Projeto aprovado no órgão ambiental, prestação pecuniária" />
+            <CampoNumero rotulo="Valor pago ou executado" unidade="R$" valor={d.valor} onChange={(v) => p.alterar((l) => void (l[i]!.valor = v))} />
+            <CampoTexto rotulo="Prova" valor={d.prova} onChange={(v) => p.alterar((l) => void (l[i]!.prova = v))} exemplo="Comprovante, termo de recebimento, relatório aprovado" />
+            <Marcar rotulo="É multa (inclusive convertida em serviços)" valor={d.multa} onChange={(v) => p.alterar((l) => void (l[i]!.multa = v))} />
+          </div>
+          <button type="button" className="botao discreto" onClick={() => p.alterar((l) => void l.splice(i, 1))}>
+            Remover este pagamento
+          </button>
+        </fieldset>
+      ))}
+      <button type="button" className="botao secundario" onClick={() => p.alterar((l) => void l.push(deducaoVazia(p.novoId())))}>
+        Incluir pagamento ou execução
+      </button>
+    </Grupo>
   );
 }

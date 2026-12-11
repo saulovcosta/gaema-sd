@@ -28,7 +28,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, Conflitos, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, Conflitos, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -86,6 +86,18 @@ function Evento({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
           ajuda="Se sim, não há perda interina de vegetação nativa nem emissão a calcular. Seguem os custos de combate, o proveito provado e, se demonstrada poluição atmosférica relevante, o dano moral coletivo."
         />
         <CampoResposta rotulo="Houve mortandade expressiva de fauna silvestre constatada em campo?" valor={caso.mortandadeFauna} onChange={(v) => mudar((c) => void (c.mortandadeFauna = v))} ajuda="Recebe avaliação própria. O cálculo da vegetação não lhe dá quitação." />
+        <CampoResposta
+          rotulo="Era queima prescrita ou controlada autorizada?"
+          valor={caso.queimaAutorizada.resposta}
+          onChange={(v) => mudar((c) => void (c.queimaAutorizada.resposta = v))}
+          ajuda="A queima autorizada não é ilícita pelos efeitos previstos no plano ou na autorização; só o dano excedente, não previsto ou causado por falha de execução ou de contenção, entra no cálculo (NT 027/2026, seção 1)."
+        />
+        {caso.queimaAutorizada.resposta.resposta === "sim" ? (
+          <>
+            <CampoTexto rotulo="Autorização ou plano de queima" valor={caso.queimaAutorizada.documento} onChange={(v) => mudar((c) => void (c.queimaAutorizada.documento = v))} />
+            <CampoTexto rotulo="Qual foi o dano excedente" valor={caso.queimaAutorizada.excedente} onChange={(v) => mudar((c) => void (c.queimaAutorizada.excedente = v))} linhas={2} ajuda="Os estratos do passo seguinte devem conter só esse excedente." />
+          </>
+        ) : null}
         <p className="ajuda">O fogo veio de desmatamento? A área sobreposta ao polígono de desmatamento segue a conta da supressão (NT 026/2026) e não gera segunda emissão. Informe essa área em cada estrato, no passo seguinte.</p>
       </Grupo>
       <Avisos calc={calc} passo="evento" casoId={casoId} />
@@ -156,6 +168,23 @@ function CamposEstrato({ e, i, mudarE, remover }: { e: EstratoIncendio; i: numbe
         <Selecao rotulo="Grau de confiança" valor={e.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarE((x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
         <CampoTexto rotulo="Fonte (parecer)" valor={e.fonte} onChange={(v) => mudarE((x) => void (x.fonte = v))} />
       </div>
+      <details className="intervalos">
+        <summary>Fogos sucessivos ou trajetória não linear: calcular por intervalos ({e.intervalos.length})</summary>
+        <p className="ajuda">Trajetória não linear ou fogos sucessivos pedem cálculo por intervalos (NT 027/2026, seção 3.3). Os intervalos cobrem do fogo ao início da recuperação e devem somar tₑ; substituem A × d × tₑ.</p>
+        {e.intervalos.map((iv, k) => (
+          <div className="parametro-grade" key={k}>
+            <CampoNumero rotulo={`Intervalo ${k + 1}: duração`} unidade="anos" valor={iv.anos} onChange={(v) => mudarE((x) => void (x.intervalos[k]!.anos = v))} />
+            <CampoNumero rotulo={`Intervalo ${k + 1}: déficit médio`} percentual valor={iv.deficitMedio} onChange={(v) => mudarE((x) => void (x.intervalos[k]!.deficitMedio = v))} />
+            <CampoTexto rotulo={`Intervalo ${k + 1}: fonte`} valor={iv.fonte} onChange={(v) => mudarE((x) => void (x.intervalos[k]!.fonte = v))} />
+            <button type="button" className="botao discreto" onClick={() => mudarE((x) => void x.intervalos.splice(k, 1))}>
+              Remover o intervalo {k + 1}
+            </button>
+          </div>
+        ))}
+        <button type="button" className="botao secundario" onClick={() => mudarE((x) => void x.intervalos.push({ anos: null, deficitMedio: null, fonte: "" }))}>
+          Incluir intervalo
+        </button>
+      </details>
       {remover ? (
         <button type="button" className="botao discreto" onClick={remover}>
           Remover {e.nome.trim() || `o estrato ${i + 1}`}
@@ -409,8 +438,14 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
       <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_INCENDIO} valor={dm.circunstancias} fonte="NT 027/2026, seção 3.7" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
         <CampoNumero rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} ajuda="Sanção: não abate a reparação nem serve de teto ou de piso." />
-        <CampoTexto rotulo="Reparação já paga pelo mesmo objeto em outra esfera" valor={caso.reparacaoOutraEsfera} onChange={(v) => mudar((c) => void (c.reparacaoOutraEsfera = v))} linhas={2} ajuda="É conciliada na memória." />
+        <CampoTexto rotulo="Reparação já paga pelo mesmo objeto em outra esfera (descrição)" valor={caso.reparacaoOutraEsfera} onChange={(v) => mudar((c) => void (c.reparacaoOutraEsfera = v))} linhas={2} ajuda="É conciliada na memória. Para abater valores, use a lista abaixo." />
       </Grupo>
+      <DeducoesOutraEsfera lista={caso.deducoes} parcelas={calc.parcelas.map((x) => ({ id: x.id, nome: x.nome }))} fonte="NT 027/2026, seção 2.2" alterar={(f) => mudar((c) => f(c.deducoes))} novoId={novoId} />
+      {calc.deducoes.total ? (
+        <Razao titulo="Já pago ou executado em outra esfera">
+          <LinhaNumero numero={calc.deducoes.total} forte />
+        </Razao>
+      ) : null}
       <Avisos calc={calc} passo="dano_moral" casoId={casoId} />
     </>
   );

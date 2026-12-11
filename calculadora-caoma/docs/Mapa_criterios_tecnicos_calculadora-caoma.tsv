@@ -61,15 +61,15 @@ NT 026/2026	026-059	3.6	139	RL desmatada após 22/7/2008: suspensão e recomposi
 NT 026/2026	026-060	3.6	141	Art. 66 não alcança supressão posterior a 22/7/2008	veda redução	regra	desmatamento.ts info recomposicao.obrigatoria / recomposicao.anterior	
 NT 026/2026	026-061	3.6	143	Adicionalidade do projeto compensatório	veda redução	regra	calculo.ts aviso projeto.adicionalidade (projeto em RL/APP)	Só na conta de carbono
 NT 026/2026	026-062	3.6	143	Compensação no próprio imóvel em área excedente sob servidão	cumpre em espécie	variável	contaCarbono.projeto.regimeProtecao='servidao_averbada'	Sem campo 'no próprio imóvel'
-NT 026/2026	026-063	3.7	147	Compensação SNUC: exclui só o efetivamente compensado	diminui	falta		Compensação SNUC: só citada como não verificada (documentos.ts 'treze pares')
-NT 026/2026	026-064	3.7	147	Dano não licenciado segue reparação integral	veda redução	falta		Não tratado
+NT 026/2026	026-063	3.7	147	Compensação SNUC: exclui só o efetivamente compensado	diminui	variável	caso.compensacao.snuc (calculo.ts)	1.2.0: desconta da área exigida só a área comprovada, com a perda satisfeita.
+NT 026/2026	026-064	3.7	147	Dano não licenciado segue reparação integral	veda redução	texto	observação do número compensacao.areaExigida	1.2.0: dano fora da licença segue a reparação integral (texto).
 NT 026/2026	026-065	3.8	151	Carbono suprimido entra uma vez, queimado ou não	outro: evita dupla contagem	regra	formulas.ts:emissaoSupressao (uma só emissão); info fogo.limpeza	
 NT 026/2026	026-066	3.8	151	Fogo que escapa do polígono: dano próprio, equação de incêndio	aumenta	regra	desmatamento.ts aviso fogo.escapou (remete ao módulo de incêndio)	
 NT 026/2026	026-067	3.8	151	Cicatrizes de queimada contíguas registradas em linhas próprias	outro: registro em linha própria	falta		Cicatrizes contíguas em linhas próprias: sem campo
 NT 026/2026	026-068	4	155	Marcos tE, tA, tR	aumenta ou diminui	variável	caso.marcos.t0, marcos.t1, perda.prazoRecuperacaoAnos (tR = tA + D + Tr)	
 NT 026/2026	026-069	4	155	Estado final viável por atributo; não presumido pelo limite da técnica inicial	aumenta ou diminui	variável	perda.deficitResidual (com fonte)	Estado final por atributo não é campo
 NT 026/2026	026-070	4	155	Horizonte T = tR − tA	aumenta ou diminui	variável	perda.esperaAnos + perda.prazoRecuperacaoAnos	
-NT 026/2026	026-071	4	155	Isolamento e início comprovados antes da assinatura contam a recuperação	diminui	parcial	caso.perda.intervalosPassados (calculo.ts, perda passada por intervalos)	A trajetória observada até o acordo entra pelos intervalos; falta campo para contar a recuperação desde o início comprovado antes da assinatura (conferido na revisão por amostra).
+NT 026/2026	026-071	4	155	Isolamento e início comprovados antes da assinatura contam a recuperação	diminui	variável	caso.perda.inicioAntecipado (calculo.ts)	1.2.0: perda passada pela trajetória observada; futura a partir do déficit no acordo pelo prazo restante.
 NT 026/2026	026-072	Quadro 1	162	Recuperação em espécie obrigatória no local pós-22/7/2008	veda redução	regra	desmatamento.ts recomposição obrigatória pós-2008 (info) e parcela recomposicao natureza fazer	
 NT 026/2026	026-073	Quadro 1	166	Perda futura nunca por cenário de inércia	veda redução	texto	calculo.ts/passos.tsx ajuda da referência (cenário de referência só informa)	Inércia não citada; sem trava
 NT 026/2026	026-074	Quadro 1	168	Dano residual em hectare equivalente; compensação ex situ	aumenta	regra	calculo.ts residualHaEquivalente; formulas.ts fatorComDesconto área do residual	
@@ -79,7 +79,7 @@ NT 026/2026	026-077	Quadro 1	174	Dano moral coletivo sem fração automática ne
 NT 026/2026	026-078	5.1	183	Diagnóstico: polígonos, datas, fitofisionomia, estado anterior, proteção, atributos	aumenta ou diminui	variável	area.hectares, marcos, fitofisionomia, rito.area* (regimes)	Estado anterior e atributos: NAO_COLETADO em documentos.ts
 NT 026/2026	026-079	5.1	183	Validação de campo proporcional ao porte	define faixa/rito	falta		Validação de campo proporcional não tratada
 NT 026/2026	026-080	5.1	185	Referência do dano x meta do projeto	aumenta ou diminui	falta		Distinção referência do dano x meta do projeto: só NAO_COLETADO (documentos.ts)
-NT 026/2026	026-081	5.1	185	Área já degradada antes do evento não valorada como intacta	diminui	falta		Desconto de área já degradada: sem campo (documentos.ts marca 'Área bruta e líquida' como não coletado)
+NT 026/2026	026-081	5.1	185	Área já degradada antes do evento não valorada como intacta	diminui	regra	caso.area.jaDegradadaHa e obrigacoesPreexistentes (desmatamento.ts, aviso; memória seção 22)	1.2.0: aviso e registro; a nota não dá fórmula de rateio.
 NT 026/2026	026-082	5.1	185	Seis atributos SER	outro: atributos do diagnóstico	falta		Seis atributos SER não aparecem
 NT 026/2026	026-083	5.1	187	Faixa não altera a medida do dano	define faixa/rito	texto	comum.ts sugerirAtribuicao observação; rito não altera números	
 NT 026/2026	026-084	5.1, a	189	Faixa 1: requisitos	define faixa/rito	regra	desmatamento.ts:ritoDesmatamento (critérios e faixa)	
@@ -94,8 +94,8 @@ NT 026/2026	026-092	5.1	195	Faixa não define atribuição; falta de informaçã
 NT 026/2026	026-093	5.2	207	Cenário de inércia não mede perda futura	veda redução	texto	passos.tsx ajuda da referência	Sem trava contra cenário de inércia
 NT 026/2026	026-094	5.2	207	Antecipação não gera crédito autônomo	veda redução	regra	calculo.ts perda.referencia/diferencaReferencia informativas (não geram cobrança nem abatimento)	
 NT 026/2026	026-095	5.2	207	ACP: perda futura pelo cenário de referência	aumenta ou diminui	variável	marcos.tipoT1='ajuizamento' + perda.* lançados pela pessoa	Não troca automaticamente para o cenário de referência
-NT 026/2026	026-096	5.2	209	Autorização posterior válida: perda passada até a autorização; perda futura cessa	diminui	falta		Autorização posterior: sem campo
-NT 026/2026	026-097	5.2	209	Autorização posterior: proveito inclui custos evitados e antecipação	aumenta	falta		Autorização posterior: sem campo
+NT 026/2026	026-096	5.2	209	Autorização posterior válida: perda passada até a autorização; perda futura cessa	diminui	variável	caso.autorizacaoPosterior (calculo.ts)	1.2.0: passada até a autorização e futura cessada na parte coberta.
+NT 026/2026	026-097	5.2	209	Autorização posterior: proveito inclui custos evitados e antecipação	aumenta	regra	aviso autorizacao.proveito	1.2.0: aviso para lançar no proveito os custos evitados e o ganho da antecipação.
 NT 026/2026	026-098	5.3	215	Fórmula PI = Σ (A × d(t) × Δt)	aumenta ou diminui	regra	formulas.ts:perdaPassada/perdaPassadaPorIntervalos/perdaFutura	
 NT 026/2026	026-099	5.3	217	Déficit d(t) de 0 a 1; Δt em anos	aumenta ou diminui	variável	perda.deficitInicial (0 a 1) e marcos (Δt)	
 NT 026/2026	026-100	5.3	219	Atributos diferentes não se somam sem justificativa	outro: evita agregação indevida	texto	documentos.ts gerarMemoria ('hectares-ano de atributos diferentes não se somam')	Um atributo por caso
@@ -111,7 +111,7 @@ NT 026/2026	026-109	5.3	239	Ganho do projeto = com projeto menos sem projeto	aum
 NT 026/2026	026-110	5.3	241	Tempo de recomposição considerado na indenização (Enunciado 76 CJF)	aumenta	regra	formulas.ts perda interina (tempo de recomposição computado)	Enunciado 76 não citado
 NT 026/2026	026-111	5.4	245	Orçamento do projeto ou Portaria Ibama 118/2022 dimensiona execução e garantia	não altera valor (prazo, forma ou garantia)	regra	recuperacao.custoPorHa (tabela ou orçamento); cenários 'fazer'	
 NT 026/2026	026-112	5.4	245	Descumprimento não converte em dívida; substituição pecuniária só por inviabilidade	cumpre em espécie	texto	documentos.ts gerarMemoria (substituição por dinheiro só se inviável)	
-NT 026/2026	026-113	5.4	245	Custo de concluir e acréscimo de perda por atraso são objetos diferentes	aumenta	falta		Acréscimo de perda por atraso: só via revisões
+NT 026/2026	026-113	5.4	245	Custo de concluir e acréscimo de perda por atraso são objetos diferentes	aumenta	regra	revisões: nota de objetos diferentes; custoConcluir separado	1.2.0
 NT 026/2026	026-114	5.4	247	Horizonte T por fitofisionomia e atributo; tabelas cedem ao diagnóstico	aumenta ou diminui	variável	perda.prazoRecuperacaoAnos (com fonte)	
 NT 026/2026	026-115	5.4	249	Cobertura arbórea não prova recuperação da savana; residual rasteiro relevante	aumenta	falta		Cobertura arbórea x savana: não tratado
 NT 026/2026	026-116	5.4	251	Regeneração natural não se presume suficiente sem diagnóstico	outro: técnica de recuperação	falta		Sem trava
@@ -124,7 +124,7 @@ NT 026/2026	026-122	5.4	255	Condução para supressão recente; plantio para lav
 NT 026/2026	026-123	5.4	257	Condução da regeneração é a técnica devida onde o diagnóstico indicar	diminui	variável	recuperacao.tecnica='conducao'	
 NT 026/2026	026-124	5.4	259	Regeneração conduzida exige manejo	outro: técnica de recuperação	falta		Manejo da regeneração conduzida não aparece
 NT 026/2026	026-125	5.4	259	Regeneração mais lenta: diferença na perda interina, compensada em área	aumenta	variável	perda.prazoRecuperacaoAnos (prazo maior aumenta perda e área)	
-NT 026/2026	026-126	5.4	259	Passagem à técnica ativa se a conduzida falhar, com acréscimo de perda	aumenta	falta		Passagem à técnica ativa: só via revisões
+NT 026/2026	026-126	5.4	259	Passagem à técnica ativa se a conduzida falhar, com acréscimo de perda	aumenta	variável	revisoes[].trocaTecnica (calculo.ts)	1.2.0: custo para concluir pela nova técnica, separado do acréscimo de perda do marco.
 NT 026/2026	026-127	5.4	259	Exigir plantio onde a conduzida basta encarece sem ganho	outro: técnica de recuperação	falta		Não tratado
 NT 026/2026	026-128	5.5	263	Perda interina passada devida independentemente da recuperação	veda redução	regra	formulas.ts perdaPassada (sempre computada)	
 NT 026/2026	026-129	5.5, a	265	Via a: compensação em espécie por fator	cumpre em espécie	variável	compensacao.forma='especie'	
@@ -226,15 +226,15 @@ NT 026/2026	026-224	Quadro 2	420	Projeto permanente: ganhos posteriores creditad
 NT 026/2026	026-225	Quadro 2	422	Perda passada, correção e juros	outro: evita dupla correção e juros	texto	documentos.ts ('treze pares'; juros)	
 NT 026/2026	026-226	Quadro 2	424	Proveito por valorização e recuperação	diminui	texto	documentos.ts ('treze pares')	Falta trava
 NT 026/2026	026-227	Quadro 2	426	Responsáveis solidários: dano é um só	diminui	texto	documentos.ts ('treze pares': responsáveis solidários)	
-NT 026/2026	026-228	Quadro 2	428	Reparação no órgão ambiental: abater o pago pelo mesmo objeto	diminui	texto	documentos.ts ('treze pares'; 'a calculadora não tem campo para essa dedução')	Falta campo de abatimento
+NT 026/2026	026-228	Quadro 2	428	Reparação no órgão ambiental: abater o pago pelo mesmo objeto	diminui	variável	caso.deducoes (apoio.ts, conciliarDeducoes)	1.2.0: abate pelo mesmo objeto, até o valor da parcela.
 NT 026/2026	026-229	Quadro 2	430	Esferas: deduzir prestação pecuniária penal; multa não se deduz	diminui	regra	calculo.ts info multa.registro (multa não abate)	Dedução de prestação penal: falta campo
 NT 026/2026	026-230	Quadro 2	432	Compensação do SNUC	diminui	texto	documentos.ts ('treze pares': SNUC)	Falta campo
 NT 026/2026	026-231	7.1	437	Um só projeto compatibilizado; execução reconhecida nas duas esferas	outro: evita dupla obrigação	texto	documentos.ts gerarClausulas (projeto aprovado)	
 NT 026/2026	026-232	7.1	437	Projeto aprovado insuficiente: provocar revisão no órgão ambiental	outro: tratamento do projeto	falta		Não tratado
-NT 026/2026	026-233	7.1	439	Abatimento do prestado na via administrativa pelo mesmo objeto	diminui	texto	documentos.ts ('não tem campo para essa dedução')	Falta campo
-NT 026/2026	026-234	7.1	439	Parcelas não alcançadas pela via administrativa continuam exigíveis	veda redução	falta		Não tratado
+NT 026/2026	026-233	7.1	439	Abatimento do prestado na via administrativa pelo mesmo objeto	diminui	variável	caso.deducoes	1.2.0
+NT 026/2026	026-234	7.1	439	Parcelas não alcançadas pela via administrativa continuam exigíveis	veda redução	regra	conciliarDeducoes: só a parcela do mesmo objeto	1.2.0
 NT 026/2026	026-235	7.1	439	Multa, ainda que convertida, não se abate	veda redução	regra	calculo.ts info multa.registro; conferencia.multaInformada só registro	
-NT 026/2026	026-236	7.1	441	Prestação pecuniária penal deduzida	diminui	texto	documentos.ts ('não tem campo para essa dedução')	Falta campo
+NT 026/2026	026-236	7.1	441	Prestação pecuniária penal deduzida	diminui	variável	caso.deducoes (esfera penal)	1.2.0
 NT 026/2026	026-237	7.1	441	Sanções penais não se abatem	veda redução	texto	documentos.ts (esferas: multa não abate)	Sanções penais não citadas
 NT 026/2026	026-238	7.2	445	Valor da terra nunca se soma; razão é gatilho de revisão	outro: teste de consistência	regra	calculo.ts aviso terra.aviso; razoesTerra	
 NT 026/2026	026-239	7.2	445	Sem alteração automática do valor apurado	veda redução	regra	calculo.ts (razão não altera valor)	
@@ -246,7 +246,7 @@ NT 026/2026	026-244	7.2	455	Excedente do limite de viabilidade convertido em hec
 NT 026/2026	026-245	7.2	455	Conversão do excedente não reduz parcela; saldo exigível se descumprida	veda redução	texto	desmatamento.ts info viab.excedente	
 NT 026/2026	026-246	7.2	455	Limite de viabilidade: menor entre VTN da área e caixa documentado	cumpre em espécie	variável	conferencia.valorTerra, viabilidade.caixaDocumentado, viabilidade.limiteAlterado + justificativa	
 NT 026/2026	026-247	7.2	459	Prazos, parcelamento e garantias à capacidade de pagamento sem renúncia	não altera valor (prazo, forma ou garantia)	texto	documentos.ts gerarFicha (prazo, forma e garantia)	
-NT 026/2026	026-248	7.3, a	465	Distorção: área errada, sobreposição, áreas já convertidas	aumenta ou diminui	falta		Áreas já convertidas e sobreposição de polígonos: sem campo
+NT 026/2026	026-248	7.3, a	465	Distorção: área errada, sobreposição, áreas já convertidas	aumenta ou diminui	regra	caso.area.jaDegradadaHa (aviso)	1.2.0: aviso; sobreposição continua declarada no polígono.
 NT 026/2026	026-249	7.3, c	469	Distorção: 100% sem trajetória ou residual presumido nulo	aumenta ou diminui	regra	formulas.ts trajetória (d→r); calculo.ts info d.zero	Residual nulo sem aviso no desmatamento
 NT 026/2026	026-250	7.3, d	471	Distorção: horizonte convencional	aumenta ou diminui	variável	perda.prazoRecuperacaoAnos (com fonte)	
 NT 026/2026	026-251	7.3, e	473	Distorção: valor de serviços não comparável	aumenta ou diminui	regra	calculo.ts v só conferência	
@@ -259,7 +259,7 @@ NT 026/2026	026-257	7.4	489	Ferramenta com juros na perda interina: registrar di
 NT 026/2026	026-258	7.4	493	Multas não medem dano nem se descontam	veda redução	regra	calculo.ts info multa.registro	
 NT 026/2026	026-259	7.4	497	Valores em reais, sem salário mínimo como indexador	outro: forma de expressão do valor	regra	calculo.ts Leitor.parametro aviso salarioMinimo	
 NT 026/2026	026-260	7.4	497	Valor fixo por hectare só como piso provisório	veda redução	falta		Valor fixo por hectare como piso provisório: não tratado
-NT 026/2026	026-261	Quadro 3	518	Autorização posterior: perda até ela mais proveito da antecipação	aumenta ou diminui	falta		Autorização posterior: sem campo
+NT 026/2026	026-261	Quadro 3	518	Autorização posterior: perda até ela mais proveito da antecipação	aumenta ou diminui	variável	caso.autorizacaoPosterior (calculo.ts)	1.2.0: idem.
 NT 026/2026	026-262	Quadro 3	524	Perda futura revista nos marcos	aumenta ou diminui	variável	revisoes[]	
 NT 026/2026	026-263	Quadro 3	528	Dez anos não são regra; prazo do diagnóstico	aumenta ou diminui	variável	perda.prazoRecuperacaoAnos (sem padrão fixo)	
 NT 026/2026	026-264	Quadro 3	530	3,67 = 44/12 arredondado	outro: fator de conversão	regra	constantes.ts FATOR_C_PARA_CO2=3,67	
@@ -275,7 +275,7 @@ NT 026/2026	026-273	8.1, e	557	Meio: acordo cedo (fator 0,42 a 0,85)	aumenta ou 
 NT 026/2026	026-274	8.1, f	559	Meio: parcela climática pela conta de carbono	cumpre em espécie	variável	contaCarbono.* (cenários)	
 NT 026/2026	026-275	8.1, g	561	Meio: parcelar a pecúnia vinculada aos marcos	não altera valor (prazo, forma ou garantia)	texto	documentos.ts gerarFicha (parcelamento vinculado aos marcos)	
 NT 026/2026	026-276	8.1, h	563	Meio: converter excedente em hectares	cumpre em espécie	regra	desmatamento.ts viabilidade	
-NT 026/2026	026-277	8.1, i	565	Meio: comprovar cedo isolamento e início	diminui	parcial	caso.perda.intervalosPassados (calculo.ts, perda passada por intervalos)	A trajetória observada até o acordo entra pelos intervalos; falta campo para contar a recuperação desde o início comprovado antes da assinatura (conferido na revisão por amostra).
+NT 026/2026	026-277	8.1, i	565	Meio: comprovar cedo isolamento e início	diminui	variável	caso.perda.inicioAntecipado (calculo.ts)	1.2.0: mesmo campo do 026-071.
 NT 026/2026	026-278	8.1	569	Custo das obrigações de fazer não se soma à pecúnia	outro: base de garantia	regra	calculo.ts cenários (fazer separado de pecúnia)	
 NT 026/2026	026-279	8.1	571	Agricultores familiares e assentados: prestação direta de serviços	cumpre em espécie	falta		Não tratado
 NT 026/2026	026-280	8.2, b	579	M1 permite ajustar a garantia	não altera valor (prazo, forma ou garantia)	texto	documentos.ts (marco M0; garantia reduzida nos marcos)	
@@ -291,7 +291,7 @@ NT 026/2026	026-289	8.2	589	Pagamento a maior imputado às parcelas seguintes, s
 NT 026/2026	026-290	8.2	589	Acréscimo por aditivo ou extensão da compensação	aumenta	texto	calculo.ts nota de revisão (termo aditivo ou extensão)	
 NT 026/2026	026-291	8.2	589	Impugnação sem consenso em 30 dias: via própria	não altera valor (prazo, forma ou garantia)	falta		Não tratado
 NT 026/2026	026-292	8.2	591	Reestimativa não altera cronograma nem sana inadimplemento	não altera valor (prazo, forma ou garantia)	texto	calculo.ts nota de revisão	
-NT 026/2026	026-293	8.2	593	Custo do monitoramento cabe ao responsável	aumenta	falta		Custo do monitoramento: sem campo
+NT 026/2026	026-293	8.2	593	Custo do monitoramento cabe ao responsável	aumenta	variável	caso.recuperacao.monitoramento e custosAdicionais.monitoramento	1.2.0
 NT 026/2026	026-294	8.2	593	Perda futura em parcelas anuais pelo déficit medido	aumenta ou diminui	variável	revisoes[].deficitMedioObservado	
 NT 026/2026	026-295	8.2	595	Nova perturbação por terceiro: evento próprio	outro: não imputada automaticamente	falta		Nova perturbação por terceiro: não tratado
 NT 026/2026	026-296	8.3	599	Condutas colaborativas: prazos, parcelamento, garantias, conversão, monitoramento	não altera valor (prazo, forma ou garantia)	texto	documentos.ts gerarFicha	
@@ -353,9 +353,9 @@ NT 026/2026	026-351	Anexo III	995	Valor de equilíbrio não é preço válido; r
 NT 026/2026	026-352	Anexo III	995	Sensibilidade: +1 ano = 5,5 ha-ano; +R$ 500 no v = R$ 56.250	aumenta	regra	sensibilidade.ts:quadroSensibilidade (±10%)	Exemplos numéricos da nota não reproduzidos
 NT 026/2026	026-353	Anexo III	1021	Propostas B e C só equivalem com demonstração do ganho e adicionalidade	cumpre em espécie	falta		Não tratado
 NT 026/2026	026-354	Anexo III	1021	Proposta C só com potencial de regeneração suficiente	cumpre em espécie	falta		Não tratado
-NT 026/2026	026-355	Anexo III	1021	Orçamento completo: implantação, manutenção, disponibilidade da área e garantia	aumenta	falta		Orçamento sem itens (implantação, manutenção, área, garantia) separados
-NT 026/2026	026-356	Anexo III	1023	Disponibilidade de área no próprio imóvel elimina custo de terra	aumenta ou diminui	falta		Custo de terra não é campo
-NT 026/2026	026-357	Anexo III	1023	Área em outro imóvel ou UC: inclui terra ou servidão	aumenta	falta		Custo de terra/servidão não é campo
+NT 026/2026	026-355	Anexo III	1021	Orçamento completo: implantação, manutenção, disponibilidade da área e garantia	aumenta	variável	caso.compensacao.custosAdicionais (calculo.ts)	1.2.0: terra ou servidão, garantia e monitoramento somados ao projeto.
+NT 026/2026	026-356	Anexo III	1023	Disponibilidade de área no próprio imóvel elimina custo de terra	aumenta ou diminui	variável	caso.compensacao.custosAdicionais.terraOuServidao	1.2.0
+NT 026/2026	026-357	Anexo III	1023	Área em outro imóvel ou UC: inclui terra ou servidão	aumenta	variável	caso.compensacao.custosAdicionais	1.2.0
 NT 026/2026	026-358	Anexo III	1025	Premissas do Quadro A5: supressão total, residual 10%, 90% em 15 anos	aumenta ou diminui	regra	premissas-triagem.json (d=1, r=0,1, g=0,9, tp=15)	
 NT 026/2026	026-359	Anexo III	1025	Fator = área degradada × fator	aumenta ou diminui	regra	formulas.ts:areaExigida	
 NT 026/2026	026-360	Anexo III	1025	Sem permanência, fator com desconto sobe para 0,85	aumenta	regra	formulas.ts:fatorComDesconto (permanente=false)	
@@ -413,8 +413,8 @@ NT 026/2026	026-411	Anexo V, h	1245	Recuperar não apaga a conta do clima; só o
 NT 026/2026	026-412	Anexo V, j	1249	DMC referência 15% do VTN ajustado pelos fatores	só dano moral coletivo	regra	desmatamento.ts:referenciaArbitramento	
 NT 026/2026	026-413	Anexo V, m	1255	Revisão só da parte futura	aumenta ou diminui	regra	formulas.ts:revisaoNoMarco	
 NT 026/2026	026-414	Anexo V	1259	Hectare-ano mede perda, não é terra a entregar	outro: unidade	texto	simples.ts VOCABULARIO_DA_NOTA (hectare-ano)	
-NT 027/2026	027-001	1	33	Queima prescrita/controlada autorizada não é ilícita pelos efeitos previstos	outro: exclui do cálculo o efeito previsto no plano ou autorização	falta		Queima autorizada: sem campo para excluir efeito previsto
-NT 027/2026	027-002	1	33	Dano excedente de queima autorizada	aumenta	falta		Dano excedente de queima autorizada: sem campo
+NT 027/2026	027-001	1	33	Queima prescrita/controlada autorizada não é ilícita pelos efeitos previstos	outro: exclui do cálculo o efeito previsto no plano ou autorização	regra	caso.queimaAutorizada (incendio.ts)	1.2.0: exige autorização e descrição do excedente; aviso de que só o excedente entra.
+NT 027/2026	027-002	1	33	Dano excedente de queima autorizada	aumenta	regra	caso.queimaAutorizada.excedente	1.2.0
 NT 027/2026	027-003	1	35	Fogo sobre área desmatada: área sobreposta sem segunda emissão	diminui	variável	estratos[].sobrepostaHa (incendio.ts: área efetiva = área − sobreposta; info conciliacao)	
 NT 027/2026	027-004	1	35	Dano patrimonial individual de vizinhos fora do método	outro: exclui parcela do cálculo	regra	combate.itens[].natureza='prejuizo_terceiro' recusado (incendio.ts:calcularIncendio)	
 NT 027/2026	027-005	1	37	Queima só em pastagem plantada ou palhada: sem perda interina nem equação de emissão	diminui	variável	caso.queimaRestrita (resposta sim zera perda e emissão; incendio.ts)	
@@ -434,7 +434,7 @@ NT 027/2026	027-018	2.2	55	Origem indeterminada: estimar extensão sem imputar	o
 NT 027/2026	027-019	2.2	57	Dever de conservação de APP e RL independe da imputação do incêndio	outro: obrigação de fazer independente do nexo	texto	docmodulos.ts gerarMemoriaIncendio (dever de conservação de APP e RL)	
 NT 027/2026	027-020	2.2	57	Obrigação real de manter vegetação de APP e RL	outro: obrigação de fazer independente do nexo	texto	docmodulos.ts gerarMemoriaIncendio (Lei 12.651, arts. 7º e 17)	
 NT 027/2026	027-021	2.2	59	Sanções penais e administrativas não se abatem da reparação	veda redução	regra	incendio.ts info multa (só registro)	
-NT 027/2026	027-022	2.2	59	Reparação já paga pelo mesmo objeto em outra esfera é conciliada	diminui	variável	caso.reparacaoOutraEsfera (texto; info outraEsfera)	Só registro; não abate valor
+NT 027/2026	027-022	2.2	59	Reparação já paga pelo mesmo objeto em outra esfera é conciliada	diminui	variável	caso.deducoes (incendio.ts)	1.2.0
 NT 027/2026	027-023	2.3	63	TAC negocia modo, tempo e lugar sem renunciar a parcela do dano	não altera valor (prazo, forma ou garantia)	texto	docmodulos.ts gerarPropostaIncendio	
 NT 027/2026	027-024	2.3	63	Escolha entre recuperar, compensar em espécie ou pagar; prazos e garantias pela capacidade	não altera valor (prazo, forma ou garantia)	regra	incendio.ts cenarios (espécie, ganho adicional, tudo em dinheiro)	
 NT 027/2026	027-025	2.3	63	Sem redução por prêmio de colaboração	veda redução	falta		Não citado; nenhum campo de prêmio existe
@@ -458,7 +458,7 @@ NT 027/2026	027-042	3.3	85	Variáveis T (horizonte de regeneração) e r (fraç�
 NT 027/2026	027-043	3.3	85	Déficit residual (r) passa ao dano residual	aumenta	regra	incendio.ts residualEquivalente = A × r	
 NT 027/2026	027-044	3.3	87	d, T e r por estrato e atributo, com fonte e confiança; cobertura não prova composição	aumenta ou diminui	variável	estratos[].atributo, fonte, confianca (avisos)	
 NT 027/2026	027-045	3.3	87	Separar perda passada e projetada, sem aplicar a perda inicial duas vezes	outro: evita dupla contagem	regra	apoio.ts:perdaAte (passada e futura pela mesma trajetória)	
-NT 027/2026	027-046	3.3	87	Trajetória não linear ou fogos sucessivos: cálculo por intervalos	aumenta ou diminui	falta		Sem intervalos no incêndio (trajetória única por estrato)
+NT 027/2026	027-046	3.3	87	Trajetória não linear ou fogos sucessivos: cálculo por intervalos	aumenta ou diminui	variável	estratos[].intervalos (incendio.ts)	1.2.0: intervalos somam tₑ e substituem A × d × tₑ.
 NT 027/2026	027-047	3.3	89	Compensação ecológica: área nova, mesma bacia e fitofisionomia, adicional às obrigações legais	cumpre em espécie	variável	compensacao.forma='especie', formacao	Bacia e adicionalidade: sem campo
 NT 027/2026	027-048	3.3	89	Convenção CAOMA: 1 ha de projeto devolve 20,25 hectares-ano, sem desconto	outro: divisor da compensação	regra	comum.ts HA_ANO_POR_HA_PROJETO=20,25	
 NT 027/2026	027-049	3.3	89	Área de compensação = perda ÷ ganho; em dinheiro, custo do projeto	outro: conversão em área ou custo	regra	apoio.ts:areaParaPerda; custoDaCompensacao	
@@ -602,8 +602,8 @@ NT 028/2026	M28-049	3.3	87	Convenção não prova reposição de perda permanent
 NT 028/2026	M28-050	3.4	91	Dano residual: relevo, solo e vegetação que não voltam	aumenta	variável	linhas[].r por atributo (solo, relevo, vegetação)	
 NT 028/2026	M28-051	3.4	91	Residual: r em área equivalente; 1,11 ha de projeto por ha (÷ 0,9) permanente	aumenta	regra	apoio.ts:areaParaResiduo (÷0,9)	
 NT 028/2026	M28-052	3.4	91	Projeto de vegetação não prova reposição de solo, água ou relevo; déficit não presumido nulo nem integral	veda redução	regra	mineracao.ts erro linha.r (r obrigatório; não se presume nulo nem integral)	
-NT 028/2026	M28-053	3.4	93	Cava convertida em lago: nem equivalência nem perda integral automáticas	aumenta ou diminui	falta		Cava convertida em lago: sem campo
-NT 028/2026	M28-054	3.4	93	Cava alagada: exigências técnicas; déficit terrestre continua apurado	veda redução	falta		Cava alagada: sem campo
+NT 028/2026	M28-053	3.4	93	Cava convertida em lago: nem equivalência nem perda integral automáticas	aumenta ou diminui	regra	tipo de componente cava_alagada (mineracao.ts)	1.2.0: avisos para r = 0 e r = d = 100%.
+NT 028/2026	M28-054	3.4	93	Cava alagada: exigências técnicas; déficit terrestre continua apurado	veda redução	regra	caso.cavaAlagada (mineracao.ts)	1.2.0: demonstração de margens, segurança e lençol; residual terrestre continua.
 NT 028/2026	M28-055	3.5	97	Sedimentos, assoreamento e alteração do leito integram o dano	aumenta	variável	agua.atingida (parcela hídrica pendente de prova)	Não quantificada
 NT 028/2026	M28-056	3.5	97	Ficha hídrica por trecho; não vira hectare-ano de vegetação	outro: parcela própria, sem conversão	variável	agua.fichas[] (sem conversão em ha-ano)	
 NT 028/2026	M28-057	3.5	97	Leito, margem e fonte em linhas separadas; fonte cessada x persistente	aumenta ou diminui	variável	agua.fichas[].trecho/atributo/fonteCessada	

@@ -434,3 +434,10 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Restauração:** cumpre parcelas em espécie (recomposição, compensação, conta de carbono nos marcos; no incêndio, só o CO₂ adicional com parecer) e não abate perda passada; técnica pelo diagnóstico, sem preferência prévia (NT 026/2026, seção 5.4).
 - **Mapa dos critérios:** 685 critérios cruzados com o código; o repositório guarda o mapa sem os trechos literais das notas (as notas não ficam no repositório). As faltas que mudam valor aguardam decisão do usuário sobre a ordem de implementação.
 
+## DEC-043 — Calculadora CAOMA, versão 1.2.0: dez faltas do mapa (11/12/2026)
+- **Com efeito no valor (NT 026/2026):** início antecipado da recuperação (seções 4 e 8.1, i; perda futura parte de dA, "o déficit em tA", pelo prazo restante, como na seção 5.3); autorização válida posterior (seção 5.2; não se combina com intervalos nem com início antecipado no mesmo caso); compensação do SNUC em área de projeto equivalente (seção 3.7); orçamento completo (Anexo III; seção 8.2); troca de técnica no marco (seção 5.4).
+- **Sem fórmula na nota:** área já degradada antes do evento (seção 5.1), cava alagada (NT 028/2026, seção 3.4) e queima autorizada (NT 027/2026, seção 1) entram como aviso, trava e registro.
+- **Deduções:** pagamentos ou execuções em outra esfera abatem pelo mesmo objeto, na extensão demonstrada e até o valor da parcela; a multa nunca; não mudam o valor do dano (NT 026/2026, seção 7.1; NT 027/2026, seção 2.2).
+- **Fogos sucessivos:** intervalos por estrato que somam tₑ (NT 027/2026, seção 3.3).
+- **Esquemas:** desmatamento 5, incêndio 4, mineração 4.
+

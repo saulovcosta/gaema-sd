@@ -1,7 +1,7 @@
 {
   "name": "calculadora-caoma",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Calculadora CAOMA de Dano Ambiental (MPTO), conforme a Nota Técnica CAOMA sobre quantificação do dano ambiental, versão 8.2",
   "type": "module",
   "workspaces": [

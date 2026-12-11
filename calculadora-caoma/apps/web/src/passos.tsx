@@ -4,7 +4,7 @@
  */
 import { AJUDA_RESTAURACAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { BlocoAtribuicao, BlocoRito, CampoResposta, Conflitos, ListaAvisos } from "./comum-ui";
+import { BlocoAtribuicao, BlocoRito, CampoResposta, Conflitos, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -93,6 +93,10 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           ajuda="De onde saiu o número da área: o documento (laudo, auto de infração, relatório técnico, CAR), quem mediu e a data da imagem ou da vistoria."
           exemplo="Laudo de vistoria n. 0/2026 (exemplo), polígono medido sobre imagem de 10/3/2026"
         />
+        <CampoNumero rotulo="Parte da área que já estava degradada antes do evento (se houver)" unidade="ha" valor={caso.area.jaDegradadaHa} onChange={(v) => mudar((c) => void (c.area.jaDegradadaHa = v))} ajuda="Não se valora como intacta: o déficit dessa parte se mede contra a trajetória provável sem o evento (NT 026/2026, seção 5.1)." />
+        {caso.area.jaDegradadaHa !== null ? (
+          <CampoTexto rotulo="Obrigações preexistentes sobre essa parte" valor={caso.area.obrigacoesPreexistentes} onChange={(v) => mudar((c) => void (c.area.obrigacoesPreexistentes = v))} linhas={2} ajuda="Não se extinguem: ficam registradas em separado." />
+        ) : null}
         <Selecao
           rotulo="Vegetação que havia (fitofisionomia)"
           valor={fitoAtual}
@@ -181,7 +185,7 @@ function Quando({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
   );
 }
 
-function Perda({ caso, calculo, mudar }: PropsPasso): ReactNode {
+function Perda({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
   return (
     <>
       <Grupo titulo="O tamanho da perda" ajuda="Hectare-ano é a perda de serviços de um hectare durante um ano.">
@@ -266,6 +270,17 @@ function Perda({ caso, calculo, mudar }: PropsPasso): ReactNode {
           onChange={(v) => mudar((c) => void (c.perda.referencia = { ...(c.perda.referencia ?? { esperaAnos: null, duracaoAnos: null }), fonte: v }))}
         />
       </Grupo>
+      <Grupo titulo="A recuperação começou antes do acordo?" ajuda="Quando o isolamento da área e o início da recuperação forem comprovados antes da assinatura, a recuperação conta-se dessa data e a perda do intervalo segue a trajetória observada (NT 026/2026, seção 4). Com isso, o prazo de recuperação acima conta-se do início comprovado.">
+        <CampoData rotulo="Data comprovada do isolamento e do início da recuperação" valor={caso.perda.inicioAntecipado.data} onChange={(v) => mudar((c) => void (c.perda.inicioAntecipado.data = v))} />
+        <CampoNumero rotulo="Déficit observado na data do acordo" percentual valor={caso.perda.inicioAntecipado.deficitNoAcordo} onChange={(v) => mudar((c) => void (c.perda.inicioAntecipado.deficitNoAcordo = v))} />
+        <CampoTexto rotulo="Prova do início" valor={caso.perda.inicioAntecipado.prova} onChange={(v) => mudar((c) => void (c.perda.inicioAntecipado.prova = v))} exemplo="Vistoria, relatório técnico, imagem datada" />
+      </Grupo>
+      <Grupo titulo="O órgão ambiental autorizou a conversão depois do fato?" ajuda="Com autorização válida posterior, na parte coberta a perda passada conta-se até a autorização e a perda futura deixa de correr; o proveito abrange os custos evitados do licenciamento e o ganho da antecipação (NT 026/2026, seção 5.2).">
+        <CampoData rotulo="Data da autorização" valor={caso.autorizacaoPosterior.data} onChange={(v) => mudar((c) => void (c.autorizacaoPosterior.data = v))} />
+        <CampoNumero rotulo="Área coberta pela autorização" unidade="ha" valor={caso.autorizacaoPosterior.areaCobertaHa} onChange={(v) => mudar((c) => void (c.autorizacaoPosterior.areaCobertaHa = v))} />
+        <CampoResposta rotulo="Foram conferidos o polígono, a conversão autorizada, as condições e as compensações cumpridas?" valor={caso.autorizacaoPosterior.conferida} onChange={(v) => mudar((c) => void (c.autorizacaoPosterior.conferida = v))} />
+        <CampoTexto rotulo="Documento da autorização" valor={caso.autorizacaoPosterior.documento} onChange={(v) => mudar((c) => void (c.autorizacaoPosterior.documento = v))} exemplo="Número, órgão e data" />
+      </Grupo>
       <FiguraDaPerda caso={caso} calculo={calculo} />
       {calculo.perda ? (
         <Razao titulo="Perda em hectares-ano">
@@ -279,6 +294,7 @@ function Perda({ caso, calculo, mudar }: PropsPasso): ReactNode {
         </Razao>
       ) : null}
       <ListaProblemas problemas={problemasDoPasso(calculo, "perda")} />
+      <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "perda")} />
     </>
   );
 }
@@ -296,6 +312,15 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
           parametro={caso.recuperacao.custoPorHa}
           onChange={(novo) => mudar((c) => void (c.recuperacao.custoPorHa = novo))}
           ajuda="Em reais, com data-base. Não use salários mínimos."
+        />
+        <CampoParametro
+          rotulo="Custo do monitoramento da recuperação (se orçado)"
+          unidade="R$"
+          comDataBase
+          modo="completo"
+          parametro={caso.recuperacao.monitoramento}
+          onChange={(novo) => mudar((c) => void (c.recuperacao.monitoramento = novo))}
+          ajuda="O custo do monitoramento integra o orçamento do projeto e cabe ao responsável (NT 026/2026, seção 8.2)."
         />
       </Grupo>
       {calculo.cenarios ? (
@@ -377,6 +402,16 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
           onChange={(novo) => mudar((c) => void (c.compensacao.custoPorHa = novo))}
         />
         <CampoTexto rotulo="Fonte do ganho e do prazo do projeto" valor={caso.compensacao.fonte} onChange={(v) => mudar((c) => void (c.compensacao.fonte = v))} linhas={2} />
+      </Grupo>
+      <Grupo titulo="Orçamento completo do projeto (se houver)" ajuda="A comparação entre propostas só se sustenta com o orçamento completo: implantação, manutenção, disponibilidade da área e garantia (NT 026/2026, Anexo III). Em área degradada do próprio imóvel, sob servidão, não há custo de terra.">
+        <CampoParametro rotulo="Terra ou servidão ambiental" unidade="R$" comDataBase modo="completo" parametro={caso.compensacao.custosAdicionais.terraOuServidao} onChange={(n) => mudar((c) => void (c.compensacao.custosAdicionais.terraOuServidao = n))} />
+        <CampoParametro rotulo="Garantia" unidade="R$" comDataBase modo="completo" parametro={caso.compensacao.custosAdicionais.garantia} onChange={(n) => mudar((c) => void (c.compensacao.custosAdicionais.garantia = n))} />
+        <CampoParametro rotulo="Monitoramento" unidade="R$" comDataBase modo="completo" parametro={caso.compensacao.custosAdicionais.monitoramento} onChange={(n) => mudar((c) => void (c.compensacao.custosAdicionais.monitoramento = n))} />
+      </Grupo>
+      <Grupo titulo="Compensação do SNUC já cumprida (se houver)" ajuda="O que foi compensado no licenciamento não se cobra duas vezes, mas só na medida da prestação efetivamente cumprida e da perda que ela satisfez; o dano fora da licença segue a reparação integral (NT 026/2026, seção 3.7).">
+        <CampoNumero rotulo="Área de projeto equivalente já cumprida" unidade="ha" valor={caso.compensacao.snuc.areaCumpridaHa} onChange={(v) => mudar((c) => void (c.compensacao.snuc.areaCumpridaHa = v))} />
+        <CampoTexto rotulo="Que perda ela satisfez" valor={caso.compensacao.snuc.perdaSatisfeita} onChange={(v) => mudar((c) => void (c.compensacao.snuc.perdaSatisfeita = v))} linhas={2} />
+        <CampoTexto rotulo="Prova do cumprimento" valor={caso.compensacao.snuc.prova} onChange={(v) => mudar((c) => void (c.compensacao.snuc.prova = v))} />
       </Grupo>
       {comp ? (
         <>
@@ -730,6 +765,18 @@ function Conferencia({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
   const conf = calculo.conferencia;
   return (
     <>
+      <DeducoesOutraEsfera
+        lista={caso.deducoes}
+        parcelas={extras.parcelas.map((x) => ({ id: x.id, nome: x.nome }))}
+        fonte="NT 026/2026, seção 7.1 e Quadro 2"
+        alterar={(f) => mudar((c) => f(c.deducoes))}
+        novoId={novoId}
+      />
+      {extras.deducoes.total ? (
+        <Razao titulo="Já pago ou executado em outra esfera">
+          <LinhaNumero numero={extras.deducoes.total} forte />
+        </Razao>
+      ) : null}
       <Grupo titulo="Algo foi contado duas vezes?" ajuda="A calculadora confere sete dos vinte pares da matriz de não duplicidade (Quadro 2 da nota). Os demais dependem de conferência nos autos e estão listados na memória de cálculo.">
         <ul className="travas">
           {TRAVAS_FIXAS.map((t) => (
@@ -959,6 +1006,18 @@ function Marcos({ caso, calculo, mudar }: PropsPasso): ReactNode {
                 <CampoNumero rotulo="Prazo restante de recuperação" unidade="anos" valor={rv.prazoRestanteAnos} onChange={(v) => mudar((c) => void (c.revisoes[i]!.prazoRestanteAnos = v))} />
                 <CampoNumero rotulo="Compensação já satisfeita pelo mesmo objeto" unidade="ha-ano" valor={rv.compensacaoSatisfeitaHaAno} onChange={(v) => mudar((c) => void (c.revisoes[i]!.compensacaoSatisfeitaHaAno = v))} />
                 <CampoTexto rotulo="Fonte da medição" valor={rv.fonte} onChange={(v) => mudar((c) => void (c.revisoes[i]!.fonte = v))} />
+                <Selecao
+                  rotulo="Passagem a outra técnica (se a regeneração conduzida não atingiu os indicadores)"
+                  valor={rv.trocaTecnica.nova ?? ""}
+                  opcoes={[{ valor: "", rotulo: "Sem troca" }, ...TECNICAS.map((t) => ({ valor: t.valor, rotulo: t.rotulo }))]}
+                  onChange={(v) => mudar((c) => void (c.revisoes[i]!.trocaTecnica.nova = v === "" ? null : (v as Tecnica)))}
+                />
+                {rv.trocaTecnica.nova ? (
+                  <>
+                    <CampoNumero rotulo="Custo por hectare da nova técnica" unidade="R$/ha" valor={rv.trocaTecnica.custoPorHa} onChange={(v) => mudar((c) => void (c.revisoes[i]!.trocaTecnica.custoPorHa = v))} />
+                    <CampoTexto rotulo="Indicadores não atingidos" valor={rv.trocaTecnica.motivo} onChange={(v) => mudar((c) => void (c.revisoes[i]!.trocaTecnica.motivo = v))} />
+                  </>
+                ) : null}
               </div>
               {r ? (
                 <div className="resultado-revisao">

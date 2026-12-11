@@ -241,6 +241,13 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoParametro rotulo="Orçamento total do plano (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
         <CampoParametro rotulo="Ou: orçamento por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
       </Grupo>
+      {caso.componentes.some((k) => k.tipo === "cava_alagada") ? (
+        <Grupo titulo="Cava alagada mantida pelo plano" ajuda="A cava convertida em lago não equivale automaticamente ao ecossistema anterior, nem é, por si, perda integral e perpétua. Se o plano admitir a permanência, exige-se demonstração técnica destes três pontos, e o déficit residual dos serviços terrestres suprimidos continua apurado (NT 028/2026, seção 3.4).">
+          <CampoResposta rotulo="Estabilidade das margens demonstrada?" valor={caso.cavaAlagada.estabilidadeMargens} onChange={(v) => mudar((c) => void (c.cavaAlagada.estabilidadeMargens = v))} />
+          <CampoResposta rotulo="Segurança contra acidentes demonstrada?" valor={caso.cavaAlagada.seguranca} onChange={(v) => mudar((c) => void (c.cavaAlagada.seguranca = v))} />
+          <CampoResposta rotulo="Ausência de contaminação do lençol freático demonstrada?" valor={caso.cavaAlagada.semContaminacaoLencol} onChange={(v) => mudar((c) => void (c.cavaAlagada.semContaminacaoLencol = v))} />
+        </Grupo>
+      ) : null}
       <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Um hectare de projeto devolve 20,25 hectares-ano em 30 anos, sem desconto; o resíduo pede área equivalente ÷ 0,9. O projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.">
         <Escolha
           rotulo="Forma"

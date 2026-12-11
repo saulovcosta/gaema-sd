@@ -2,6 +2,23 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.2.0 (2026-12-11)
+
+Dez faltas do mapa dos critérios, conforme as notas; onde a nota não dá número, entram campo, trava ou aviso, sem valor inventado.
+
+- Desmatamento (NT 026/2026), com efeito no valor:
+  - início da recuperação comprovado antes do acordo (seções 4 e 8.1, i): a perda passada segue a trajetória observada, e a futura parte do déficit no acordo pelo prazo restante;
+  - autorização válida posterior (seção 5.2): na parte coberta, perda passada até a autorização, sem perda futura nem resíduo, e recomposição só na parte não coberta; exige conferência do polígono, das condições e das compensações;
+  - compensação do SNUC já cumprida (seção 3.7): desconta da área exigida só a área comprovada, com a perda satisfeita;
+  - orçamento completo do projeto (Anexo III e seção 8.2): terra ou servidão, garantia e monitoramento;
+  - troca de técnica no marco (seção 5.4): custo para concluir pela nova técnica, separado do acréscimo de perda do atraso.
+- Desmatamento, sem fórmula na nota: área já degradada antes do evento (seção 5.1), com aviso e registro das obrigações preexistentes.
+- Deduções de pagamento ou execução em outra esfera, no desmatamento (seção 7.1 e Quadro 2) e no incêndio (NT 027/2026, seção 2.2): abatem pelo mesmo objeto, na extensão demonstrada e até o valor da parcela. A multa nunca abate. O valor do dano não muda.
+- Incêndio (NT 027/2026): fogos sucessivos ou trajetória não linear por intervalos (seção 3.3); queima autorizada ou prescrita com só o dano excedente (seção 1).
+- Mineração (NT 028/2026, seção 3.4): cava alagada, com avisos para r = 0 e para r = d = 100% e exigência de demonstração de margens, segurança e lençol.
+- Esquemas: desmatamento 5, incêndio 4, mineração 4, com migração.
+- Mapa dos critérios atualizado: faltas de 99 para 80.
+
 ## 1.1.0 (2026-12-11)
 
 - Quadro "O que move o resultado" no Resultado dos três módulos: recalcula o caso com cada variável técnica (área, déficit, horizonte, estoque, fatores do fogo, preço, câmbio, custo por hectare, ganho e prazo do projeto) para cima e para baixo numa porcentagem de teste (10% por padrão, convenção da calculadora e editável) e mostra a diferença em hectares-ano, hectares e reais, com a seção da nota. Não muda o caso. Conduta, colaboração e circunstâncias do dano moral coletivo ficam fora, porque não reduzem parcela material (NT 026/2026, seção 2, i).
