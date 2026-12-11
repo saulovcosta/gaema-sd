@@ -18,3 +18,15 @@ export function ajustarTabela(b: Tabela): Tabela {
   const linhas = b.cabecalho.slice(inicio).map((c, j) => [c, ...b.linhas.map((l) => l[j + inicio] ?? "")]);
   return { ...b, cabecalho, linhas };
 }
+
+const ALINEA = /^\s*([a-z]{1,2})\)\s+/;
+
+/**
+ * Alínea de um item de lista: a do próprio texto, quando o item já a traz (quesitos e roteiro das notas),
+ * ou a letra da posição. Nunca as duas.
+ */
+export function alineaDoItem(texto: string, posicao: number): { letra: string; texto: string } {
+  const m = ALINEA.exec(texto);
+  if (m) return { letra: `${m[1]})`, texto: texto.slice(m[0].length) };
+  return { letra: `${"abcdefghijklmnopqrstuvwxyz"[posicao % 26]})`, texto };
+}

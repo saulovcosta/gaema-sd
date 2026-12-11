@@ -24,6 +24,7 @@ import { PASSOS_INCENDIO } from "./incendio-ui";
 import { Ligacao } from "./ligacao";
 import { PASSOS_MINERACAO } from "./mineracao-ui";
 import { Palavras } from "./palavras";
+import { Sobre } from "./sobre";
 import { assinarRota, avancar, irPara, lerRotaBruta, NO_ARTEFATO, podeAvancar, podeVoltar, voltar } from "./rota";
 import { PASSO_MARCOS, PASSOS, type DefinicaoPasso } from "./passos";
 import { Resultado } from "./resultado";
@@ -259,6 +260,7 @@ export function App(): ReactNode {
   const [rota, setRota] = useState(lerRotaBruta);
   const [semRede, setSemRede] = useState(!navigator.onLine);
   const [palavras, setPalavras] = useState(false);
+  const [sobre, setSobre] = useState(false);
 
   useEffect(() => {
     prepararSalvamento();
@@ -308,6 +310,9 @@ export function App(): ReactNode {
         <button type="button" className="topo-link discreto" onClick={() => setPalavras(true)}>
           Palavras usadas
         </button>
+        <button type="button" className="topo-link discreto" onClick={() => setSobre(true)}>
+          Sobre
+        </button>
         {rota.casoId ? (
           <Ligacao className="topo-link" casoId={null}>
             Meus casos
@@ -327,6 +332,7 @@ export function App(): ReactNode {
         </p>
       </footer>
       <Palavras aberto={palavras} fechar={() => setPalavras(false)} />
+      <Sobre aberto={sobre} fechar={() => setSobre(false)} />
     </>
   );
 }

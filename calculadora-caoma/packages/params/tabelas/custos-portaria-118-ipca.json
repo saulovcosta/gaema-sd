@@ -1,0 +1,72 @@
+{
+  "id": "custos-portaria-118-ipca",
+  "titulo": "Custos mínimos de recuperação no Cerrado (Portaria Ibama nº 118/2022, Tabela 3), corrigidos pelo IPCA",
+  "versao": "2026.12-ipca-2026-09",
+  "dataBase": "2026-09-30",
+  "fonte": "Portaria Ibama nº 118, de 3 de outubro de 2022, Tabela 3 (Bioma Cerrado), Diário Oficial da União, seção 1, n. 193, p. 71, 10 out. 2022; corrigida pelo IPCA (IBGE, SIDRA, tabela 1737, número-índice) de outubro de 2022 (6.407,93), mês da publicação, a setembro de 2026 (7.695,82); NT 026/2026, Quadro A7; NT 027/2026, seção 3.2; NT 028/2026, seção 3.2",
+  "observacoes": "Portaria Ibama nº 118/2022, corrigida pelo IPCA; o orçamento do caso prevalece. Valor corrigido = valor da Portaria × (índice do mês final ÷ 6.407,93), em centavos. O fator até setembro de 2026 é 1,20098 (7.695,82 ÷ 6.407,93); a NT 026/2026 arredonda o resultado ao real (Quadro A7). Para outra data-base, informe o número-índice do IPCA do mês. Não orçam reconformação, drenagem, estabilização nem recuperação do solo (NT 028/2026, seção 3.2).",
+  "correcao": {
+    "indice": "IPCA",
+    "fonte": "IBGE, SIDRA, tabela 1737, variável 2266 (número-índice, base dezembro de 1993 = 100)",
+    "mesInicial": "2022-10",
+    "indiceInicial": 6407.93,
+    "mesFinal": "2026-09",
+    "indiceFinal": 7695.82
+  },
+  "itens": [
+    {
+      "id": "conducao.savanica",
+      "rotulo": "Condução da regeneração natural, formação savânica",
+      "valor": 1898.15,
+      "valorPortaria": 1580.5,
+      "unidade": "R$/ha",
+      "fonte": "Portaria Ibama nº 118/2022, Tabela 3, Cerrado: R$ 1.580,50/ha (dados de 2016 a 2019), corrigida pelo IPCA de outubro de 2022 a setembro de 2026 (fator 1,20098).",
+      "dataBase": "2026-09-30"
+    },
+    {
+      "id": "conducao.florestal",
+      "rotulo": "Condução da regeneração natural, formação florestal",
+      "valor": 3488.86,
+      "valorPortaria": 2905,
+      "unidade": "R$/ha",
+      "fonte": "Portaria Ibama nº 118/2022, Tabela 3, Cerrado: R$ 2.905,00/ha (dados de 2016 a 2019), corrigida pelo IPCA de outubro de 2022 a setembro de 2026 (fator 1,20098).",
+      "dataBase": "2026-09-30"
+    },
+    {
+      "id": "plantio.savanica",
+      "rotulo": "Plantio total de mudas, formação savânica",
+      "valor": 19374.87,
+      "valorPortaria": 16132.5,
+      "unidade": "R$/ha",
+      "fonte": "Portaria Ibama nº 118/2022, Tabela 3, Cerrado: R$ 16.132,50/ha (dados de 2016 a 2019), corrigida pelo IPCA de outubro de 2022 a setembro de 2026 (fator 1,20098).",
+      "dataBase": "2026-09-30"
+    },
+    {
+      "id": "plantio.florestal",
+      "rotulo": "Plantio total de mudas, formação florestal",
+      "valor": 18142.06,
+      "valorPortaria": 15106,
+      "unidade": "R$/ha",
+      "fonte": "Portaria Ibama nº 118/2022, Tabela 3, Cerrado: R$ 15.106,00/ha (dados de 2016 a 2019), corrigida pelo IPCA de outubro de 2022 a setembro de 2026 (fator 1,20098).",
+      "dataBase": "2026-09-30"
+    },
+    {
+      "id": "semeadura.savanica",
+      "rotulo": "Semeadura direta, formação savânica",
+      "valor": 18688.51,
+      "valorPortaria": 15561,
+      "unidade": "R$/ha",
+      "fonte": "Portaria Ibama nº 118/2022, Tabela 3, Cerrado: R$ 15.561,00/ha (dados de 2016 a 2019), corrigida pelo IPCA de outubro de 2022 a setembro de 2026 (fator 1,20098).",
+      "dataBase": "2026-09-30"
+    },
+    {
+      "id": "semeadura.florestal",
+      "rotulo": "Semeadura direta, formação florestal",
+      "valor": 21555.86,
+      "valorPortaria": 17948.5,
+      "unidade": "R$/ha",
+      "fonte": "Portaria Ibama nº 118/2022, Tabela 3, Cerrado: R$ 17.948,50/ha (dados de 2016 a 2019), corrigida pelo IPCA de outubro de 2022 a setembro de 2026 (fator 1,20098).",
+      "dataBase": "2026-09-30"
+    }
+  ]
+}

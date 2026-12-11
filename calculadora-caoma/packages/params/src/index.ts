@@ -3,8 +3,7 @@
  * informa) e a versão da tabela. Para atualizar um número, edita-se o JSON e sobe-se a
  * versão: o código de cálculo não muda.
  */
-import custos from "../tabelas/custos-recuperacao.json";
-import custosIbama from "../tabelas/custos-ibama-118-cerrado.json";
+import custos from "../tabelas/custos-portaria-118-ipca.json";
 import estoques from "../tabelas/estoques-carbono.json";
 import fogo from "../tabelas/fatores-fogo.json";
 import preco from "../tabelas/preco-carbono.json";
@@ -19,6 +18,18 @@ export interface ItemTabela {
   dataBase: string | null;
   nota?: string;
   formacaoSugerida?: "savanica" | "florestal" | null;
+  /** Valor original da fonte, quando o item traz valor corrigido. */
+  valorPortaria?: number;
+}
+
+/** Correção monetária aplicada a uma tabela (custos da Portaria Ibama nº 118/2022 pelo IPCA). */
+export interface CorrecaoTabela {
+  indice: string;
+  fonte: string;
+  mesInicial: string;
+  indiceInicial: number;
+  mesFinal: string;
+  indiceFinal: number;
 }
 
 export interface Tabela {
@@ -29,6 +40,7 @@ export interface Tabela {
   fonte: string;
   observacoes: string;
   itens: ItemTabela[];
+  correcao?: CorrecaoTabela;
 }
 
 export interface Tabelas {
@@ -37,8 +49,6 @@ export interface Tabelas {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
-  /** Portaria Ibama nº 118/2022, Tabela 3 (Cerrado), sem atualização: módulos de incêndio e de mineração. */
-  custosIbama: Tabela;
 }
 
 export const TABELAS: Tabelas = {
@@ -47,10 +57,9 @@ export const TABELAS: Tabelas = {
   preco: preco as Tabela,
   fogo: fogo as Tabela,
   premissas: premissas as Tabela,
-  custosIbama: custosIbama as Tabela,
 };
 
-export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas, TABELAS.custosIbama];
+export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas];
 
 /** Confere a forma de uma tabela. Devolve a lista de defeitos (vazia = tabela válida). */
 export function validarTabela(t: unknown): string[] {

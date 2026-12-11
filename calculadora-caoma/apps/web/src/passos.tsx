@@ -4,7 +4,7 @@
  */
 import { AJUDA_RESTAURACAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { BlocoAtribuicao, BlocoRito, CampoResposta, Conflitos, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -323,6 +323,7 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
           ajuda="O custo do monitoramento integra o orçamento do projeto e cabe ao responsável (NT 026/2026, seção 8.2)."
         />
       </Grupo>
+      <CamposCorrecaoIpca valor={caso.correcaoCustos} alterar={(f) => mudar((c) => f(c.correcaoCustos))} />
       {calculo.cenarios ? (
         <Razao titulo="Obrigação de fazer na área atingida">
           {calculo.cenarios.fazerParcelas.slice(0, 1).map((n) => (
@@ -1100,7 +1101,6 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
         <BlocoRito rito={extras.rito} />
         <BlocoAtribuicao atribuicao={extras.atribuicao} />
       </div>
-      <Conflitos modulo="desmatamento" />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "rito")} />
     </>
   );

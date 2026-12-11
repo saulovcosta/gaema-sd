@@ -11,14 +11,13 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela } from "./tabela";
+import { ajustarTabela, alineaDoItem } from "./tabela";
 import { CABECALHO_CAOMA, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
 type Conteudo = Record<string, unknown>;
 
 const CM = 28.3465;
 const LARGURA_UTIL = (21 - 5) * CM;
-const LETRAS = "abcdefghijklmnopqrstuvwxyz";
 
 const COR_ESTADO: Record<string, string> = {
   quantificada: "#E2EFDA",
@@ -47,7 +46,10 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
       return { text: b.texto, style: b.destaque ? "destaque" : "corpo" };
     case "lista":
       return {
-        stack: b.itens.map((i, k) => ({ columns: [{ text: `${LETRAS[k % 26]})`, width: 0.75 * CM }, { text: i, style: "item" }], margin: [1.25 * CM, 0, 0, 4] })),
+        stack: b.itens.map((i, k) => {
+          const a = alineaDoItem(i, k);
+          return { columns: [{ text: a.letra, width: 0.75 * CM }, { text: a.texto, style: "item" }], margin: [1.25 * CM, 0, 0, 4] };
+        }),
         margin: [0, 0, 0, 6],
       };
     case "aviso":

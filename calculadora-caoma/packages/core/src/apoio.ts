@@ -3,7 +3,7 @@
  * pendências por passo, parcelas e trajetória da perda em hectares-ano.
  */
 import { HA_ANO_POR_HA_PROJETO, GANHO_PROJETO, NOME_ESTADO, estadoEmAberto, type EstadoParcela } from "./comum";
-import { haAno, hectares, num, numCurto, reais } from "./formato";
+import { haAno, hectares, num, numCurto, reais, reaisCentavos } from "./formato";
 import type { Entrada, Numero, Parametro, Unidade } from "./tipos";
 
 export function ent(nome: string, valor: string, fonte = "", dataBase: string | null = null, tabela: string | null = null): Entrada {
@@ -153,11 +153,19 @@ export { haAno, hectares, num, numCurto, reais };
 
 export type TecnicaRef = "conducao" | "plantio" | "semeadura" | "outra";
 
-export interface AtualizacaoMonetaria {
-  /** Fator acumulado do índice (1 = sem atualização). Vazio = sem atualização. */
-  fator: number | null;
-  indice: string;
-  periodo: string;
+/**
+ * Data-base dos custos da Portaria Ibama nº 118/2022 corrigidos pelo IPCA. Vazio = a da tabela
+ * (setembro de 2026). Para outra data, informam-se o mês e o número-índice do IPCA do mês.
+ */
+export interface CorrecaoIpca {
+  /** Mês final da correção, "AAAA-MM". */
+  mesFinal: string | null;
+  /** Número-índice do IPCA no mês final (IBGE, SIDRA, tabela 1737). */
+  indiceFinal: number | null;
+}
+
+export function correcaoIpcaVazia(): CorrecaoIpca {
+  return { mesFinal: null, indiceFinal: null };
 }
 
 export interface CompensacaoModulo {
@@ -165,10 +173,11 @@ export interface CompensacaoModulo {
   tecnica: TecnicaRef | null;
   formacao: "savanica" | "florestal" | null;
   custoPorHa: Parametro;
-  atualizacao: AtualizacaoMonetaria;
+  correcao: CorrecaoIpca;
 }
 
-export const ROTULO_PORTARIA_118 = "Portaria Ibama nº 118/2022, dados de 2016 a 2019, sem atualização; o orçamento do caso prevalece";
+export const ROTULO_PORTARIA_118 = "Portaria Ibama nº 118/2022, corrigida pelo IPCA; o orçamento do caso prevalece";
+export const TABELA_PORTARIA_118 = "custos-portaria-118-ipca";
 
 export const NOME_TECNICA_REF: Record<TecnicaRef, string> = {
   conducao: "condução da regeneração natural",
@@ -178,48 +187,92 @@ export const NOME_TECNICA_REF: Record<TecnicaRef, string> = {
 };
 
 export function compensacaoVazia(): CompensacaoModulo {
-  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, atualizacao: { fator: null, indice: "", periodo: "" } };
+  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, correcao: correcaoIpcaVazia() };
 }
 
 /** Item da tabela da Portaria para a técnica e a formação escolhidas ("conducao.savanica"). */
-export function itemPortaria(c: CompensacaoModulo): string | null {
+export function itemPortaria(c: { tecnica: string | null; formacao: string | null }): string | null {
   return c.tecnica && c.tecnica !== "outra" && c.formacao ? `${c.tecnica}.${c.formacao}` : null;
 }
 
-/** Custo do projeto: área × custo por hectare, com a atualização monetária só se houver índice e período. */
+/** Forma mínima da tabela de custos corrigidos (o pacote de tabelas a fornece). */
+export interface TabelaCustosIpca {
+  id: string;
+  versao: string;
+  dataBase: string | null;
+  itens: { id: string; valor: number | null; valorPortaria?: number; fonte: string; dataBase: string | null }[];
+  correcao?: { indice: string; fonte: string; mesInicial: string; indiceInicial: number; mesFinal: string; indiceFinal: number };
+}
+
+function mesBR(m: string): string {
+  const [a, mm] = m.split("-");
+  const nomes = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  return `${nomes[Number(mm) - 1] ?? mm} de ${a}`;
+}
+
+function ultimoDia(m: string): string {
+  const [a, mm] = m.split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(a, mm, 0)).getUTCDate();
+  return `${m}-${String(d).padStart(2, "0")}`;
+}
+
+/**
+ * Custo por hectare da Portaria corrigido pelo IPCA: valor da Portaria × (índice do mês final ÷ índice de
+ * outubro de 2022), em centavos. Sem correção informada, usa o mês final da tabela. Devolve null se o item
+ * não existir ou se a correção informada estiver incompleta.
+ */
+export function custoPortariaCorrigido(tabela: TabelaCustosIpca, itemId: string, correcao: CorrecaoIpca | null): Parametro | null {
+  const item = tabela.itens.find((i) => i.id === itemId);
+  if (!item || item.valor === null) return null;
+  const cr = tabela.correcao;
+  const outra = correcao && correcao.mesFinal && correcao.indiceFinal !== null && cr && (correcao.mesFinal !== cr.mesFinal || correcao.indiceFinal !== cr.indiceFinal);
+  if (!cr || item.valorPortaria === undefined || !outra) {
+    return { valor: item.valor, fonte: item.fonte, dataBase: item.dataBase ?? tabela.dataBase, tabela: { id: tabela.id, versao: tabela.versao, item: item.id } };
+  }
+  const mes = correcao.mesFinal as string;
+  const indice = correcao.indiceFinal as number;
+  const fator = indice / cr.indiceInicial;
+  const valor = Math.round(item.valorPortaria * fator * 100 + 1e-9) / 100;
+  return {
+    valor,
+    fonte: `Portaria Ibama nº 118/2022, Tabela 3, Cerrado: ${reaisCentavos(item.valorPortaria)}/ha, corrigida pelo ${cr.indice} de ${mesBR(cr.mesInicial)} (${num(cr.indiceInicial, 2)}) a ${mesBR(mes)} (${num(indice, 2)}): fator ${numCurto(fator, 5)} (${cr.fonte})`,
+    dataBase: ultimoDia(mes),
+    tabela: { id: tabela.id, versao: `${tabela.versao}; IPCA até ${mes}`, item: item.id },
+  };
+}
+
+/** Confere a correção informada: mês e índice juntos, índice positivo. */
+export function conferirCorrecao(L: { erro(passo: never, codigo: string, mensagem: string, secao?: string): void }, passo: string, secao: string, c: CorrecaoIpca | null | undefined): void {
+  if (!c) return;
+  const algum = c.mesFinal !== null || c.indiceFinal !== null;
+  if (!algum) return;
+  if (!c.mesFinal || !/^\d{4}-\d{2}$/.test(c.mesFinal) || c.indiceFinal === null || !(c.indiceFinal > 0)) {
+    L.erro(passo as never, "correcao.incompleta", "Para corrigir os custos da Portaria até outra data, informe o mês e o número-índice do IPCA desse mês (IBGE, SIDRA, tabela 1737).", secao);
+  }
+}
+
+/** Custo do projeto: área × custo por hectare. A correção monetária já vem no custo por hectare. */
 export function custoDaCompensacao(L: Registro, passo: string, secao: string, area: number, c: CompensacaoModulo): Numero | null {
   const cph = c.custoPorHa;
   if (cph.valor === null) {
-    L.erro(passo, "comp.custo", "Informe o custo por hectare do projeto de compensação. Escolha a técnica e a formação para usar a referência da Portaria Ibama nº 118/2022, ou informe o orçamento do caso.", secao);
+    L.erro(passo, "comp.custo", "Informe o custo por hectare do projeto de compensação. Escolha a técnica e a formação para usar a referência da Portaria Ibama nº 118/2022, corrigida pelo IPCA, ou informe o orçamento do caso.", secao);
     return null;
   }
-  const daPortaria = cph.tabela?.id === "custos-ibama-118-cerrado";
-  if (daPortaria) L.aviso(passo, "comp.portaria", `Custo por hectare da ${ROTULO_PORTARIA_118}.`, secao);
+  const daPortaria = cph.tabela?.id === TABELA_PORTARIA_118;
+  if (daPortaria) L.info(passo, "comp.portaria", `Custo por hectare da ${ROTULO_PORTARIA_118}.`, secao);
   if (cph.tabela === null && vazio(cph.fonte)) L.aviso(passo, "comp.fonte", "Informe a fonte do custo por hectare do projeto de compensação.", secao);
-  const at = c.atualizacao;
-  let fator = 1;
-  const entradas = [ent("Área de compensação", hectares(area, 4)), entP("Custo por hectare", cph, reais(cph.valor))];
-  if (at.fator !== null && at.fator !== 1) {
-    if (vazio(at.indice) || vazio(at.periodo)) {
-      L.erro(passo, "comp.atualizacao", "A atualização monetária exige o índice e o período. Sem eles, deixe o fator em branco: o valor fica sem atualização.", secao);
-      return null;
-    }
-    if (at.fator <= 0) {
-      L.erro(passo, "comp.atualizacaoFator", "O fator de atualização deve ser positivo.", secao);
-      return null;
-    }
-    fator = at.fator;
-    entradas.push(ent("Fator de atualização", numCurto(at.fator, 6), `${at.indice}, ${at.periodo}`));
-  }
-  const v = area * cph.valor * fator;
-  const conta = fator === 1 ? `${num(area, 4)} ha × ${reais(cph.valor)} = ${reais(v)}` : `${num(area, 4)} ha × ${reais(cph.valor)} × ${numCurto(fator, 6)} = ${reais(v)}`;
-  const obs = [
-    daPortaria ? `${ROTULO_PORTARIA_118}.` : "",
-    fator !== 1 ? `Atualizado pelo ${at.indice}, ${at.periodo}.` : daPortaria ? "Sem atualização monetária." : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return numero("comp.custo", "Custo do projeto de compensação", v, "R$", fator === 1 ? "Área de compensação × custo por hectare" : "Área de compensação × custo por hectare × fator de atualização", conta, entradas, secao, obs || undefined);
+  const v = area * cph.valor;
+  return numero(
+    "comp.custo",
+    "Custo do projeto de compensação",
+    v,
+    "R$",
+    "Área de compensação × custo por hectare",
+    `${num(area, 4)} ha × ${reaisCentavos(cph.valor)} = ${reais(v)}`,
+    [ent("Área de compensação", hectares(area, 4)), entP("Custo por hectare", cph, reaisCentavos(cph.valor))],
+    secao,
+    daPortaria ? `${ROTULO_PORTARIA_118}.` : undefined,
+  );
 }
 
 // ---------------------------------------------------------------------------

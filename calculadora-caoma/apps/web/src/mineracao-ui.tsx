@@ -29,7 +29,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, Conflitos, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -534,7 +534,6 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <BlocoRito rito={calc.rito} />
         <BlocoAtribuicao atribuicao={calc.atribuicao} />
       </div>
-      <Conflitos modulo="mineracao" />
       <Avisos calc={calc} passo="rito" casoId={casoId} />
     </>
   );
@@ -593,7 +592,6 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
         <BlocoRito rito={calc.rito} />
         <BlocoAtribuicao atribuicao={calc.atribuicao} />
       </div>
-      <Conflitos modulo="mineracao" />
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
       <QuadroSensibilidadeBloco calcularQuadro={quadroMin} />
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />

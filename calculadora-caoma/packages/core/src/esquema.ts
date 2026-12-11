@@ -9,7 +9,7 @@
 import { deducaoVazia, type DeducaoOutraEsfera } from "./apoio";
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
-import type { CompensacaoModulo } from "./apoio";
+import type { CompensacaoModulo, CorrecaoIpca } from "./apoio";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
 import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
@@ -167,6 +167,10 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   for (const k of ["terraOuServidao", "garantia", "monitoramento"] as const) c.compensacao.custosAdicionais[k] = normalizarParametro(c.compensacao.custosAdicionais[k]);
   c.compensacao.snuc.areaCumpridaHa = numeroOuNulo(c.compensacao.snuc.areaCumpridaHa);
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
+  c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
+  c.recuperacao.custoPorHa = trocarTabelaAntiga(c.recuperacao.custoPorHa, avisos, "da recuperação");
+  c.compensacao.custoPorHa = trocarTabelaAntiga(c.compensacao.custoPorHa, avisos, "da restauração adicional");
+  c.conferencia.custoPlantioPorHa = trocarTabelaAntiga(c.conferencia.custoPlantioPorHa, avisos, "do plantio (conferência)");
   c.fitofisionomia.id = textoOuNulo(c.fitofisionomia.id);
   c.fitofisionomia.formacao = escolher(c.fitofisionomia.formacao, ["savanica", "florestal"] as const, null);
   c.marcos.t0 = textoOuNulo(c.marcos.t0);
@@ -412,6 +416,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   3: migrar3para4,
   // 4 → 5 (versão 1.2.0): campos novos com valor vazio; o molde os preenche.
   4: (v4: Objeto): Objeto => ({ ...v4 }),
+  // 5 → 6 (versão 1.3.0): custos pela Portaria corrigida pelo IPCA; data-base dos custos.
+  5: (v5: Objeto): Objeto => ({ ...v5 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -550,13 +556,27 @@ function normalizarCompensacaoModulo(comp: CompensacaoModulo, avisos: string[]):
   } else comp.tecnica = escolher(comp.tecnica, ["conducao", "plantio", "semeadura", "outra"] as const, null);
   comp.formacao = escolher(comp.formacao, ["savanica", "florestal"] as const, null);
   comp.forma = escolher(comp.forma, ["especie", "dinheiro"] as const, "especie");
-  const at = ehObjeto(bruto.atualizacao) ? (bruto.atualizacao as Objeto) : {};
-  comp.atualizacao = { fator: numeroOuNulo(at.fator), indice: typeof at.indice === "string" ? at.indice : "", periodo: typeof at.periodo === "string" ? at.periodo : "" };
+  const at = ehObjeto(bruto.atualizacao) ? (bruto.atualizacao as Objeto) : null;
+  if (at && typeof at.fator === "number" && at.fator !== 1) avisos.push("O arquivo trazia um fator de atualização livre do custo da compensação. A referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA: para outra data, informe o mês e o número-índice do IPCA.");
+  delete bruto.atualizacao;
+  comp.correcao = normalizarCorrecao(bruto.correcao);
   comp.custoPorHa = normalizarParametro(comp.custoPorHa);
-  if (comp.custoPorHa.tabela?.id === "custos-referencia-2018") {
-    comp.custoPorHa = { valor: null, fonte: "", dataBase: null, tabela: null };
-    avisos.push("O custo por hectare da compensação vinha da referência de 2018; a referência passou a ser a Portaria Ibama nº 118/2022. Confira a técnica e a formação no passo da compensação.");
-  }
+  comp.custoPorHa = trocarTabelaAntiga(comp.custoPorHa, avisos, "da compensação");
+}
+
+/** Tabelas de custo que deixaram de existir: o valor sai, para a Portaria corrigida pelo IPCA entrar. */
+const TABELAS_ANTIGAS = ["custos-referencia-2018", "custos-ibama-118-cerrado", "custos-recuperacao"];
+
+function trocarTabelaAntiga(p: Parametro, avisos: string[], onde: string): Parametro {
+  if (!p.tabela || !TABELAS_ANTIGAS.includes(p.tabela.id)) return p;
+  avisos.push(`O custo por hectare ${onde} vinha de uma tabela anterior; a referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA. Confira a técnica e a formação.`);
+  return { valor: null, fonte: "", dataBase: null, tabela: null };
+}
+
+function normalizarCorrecao(x: unknown): CorrecaoIpca {
+  const o = ehObjeto(x) ? x : {};
+  const mes = typeof o.mesFinal === "string" && /^\d{4}-\d{2}$/.test(o.mesFinal) ? o.mesFinal : null;
+  return { mesFinal: mes, indiceFinal: numeroOuNulo(o.indiceFinal) };
 }
 
 /** Caso de qualquer dos três módulos. */

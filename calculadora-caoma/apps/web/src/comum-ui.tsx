@@ -2,10 +2,12 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { conflitosDoModulo, deducaoVazia, NOME_ESFERA, haAno, hectares, reais, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { deducaoVazia, NOME_ESFERA, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
+import { alineaDoItem } from "./exportar/tabela";
 import { CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { Ligacao } from "./ligacao";
 import { Proveniencia } from "./numeros";
@@ -235,9 +237,14 @@ export function VerBloco({ bloco }: { bloco: Bloco }): ReactNode {
     case "lista":
       return (
         <ol className="doc-lista">
-          {bloco.itens.map((i, n) => (
-            <li key={n}>{i}</li>
-          ))}
+          {bloco.itens.map((i, n) => {
+            const a = alineaDoItem(i, n);
+            return (
+              <li key={n}>
+                <span className="doc-alinea">{a.letra}</span> {a.texto}
+              </li>
+            );
+          })}
         </ol>
       );
     case "aviso":
@@ -400,32 +407,19 @@ function DocumentoNumerado({ blocos }: { blocos: Bloco[] }): ReactNode {
   );
 }
 
-export function Conflitos({ modulo }: { modulo: ModuloId }): ReactNode {
-  const lista = conflitosDoModulo(modulo);
-  if (!lista.length) return null;
-  return (
-    <details className="conflitos">
-      <summary>Conflitos registrados entre a nota e a especificação ({lista.length})</summary>
-      <ul className="lista-curta">
-        {lista.map((c) => (
-          <li key={c.id} data-conflito={c.id}>
-            <strong>{c.tema}.</strong> Nota: {c.nota} Especificação: {c.pedido} Tratamento: {c.tratamento}
-            {c.pendente ? " Pendente de decisão." : ""}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 /**
  * Técnica, formação e atualização monetária da compensação nos módulos de incêndio e de mineração.
  * Referência: Portaria Ibama nº 118/2022, Tabela 3, Cerrado, sem atualização; o orçamento do caso prevalece.
  */
+function custoTabela(id: string): string {
+  const v = TABELAS.custos.itens.find((i) => i.id === id)?.valor;
+  return v == null ? "sem valor" : `${reaisCentavos(v)}/ha`;
+}
+
 const TECNICAS_PORTARIA: { valor: TecnicaRef; rotulo: string; detalhe?: string }[] = [
-  { valor: "conducao", rotulo: "Condução da regeneração natural", detalhe: "R$ 1.580,50/ha (savânica) ou R$ 2.905,00/ha (florestal). Só se o diagnóstico demonstrar suficiência." },
-  { valor: "plantio", rotulo: "Plantio total de mudas", detalhe: "R$ 16.132,50/ha (savânica) ou R$ 15.106,00/ha (florestal)." },
-  { valor: "semeadura", rotulo: "Semeadura direta", detalhe: "R$ 15.561,00/ha (savânica) ou R$ 17.948,50/ha (florestal)." },
+  { valor: "conducao", rotulo: "Condução da regeneração natural", detalhe: `${custoTabela("conducao.savanica")} (savânica) ou ${custoTabela("conducao.florestal")} (florestal). Só se o diagnóstico demonstrar suficiência.` },
+  { valor: "plantio", rotulo: "Plantio total de mudas", detalhe: `${custoTabela("plantio.savanica")} (savânica) ou ${custoTabela("plantio.florestal")} (florestal).` },
+  { valor: "semeadura", rotulo: "Semeadura direta", detalhe: `${custoTabela("semeadura.savanica")} (savânica) ou ${custoTabela("semeadura.florestal")} (florestal).` },
   { valor: "outra", rotulo: "Outra técnica, com orçamento do caso" },
 ];
 
@@ -447,11 +441,7 @@ export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar
         />
       ) : null}
       <CampoParametro rotulo="Custo por hectare do projeto" unidade="R$/ha" comDataBase modo="completo" parametro={c.custoPorHa} onChange={(n) => p.alterar((x) => void (x.custoPorHa = n))} />
-      <Grupo titulo="Atualização monetária (opcional)" ajuda="A Portaria não traz índice nem fórmula de atualização. Se aplicar fator, informe o índice e o período: sem eles o cálculo para.">
-        <CampoNumero rotulo="Fator de atualização" valor={c.atualizacao.fator} onChange={(v) => p.alterar((x) => void (x.atualizacao.fator = v))} ajuda="Vazio ou 1 = sem atualização." />
-        <CampoTexto rotulo="Índice" valor={c.atualizacao.indice} onChange={(v) => p.alterar((x) => void (x.atualizacao.indice = v))} exemplo="IPCA" />
-        <CampoTexto rotulo="Período" valor={c.atualizacao.periodo} onChange={(v) => p.alterar((x) => void (x.atualizacao.periodo = v))} exemplo="mês inicial a mês final" />
-      </Grupo>
+      <CamposCorrecaoIpca valor={c.correcao} alterar={(f) => p.alterar((x) => f(x.correcao))} />
     </>
   );
 }
@@ -579,6 +569,20 @@ export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: 
       <button type="button" className="botao secundario" onClick={() => p.alterar((l) => void l.push(deducaoVazia(p.novoId())))}>
         Incluir pagamento ou execução
       </button>
+    </Grupo>
+  );
+}
+
+/** Data-base dos custos da Portaria corrigidos pelo IPCA (vazio = setembro de 2026, a da tabela). */
+export function CamposCorrecaoIpca(p: { valor: CorrecaoIpca; alterar: (f: (c: CorrecaoIpca) => void) => void }): ReactNode {
+  const cr = TABELAS.custos.correcao;
+  return (
+    <Grupo
+      titulo="Data-base dos custos de referência (opcional)"
+      ajuda={`Os custos da Portaria Ibama nº 118/2022 já vêm corrigidos pelo IPCA de outubro de 2022 (${cr ? cr.indiceInicial.toLocaleString("pt-BR") : "6.407,93"}) a setembro de 2026 (${cr ? cr.indiceFinal.toLocaleString("pt-BR") : "7.695,82"}). Para outra data, informe o mês e o número-índice do IPCA desse mês (IBGE, SIDRA, tabela 1737). A memória mostra a base, os índices e o fator.`}
+    >
+      <CampoTexto rotulo="Mês da data-base (AAAA-MM)" valor={p.valor.mesFinal ?? ""} onChange={(v) => p.alterar((x) => void (x.mesFinal = v.trim() === "" ? null : v.trim()))} exemplo="2026-11" />
+      <CampoNumero rotulo="Número-índice do IPCA nesse mês" valor={p.valor.indiceFinal} onChange={(v) => p.alterar((x) => void (x.indiceFinal = v))} />
     </Grupo>
   );
 }

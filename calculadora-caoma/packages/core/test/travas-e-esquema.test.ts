@@ -182,10 +182,13 @@ describe("Travas", () => {
     expect(c.clima).toBeNull();
   });
 
-  it("valores em reais com data-base: sem data-base, erro", () => {
+  it("valores em reais com data-base: sem data-base, aviso, sem travar a conta (critério neutro)", () => {
     const caso = exemploSupressao91();
     caso.recuperacao.custoPorHa.dataBase = null;
-    expect(codigos(calcularCaso(caso), "erro")).toContain("custoRec.dataBase");
+    const c = calcularCaso(caso);
+    expect(codigos(c, "aviso")).toContain("custoRec.dataBase");
+    expect(codigos(c, "erro")).not.toContain("custoRec.dataBase");
+    expect(c.cenarios).not.toBeNull();
   });
 
   it("fonte que menciona salário mínimo gera aviso", () => {
@@ -227,7 +230,7 @@ describe("Travas", () => {
     const caso = exemploSupressao91();
     caso.danoMoral.valorArbitrado = 50000;
     caso.danoMoral.dataBase = "2026-12-10";
-    expect(codigos(calcularCaso(caso), "erro")).toContain("danoMoral.motivacao");
+    expect(codigos(calcularCaso(caso), "aviso")).toContain("danoMoral.motivacao");
     caso.danoMoral.contribuicaoCausal = "a";
     caso.danoMoral.situacaoSocioeconomica = "b";
     caso.danoMoral.extensaoPerenidade = "c";
@@ -236,6 +239,14 @@ describe("Travas", () => {
     const c = calcularCaso(caso);
     expect(temErro(c)).toBe(false);
     expect(c.cenarios!.lista.map((x) => x.pecunia.valor)).toEqual(base.cenarios!.lista.map((x) => x.pecunia.valor));
+  });
+
+  it("sem conta de carbono, os cenários saem mesmo assim, sem crédito", () => {
+    const caso = exemploSupressao91();
+    caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa = { valor: null, fonte: "", dataBase: null, tabela: null };
+    caso.contaCarbono.areaRecuperada.fracaoEstoqueRecomposta = { valor: null, fonte: "", dataBase: null, tabela: null };
+    const c = calcularCaso(caso);
+    expect(c.cenarios).not.toBeNull();
   });
 
   it("não há redutor temporal do carbono: o débito não depende do prazo nem do déficit residual", () => {
@@ -247,10 +258,12 @@ describe("Travas", () => {
     expect(calcularCaso(b).contaCarbono!.debito.valor).toBe(calcularCaso(a).contaCarbono!.debito.valor);
   });
 
-  it("modo completo exige fonte; modo de triagem só avisa", () => {
+  it("fonte em branco avisa nos dois modos e não trava a conta (critério neutro)", () => {
     const caso = exemploSupressao91();
     caso.area.fonte = "";
-    expect(codigos(calcularCaso(caso), "erro")).toContain("area.fonte");
+    expect(codigos(calcularCaso(caso), "aviso")).toContain("area.fonte");
+    expect(codigos(calcularCaso(caso), "erro")).not.toContain("area.fonte");
+    expect(calcularCaso(caso).cenarios).not.toBeNull();
     caso.modo = "triagem";
     const c = calcularCaso(caso);
     expect(codigos(c, "erro")).not.toContain("area.fonte");
@@ -347,7 +360,7 @@ describe("Triagem com as tabelas versionadas", () => {
 
   it("reproduz a referência de triagem do Anexo III para 1 ha de cerrado típico", () => {
     const caso = aplicarTriagem(casoTriagem(), TABELAS);
-    expect(caso.recuperacao.custoPorHa.tabela).toEqual({ id: "custos-recuperacao", versao: TABELAS.custos.versao, item: "savanica.conducao" });
+    expect(caso.recuperacao.custoPorHa.tabela).toEqual({ id: "custos-portaria-118-ipca", versao: TABELAS.custos.versao, item: "conducao.savanica" });
     const c = calcularCaso(caso);
     expect(temErro(c)).toBe(false);
     // "compensação de 0,50 ha (R$ 949 por condução ...) e dano climático de 146,4 tCO2 (R$ 4.026)".
@@ -357,7 +370,7 @@ describe("Triagem com as tabelas versionadas", () => {
     perto(c.clima!.valorIntegral.valor, 4026, 4);
     // Cada número carrega a versão da tabela.
     const custo = c.compensacao!.custoProjeto!.entradas.find((e) => e.nome.startsWith("Custo por hectare"))!;
-    expect(custo.tabela).toBe(`custos-recuperacao ${TABELAS.custos.versao}`);
+    expect(custo.tabela).toBe(`custos-portaria-118-ipca ${TABELAS.custos.versao}`);
   });
 
   it("valor digitado pelo usuário não é sobrescrito pela tabela", () => {
@@ -369,7 +382,7 @@ describe("Triagem com as tabelas versionadas", () => {
   it("trocar a tabela muda o resultado sem mexer no código", () => {
     const outra = JSON.parse(JSON.stringify(TABELAS)) as typeof TABELAS;
     outra.custos.versao = "teste";
-    outra.custos.itens.find((i) => i.id === "savanica.conducao")!.valor = 2000;
+    outra.custos.itens.find((i) => i.id === "conducao.savanica")!.valor = 2000;
     const caso = aplicarTriagem(casoTriagem(), outra);
     expect(caso.recuperacao.custoPorHa.valor).toBe(2000);
     expect(caso.recuperacao.custoPorHa.tabela?.versao).toBe("teste");

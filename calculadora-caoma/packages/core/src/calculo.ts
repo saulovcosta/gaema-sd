@@ -4,9 +4,10 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
+import { conferirCorrecao } from "./apoio";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
-import { hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
+import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
 import {
   areaExigida,
   creditosPrevistos,
@@ -129,7 +130,7 @@ class Leitor {
   fonte(passo: PassoId, codigo: string, nome: string, fonte: string): void {
     if (!vazio(fonte)) return;
     if (this.caso.modo === "completo") {
-      this.erro(passo, `${codigo}.fonte`, `Informe a fonte de: ${nome}. No modo completo, todo número precisa dizer de onde veio.`);
+      this.aviso(passo, `${codigo}.fonte`, `Informe a fonte de: ${nome}. O número sai na memória como "fonte não informada" até que a fonte seja declarada.`);
     } else {
       this.aviso(passo, `${codigo}.fonte`, `Sem fonte declarada para: ${nome}. Indique de onde veio o número antes de usar o resultado.`);
     }
@@ -171,10 +172,10 @@ class Leitor {
             SECOES.multas,
           );
         } else {
-          this.erro(
+          this.aviso(
             passo,
             `${codigo}.dataBase`,
-            `${nome}: informe a data-base. Todo valor em dinheiro é expresso em reais, com data-base.`,
+            `${nome}: informe a data-base. Todo valor em dinheiro é expresso em reais, com data-base; até lá, a memória mostra "data-base não informada".`,
             SECOES.multas,
           );
         }
@@ -652,6 +653,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         : "Escolha a técnica do projeto de compensação. Na triagem, o custo por hectare vem da tabela de referência assim que a técnica é escolhida.",
     );
   }
+  conferirCorrecao(L, "recuperar", "Seção 5.4", caso.correcaoCustos);
   const custoComp = L.parametro("compensacao", "custoComp", "custo do projeto de compensação por hectare", comp.custoPorHa, {
     // Na triagem, sem técnica escolhida, o custo ainda não pôde vir da tabela: a pendência é a técnica.
     obrigatorio: completo || Boolean(comp.tecnica),
@@ -812,7 +814,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     let custoProjeto: Numero | null = null;
     let folga: number | null = null;
     if (custoComp !== null) {
-      const entCusto = entP(`Custo por hectare (${nomeTecnica(comp.tecnica)})`, comp.custoPorHa, reais(custoComp));
+      const entCusto = entP(`Custo por hectare (${nomeTecnica(comp.tecnica)})`, comp.custoPorHa, reaisUnitario(custoComp));
       if (comp.forma === "especie" && areaProjeto !== null) {
         custoProjeto = numero(
           "compensacao.custo",
@@ -820,7 +822,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           custoDoProjeto(areaProjeto, custoComp),
           "R$",
           "área do projeto × custo por hectare",
-          `${numCurto(areaProjeto, 2)} × ${num(custoComp, 0)}`,
+          `${numCurto(areaProjeto, 2)} × ${reaisUnitario(custoComp)}`,
           [ent("Área do projeto", hectares(areaProjeto), comp.fonte), entCusto],
           SECOES.conversao,
           "Executado pelo responsável: é obrigação de fazer e base da garantia. Não se soma à pecúnia.",
@@ -832,7 +834,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           custoDoProjeto(areaEx.valor, custoComp),
           "R$",
           "área de projeto exigida × custo por hectare",
-          `${num(areaEx.valor, 2)} × ${num(custoComp, 0)}`,
+          `${num(areaEx.valor, 2)} × ${reaisUnitario(custoComp)}`,
           [entCusto],
           SECOES.conversao,
           "Conversão pelo custo da compensação, e não pelo valor dos serviços. O orçamento completo inclui terra ou servidão, implantação, manutenção, monitoramento e margem de risco.",
@@ -945,7 +947,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         "Emissão de CO₂ do incêndio",
         e.co2,
         "tCO2",
-        "A × M × FC × FE × 10⁻³",
+        "A × M × FC × FE ÷ 1.000",
         `${numCurto(A)} × ${numCurto(M)} × ${numCurto(FC)} × ${numCurto(FE)} × 0,001`,
         [
           ent("Área queimada (A)", hectares(A), caso.area.fonte),
@@ -1189,11 +1191,11 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   const preenchidos = criterios.filter((c) => !vazio(c)).length;
   if (dm.valorArbitrado !== null && dm.valorArbitrado > 0) {
     if (preenchidos === 0) {
-      L.erro("proveito", "danoMoral.motivacao", "O dano moral coletivo é arbitrado com motivação própria. Escreva a motivação pelos critérios do REsp 2.200.069/MT antes de lançar o valor.", SECOES.danoMoral);
+      L.aviso("proveito", "danoMoral.motivacao", "O dano moral coletivo é arbitrado com motivação própria. Escreva a motivação pelos critérios do REsp 2.200.069/MT: sem ela, o valor fica sinalizado na memória.", SECOES.danoMoral);
     } else if (preenchidos < criterios.length) {
       L.aviso("proveito", "danoMoral.criterios", "Há critério do dano moral coletivo sem motivação. Explique cada um: contribuição causal, situação socioeconômica, extensão e perenidade do dano, gravidade da culpa e proveito obtido.", SECOES.danoMoral);
     }
-    if (!dataValida(dm.dataBase)) L.erro("proveito", "danoMoral.dataBase", "Informe a data-base do valor arbitrado para o dano moral coletivo.", SECOES.multas);
+    if (!dataValida(dm.dataBase)) L.aviso("proveito", "danoMoral.dataBase", "Informe a data-base do valor arbitrado para o dano moral coletivo.", SECOES.multas);
   }
 
   // ------------------------------------------------------------------ Passo 8: conferência
@@ -1224,15 +1226,15 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 9: cenários
   let cenarios: ResultadoCenarios | null = null;
-  if (A !== null && custoRec !== null && compensacao && compensacao.custoProjeto && clima && conta && emissaoCO2 !== null && precoReais !== null) {
+  if (A !== null && custoRec !== null && compensacao && compensacao.custoProjeto && clima && emissaoCO2 !== null && precoReais !== null) {
     const fazerRec = numero(
       "fazer.recuperacao",
       "Recomposição no local (recuperação da área lesada)",
       (Ar ?? A) * custoRec,
       "R$",
       aut ? "(A − Ac) × custo por hectare da técnica" : "A × custo por hectare da técnica",
-      `${numCurto(Ar ?? A)} × ${num(custoRec, 0)}`,
-      [ent("Área (A)", hectares(A), caso.area.fonte), entP(`Custo por hectare (${nomeTecnica(caso.recuperacao.tecnica)})`, caso.recuperacao.custoPorHa, reais(custoRec))],
+      `${numCurto(Ar ?? A)} × ${reaisUnitario(custoRec)}`,
+      [ent("Área (A)", hectares(A), caso.area.fonte), entP(`Custo por hectare (${nomeTecnica(caso.recuperacao.tecnica)})`, caso.recuperacao.custoPorHa, reaisUnitario(custoRec))],
       "Seção 5.4",
       "Obrigação de fazer. O orçamento dimensiona a execução e a garantia; não é cobrado em dinheiro.",
     );
@@ -1279,23 +1281,24 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas };
     };
 
+    const SEM_CONTA = "Conta de carbono não informada: o cenário sai sem crédito de carbono, com a emissão integral em dinheiro. Preencha a conta de carbono para ver o crédito previsto.";
     const notasPrevisao = "Planejamento com a fixação prevista. O crédito só se confirma pela medição nos marcos; se a fixação medida for menor, o saldo é pago em dinheiro.";
     const lista: Cenario[] = [
       montar(
         "conta_duas_areas",
         "Conta de carbono com as duas áreas",
         "A parcela climática é cumprida em espécie: contam-se as toneladas fixadas no projeto de compensação e na área recuperada.",
-        conta.saldoPrevistoDuasAreas.valor,
-        conta.saldoPrevistoDuasAreas.conta,
-        [notasPrevisao, ...conta.projeto.motivos, ...conta.areaRecuperada.motivos],
+        conta ? conta.saldoPrevistoDuasAreas.valor : emissaoCO2,
+        conta ? conta.saldoPrevistoDuasAreas.conta : num(emissaoCO2, 0),
+        conta ? [notasPrevisao, ...conta.projeto.motivos, ...conta.areaRecuperada.motivos] : [SEM_CONTA],
       ),
       montar(
         "so_projeto",
         "Só o projeto creditado",
         "Credita-se apenas o projeto de compensação permanente. O restante da emissão é pago em dinheiro.",
-        conta.saldoPrevistoSoProjeto.valor,
-        conta.saldoPrevistoSoProjeto.conta,
-        [notasPrevisao, ...conta.projeto.motivos],
+        conta ? conta.saldoPrevistoSoProjeto.valor : emissaoCO2,
+        conta ? conta.saldoPrevistoSoProjeto.conta : num(emissaoCO2, 0),
+        conta ? [notasPrevisao, ...conta.projeto.motivos] : [SEM_CONTA],
       ),
       montar("clima_dinheiro", "Clima em dinheiro", "A parcela climática é paga toda em dinheiro, pela emissão integral.", emissaoCO2, num(emissaoCO2, 0), []),
     ];
@@ -1310,7 +1313,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         "R$",
         "A × custo do plantio + perda × v + dano climático em dinheiro + proveito",
         `${num(A * custoPlantio, 0)} + ${num(servicos, 0)} + ${num(clima.valorIntegral.valor, 0)} + ${num(proveito?.valor ?? 0, 0)}`,
-        [entP("Custo do plantio por hectare", cf.custoPlantioPorHa, reais(custoPlantio)), entP("Valor anual dos serviços (v)", cf.valorServicos, reais(v))],
+        [entP("Custo do plantio por hectare", cf.custoPlantioPorHa, reaisUnitario(custoPlantio)), entP("Valor anual dos serviços (v)", cf.valorServicos, reais(v))],
         SECOES.acordo,
         "Só para comparação. A diferença para os cenários acima vem da técnica, da via de conversão e da forma de cumprir cada parcela, sem desconto sobre o dano.",
       );

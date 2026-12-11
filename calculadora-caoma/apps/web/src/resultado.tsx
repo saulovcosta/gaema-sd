@@ -4,7 +4,7 @@ import type { Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { hojeISO } from "./armazenamento";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, Conflitos, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
 import { FiguraDaPerda } from "./figura";
 import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
 import type { PropsPasso } from "./passos";
@@ -162,7 +162,6 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
         <BlocoRito rito={extras.rito} />
         <BlocoAtribuicao atribuicao={extras.atribuicao} />
       </div>
-      <Conflitos modulo="desmatamento" />
 
       <ListaProblemas problemas={problemasDoPasso(calculo, "resultado")} titulo="Avisos do resultado" />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "resultado")} titulo="Avisos do resultado (rito e viabilidade)" />

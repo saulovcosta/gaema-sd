@@ -28,7 +28,7 @@ describe("Exemplo da cascalheira (seção 6 e Quadro 3)", () => {
   it("compensação da perda: 30 ÷ 20,25 = 1,4815 ha", () => perto(r.compensacao?.areaPerda.valor ?? NaN, 1.4815, 0.00005));
   it("residual: 0,6 ha ÷ 0,9 = 0,6667 ha", () => perto(r.compensacao?.areaResiduo.valor ?? NaN, 0.6667, 0.00005));
   it("compensação total: 2,148 ha", () => perto(r.compensacao?.areaTotal.valor ?? NaN, 2.148, 0.0005));
-  it("cerca de R$ 3.395 por condução (2,148 ha × R$ 1.580,50/ha, Portaria Ibama nº 118/2022, sem atualização)", () => perto(r.compensacao?.custo?.valor ?? NaN, 3395, 1));
+  it("cerca de R$ 4.078 por condução (2,1481 ha × R$ 1.898,15/ha, Portaria Ibama nº 118/2022 corrigida pelo IPCA)", () => perto(r.compensacao?.custo?.valor ?? NaN, 4078, 1));
   it("plano: R$ 30.000/ha × 2 ha = R$ 60.000 (obrigação de fazer)", () => perto(r.recuperacao?.valor ?? NaN, 60000, 1e-9));
   it("clima: 2 × 40 × 3,67 = 293,6 tCO₂", () => perto(r.clima?.emissao.valor ?? NaN, 293.6, 1e-9));
   it("a US$ 5,00 e câmbio de R$ 5,50: cerca de R$ 8.074", () => perto(r.clima?.valorIntegral.valor ?? NaN, 8074, 1));
@@ -45,11 +45,11 @@ describe("Exemplo da cascalheira (seção 6 e Quadro 3)", () => {
 });
 
 describe("Plantio total savânico na compensação (Quadro 3)", () => {
-  it("2,148 ha × R$ 16.132,50 = cerca de R$ 34.655", () => {
+  it("2,1481 ha × R$ 19.374,87 = cerca de R$ 41.620", () => {
     const c = exemploMineracaoNT028();
     c.compensacao.tecnica = "plantio";
     c.compensacao.formacao = "savanica";
-    perto(calc(c).compensacao?.custo?.valor ?? NaN, 34655, 1);
+    perto(calc(c).compensacao?.custo?.valor ?? NaN, 41620, 1);
   });
 });
 

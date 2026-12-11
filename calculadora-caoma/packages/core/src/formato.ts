@@ -36,6 +36,11 @@ export function reaisCentavos(valor: number): string {
   return `R$ ${num(valor, 2)}`;
 }
 
+/** Valor unitário (por hectare, por tonelada): com centavos quando houver (R$ 1.580,50), sem quando não (R$ 1.900). */
+export function reaisUnitario(valor: number): string {
+  return Math.abs(valor - Math.round(valor)) < 0.005 ? reais(valor) : reaisCentavos(valor);
+}
+
 export function porcento(fracao: number, casas = 0): string {
   return `${num(fracao * 100, casas)}%`;
 }

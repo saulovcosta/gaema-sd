@@ -2,6 +2,7 @@
  * Modo de triagem: aplica ao caso os padrões das tabelas versionadas (packages/params).
  * O núcleo só conhece o FORMATO das tabelas; trocar a tabela não exige mexer no código.
  */
+import { custoPortariaCorrigido, type CorrecaoIpca, type TabelaCustosIpca } from "./apoio";
 import type { Caso, Formacao, Parametro, Tecnica } from "./tipos";
 
 export interface ItemTabela {
@@ -32,8 +33,6 @@ export interface TabelasTriagem {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
-  /** Portaria Ibama nº 118/2022, Tabela 3 (Cerrado), sem atualização: módulos de incêndio e de mineração. */
-  custosIbama?: Tabela;
 }
 
 export function itemDaTabela(tabela: Tabela, itemId: string): ItemTabela | null {
@@ -57,9 +56,9 @@ export function clonarCaso(caso: Caso): Caso {
   return JSON.parse(JSON.stringify(caso)) as Caso;
 }
 
-function custo(tabelas: TabelasTriagem, formacao: Formacao | null, tecnica: Tecnica | null): Parametro | null {
+function custo(tabelas: TabelasTriagem, formacao: Formacao | null, tecnica: Tecnica | null, correcao: CorrecaoIpca | null): Parametro | null {
   if (!formacao || !tecnica) return null;
-  return parametroDaTabela(tabelas.custos, `${formacao}.${tecnica}`);
+  return custoPortariaCorrigido(tabelas.custos as unknown as TabelaCustosIpca, `${tecnica}.${formacao}`, correcao);
 }
 
 /** Um parâmetro só é sobrescrito pela tabela se estiver vazio ou se já tiver vindo de tabela. */
@@ -80,9 +79,10 @@ export function aplicarTriagem(caso: Caso, tabelas: TabelasTriagem): Caso {
   const c = clonarCaso(caso);
   const formacao = c.fitofisionomia.formacao;
 
-  c.recuperacao.custoPorHa = aplicar(c.recuperacao.custoPorHa, custo(tabelas, formacao, c.recuperacao.tecnica));
-  c.compensacao.custoPorHa = aplicar(c.compensacao.custoPorHa, custo(tabelas, formacao, c.compensacao.tecnica));
-  c.conferencia.custoPlantioPorHa = aplicar(c.conferencia.custoPlantioPorHa, custo(tabelas, formacao, "plantio"));
+  const cr = c.correcaoCustos ?? null;
+  c.recuperacao.custoPorHa = aplicar(c.recuperacao.custoPorHa, custo(tabelas, formacao, c.recuperacao.tecnica, cr));
+  c.compensacao.custoPorHa = aplicar(c.compensacao.custoPorHa, custo(tabelas, formacao, c.compensacao.tecnica, cr));
+  c.conferencia.custoPlantioPorHa = aplicar(c.conferencia.custoPlantioPorHa, custo(tabelas, formacao, "plantio", cr));
 
   c.clima.preco = aplicar(c.clima.preco, parametroDaTabela(tabelas.preco, "preco_minimo_usd"));
 

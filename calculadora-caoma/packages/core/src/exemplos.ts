@@ -42,6 +42,7 @@ export function casoVazio(id: string): Caso {
     recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio() },
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
+    correcaoCustos: { mesFinal: null, indiceFinal: null },
     compensacao: {
       forma: "especie",
       contabilidade: "desconto",

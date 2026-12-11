@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 5 as const;
+export const VERSAO_ESQUEMA = 6 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -168,6 +168,8 @@ export interface Caso {
   autorizacaoPosterior: { data: DataISO | null; areaCobertaHa: number | null; conferida: import("./comum").Circunstancia; documento: string };
   /** Pagamentos ou execuções pelo mesmo objeto em outra esfera (NT 026/2026, seção 7.1 e Quadro 2). */
   deducoes: import("./apoio").DeducaoOutraEsfera[];
+  /** Data-base dos custos da Portaria Ibama nº 118/2022 corrigidos pelo IPCA (vazio = a da tabela). */
+  correcaoCustos: import("./apoio").CorrecaoIpca;
   compensacao: {
     forma: FormaCompensacao;
     contabilidade: Contabilidade;

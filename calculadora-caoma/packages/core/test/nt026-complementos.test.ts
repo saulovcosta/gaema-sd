@@ -257,7 +257,8 @@ describe("Memória dos módulos novos sai com fórmulas e critérios", () => {
   it("incêndio: fórmula, conta, critérios do rito e atribuição", () => {
     const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
     const t = texto(gerarMemoriaIncendio(i, calcularIncendio(i), META));
-    for (const trecho of ["PI = A × d × tₑ + A × (d + r) ÷ 2 × T", "E = A × M × FC × FE × 10⁻³", "Critérios do rito", "Atribuição sugerida", "Conflitos registrados", "Memória de cálculo preliminar"]) expect(t).toContain(trecho);
+    for (const trecho of ["PI = A × d × tₑ + A × (d + r) ÷ 2 × T", "E = A × M × FC × FE ÷ 1.000", "Critérios do rito", "Atribuição sugerida", "Memória de cálculo preliminar"]) expect(t).toContain(trecho);
+    expect(t).not.toContain("Conflitos registrados");
   });
   it("proposta de compromisso do incêndio bloqueada sem nexo", () => {
     const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);

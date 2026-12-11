@@ -2082,13 +2082,19 @@ tbody th {
 }
 
 .papel .doc-lista {
-  list-style: lower-alpha;
+  list-style: none;
   padding-left: 1.6cm;
   text-align: justify;
 }
 
-.papel .doc-lista li::marker {
-  content: counter(list-item, lower-alpha) ") ";
+.papel .doc-lista li {
+  text-indent: -0.75cm;
+}
+
+.papel .doc-alinea {
+  display: inline-block;
+  width: 0.75cm;
+  text-indent: 0;
 }
 
 .papel table {

@@ -9,17 +9,17 @@
 import { AVISO_SUBTOTAL, nomeRegime, nomeTecnica } from "./calculo";
 import { SECOES, TAXA_DESCONTO } from "./constantes";
 import { dataBR } from "./datas";
-import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
+import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
-import { blocosAtribuicao, blocosConflitos, blocosParcelas, blocosResumo, blocosRito } from "./docmodulos";
+import { blocosAtribuicao, blocosParcelas, blocosResumo, blocosRito } from "./docmodulos";
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
 import { NOME_RESPOSTA } from "./comum";
 import { NOME_ESFERA } from "./apoio";
 
 /** Origem dos custos de referência do desmatamento (versão 1.0.0). */
 export const NOTA_CUSTOS_DESMATAMENTO =
-  "Custos de referência do desmatamento: são os valores da NT 026/2026 (Quadro A7), que correspondem aos da Portaria Ibama nº 118/2022 (Tabela 3, Cerrado) multiplicados por 1,201, conforme a orientação do CAOMA. A NT 026 não escreve o fator; a razão confere item a item (R$ 1.898 ÷ R$ 1.580,50 = 1,201), e a orientação do CAOMA não foi aberta pela calculadora. Nos módulos de incêndio e de mineração, a referência é a própria Portaria, sem atualização. O orçamento do caso prevalece.";
+  "Custos de referência: Portaria Ibama nº 118/2022 (Tabela 3, Cerrado), corrigida pelo IPCA de outubro de 2022, mês da publicação, a setembro de 2026: fator 1,20098 (7.695,82 ÷ 6.407,93; IBGE, SIDRA, tabela 1737). A NT 026/2026 arredonda o resultado ao real (Quadro A7); a calculadora usa centavos. Para outra data-base, informa-se o número-índice do IPCA do mês. O orçamento do caso prevalece.";
 
 export type Bloco =
   | { tipo: "titulo"; nivel: 1 | 2 | 3; texto: string }
@@ -50,7 +50,7 @@ export function valorFormatado(n: Numero): string {
     case "R$":
       return reais(n.valor);
     case "R$/ha":
-      return `${reais(n.valor)} por hectare`;
+      return `${reaisUnitario(n.valor)} por hectare`;
     case "R$/t":
       return `${reaisCentavos(n.valor)} por tonelada`;
     case "ha-ano":
@@ -292,7 +292,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(
     tabela("Recuperação em espécie", ["Campo", "Conteúdo"], [
       ["Técnica", nomeTecnica(caso.recuperacao.tecnica)],
-      ["Custo por hectare", caso.recuperacao.custoPorHa.valor !== null ? `${reais(caso.recuperacao.custoPorHa.valor)} (${fonteDe(caso.recuperacao.custoPorHa)})` : "não informado"],
+      ["Custo por hectare", caso.recuperacao.custoPorHa.valor !== null ? `${reaisUnitario(caso.recuperacao.custoPorHa.valor)} (${fonteDe(caso.recuperacao.custoPorHa)})` : "não informado"],
       ["Orçamento (base da execução e da garantia)", c.cenarios ? `${reais(c.cenarios.fazerParcelas[0]?.valor ?? 0)} = ${c.cenarios.fazerParcelas[0]?.conta ?? ""}` : "não calculado"],
       ["Cronograma, indicadores e marcos", "Fixados no plano aprovado no marco M0 (seção 8.2). A calculadora registra os marcos de carbono e as revisões de trajetória lançados no caso."],
     ]),
@@ -313,7 +313,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         ["Área exigida (contabilidade adotada)", valorFormatado(comp.areaExigida)],
         ["Área do projeto informada", caso.compensacao.areaProjetoHa !== null ? hectares(caso.compensacao.areaProjetoHa) : "não se aplica"],
         ["Ganho (g) e prazo (tp)", `${caso.compensacao.ganho !== null ? porcento(caso.compensacao.ganho) : "?"} em ${caso.compensacao.prazoAnos !== null ? numCurto(caso.compensacao.prazoAnos, 2) : "?"} anos (fonte: ${caso.compensacao.fonte || "não informada"})`],
-        ["Técnica e custo por hectare", `${nomeTecnica(caso.compensacao.tecnica)}; ${caso.compensacao.custoPorHa.valor !== null ? `${reais(caso.compensacao.custoPorHa.valor)} (${fonteDe(caso.compensacao.custoPorHa)})` : "não informado"}`],
+        ["Técnica e custo por hectare", `${nomeTecnica(caso.compensacao.tecnica)}; ${caso.compensacao.custoPorHa.valor !== null ? `${reaisUnitario(caso.compensacao.custoPorHa.valor)} (${fonteDe(caso.compensacao.custoPorHa)})` : "não informado"}`],
         [comp.custoProjeto?.rotulo ?? "Custo do projeto", comp.custoProjeto ? `${valorFormatado(comp.custoProjeto)} = ${comp.custoProjeto.conta}` : "não calculado"],
       ]),
     );
@@ -331,7 +331,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Serviços incluídos e excluídos", vs.valor !== null ? `O valor v exclui a emissão do evento, já cobrada como dano climático (declarado no caso). Demais serviços incluídos e excluídos: ${NAO_COLETADO}` : "não se aplica"],
       ["Resultado da conferência", c.conferencia?.valorServicos ? `${valorFormatado(c.conferencia.valorServicos)} = ${c.conferencia.valorServicos.conta}. Não entra no total.` : "não calculado"],
       ["Convenção temporal", "Na via do valor dos serviços, o CAOMA não aplica desconto, por convenção declarada (seção 5.5)."],
-      ["Correção e juros por parcela", "A definir no termo ou no pedido. Valor já expresso em moeda da data-base não se corrige de novo desde o evento; juros sobre cada parcela anual a partir do ano em que ocorreu (seção 5.5)."],
+      ["Correção e juros por parcela", "A definir no termo ou na petição inicial. Valor já expresso em moeda da data-base não se corrige de novo desde o evento; juros sobre cada parcela anual a partir do ano em que ocorreu (seção 5.5)."],
       ["Análise de sensibilidade", "A calculadora apresenta as duas contabilidades da compensação e três cenários de cumprimento; outras variações pedem novo cálculo, com versão própria."],
     ]),
   );
@@ -493,10 +493,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ),
     );
   b.push(p("A comparação com o Valor da Terra Nua usa só o desembolso e é controle das premissas, sem teto nem piso. O excedente acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, nunca em desconto ou renúncia de parcela."));
-  b.push(h(2, "21. Conflitos registrados"));
-  b.push(...blocosConflitos("desmatamento"));
 
-  b.push(h(2, "22. Situações particulares e deduções"));
+  b.push(h(2, "21. Situações particulares e deduções"));
   const ia = caso.perda.inicioAntecipado;
   const au = caso.autorizacaoPosterior;
   const sn = caso.compensacao.snuc;

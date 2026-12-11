@@ -8,12 +8,16 @@ describe("Tabelas de triagem", () => {
 
   it("valores conferem com o Quadro A7 da NT 026/2026", () => {
     const valor = (tabela: keyof typeof TABELAS, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
-    expect(valor("custos", "savanica.plantio")).toBe(19375);
-    expect(valor("custos", "savanica.semeadura")).toBe(18689);
-    expect(valor("custos", "savanica.conducao")).toBe(1898);
-    expect(valor("custos", "florestal.plantio")).toBe(18142);
-    expect(valor("custos", "florestal.semeadura")).toBe(21556);
-    expect(valor("custos", "florestal.conducao")).toBe(3489);
+    // Portaria Ibama nº 118/2022 corrigida pelo IPCA (7.695,82 ÷ 6.407,93); a NT 026/2026 arredonda ao real (Quadro A7).
+    const fator = 7695.82 / 6407.93;
+    const base: [string, number, number][] = [["plantio.savanica", 16132.5, 19375], ["semeadura.savanica", 15561, 18689], ["conducao.savanica", 1580.5, 1898], ["plantio.florestal", 15106, 18142], ["semeadura.florestal", 17948.5, 21556], ["conducao.florestal", 2905, 3489]];
+    for (const [id, portaria, quadroA7] of base) {
+      const item = TABELAS.custos.itens.find((i) => i.id === id)!;
+      expect((item as { valorPortaria?: number }).valorPortaria).toBe(portaria);
+      expect(item.valor).toBe(Math.round(portaria * fator * 100) / 100);
+      expect(Math.round(item.valor as number)).toBe(quadroA7);
+    }
+    expect(TABELAS.custos.correcao).toEqual(expect.objectContaining({ indiceInicial: 6407.93, indiceFinal: 7695.82, mesInicial: "2022-10", mesFinal: "2026-09" }));
     expect(valor("estoques", "cerrado_denso_tipico_ralo")).toBe(39.92);
     expect(valor("estoques", "cerradao")).toBe(49.76);
     expect(valor("estoques", "mata_ciliar_galeria")).toBe(98.27);

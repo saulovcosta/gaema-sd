@@ -110,3 +110,11 @@ describe("Exportação em Word e PDF", () => {
     expect(def.defaultStyle).toMatchObject({ alignment: "justify", font: "Serifa", fontSize: 12 });
   });
 });
+
+describe("Alíneas", () => {
+  it("o item que já traz a alínea da nota não ganha outra; o que não traz recebe a da posição", async () => {
+    const { alineaDoItem } = await import("./tabela");
+    expect(alineaDoItem("d) Onde está o ponto provável de ignição?", 3)).toEqual({ letra: "d)", texto: "Onde está o ponto provável de ignição?" });
+    expect(alineaDoItem("Informe a data do fogo.", 0)).toEqual({ letra: "a)", texto: "Informe a data do fogo." });
+  });
+});

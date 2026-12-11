@@ -13,7 +13,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela } from "./tabela";
+import { ajustarTabela, alineaDoItem } from "./tabela";
 import {
   AlignmentType,
   BorderStyle,
@@ -101,7 +101,6 @@ export function largurasDocx(n: number): number[] {
   return lista;
 }
 
-const LETRAS = "abcdefghijklmnopqrstuvwxyz";
 
 function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
   switch (b.tipo) {
@@ -125,7 +124,7 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
             alignment: AlignmentType.JUSTIFIED,
             spacing: { before: 0, after: 80, line: LINHA },
             indent: { left: 1134, hanging: 425 },
-            children: [run(`${LETRAS[k % 26]}) ${i}`)],
+            children: [run(`${alineaDoItem(i, k).letra} ${alineaDoItem(i, k).texto}`)],
           }),
       );
     case "aviso":

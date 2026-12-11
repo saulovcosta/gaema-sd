@@ -28,7 +28,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, Conflitos, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -277,7 +277,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   const g = caso.clima.ganhoAdicional;
   return (
     <>
-      <Grupo titulo="Material combustível de cada estrato" ajuda="E = A × M × FC × FE × 10⁻³. M em toneladas de matéria seca por hectare: o carbono é cerca de metade dessa massa, e o erro de unidade dobra o resultado.">
+      <Grupo titulo="Material combustível de cada estrato" ajuda="E = A × M × FC × FE ÷ 1.000. M em toneladas de matéria seca por hectare: o carbono é cerca de metade dessa massa, e o erro de unidade dobra o resultado.">
         {caso.estratos.map((e, i) => (
           <fieldset className="parametro" key={e.id}>
             <legend>{e.nome.trim() || `Estrato ${i + 1}`}</legend>
@@ -482,7 +482,6 @@ function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         <BlocoRito rito={calc.rito} />
         <BlocoAtribuicao atribuicao={calc.atribuicao} />
       </div>
-      <Conflitos modulo="incendio" />
       <Avisos calc={calc} passo="rito" casoId={casoId} />
     </>
   );
@@ -537,7 +536,6 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
         <BlocoRito rito={calc.rito} />
         <BlocoAtribuicao atribuicao={calc.atribuicao} />
       </div>
-      <Conflitos modulo="incendio" />
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
       <QuadroSensibilidadeBloco calcularQuadro={quadroInc} />
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />

@@ -7,7 +7,6 @@
  */
 import { NOME_ESFERA, rotuloParcela, type DeducaoOutraEsfera, type Parcela, type ResultadoDeducoes } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
-import { conflitosDoModulo } from "./conflitos";
 import { dataBR } from "./datas";
 import { valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, numCurto, porcento, reais } from "./formato";
@@ -109,15 +108,6 @@ export function blocosNumeros(numeros: (Numero | null | undefined)[]): Bloco[] {
     if (n.entradas.length) b.push(tabela(`Entradas de ${n.rotulo}`, ["Entrada", "Valor", "Fonte", "Data-base", "Tabela"], n.entradas.map((e) => [e.nome, e.valor, e.fonte || "não informada", e.dataBase ? dataBR(e.dataBase) : "não informado", e.tabela ?? "valor do caso"])));
   }
   return b;
-}
-
-export function blocosConflitos(m: ModuloId): Bloco[] {
-  const lista = conflitosDoModulo(m);
-  if (!lista.length) return [];
-  return [
-    p("Onde a nota, o exemplo e a especificação da calculadora divergem, a divergência fica registrada aqui, com o tratamento adotado."),
-    tabela("Conflitos registrados", ["Tema", "Nota", "Especificação", "Tratamento", "Situação"], lista.map((c) => [c.tema, c.nota, c.pedido, c.tratamento, c.pendente ? "pendente de decisão" : "tratado"])),
-  ];
 }
 
 function blocosAvisos(lista: { nivel: string; mensagem: string }[]): Bloco[] {
@@ -300,9 +290,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     ]),
   );
   b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 027/2026, seção 2.2"));
-  b.push(h(2, "11. Conflitos registrados"));
-  b.push(...blocosConflitos("incendio"));
-  b.push(h(2, "12. Execução"));
+  b.push(h(2, "11. Execução"));
   b.push(p("Os marcos, o responsável pela verificação, o saldo, a garantia, a destinação e a quitação por parcela são fixados no termo. Um marco de verificação não produz quitação por si."));
   return { id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b };
 }
@@ -455,9 +443,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Ganho do projeto e várias parcelas", "A memória indica que função de cada projeto foi creditada a cada parcela"],
     ]),
   );
-  b.push(h(2, "11. Conflitos registrados"));
-  b.push(...blocosConflitos("mineracao"));
-  b.push(h(2, "12. Execução"));
+  b.push(h(2, "11. Execução"));
   b.push(p("As medidas urgentes, a recuperação aprovada e o monitoramento de resultado têm marcos próprios; um único marco não dá quitação de todos os atributos."));
   return { id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b };
 }

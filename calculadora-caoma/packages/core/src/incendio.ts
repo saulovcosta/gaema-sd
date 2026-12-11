@@ -3,7 +3,7 @@
  *
  * Perda interina por estrato: PI = A × d × tₑ + A × (d + r) ÷ 2 × T (seção 3.3), separada em
  * parte anterior e parte posterior à data do acordo. Dano residual: A × r ha equivalentes,
- * ÷ 0,9 (seção 3.4). Emissão: E = A × M × FC × FE × 10⁻³ (seção 3.5).
+ * ÷ 0,9 (seção 3.4). Emissão: E = A × M × FC × FE ÷ 1.000 (seção 3.5).
  * A rebrota espontânea não gera crédito; só o ganho adicional produzido pelo termo, com parecer,
  * pode cumprir parte do CO₂, nunca o acréscimo dos demais gases.
  *
@@ -15,6 +15,9 @@ import {
   compensacaoVazia,
   custoDaCompensacao,
   itemPortaria,
+  custoPortariaCorrigido,
+  conferirCorrecao,
+  type TabelaCustosIpca,
   type CompensacaoModulo,
   ent,
   entP,
@@ -53,7 +56,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 4 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 5 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -392,10 +395,12 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
       if ((vazioP(e.fatorEmissao) || (e.fatorEmissao.tabela && e.fatorEmissao.tabela.item !== fe?.tabela?.item)) && fe) e.fatorEmissao = fe;
     }
   }
-  if (tabelas.custosIbama) {
+  {
     const item = itemPortaria(c.compensacao);
-    const ref = item ? parametroDaTabela(tabelas.custosIbama, item) : null;
-    if ((vazioP(c.compensacao.custoPorHa) || (c.compensacao.custoPorHa.tabela && c.compensacao.custoPorHa.tabela.item !== ref?.tabela?.item)) && ref) c.compensacao.custoPorHa = ref;
+    const ref = item ? custoPortariaCorrigido(tabelas.custos as unknown as TabelaCustosIpca, item, c.compensacao.correcao ?? null) : null;
+    const atual = c.compensacao.custoPorHa.tabela;
+    const outraReferencia = atual !== null && ref !== null && (atual.id !== ref.tabela?.id || atual.item !== ref.tabela?.item || atual.versao !== ref.tabela?.versao);
+    if ((vazioP(c.compensacao.custoPorHa) || outraReferencia) && ref) c.compensacao.custoPorHa = ref;
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (vazioP(c.clima.preco) && preco) c.clima.preco = preco;
@@ -704,8 +709,8 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
           `Emissão de CO₂, ${nome}`,
           E,
           "tCO2",
-          "E = A × M × FC × FE × 10⁻³",
-          `${num(A, 2)} × ${numCurto(M, 3)} × ${numCurto(FC, 3)} × ${numCurto(FE, 1)} × 10⁻³ = ${num(E, 2)} tCO₂`,
+          "E = A × M × FC × FE ÷ 1.000",
+          `${num(A, 2)} × ${numCurto(M, 3)} × ${numCurto(FC, 3)} × ${numCurto(FE, 1)} ÷ 1.000 = ${num(E, 2)} tCO₂`,
           [ent("A (área efetiva)", hectares(A)), entP("M (t de matéria seca/ha)", e.material, numCurto(M, 3)), entP("FC", e.fatorCombustao, numCurto(FC, 3)), entP("FE (g/kg)", e.fatorEmissao, numCurto(FE, 1))],
           S.clima,
         );
@@ -742,6 +747,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     const areaPerda = numero("comp.perda", "Projeto para a perda interina", aPerda, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aPerda, 4)} ha`, [ent("Perda interina", haAno(tot, 2)), ent("Ganho por hectare de projeto (convenção do CAOMA)", `${num(HA_ANO_POR_HA_PROJETO, 2)} ha-ano`, S.perda)], S.perda);
     const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aRes, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aRes, 4)} ha`, [ent("Dano residual", `${num(res, 2)} ha equivalentes`), ent("Ganho permanente", "90%", S.residuo)], S.residuo);
     const areaTotal = numero("comp.total", "Compensação total", aPerda + aRes, "ha", "Projeto da perda interina + projeto do residual", `${num(aPerda, 4)} + ${num(aRes, 4)} = ${num(aPerda + aRes, 4)} ha`, [], S.perda);
+    conferirCorrecao(L, "recuperar", S.recuperacao, caso.compensacao.correcao);
     const custo = custoDaCompensacao(L, "recuperar", S.recuperacao, aPerda + aRes, caso.compensacao);
     compensacao = { areaPerda, areaResiduo, areaTotal, custo };
   }
@@ -914,7 +920,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   });
   const dm = caso.danoMoral;
   const criteriosDm = [dm.contribuicaoCausal, dm.situacaoSocioeconomica, dm.extensaoPerenidade, dm.gravidadeCulpa, dm.proveitoObtido];
-  if (dm.valorArbitrado !== null && criteriosDm.some(vazio)) L.erro("dano_moral", "dm.criterios", "O dano moral coletivo é arbitrado com motivação: explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
+  if (dm.valorArbitrado !== null && criteriosDm.some(vazio)) L.aviso("dano_moral", "dm.criterios", "O dano moral coletivo é arbitrado com motivação: explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
   if (restrita && dm.poluicaoAtmosferica.resposta !== "sim") {
     L.aviso("dano_moral", "dm.poluicao", "Na queima restrita a pastagem ou palhada, o dano moral coletivo só cabe se demonstrada poluição atmosférica relevante.", S.objeto);
   }

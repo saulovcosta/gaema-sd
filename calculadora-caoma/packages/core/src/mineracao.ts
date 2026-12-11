@@ -6,7 +6,7 @@
  * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
-import { areaParaPerda, areaParaResiduo, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
+import { areaParaPerda, areaParaResiduo, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
@@ -28,7 +28,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 4 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 5 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -321,10 +321,12 @@ export function exemploMineracaoComProveito(): CasoMineracao {
 
 export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: TabelasTriagem): CasoMineracao {
   const c = JSON.parse(JSON.stringify(caso)) as CasoMineracao;
-  if (tabelas.custosIbama) {
+  {
     const item = itemPortaria(c.compensacao);
-    const ref = item ? parametroDaTabela(tabelas.custosIbama, item) : null;
-    if ((c.compensacao.custoPorHa.valor === null || (c.compensacao.custoPorHa.tabela && c.compensacao.custoPorHa.tabela.item !== ref?.tabela?.item)) && ref) c.compensacao.custoPorHa = ref;
+    const ref = item ? custoPortariaCorrigido(tabelas.custos as unknown as TabelaCustosIpca, item, c.compensacao.correcao ?? null) : null;
+    const atual = c.compensacao.custoPorHa.tabela;
+    const outraReferencia = atual !== null && ref !== null && (atual.id !== ref.tabela?.id || atual.item !== ref.tabela?.item || atual.versao !== ref.tabela?.versao);
+    if ((c.compensacao.custoPorHa.valor === null || outraReferencia) && ref) c.compensacao.custoPorHa = ref;
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (c.clima.preco.valor === null && preco) c.clima.preco = preco;
@@ -635,6 +637,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     const areaPerda = numero("comp.perda", "Projeto para a perda interina", aP, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aP, 4)} ha`, [ent("Ganho por hectare de projeto (convenção do CAOMA)", "20,25 ha-ano", S.perda)], S.perda);
     const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aR, 4)} ha`, [], S.residuo);
     const areaTotal = numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], S.perda, "Dimensionamento didático da convenção da seção 3.3; o projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.");
+    conferirCorrecao(L, "recuperar", S.plano, caso.compensacao.correcao);
     const custo = custoDaCompensacao(L, "recuperar", S.plano, aP + aR, caso.compensacao);
     if (caso.compensacao.tecnica === "conducao") L.info("recuperar", "comp.conducao", "A condução da regeneração só se adota, na cava ou na área de compensação, se o diagnóstico demonstrar sua suficiência.", S.plano);
     compensacao = { areaPerda, areaResiduo, areaTotal, custo };
@@ -787,7 +790,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   });
   const dm = caso.danoMoral;
   const crit = [dm.contribuicaoCausal, dm.situacaoSocioeconomica, dm.extensaoPerenidade, dm.gravidadeCulpa, dm.proveitoObtido];
-  if (dm.valorArbitrado !== null && crit.some(vazio)) L.erro("dano_moral", "dm.criterios", "Explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
+  if (dm.valorArbitrado !== null && crit.some(vazio)) L.aviso("dano_moral", "dm.criterios", "Explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
   const dmOk = dm.valorArbitrado !== null && !crit.some(vazio);
   P({ id: "dano_moral", nome: "Dano moral coletivo (fora dos subtotais)", estado: dmOk ? "quantificada" : "pendente_prova", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "registro", motivo: dmOk ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.", diligencia: dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
 
