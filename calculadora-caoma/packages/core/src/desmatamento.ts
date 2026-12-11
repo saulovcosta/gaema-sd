@@ -121,6 +121,7 @@ export function atribuicaoDesmatamento(caso: Caso): ResultadoAtribuicao {
     {
       regra: "Supressão irregular do evento abaixo de 20 ha, com área de preservação permanente abaixo de 5 ha, em uma só comarca",
       fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, e 7º, §§ 1º e 2º",
+      diligencia: "Medir a área suprimida e verificar se alcança mais de uma comarca.",
     },
     [
       REGRA_SOMA_RITO,

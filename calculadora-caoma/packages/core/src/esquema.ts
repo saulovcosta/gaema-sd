@@ -6,7 +6,7 @@
  *
  * Importar um arquivo antigo produz o mesmo resultado que o caso equivalente no formato atual.
  */
-import { deducaoVazia, type DeducaoOutraEsfera } from "./apoio";
+import { deducaoVazia, TIPOS_DEDUCAO, type DeducaoOutraEsfera, type TipoDeducao } from "./apoio";
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
 import type { CompensacaoModulo, CorrecaoIpca, RestauracaoAtiva } from "./apoio";
@@ -450,6 +450,15 @@ function numerosOuNulo<T extends object>(o: T, chaves: (keyof T)[]): void {
 function normalizarDeducoes(dados: unknown, avisos: string[]): DeducaoOutraEsfera[] {
   return lista(dados, (id) => deducaoVazia(id), "deducoes", avisos).map((x) => {
     x.esfera = escolher(x.esfera, ["administrativa", "penal", "civel"] as const, "administrativa");
+    const bruto = x as unknown as Record<string, unknown>;
+    const tipos = Object.keys(TIPOS_DEDUCAO) as TipoDeducao[];
+    if (typeof bruto.tipo === "string" && (tipos as string[]).includes(bruto.tipo)) x.tipo = bruto.tipo as TipoDeducao;
+    else {
+      // Arquivo anterior à 1.3.1: o tipo vem da marca de multa e da esfera; acordo cível fica sem tipo, com aviso.
+      x.tipo = bruto.multa === true ? "multa_administrativa" : x.esfera === "penal" ? "prestacao_pecuniaria" : x.esfera === "administrativa" ? "projeto_orgao_ambiental" : null;
+      avisos.push(`Dedução ${x.id}: o tipo do pagamento ou da execução passou a ser obrigatório; confira o tipo atribuído (${x.tipo ? TIPOS_DEDUCAO[x.tipo].nome : "nenhum"}).`);
+    }
+    if (x.tipo) x.esfera = TIPOS_DEDUCAO[x.tipo].esfera;
     x.valor = numeroOuNulo(x.valor);
     x.multa = x.multa === true;
     x.parcela = typeof x.parcela === "string" ? x.parcela : "";

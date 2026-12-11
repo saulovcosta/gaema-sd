@@ -601,6 +601,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
             { rotulo: "Clima, a pagar em dinheiro", numero: c.climaDinheiro },
             { rotulo: "A pagar em dinheiro", numero: c.dinheiro, classe: "total" as const, campo: "dinheiro" },
             { rotulo: "Esforço total (executar + pagar)", numero: c.esforco, classe: "soma" as const, campo: "esforco" },
+            { rotulo: "Esforço por hectare atingido", numero: c.esforcoPorHa },
           ],
           notas: c.notas,
           origem: c.climaDinheiro ? [{ numero: c.climaDinheiro, nome: "o clima em dinheiro" }] : [],

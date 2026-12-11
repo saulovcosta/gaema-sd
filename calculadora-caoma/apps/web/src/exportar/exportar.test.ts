@@ -139,7 +139,7 @@ const temPdftotext = ((): boolean => {
   }
 })();
 
-async function pdfEmTexto(doc: Documento): Promise<{ texto: string; paginas: number }> {
+async function pdfEmTexto(doc: Documento): Promise<{ texto: string; paginas: number; porPagina: string[] }> {
   const { default: pdfMake } = await import("pdfmake/build/pdfmake");
   const dir = fileURLToPath(new URL("./fontes/", import.meta.url));
   const vfs: Record<string, string> = {};
@@ -151,7 +151,8 @@ async function pdfEmTexto(doc: Documento): Promise<{ texto: string; paginas: num
   writeFileSync(arquivo, await saida.getBuffer());
   const texto = execFileSync("pdftotext", ["-layout", arquivo, "-"]).toString("utf8");
   const paginas = Number(/Pages:\s+(\d+)/.exec(execFileSync("pdfinfo", [arquivo]).toString("utf8"))?.[1] ?? NaN);
-  return { texto, paginas };
+  const porPagina = Array.from({ length: paginas }, (_, i) => execFileSync("pdftotext", ["-f", String(i + 1), "-l", String(i + 1), arquivo, "-"]).toString("utf8"));
+  return { texto, paginas, porPagina };
 }
 
 const memorias = (): { nome: string; doc: Documento }[] => {
@@ -191,10 +192,48 @@ describe("Versão 1.3.0: texto extraído do Word e do PDF", () => {
     expect(textos[1]).toContain("R$ 1.898,15");
   }, 60000);
 
-  it.skipIf(!temPdftotext)("PDF da memória do exemplo 9.1: síntese antes do anexo e até 16 páginas (eram 25 na versão 1.2.2)", async () => {
+  it.skipIf(!temPdftotext)("PDF da memória do exemplo 9.1: síntese antes do anexo e até 15 páginas (eram 25 na versão 1.2.2)", async () => {
     const d = exemploSupressao91();
     const { texto, paginas } = await pdfEmTexto(gerarMemoria(d, calcularCaso(d), META));
     expect(texto.indexOf("EM RESUMO")).toBeLessThan(texto.indexOf("ANEXO: DETALHAMENTO DO CÁLCULO"));
-    expect(paginas).toBeLessThanOrEqual(16);
+    expect(paginas).toBeLessThanOrEqual(15);
   }, 60000);
+
+  it.skipIf(!temPdftotext)("1.3.1: nenhuma página termina em título, a última traz o Encerramento, rodapé só com endereço e página", async () => {
+    for (const { nome, doc } of memorias()) {
+      const { paginas, porPagina } = await pdfEmTexto(doc);
+      const titulos = doc.blocos.filter((b) => b.tipo === "titulo").map((b) => (b.tipo === "titulo" && b.nivel !== 3 ? b.texto.toLocaleUpperCase("pt-BR") : "texto" in b ? b.texto : ""));
+      for (let i = 0; i < paginas; i += 1) {
+        const linhas = (porPagina[i] ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/Quadra 202 Norte|CEP: 77\.006|^Página \d+ de \d+$/.test(l));
+        const ultima = linhas[linhas.length - 1] ?? "";
+        expect(titulos.includes(ultima), `${nome}, página ${i + 1} termina em título: ${ultima}`).toBe(false);
+        expect(/^Quadro \d+\./.test(ultima), `${nome}, página ${i + 1} termina em legenda`).toBe(false);
+        expect(porPagina[i], `${nome}: aviso fora do rodapé`).not.toContain("Documento de apoio gerado pela calculadora, versão de teste.\nPágina");
+      }
+      expect(porPagina[paginas - 1], nome).toContain("ENCERRAMENTO");
+    }
+  }, 90000);
+
+  it.skipIf(!temPdftotext)("1.3.1: Word e PDF trazem os mesmos títulos, parágrafos e itens, na mesma ordem", async () => {
+    const tira = (t: string): string => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/\s+/g, "");
+    for (const { nome, doc } of memorias()) {
+      const pdf = (await pdfEmTexto(doc)).texto.replace(/\s+/g, "");
+      const docx = tira(lerDoZip(await Packer.toBuffer(montarDocx(doc)), "word/document.xml"));
+      let posP = 0;
+      let posD = 0;
+      for (const b of doc.blocos) {
+        if (b.tipo === "tabela") continue;
+        const partes = b.tipo === "lista" ? b.itens : [b.tipo === "titulo" && b.nivel !== 3 ? b.texto.toLocaleUpperCase("pt-BR") : b.texto];
+        for (const x of partes) {
+          const k = x.replace(/^\s*[a-z]{1,2}\)\s+/, "").replace(/\s+/g, "").slice(0, 60);
+          const iP = pdf.indexOf(k, posP);
+          const iD = docx.indexOf(k, posD);
+          expect(iP, `${nome}: PDF sem "${x.slice(0, 60)}"`).toBeGreaterThanOrEqual(0);
+          expect(iD, `${nome}: Word sem "${x.slice(0, 60)}"`).toBeGreaterThanOrEqual(0);
+          posP = iP;
+          posD = iD;
+        }
+      }
+    }
+  }, 90000);
 });

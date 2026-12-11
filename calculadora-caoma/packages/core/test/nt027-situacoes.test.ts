@@ -44,8 +44,8 @@ describe("Deduções de outra esfera no incêndio (seção 2.2)", () => {
   it("abate o pago pelo mesmo objeto, até o valor da parcela; a multa não", () => {
     const c = exemploIncendioNT027();
     c.deducoes = [
-      { id: "a", esfera: "administrativa", parcela: "clima", descricao: "pago (exemplo)", valor: 1000, prova: "guia", multa: false },
-      { id: "b", esfera: "administrativa", parcela: "clima", descricao: "multa (exemplo)", valor: 5000, prova: "auto", multa: true },
+      { id: "a", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "clima", descricao: "pago (exemplo)", valor: 1000, prova: "guia", multa: false },
+      { id: "b", tipo: "multa_administrativa", esfera: "administrativa", parcela: "clima", descricao: "multa (exemplo)", valor: 5000, prova: "auto", multa: true },
     ];
     const r = calc(c).deducoes;
     perto(r.total?.valor, 1000);

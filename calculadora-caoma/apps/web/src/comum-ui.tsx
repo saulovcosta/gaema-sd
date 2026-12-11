@@ -2,8 +2,8 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, NOME_ESFERA, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
@@ -550,16 +550,23 @@ export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: 
           <legend>{d.descricao || `Pagamento ${i + 1}`}</legend>
           <div className="parametro-grade">
             <Selecao
-              rotulo="Esfera"
-              valor={d.esfera}
-              opcoes={(Object.keys(NOME_ESFERA) as (keyof typeof NOME_ESFERA)[]).map((k) => ({ valor: k, rotulo: NOME_ESFERA[k].charAt(0).toUpperCase() + NOME_ESFERA[k].slice(1) }))}
-              onChange={(v) => p.alterar((l) => void (l[i]!.esfera = v as DeducaoOutraEsfera["esfera"]))}
+              rotulo="Tipo do pagamento ou da execução"
+              valor={d.tipo ?? ""}
+              opcoes={[{ valor: "", rotulo: "Escolha" }, ...(Object.keys(TIPOS_DEDUCAO) as TipoDeducao[]).map((k) => ({ valor: k, rotulo: `${TIPOS_DEDUCAO[k].nome} (${TIPOS_DEDUCAO[k].base})${TIPOS_DEDUCAO[k].bloqueio ? ": sanção, não se abate" : ""}` }))]}
+              onChange={(v) =>
+                p.alterar((l) => {
+                  const t = v === "" ? null : (v as TipoDeducao);
+                  l[i]!.tipo = t;
+                  if (t) l[i]!.esfera = TIPOS_DEDUCAO[t].esfera;
+                  l[i]!.multa = false;
+                })
+              }
+              ajuda={d.tipo && TIPOS_DEDUCAO[d.tipo].bloqueio ? TIPOS_DEDUCAO[d.tipo].bloqueio ?? undefined : undefined}
             />
             <Selecao rotulo="Parcela do mesmo objeto" valor={d.parcela} opcoes={[{ valor: "", rotulo: "Escolha" }, ...p.parcelas.map((x) => ({ valor: x.id, rotulo: x.nome }))]} onChange={(v) => p.alterar((l) => void (l[i]!.parcela = v))} />
             <CampoTexto rotulo="Descrição" valor={d.descricao} onChange={(v) => p.alterar((l) => void (l[i]!.descricao = v))} exemplo="Projeto aprovado no órgão ambiental, prestação pecuniária" />
             <CampoNumero rotulo="Valor pago ou executado" unidade="R$" valor={d.valor} onChange={(v) => p.alterar((l) => void (l[i]!.valor = v))} />
             <CampoTexto rotulo="Prova" valor={d.prova} onChange={(v) => p.alterar((l) => void (l[i]!.prova = v))} exemplo="Comprovante, termo de recebimento, relatório aprovado" />
-            <Marcar rotulo="É multa (inclusive convertida em serviços)" valor={d.multa} onChange={(v) => p.alterar((l) => void (l[i]!.multa = v))} />
           </div>
           <button type="button" className="botao discreto" onClick={() => p.alterar((l) => void l.splice(i, 1))}>
             Remover este pagamento

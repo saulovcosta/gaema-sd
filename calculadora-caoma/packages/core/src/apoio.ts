@@ -288,8 +288,50 @@ export const NOME_ESFERA: Record<EsferaDeducao, string> = {
   civel: "outra ação ou acordo cível",
 };
 
+/**
+ * Tipo do pagamento ou da execução em outra esfera (versão 1.3.1). As sanções nunca se abatem; os tipos
+ * reparatórios abatem-se pelo mesmo objeto, na extensão demonstrada e até a parcela (NT 026/2026, seção 7.1).
+ */
+export type TipoDeducao =
+  | "prestacao_pecuniaria"
+  | "composicao_transacao"
+  | "reparacao_suspensao"
+  | "valor_minimo_sentenca"
+  | "projeto_orgao_ambiental"
+  | "multa_administrativa"
+  | "multa_convertida"
+  | "multa_penal"
+  | "servicos_comunidade";
+
+export interface InfoTipoDeducao {
+  nome: string;
+  esfera: EsferaDeducao;
+  base: string;
+  /** Sanção: nunca se abate; a mensagem diz por quê. */
+  bloqueio: string | null;
+}
+
+export const TIPOS_DEDUCAO: Record<TipoDeducao, InfoTipoDeducao> = {
+  prestacao_pecuniaria: { nome: "Prestação pecuniária penal", esfera: "penal", base: "Lei nº 9.605/1998, art. 12", bloqueio: null },
+  composicao_transacao: { nome: "Composição do dano para a transação penal", esfera: "penal", base: "Lei nº 9.605/1998, art. 27", bloqueio: null },
+  reparacao_suspensao: { nome: "Reparação comprovada na suspensão condicional do processo", esfera: "penal", base: "Lei nº 9.605/1998, art. 28, I", bloqueio: null },
+  valor_minimo_sentenca: { nome: "Valor mínimo de reparação fixado na sentença penal e pago", esfera: "penal", base: "Lei nº 9.605/1998, art. 20", bloqueio: null },
+  projeto_orgao_ambiental: { nome: "Reparação executada em projeto aprovado pelo órgão ambiental", esfera: "administrativa", base: "NT 026/2026, seção 7.1", bloqueio: null },
+  multa_administrativa: { nome: "Multa administrativa", esfera: "administrativa", base: "CF, art. 225, § 3º", bloqueio: "A multa administrativa é sanção: não mede o dano e não se abate da reparação (CF, art. 225, § 3º; NT 026/2026, seção 7.1)." },
+  multa_convertida: { nome: "Multa convertida em serviços ambientais", esfera: "administrativa", base: "Decreto nº 6.514/2008, arts. 141 e 143", bloqueio: "A multa convertida em serviços ambientais continua sanção: a conversão não recai sobre a reparação do dano da própria infração, e o autuado continua obrigado a repará-lo (Decreto nº 6.514/2008, arts. 141 e 143)." },
+  multa_penal: { nome: "Multa penal", esfera: "penal", base: "NT 026/2026, seção 7.1", bloqueio: "A multa penal é sanção penal propriamente dita e não se abate da reparação (NT 026/2026, seção 7.1)." },
+  servicos_comunidade: { nome: "Prestação de serviços à comunidade", esfera: "penal", base: "NT 026/2026, seção 7.1", bloqueio: "A prestação de serviços à comunidade é sanção penal propriamente dita e não se abate da reparação (NT 026/2026, seção 7.1)." },
+};
+
+/** Rótulo do tipo para quadros e listas. */
+export function nomeDeducao(d: DeducaoOutraEsfera): string {
+  return d.tipo ? `${TIPOS_DEDUCAO[d.tipo].nome} (${TIPOS_DEDUCAO[d.tipo].base})` : "tipo não escolhido";
+}
+
 export interface DeducaoOutraEsfera {
   id: string;
+  /** Tipo do pagamento ou da execução; define a esfera e se pode ser abatido. */
+  tipo: TipoDeducao | null;
   esfera: EsferaDeducao;
   /** Id da parcela do mesmo objeto (recuperação, compensação, clima, proveito...). */
   parcela: string;
@@ -302,7 +344,7 @@ export interface DeducaoOutraEsfera {
 }
 
 export function deducaoVazia(id: string): DeducaoOutraEsfera {
-  return { id, esfera: "administrativa", parcela: "", descricao: "", valor: null, prova: "", multa: false };
+  return { id, tipo: null, esfera: "administrativa", parcela: "", descricao: "", valor: null, prova: "", multa: false };
 }
 
 export interface ResultadoDeducoes {
@@ -332,7 +374,10 @@ export function conciliarDeducoes(
   for (const x of lista) {
     const p = parcelas.find((k) => k.id === x.parcela);
     let motivo = "";
-    if (x.multa) motivo = `A multa, ainda que convertida em serviços ambientais, é sanção e não se abate (${secaoMulta}).`;
+    const info = x.tipo ? TIPOS_DEDUCAO[x.tipo] : null;
+    if (info?.bloqueio) motivo = info.bloqueio;
+    else if (x.multa) motivo = `A multa, ainda que convertida em serviços ambientais, é sanção e não se abate (${secaoMulta}).`;
+    else if (!info) motivo = "Escolha o tipo do pagamento ou da execução: só os tipos reparatórios se abatem.";
     else if (x.valor === null || !Number.isFinite(x.valor) || x.valor <= 0) motivo = "Sem valor informado.";
     else if (vazio(x.prova)) motivo = "Sem prova do pagamento ou da execução: o abatimento só vale na extensão demonstrada.";
     else if (!p) motivo = "Escolha a parcela do mesmo objeto.";
@@ -366,7 +411,7 @@ export function conciliarDeducoes(
           "R$",
           "Σ min(valor comprovado, saldo da parcela do mesmo objeto)",
           aceitas.map((a) => reais(a.abatido)).join(" + ") + ` = ${reais(soma)}`,
-          aceitas.map((a) => ent(`${NOME_ESFERA[a.deducao.esfera]}: ${a.deducao.descricao || a.deducao.id}`, `${reais(a.abatido)} na parcela ${parcelas.find((k) => k.id === a.parcela)?.nome ?? a.parcela}`, a.deducao.prova)),
+          aceitas.map((a) => ent(`${nomeDeducao(a.deducao)}: ${a.deducao.descricao || a.deducao.id}`, `${reais(a.abatido)} na parcela ${parcelas.find((k) => k.id === a.parcela)?.nome ?? a.parcela}`, a.deducao.prova)),
           secao,
           "O que a outra esfera não alcançou continua exigível. Não muda o valor do dano: abate o que já foi pago ou executado.",
         )
@@ -417,7 +462,7 @@ export function restauracaoAtivaVazia(): RestauracaoAtiva {
 
 export interface QuitacaoEmEspecie {
   parcela: string;
-  situacao: "quitada em espécie" | "quitada em parte" | "a verificar nos marcos" | "não alcançada";
+  situacao: "quitado em espécie" | "quitado em parte" | "pendente de prova" | "a verificar nos marcos" | "não alcançada";
   detalhe: string;
 }
 
@@ -482,13 +527,13 @@ export function avaliarRestauracaoAtiva(
   const lesada = r.areaLesadaHa ?? 0;
   if (e.areaRecuperar !== null && lesada > 0) {
     const ok = lesada + 1e-9 >= e.areaRecuperar;
-    quitacao.push({ parcela: "Recuperação da área atingida", situacao: ok ? "quitada em espécie" : "quitada em parte", detalhe: ok ? `${hectares(lesada)} restaurados na própria área.` : `${hectares(lesada)} de ${hectares(e.areaRecuperar)}; faltam ${hectares(e.areaRecuperar - lesada)}.` });
+    quitacao.push({ parcela: "Recuperação da área atingida", situacao: ok ? "quitado em espécie" : "quitado em parte", detalhe: ok ? `${hectares(lesada)} restaurados na própria área.` : `${hectares(lesada)} de ${hectares(e.areaRecuperar)}; faltam ${hectares(e.areaRecuperar - lesada)}.` });
   } else quitacao.push({ parcela: "Recuperação da área atingida", situacao: "não alcançada", detalhe: "Sem restauração informada na própria área." });
   const receptora = r.areaReceptoraHa ?? 0;
   if (e.areaCompensacao !== null && receptora > 0) {
     const exigida = e.areaCompensacao / fatorGanho;
     const ok = receptora + 1e-9 >= exigida;
-    quitacao.push({ parcela: "Compensação (área receptora adicional)", situacao: ok ? "quitada em espécie" : "quitada em parte", detalhe: (ok ? `${hectares(receptora)} em área receptora adicional, para ${hectares(exigida)} exigidos` : `${hectares(receptora)} de ${hectares(exigida)} exigidos; faltam ${hectares(exigida - receptora)}`) + (fatorGanho !== 1 ? ` (área da conta, ${hectares(e.areaCompensacao)}, ÷ ganho demonstrado em parecer, ${num(fatorGanho, 2)}).` : ".") });
+    quitacao.push({ parcela: "Compensação (área receptora adicional)", situacao: ok ? "quitado em espécie" : "quitado em parte", detalhe: (ok ? `${hectares(receptora)} em área receptora adicional, para ${hectares(exigida)} exigidos` : `${hectares(receptora)} de ${hectares(exigida)} exigidos; faltam ${hectares(exigida - receptora)}`) + (fatorGanho !== 1 ? ` (área da conta, ${hectares(e.areaCompensacao)}, ÷ ganho demonstrado em parecer, ${num(fatorGanho, 2)}).` : ".") });
     if (vazio(r.diagnosticoReceptora)) L.aviso(passo, "restauracao.diagnostico", "Restauração ativa: informe o diagnóstico da área receptora (potencial de regeneração).", secao);
   } else quitacao.push({ parcela: "Compensação (área receptora adicional)", situacao: "não alcançada", detalhe: "Sem restauração informada em área receptora adicional." });
   quitacao.push({
@@ -496,6 +541,20 @@ export function avaliarRestauracaoAtiva(
     situacao: "a verificar nos marcos",
     detalhe: e.climaSoCo2Adicional ? "Só o ganho de CO₂ adicional à rebrota, medido nos marcos, com parecer (NT 027/2026, seção 3.5)." : "Na medida do carbono fixado e verificado nos marcos.",
   });
+  // Campos obrigatórios (versão 1.3.1): sem eles, o que seria quitado fica pendente de prova.
+  const faltam: string[] = [];
+  if (r.tecnica === null) faltam.push("técnica");
+  if (r.custoComprovado.valor === null || vazio(r.custoComprovado.fonte) || r.custoComprovado.dataBase === null) faltam.push("custo comprovado, com fonte e data-base");
+  if (vazio(r.marcos)) faltam.push("marcos de verificação");
+  if (receptora > 0 && vazio(r.diagnosticoReceptora)) faltam.push("diagnóstico da área receptora");
+  if (faltam.length) {
+    for (const q of quitacao)
+      if (q.situacao === "quitado em espécie" || q.situacao === "quitado em parte") {
+        q.situacao = "pendente de prova";
+        q.detalhe = `${q.detalhe} Falta: ${faltam.join("; ")}.`;
+      }
+    L.aviso(passo, "restauracao.obrigatorios", `Restauração ativa pendente de prova: falta ${faltam.join("; ")}.`, secao);
+  }
   L.info(passo, "restauracao.naoAbate", "A restauração ativa cumpre em espécie, mas não reduz a medida do dano: nunca abate a perda passada, as sanções nem o dano moral coletivo.", secao);
   return { quitacao, fatorGanho, custo };
 }

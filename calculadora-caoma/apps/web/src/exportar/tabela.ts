@@ -76,3 +76,25 @@ export function fracoesPorConteudo(b: Tabela): number[] {
   const total = fr.reduce((a, c) => a + c, 0);
   return fr.map((f) => f / total);
 }
+
+/**
+ * Hífen comum em todo o texto (versão 1.3.1): o hífen não separável (U+2011) e o hífen tipográfico (U+2010),
+ * vindos de texto colado, viram "-" no Word e no PDF ("data-base", "hectares-ano", "converte-se").
+ */
+export function hifenComum(t: string): string {
+  return t.replace(/[‐‑]/g, "-");
+}
+
+export function documentoComHifenComum<D extends { titulo: string; subtitulo: string; rodape: string; blocos: Bloco[] }>(doc: D): D {
+  const b = (x: Bloco): Bloco => {
+    switch (x.tipo) {
+      case "tabela":
+        return { ...x, legenda: hifenComum(x.legenda), cabecalho: x.cabecalho.map(hifenComum), linhas: x.linhas.map((l) => l.map(hifenComum)) };
+      case "lista":
+        return { ...x, itens: x.itens.map(hifenComum) };
+      default:
+        return "texto" in x ? ({ ...x, texto: hifenComum(x.texto) } as Bloco) : x;
+    }
+  };
+  return { ...doc, titulo: hifenComum(doc.titulo), subtitulo: hifenComum(doc.subtitulo), rodape: hifenComum(doc.rodape), blocos: doc.blocos.map(b) };
+}

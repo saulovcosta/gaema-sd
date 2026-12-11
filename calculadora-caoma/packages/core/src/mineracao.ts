@@ -364,6 +364,8 @@ export interface CenarioMineracao {
   climaDinheiro: Numero | null;
   dinheiro: Numero;
   esforco: Numero;
+  /** Esforço total por hectare (área lavrada), como no desmatamento. */
+  esforcoPorHa: Numero | null;
   parcial: boolean;
   notas: string[];
 }
@@ -447,6 +449,10 @@ export function ritoMineracao(caso: CasoMineracao): ResultadoRito {
   );
 }
 
+/** Aviso da esfera federal (NT 028/2026, seção 2.3). */
+export const AVISO_ESFERA_FEDERAL =
+  "A usurpação e a restituição do valor do minério à União interessam à esfera federal: a memória é comunicada, em minuta própria, à ANM e ao MPF. A comunicação não suspende nem exclui a atuação do MPTO na reparação ambiental; se a lavra atingir outro bem da União, examina-se atuação conjunta com o MPF (NT 028/2026, seção 2.3).";
+
 export function atribuicaoMineracao(caso: CasoMineracao): ResultadoAtribuicao {
   const a = caso.atribuicao;
   const obs = [
@@ -458,7 +464,7 @@ export function atribuicaoMineracao(caso: CasoMineracao): ResultadoAtribuicao {
     const d = a.descricao;
     obs.push(`Gaema, frente de solos degradados, sem critério automático de área. Descrição: extensão direta ${d.extensaoDireta || "não informada"}; extensão indireta ${d.extensaoIndireta || "não informada"}; volume ${d.volume || "não informado"}; frentes ${d.frentes || "não informadas"}; magnitude ${d.magnitude || "não informada"}.`);
   }
-  return sugerirAtribuicao(
+  const res = sugerirAtribuicao(
     [
       {
         orgao: "regional",
@@ -480,6 +486,22 @@ export function atribuicaoMineracao(caso: CasoMineracao): ResultadoAtribuicao {
     { regra: "Atividades sujeitas exclusivamente a licenciamento municipal ou a licenciamento estadual simplificado e de adesão por compromisso, e demais casos abaixo dos critérios regionais", fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, 3º, X, e 7º, §§ 1º e 2º" },
     obs,
   );
+  // Grande escala ou degradação de solo fora do polígono: a frente de solos do Gaema aparece sempre, como
+  // possibilidade por encaminhamento, sem critério automático de área.
+  const solos = a.grandeEscala.resposta === "sim" || caso.rito.efeitoExterno.resposta === "sim";
+  const g = res.sugestoes.find((x) => x.orgao === "gaema");
+  if (solos && g && !g.regra.includes("sem critério automático de área")) g.regra = `${g.regra}; por encaminhamento com anuência do promotor natural, sem critério automático de área`;
+  if (solos && !g) {
+    res.sugestoes.push({
+      orgao: "gaema",
+      nome: "Gaema, frente de solos degradados",
+      situacao: "pendente",
+      regra: "Pode caber por encaminhamento com anuência do promotor natural, sem critério automático de área",
+      fonte: "Portaria GAEMA nº 001/2026, art. 17, IV",
+      diligencias: ["Descrever extensão direta e indireta, volume, número de frentes e magnitude da degradação; obter a anuência do promotor natural."],
+    });
+  }
+  return res;
 }
 
 export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
@@ -757,7 +779,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     else if (x.resposta === "nao_apurado") L.aviso("rito", `uniao.${nome.slice(0, 12)}`, `Não apurado se a lavra atingiu ${nome}. Havendo, examina-se a atuação conjunta com o MPF.`, S.uniao);
   }
   for (const a of alertaUniao) L.aviso("rito", "uniao", a, S.uniao);
-  L.info("resultado", "anm.mpf", "A usurpação e a restituição do valor do minério à União interessam à esfera federal: a memória é comunicada, em minuta própria, à ANM e ao MPF.", S.uniao);
+  L.info("resultado", "anm.mpf", AVISO_ESFERA_FEDERAL, S.uniao);
 
   // Parcelas
   const parcelas: Parcela[] = [];
@@ -803,7 +825,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
   if (caso.multaInformada !== null) L.info("resultado", "multa", `Multa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não abate a reparação nem serve de teto ou de piso.`, S.multa);
 
-  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas });
+  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area });
   const rito = ritoMineracao(caso);
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
 
@@ -840,7 +862,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
 function cenariosMineracao(
   caso: CasoMineracao,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[] },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null },
 ): CenarioMineracao[] {
   const abertas = x.parcelas.filter((p) => p.estado === "pendente_prova" || p.estado === "exige_pericia");
   const parcial = abertas.length > 0;
@@ -860,6 +882,10 @@ function cenariosMineracao(
       climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima),
       dinheiro: numero(`cen.${id}.dinheiro`, "A pagar em dinheiro", dinheiro, "R$", "Clima em dinheiro + proveito" + (extra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda),
       esforco: numero(`cen.${id}.esforco`, "Esforço total (executar + pagar)", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda),
+      esforcoPorHa:
+        x.areaHa && x.areaHa > 0
+          ? numero(`cen.${id}.esforcoHa`, "Esforço total por hectare", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área lavrada", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área lavrada", `${num(x.areaHa, 2)} ha`)], S.perda)
+          : null,
       parcial,
       notas: [...notas, ...notaParcial],
     };

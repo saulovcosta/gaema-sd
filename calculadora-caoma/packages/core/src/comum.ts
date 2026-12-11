@@ -225,7 +225,7 @@ export const FONTE_ATRIBUICAO = "Resolução CPJ nº 003/2026; Portaria GAEMA n�
  */
 export function sugerirAtribuicao(
   regras: RegraAtribuicao[],
-  local: { regra: string; fonte: string },
+  local: { regra: string; fonte: string; diligencia?: string },
   observacoes: string[],
 ): ResultadoAtribuicao {
   const sugestoes: Sugestao[] = [];
@@ -253,7 +253,7 @@ export function sugerirAtribuicao(
       situacao: alguemSuperior === "nao" ? "sugerida" : "pendente",
       regra: local.regra,
       fonte: local.fonte,
-      diligencias: [],
+      diligencias: alguemSuperior !== "nao" && local.diligencia ? [local.diligencia] : [],
     });
   }
   return {

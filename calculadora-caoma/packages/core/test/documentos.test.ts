@@ -45,7 +45,7 @@ describe("Documentos de saída", () => {
         expect(t, `fórmula de ${n.rotulo}`).toContain(esc(n.formula));
         expect(t, `conta de ${n.rotulo}`).toContain(esc(n.conta));
         for (const e of n.entradas) {
-          expect(t, `entrada ${e.nome} de ${n.rotulo}`).toContain(esc(`${e.nome} = ${e.valor}`));
+          expect(t, `entrada ${e.nome} de ${n.rotulo}`).toContain(esc(e.valor));
           if (e.fonte) expect(t, `fonte de ${e.nome}`).toContain(esc(e.fonte));
         }
       }

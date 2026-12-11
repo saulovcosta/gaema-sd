@@ -13,7 +13,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela, alineaDoItem, fracoesPorConteudo } from "./tabela";
+import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo } from "./tabela";
 import {
   AlignmentType,
   BorderStyle,
@@ -171,6 +171,7 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
 
 /** Monta o arquivo Word. Função pura sobre o documento do núcleo. */
 export function montarDocx(doc: Documento): Document {
+  doc = documentoComHifenComum(doc);
   const quadro = { n: 0 };
   const filete = { style: BorderStyle.SINGLE, size: 8, color: "000000", space: 4 };
   return new Document({
@@ -202,7 +203,7 @@ export function montarDocx(doc: Documento): Document {
                 tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],
                 border: { top: { ...filete, size: 4 } },
                 spacing: { before: 60 },
-                children: [run(`${doc.rodape} Documento de apoio gerado pela calculadora, versão de teste.`, { tamanho: 14 }), run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
+                children: [run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
               }),
             ],
           }),

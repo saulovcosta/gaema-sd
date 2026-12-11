@@ -175,13 +175,13 @@ Fase 6, em 03/10/2026:
 
 ## Subprojeto: Calculadora CAOMA de Dano Ambiental (DEC-038 a DEC-041)
 
-Atualizado em 11/12/2026, versão 1.3.0 (1.3.0: auditoria da 1.2.1, com custos da Portaria corrigidos pelo IPCA, memória com síntese e anexo, restauração ativa, regras de aplicação fora dos documentos; 1.2.2: cabeçalho e endereço das notas do CAOMA nos documentos, com autorização do coordenador do CAOMA; 1.2.1: formatação do Word e do PDF; 1.2.0: dez faltas do mapa; 1.1.0: quadro "O que move o resultado"). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
+Atualizado em 11/12/2026, versão 1.3.1 (1.3.1: deduções por tipo, Encerramento, rodapé das notas, esforço por hectare e resultados finais das notas conferidos; 1.3.0: auditoria da 1.2.1, com custos da Portaria corrigidos pelo IPCA, memória com síntese e anexo, restauração ativa, regras de aplicação fora dos documentos; 1.2.2: cabeçalho e endereço das notas do CAOMA nos documentos, com autorização do coordenador do CAOMA; 1.2.1: formatação do Word e do PDF; 1.2.0: dez faltas do mapa; 1.1.0: quadro "O que move o resultado"). Projeto separado, em `calculadora-caoma/`, com três módulos: desmatamento (NT 026/2026), incêndio (NT 027/2026) e mineração (NT 028/2026). Nível de pronto: **protótipo funcional verificado por testes automáticos**; nada foi conferido pelo CAOMA.
 
-- UNITÁRIO: `npm test` → 301 testes aprovados, entre eles a extração de texto do PDF gerado (pdftotext) e a conferência de que cada número da memória mantém fórmula, conta, entradas e fonte. `npm run typecheck` sem erros.
+- UNITÁRIO: `npm test` → 320 testes aprovados, entre eles a extração de texto do PDF gerado (pdftotext: nenhuma página termina em título, Encerramento na última, Word e PDF com o mesmo texto), a conferência de que cada número da memória mantém fórmula, conta, entradas e fonte, e os resultados finais das NT 026, 027 e 028. `npm run typecheck` sem erros.
 - NAVEGADOR AUTOMATIZADO: `npm run e2e` → 114 de 114 conferências aprovadas no Chromium (inclui axe-core sem violações e nenhum pedido externo).
 - NAVEGADOR AUTOMATIZADO: `npm run e2e:artefato` → todas as conferências aprovadas (build de artefato aberto fora do Claude; seis tamanhos de tela na vertical e na horizontal).
 - Python (`scripts/testar.sh`): 593 aprovados, 1 pulado.
-- Memória do exemplo 9.1 em PDF: 16 páginas (eram 25); meta de 12 não alcançada.
+- Memória do exemplo 9.1 em PDF: 15 páginas (eram 25); meta de cerca de 13 não alcançada sem cortar conteúdo.
 - Página de artefato pública republicada com a 1.3.0 (inclui o cabeçalho da 1.2.2) em 11/12/2026, versão do artefato 1797013201-60cf, com confirmação do usuário; os 13 arquivos publicados conferidos por hash com o build. Uso dentro do Claude: NÃO EXECUTADO.
 - Citações: `calculadora-caoma/docs/Matriz_conferencia_citacoes_calculadora-caoma.md`; IPCA de out/2022 e set/2026 conferido no SIDRA (tabela 1737).
 - NÃO EXECUTADOS: compilação dos aplicativos de celular e de computador; hospedagem com HTTPS; leitor de tela; pessoas usuárias; outros navegadores; celular físico; conferência pelo CAOMA.

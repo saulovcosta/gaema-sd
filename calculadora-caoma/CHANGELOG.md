@@ -2,6 +2,20 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.3.1 (2026-12-11)
+
+Auditoria de 11/12/2026 sobre a 1.3.0.
+
+- Deduções de outra esfera por tipo, cada um com a base: abatem a prestação pecuniária penal (Lei nº 9.605/1998, art. 12), a composição do dano da transação penal (art. 27), a reparação comprovada na suspensão condicional do processo (art. 28, I), o valor mínimo da sentença penal pago (art. 20) e a reparação executada em projeto aprovado pelo órgão ambiental; ficam bloqueadas, com mensagem, a multa administrativa, a multa convertida em serviços (Decreto nº 6.514/2008, arts. 141 e 143), a multa penal e a prestação de serviços à comunidade. Frase fixa no A.18 sobre a independência das instâncias.
+- Restauração ativa: sem técnica, custo comprovado com fonte e data-base, marcos e, havendo área receptora, diagnóstico, o que seria cumprido fica "pendente de prova"; com eles, "quitado em espécie".
+- Fecho de todos os documentos: item "Encerramento" em prosa (versão, data de emissão, nota não normativa, versão de teste); o documento nunca termina em quadro nem em título. A.19 nunca fica vazio e lista só o que não apareceu antes.
+- Rodapé do Word e do PDF só com o endereço e a página, como nas notas; o aviso vai uma vez ao "Em resumo" e ao Encerramento.
+- Hífen comum no lugar de U+2010 e U+2011 em todo o texto do Word e do PDF.
+- Memória vazia: "nenhuma ainda: faltam as entradas do item 3" nas tabelas de triagem e diligência da Promotoria local ("Medir a área suprimida e verificar se alcança mais de uma comarca").
+- Fonte longa repetida aparece por extenso uma vez e remete ao quadro nas demais linhas; contas das formas de cumprir num quadro só. Exemplo 9.1: 15 páginas (meta de cerca de 13 não alcançada sem cortar conteúdo).
+- Mineração: aviso da esfera federal com a atuação do MPTO e a atuação conjunta com o MPF (NT 028/2026, seção 2.3); linha "Gaema, frente de solos degradados" com grande escala ou efeito fora do polígono (Portaria GAEMA nº 001/2026, art. 17, IV).
+- Formas de cumprir com esforço por hectare também no incêndio e na mineração. Testes conferem os resultados finais das notas: NT 026, R$ 37.500, R$ 59.720 e R$ 77.870; NT 027, R$ 7.708 (R$ 771/ha); NT 028, R$ 72.152 (R$ 36.076/ha) e R$ 109.694 (R$ 54.847/ha); dano moral coletivo fora da soma.
+
 ## 1.3.0 (2026-12-11)
 
 Auditoria da versão 1.2.1, aplicada sobre a 1.2.2 (logotipo nos documentos, ainda não publicada).

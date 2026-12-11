@@ -5,13 +5,13 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
-import { NOME_ESFERA, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
+import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
-import { valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
+import { avisoDoDocumento, fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, numCurto, porcento, reais } from "./formato";
 import { CIRCUNSTANCIAS_DM_INCENDIO, type CalculoIncendio, type CasoIncendio, type CircunstanciaDanoMoral, type DanoMoral } from "./incendio";
-import { CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mineracao";
+import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mineracao";
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
 import type { Numero } from "./tipos";
 
@@ -73,10 +73,11 @@ export function blocosNumerosCompactos(numeros: (Numero | null | undefined)[], l
  * Entradas dos números, cada uma uma só vez, agrupadas pela fonte: a fonte longa (laudo, exemplo da nota,
  * tabela) aparece uma vez, com as entradas que vêm dela, seus valores, data-base e tabela.
  */
-export function blocosEntradas(numeros: Numero[], legenda = "Entradas: fonte, data-base e tabela"): Bloco[] {
+export function blocosEntradas(numeros: Numero[], legenda = "Entradas: fonte, data-base e tabela", jaMostrado?: (valor: string, fonte: string) => boolean): Bloco[] {
   const grupos = new Map<string, Set<string>>();
   for (const n of numeros)
     for (const e of n.entradas) {
+      if (jaMostrado?.(e.valor, e.fonte)) continue;
       const fonte = `${e.fonte || "fonte não informada"}${e.tabela ? `; tabela ${e.tabela}` : ""}`;
       const item = `${e.nome} = ${e.valor} (data-base: ${e.dataBase ? dataBR(e.dataBase) : "não informada"})`;
       if (!grupos.has(fonte)) grupos.set(fonte, new Set());
@@ -116,7 +117,7 @@ export function blocosRitoCriterios(rito: ResultadoRito): Bloco[] {
  * atribuição. Com pendência de entrada, as formas de cumprir dão lugar a "cálculo incompleto" e à lista
  * das pendências, sem colunas com R$ 0.
  */
-export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[]; erros: string[]; cenarios: Bloco[]; rito: ResultadoRito; atribuicao: ResultadoAtribuicao; alertas?: string[] }): Bloco[] {
+export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[]; erros: string[]; cenarios: Bloco[]; rito: ResultadoRito; atribuicao: ResultadoAtribuicao; alertas?: string[]; aviso?: string }): Bloco[] {
   const n = o.erros.length;
   const b: Bloco[] = [
     h(2, "Em resumo"),
@@ -126,6 +127,7 @@ export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[
         : "Esta síntese traz a identificação, as parcelas com estado e valor, as formas de cumprir, a faixa do rito e a atribuição. O anexo traz cada número com fórmula, conta, entradas e fonte.",
       n > 0,
     ),
+    ...(o.aviso ? [p(o.aviso)] : []),
     ...(o.alertas ?? []).map(aviso),
     h(2, "1. Identificação"),
     tabela("Identificação", ["Campo", "Conteúdo"], o.identificacao),
@@ -157,12 +159,12 @@ export function blocosAvisosAnexo(lista: { nivel: string; mensagem: string; seca
   return avisos.length ? [h(3, "Avisos"), { tipo: "lista", itens: avisos.map((a) => (a.secao ? `${a.mensagem} (${a.secao})` : a.mensagem)) }] : [];
 }
 
-function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; parcial: boolean; notas: string[] }[]): Bloco[] {
+function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; esforcoPorHa: Numero | null; parcial: boolean; notas: string[] }[]): Bloco[] {
   return [
     tabela(
-      "Formas de cumprir, lado a lado (subtotal antes de monitoramento e garantia)",
-      ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro", "Esforço total", "Observações"],
-      cen.map((c) => [c.titulo, reais(c.fazer.valor), c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado", reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""), reais(c.esforco.valor), c.notas.join(" ") || "nenhuma"]),
+      "Formas de cumprir, lado a lado (subtotal antes de monitoramento e garantia; dano moral coletivo fora da soma)",
+      ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro", "Esforço total", "Esforço por hectare", "Observações"],
+      cen.map((c) => [c.titulo, reais(c.fazer.valor), c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado", reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""), reais(c.esforco.valor), c.esforcoPorHa ? `${reais(c.esforcoPorHa.valor)} (${c.esforcoPorHa.conta})` : "não calculado", c.notas.join(" ") || "nenhuma"]),
     ),
     p("O arranjo em três colunas é da calculadora, para comparar as formas de cumprir: as notas não fixam três cenários."),
   ];
@@ -172,9 +174,9 @@ function blocosDeducoes(lista: DeducaoOutraEsfera[], r: ResultadoDeducoes, parce
   if (lista.length === 0) return [p("Nenhum pagamento ou execução em outra esfera foi informado.")];
   const nome = (id: string): string => parcelas.find((x) => x.id === id)?.nome ?? (id || "não escolhida");
   return [
-    tabela(`Pagamentos ou execuções em outra esfera (${fonte})`, ["Esfera", "Descrição", "Parcela", "Valor", "Abatido", "Motivo"], [
-      ...r.aceitas.map((a) => [NOME_ESFERA[a.deducao.esfera], a.deducao.descricao || "sem descrição", nome(a.parcela), a.deducao.valor !== null ? reais(a.deducao.valor) : "não informado", reais(a.abatido), `prova: ${a.deducao.prova}`]),
-      ...r.recusadas.map((x) => [NOME_ESFERA[x.deducao.esfera], x.deducao.descricao || "sem descrição", nome(x.deducao.parcela), x.deducao.valor !== null ? reais(x.deducao.valor) : "não informado", "R$ 0", x.motivo]),
+    tabela(`Pagamentos ou execuções em outra esfera (${fonte})`, ["Tipo e base", "Descrição", "Parcela", "Valor", "Abatido", "Motivo"], [
+      ...r.aceitas.map((a) => [nomeDeducao(a.deducao), a.deducao.descricao || "sem descrição", nome(a.parcela), a.deducao.valor !== null ? reais(a.deducao.valor) : "não informado", reais(a.abatido), `prova: ${a.deducao.prova}`]),
+      ...r.recusadas.map((x) => [nomeDeducao(x.deducao), x.deducao.descricao || "sem descrição", nome(x.deducao.parcela), x.deducao.valor !== null ? reais(x.deducao.valor) : "não informado", "R$ 0", x.motivo]),
     ]),
     p("O que foi pago ou executado pelo mesmo objeto abate-se na extensão demonstrada, até o valor da parcela; a multa é sanção e não se abate. As deduções não mudam o valor do dano."),
   ];
@@ -245,6 +247,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo],
+    aviso: avisoDoDocumento(rodape("NT 027/2026", meta)),
   });
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Evento"));
@@ -340,25 +343,25 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
   b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 027/2026, seção 2.2"));
   b.push(h(3, "A.8. Execução"));
   b.push(p("Os marcos, o responsável pela verificação, o saldo, a garantia, a destinação e a quitação por parcela são fixados no termo. Um marco de verificação não produz quitação por si."));
-  return { id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b };
+  return fechar({ id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b }, meta);
 }
 
 export function gerarQuesitos(modulo: "incendio" | "mineracao", caso: { identificacao: { procedimento: string; poligono: string; versaoCalculo: string } }, meta: MetaDocumento): Documento {
   const lista = modulo === "incendio" ? QUESITOS_INCENDIO : QUESITOS_MINERACAO;
   const nota = modulo === "incendio" ? "NT 027/2026" : "NT 028/2026";
-  return {
+  return fechar({
     id: "quesitos",
     titulo: "Quesitos para o parecer técnico ou a perícia",
     subtitulo: cabecalho(caso, meta),
     rodape: rodape(nota, meta),
     blocos: [p(`Quesitos do Anexo I da ${nota}, que podem ser adaptados ao caso.`), { tipo: "lista", itens: [...lista] }, p("As respostas integram a memória de cálculo e indicam, para cada número, a fonte e a incerteza.")],
-  };
+  }, meta);
 }
 
 /** Proposta de compromisso: atribui responsabilidade, por isso exige o nexo fundamentado. */
 export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento): Documento {
   const base = { id: "proposta" as const, titulo: "Proposta de compromisso (atribui responsabilidade)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta) };
-  if (!c.imputacao.permitida) return { ...base, blocos: [aviso(`Documento bloqueado. ${c.imputacao.motivo}`)] };
+  if (!c.imputacao.permitida) return fechar({ ...base, blocos: [aviso(`Documento bloqueado. ${c.imputacao.motivo}`)] }, meta);
   const b: Bloco[] = [p("Ponto de partida para a negociação, a adaptar ao caso. Os valores vêm da memória de cálculo anexa.")];
   b.push({
     tipo: "lista",
@@ -366,7 +369,7 @@ export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, me
   });
   b.push(...blocosCenarios(c.cenarios));
   b.push(p("A multa administrativa não abate a reparação. A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória."));
-  return { ...base, blocos: b };
+  return fechar({ ...base, blocos: b }, meta);
 }
 
 // ---------------------------------------------------------------------------
@@ -387,7 +390,8 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     cenarios: blocosCenarios(c.cenarios),
     rito: c.rito,
     atribuicao: c.atribuicao,
-    alertas: [...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
+    alertas: [AVISO_ESFERA_FEDERAL, ...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
+    aviso: avisoDoDocumento(rodape("NT 028/2026", meta)),
   });
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Lavra"));
@@ -499,7 +503,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
   );
   b.push(h(3, "A.9. Execução"));
   b.push(p("As medidas urgentes, a recuperação aprovada e o monitoramento de resultado têm marcos próprios; um único marco não dá quitação de todos os atributos."));
-  return { id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b };
+  return fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta);
 }
 
 /** Minuta de comunicação à ANM e ao MPF (texto da calculadora, a adaptar). */
@@ -517,5 +521,5 @@ export function gerarComunicacaoMineracao(caso: CasoMineracao, c: CalculoMinerac
     p("Segue anexa a memória de cálculo. A comunicação não suspende nem exclui a atuação do Ministério Público do Estado na reparação ambiental, e serve para evitar a dupla cobrança na esfera federal."),
     p("[Local e data]. [Assinatura]."),
   ];
-  return { id: "comunicacao", titulo: "Minuta de comunicação à ANM e ao MPF", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b };
+  return fechar({ id: "comunicacao", titulo: "Minuta de comunicação à ANM e ao MPF", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta);
 }

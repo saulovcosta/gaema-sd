@@ -439,6 +439,8 @@ export interface CenarioIncendio {
   climaDinheiro: Numero | null;
   dinheiro: Numero;
   esforco: Numero;
+  /** Esforço total por hectare (área queimada (fora do desmatamento)), como no desmatamento. */
+  esforcoPorHa: Numero | null;
   parcial: boolean;
   notas: string[];
 }
@@ -961,7 +963,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   }
 
   // Cenários
-  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, proveito: proveitoNum, restrita, parcelas });
+  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva });
 
   if (caso.multaInformada !== null) {
     L.info("resultado", "multa", `Multa administrativa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não mede o dano, não abate a reparação nem serve de teto ou de piso.`, S.multa);
@@ -1012,7 +1014,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
 function montarCenarios(
   caso: CasoIncendio,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; proveito: Numero | null; restrita: boolean; parcelas: Parcela[] },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null },
 ): CenarioIncendio[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro");
   const parcial = abertas.length > 0;
@@ -1034,6 +1036,10 @@ function montarCenarios(
       climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima),
       dinheiro: numero(`cen.${id}.dinheiro`, "A pagar em dinheiro", dinheiro, "R$", "Clima em dinheiro + combate + proveito" + (dinheiroExtra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda),
       esforco: numero(`cen.${id}.esforco`, "Esforço total (executar + pagar)", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda),
+      esforcoPorHa:
+        x.areaHa && x.areaHa > 0
+          ? numero(`cen.${id}.esforcoHa`, "Esforço total por hectare", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área queimada (fora do desmatamento)", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área queimada (fora do desmatamento)", `${num(x.areaHa, 2)} ha`)], S.perda)
+          : null,
       parcial,
       notas: [...notas, ...notaParcial],
     };

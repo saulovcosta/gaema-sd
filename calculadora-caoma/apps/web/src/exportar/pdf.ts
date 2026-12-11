@@ -11,7 +11,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela, alineaDoItem, fracoesPorConteudo } from "./tabela";
+import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo } from "./tabela";
 import { CABECALHO_CAOMA, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
 type Conteudo = Record<string, unknown>;
@@ -91,6 +91,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
 
 /** Definição do PDF (formato do pdfmake). Função pura: pode ser conferida em teste. */
 export function definicaoPdf(doc: Documento): Conteudo {
+  doc = documentoComHifenComum(doc);
   const quadro = { n: 0 };
   return {
     pageSize: "A4",
@@ -103,10 +104,7 @@ export function definicaoPdf(doc: Documento): Conteudo {
         { text: ENDERECO_CAOMA.join("\n"), style: "rodape", alignment: "center", margin: [0, 0, 0, 3] },
         { canvas: [{ type: "line", x1: 0, y1: 0, x2: LARGURA_UTIL, y2: 0, lineWidth: 0.5 }] },
         {
-          columns: [
-            { text: `${doc.rodape} Documento de apoio gerado pela calculadora, versão de teste.`, style: "rodape", width: "*" },
-            { text: `Página ${pagina} de ${total}`, style: "rodape", alignment: "right", width: 80 },
-          ],
+          columns: [{ text: `Página ${pagina} de ${total}`, style: "rodape", alignment: "right", width: "*" }],
           margin: [0, 4, 0, 0],
         },
       ],

@@ -3,7 +3,7 @@
  * A = 10 ha, d = 100%, r = 10%, tA − tE = 3 anos, Tr = 15 anos, sem espera. Base: 30 + 82,5 = 112,5 ha-ano.
  */
 import { describe, expect, it } from "vitest";
-import { calcularCaso, calcularExtrasDesmatamento, exemploRevisao92, exemploSupressao91, type Caso } from "../src/index";
+import { calcularCaso, calcularExtrasDesmatamento, exemploRevisao92, exemploSupressao91, gerarMemoria, type Caso } from "../src/index";
 
 const perto = (v: number | undefined, e: number, tol = 1e-9): void => expect(Math.abs((v ?? NaN) - e), `${v} ≠ ${e}`).toBeLessThanOrEqual(tol);
 const com = (f: (c: Caso) => void): Caso => {
@@ -70,7 +70,7 @@ describe("Troca de técnica no marco (seção 5.4)", () => {
 });
 
 describe("Deduções de outra esfera (seção 7.1 e Quadro 2)", () => {
-  const ded = (x: Partial<Caso["deducoes"][number]>) => ({ id: "d", esfera: "administrativa" as const, parcela: "proveito", descricao: "pago", valor: 1000, prova: "guia", multa: false, ...x });
+  const ded = (x: Partial<Caso["deducoes"][number]>) => ({ id: "d", tipo: "projeto_orgao_ambiental" as const, esfera: "administrativa" as const, parcela: "proveito", descricao: "pago", valor: 1000, prova: "guia", multa: false, ...x }) as Caso["deducoes"][number];
   const ex = (c: Caso) => calcularExtrasDesmatamento(c, calcularCaso(c)).deducoes;
   it("abate R$ 1.000 pagos pelo mesmo objeto (proveito)", () => perto(ex(com((x) => (x.deducoes = [ded({})]))).total?.valor, 1000));
   it("a multa nunca se abate", () => {
@@ -78,6 +78,21 @@ describe("Deduções de outra esfera (seção 7.1 e Quadro 2)", () => {
     expect(r.total).toBeNull();
     expect(r.recusadas[0]?.motivo).toContain("sanção");
   });
+  it("1.3.1: tipos de sanção nunca se abatem, cada um com a sua mensagem", () => {
+    for (const [tipo, trecho] of [["multa_administrativa", "CF, art. 225, § 3º"], ["multa_convertida", "Decreto nº 6.514/2008, arts. 141 e 143"], ["multa_penal", "sanção penal"], ["servicos_comunidade", "sanção penal"]] as const) {
+      const r = ex(com((x) => (x.deducoes = [ded({ tipo })])));
+      expect(r.total, tipo).toBeNull();
+      expect(r.recusadas[0]?.motivo, tipo).toContain(trecho);
+    }
+  });
+  it("1.3.1: tipos reparatórios abatem pelo mesmo objeto, com a base legal no quadro", () => {
+    for (const [tipo, base] of [["prestacao_pecuniaria", "art. 12"], ["composicao_transacao", "art. 27"], ["reparacao_suspensao", "art. 28, I"], ["valor_minimo_sentenca", "art. 20"], ["projeto_orgao_ambiental", "órgão ambiental"]] as const) {
+      const c = com((x) => (x.deducoes = [ded({ tipo })]));
+      perto(ex(c).total?.valor, 1000);
+      expect(JSON.stringify(gerarMemoria(c, calcularCaso(c), { dataEmissao: "2026-12-11", versaoAplicativo: "t" }).blocos), tipo).toContain(base);
+    }
+  });
+  it("1.3.1: sem tipo escolhido, não abate", () => expect(ex(com((x) => (x.deducoes = [ded({ tipo: null })]))).total).toBeNull());
   it("sem prova, não abate", () => expect(ex(com((x) => (x.deducoes = [ded({ prova: "" })]))).total).toBeNull());
   it("só até o valor da parcela: R$ 50.000 contra R$ 9.000 de proveito abate R$ 9.000", () => perto(ex(com((x) => (x.deducoes = [ded({ valor: 50000 })]))).total?.valor, 9000));
   it("não muda o valor do dano: as parcelas continuam iguais", () => {

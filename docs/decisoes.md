@@ -458,3 +458,8 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Restauração ativa** é cumprimento em espécie, nunca abatimento: não altera parcela; o ganho maior só com parecer e só reduz a área de projeto exigida (área ÷ ganho relativo, leitura da calculadora para "na proporção do ganho demonstrado", NT 026/2026, seção 5.4).
 - **Memória:** síntese + anexo; nenhum número perde fórmula, conta, entrada ou fonte (teste). A meta de 12 páginas do exemplo 9.1 não foi alcançada (16): o que falta cortar seria conteúdo, e isso depende de decisão do usuário.
 - **Não aplicado** da primeira revisão colada pelo usuário: 40 tC e 293,6 tCO₂ na NT 028, 12 hectares-ano e 2,22 ha na NT 027, e troca de tE/tA, porque as notas dizem o contrário.
+
+## DEC-047 — Calculadora CAOMA, versão 1.3.1: deduções por tipo e fecho dos documentos (11/12/2026)
+- **Deduções:** só tipos reparatórios abatem, cada um com a base legal conferida no Planalto (Lei nº 9.605/1998, arts. 12, 20, 27 e 28, I; Decreto nº 6.514/2008, art. 141 e art. 143, § 1º); sanções ficam bloqueadas com mensagem. Arquivo antigo recebe o tipo pela esfera e pela marca de multa, com aviso.
+- **Documentos:** terminam sempre no "Encerramento" em prosa; rodapé igual ao das notas (endereço e página).
+- **Páginas:** exemplo 9.1 com 15 páginas; a meta de cerca de 13 depende de cortar conteúdo, o que fica para decisão do usuário.

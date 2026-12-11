@@ -76,7 +76,7 @@ describe("Restauração ativa: o que cumpre em espécie, na ordem da nota", () =
     c.restauracaoAtiva = ativa({ areaLesadaHa: 10 });
     const q = calcularCaso(c).restauracao.quitacao;
     expect(q.map((x) => x.parcela)).toEqual(["Recuperação da área atingida", "Compensação (área receptora adicional)", "Dano climático"]);
-    expect(q[0]!.situacao).toBe("quitada em espécie");
+    expect(q[0]!.situacao).toBe("quitado em espécie");
     expect(q[1]!.situacao).toBe("não alcançada");
     expect(q[2]!.situacao).toBe("a verificar nos marcos");
   });
@@ -85,13 +85,35 @@ describe("Restauração ativa: o que cumpre em espécie, na ordem da nota", () =
     const exigida = calcularCaso(c).compensacao!.areaExigida.valor;
     c.restauracaoAtiva = ativa({ areaReceptoraHa: exigida / 2 });
     const q = calcularCaso(c).restauracao.quitacao[1]!;
-    expect(q.situacao).toBe("quitada em parte");
+    expect(q.situacao).toBe("quitado em parte");
     expect(q.detalhe).toContain("faltam");
   });
   it("incêndio: o clima só pelo ganho de CO₂ adicional à rebrota", () => {
     const c = exemploIncendioNT027();
     c.restauracaoAtiva = ativa({ areaReceptoraHa: 1 });
     expect(calcI(c).restauracao.quitacao[2]!.detalhe).toContain("CO₂ adicional à rebrota");
+  });
+});
+
+describe("1.3.1: campos obrigatórios da restauração ativa", () => {
+  it("sem técnica, custo comprovado com fonte e data-base ou marcos, fica pendente de prova", () => {
+    for (const falta of [{ tecnica: null }, { marcos: "" }, { custoComprovado: { valor: 50000, fonte: "", dataBase: "2026-09-30", tabela: null } }, { custoComprovado: { valor: 50000, fonte: "nota", dataBase: null, tabela: null } }] as Partial<RestauracaoAtiva>[]) {
+      const c = exemploSupressao91();
+      c.restauracaoAtiva = ativa({ areaLesadaHa: 10, ...falta });
+      const r = calcularCaso(c);
+      expect(r.restauracao.quitacao[0]!.situacao, JSON.stringify(falta)).toBe("pendente de prova");
+      expect(r.problemas.map((p) => p.codigo)).toContain("restauracao.obrigatorios");
+    }
+  });
+  it("área receptora sem diagnóstico: compensação pendente de prova", () => {
+    const c = exemploSupressao91();
+    c.restauracaoAtiva = ativa({ areaReceptoraHa: 1, diagnosticoReceptora: "" });
+    expect(calcularCaso(c).restauracao.quitacao[1]!.situacao).toBe("pendente de prova");
+  });
+  it("com todos os campos: quitado em espécie", () => {
+    const c = exemploSupressao91();
+    c.restauracaoAtiva = ativa({ areaLesadaHa: 10 });
+    expect(calcularCaso(c).restauracao.quitacao[0]!.situacao).toBe("quitado em espécie");
   });
 });
 
@@ -103,7 +125,7 @@ describe("Restauração ativa: ganho maior só com parecer", () => {
     const r = calcularCaso(c);
     expect(r.problemas.map((p) => p.codigo)).toContain("restauracao.parecer");
     expect(r.restauracao.fatorGanho).toBe(1);
-    expect(r.restauracao.quitacao[1]!.situacao).toBe("quitada em parte");
+    expect(r.restauracao.quitacao[1]!.situacao).toBe("quitado em parte");
   });
   it("ganho de 25% demonstrado em parecer: a área de projeto exigida diminui na proporção (÷ 1,25)", () => {
     const c = exemploSupressao91();
@@ -111,7 +133,7 @@ describe("Restauração ativa: ganho maior só com parecer", () => {
     c.restauracaoAtiva = ativa({ areaReceptoraHa: exigida / 1.25, ganhoRelativo: 1.25, parecerGanho: "parecer técnico (exemplo)" });
     const r = calcularCaso(c);
     expect(r.restauracao.fatorGanho).toBe(1.25);
-    expect(r.restauracao.quitacao[1]!.situacao).toBe("quitada em espécie");
+    expect(r.restauracao.quitacao[1]!.situacao).toBe("quitado em espécie");
     expect(r.compensacao!.areaExigida.valor).toBe(exigida);
   });
   it("área receptora sem necessidade de intervenção ativa e sem parecer: plantio não aumenta o crédito", () => {

@@ -156,7 +156,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
     monitoramento: { valor: 2000, fonte: "orçamento hipotético", dataBase: "2026-12-10", tabela: null },
   };
   particulares.compensacao.snuc = { areaCumpridaHa: 1, perdaSatisfeita: "parte da perda passada (hipotético)", prova: "termo de compensação hipotético" };
-  particulares.deducoes = [{ id: "d1", esfera: "administrativa", parcela: "proveito", descricao: "pagamento hipotético", valor: 1000, prova: "guia hipotética", multa: false }];
+  particulares.deducoes = [{ id: "d1", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "proveito", descricao: "pagamento hipotético", valor: 1000, prova: "guia hipotética", multa: false }];
   const autorizada = exemploSupressao91();
   autorizada.autorizacaoPosterior = { data: "2025-12-10", areaCobertaHa: 4, conferida: { resposta: "sim", evidencia: "vistoria hipotética" }, documento: "autorização hipotética" };
   const antecipada = exemploSupressao91();
@@ -284,7 +284,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   completo.danoMoral = { ...completo.danoMoral, contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
   completo.compensacao.correcao = { mesFinal: "2026-10", indiceFinal: 7720.5 };
   completo.queimaAutorizada = { resposta: { resposta: "sim", evidencia: "plano hipotético" }, documento: "autorização hipotética", excedente: "fogo que escapou do aceiro (hipotético)" };
-  completo.deducoes = [{ id: "d1", esfera: "penal", parcela: "proveito", descricao: "prestação hipotética", valor: 500, prova: "guia hipotética", multa: false }];
+  completo.deducoes = [{ id: "d1", tipo: "prestacao_pecuniaria", esfera: "penal", parcela: "proveito", descricao: "prestação hipotética", valor: 500, prova: "guia hipotética", multa: false }];
   completo.estratos[0]!.intervalos = [{ anos: (completo.estratos[0]!.esperaAnos ?? 0) || 1, deficitMedio: 0.5, fonte: "imagens hipotéticas" }];
   if (!completo.estratos[0]!.esperaAnos) completo.estratos[0]!.esperaAnos = 1;
   completo.clima.remocoesTCO2 = { valor: 30, fonte: "parecer", dataBase: null, tabela: null };
