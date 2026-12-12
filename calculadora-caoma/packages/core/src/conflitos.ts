@@ -143,9 +143,9 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
   {
     id: "correcao-juros",
     modulos: ["desmatamento", "incendio", "mineracao"],
-    tema: "Correção monetária e juros da parcela climática",
-    regra: "Correção pelo IPCA (número-índice, IBGE, SIDRA, tabela 1737) do mês do câmbio ao mês da data-base, incluído o mês inicial. Juros pela taxa legal mensal do Banco Central (Código Civil, art. 406; Resolução CMN nº 5.171/2024), em regime simples, sobre o valor corrigido, do dia do evento ao fim do mês da data-base; o mês do evento entra pela fração de dias. Antes de agosto de 2024 não há taxa legal divulgada: usa-se a Selic do mês menos o IPCA do mês, com resultado negativo igual a zero (art. 406, § 3º); a taxa legal oficial deduz o IPCA-15 do mês anterior (Resolução, art. 2º), e não o IPCA do mês. Data-base padrão: o último mês das séries embutidas. Correção e juros ficam em linhas separadas do principal e não entram nos totais do acordo. Os custos da Portaria seguem a data-base da tabela de custos.",
-    fonte: "NT 026/2026, seções 3.5 e 5.5; Código Civil, arts. 389, parágrafo único, e 406; Resolução CMN nº 5.171/2024, arts. 2º, 6º e 7º",
+    tema: "Correção monetária e juros",
+    regra: "Correção e juros só sobre o que for pago em dinheiro, em cada forma de cumprir: o saldo climático pago em dinheiro e o proveito. A parcela cumprida em espécie, medida em hectares e toneladas, e as obrigações de fazer (recuperação e compensação, orçadas na data-base) não os recebem. Correção pelo IPCA (IBGE, SIDRA, tabela 1737), do mês do câmbio (no clima) ou da data-base do valor provado (no proveito) ao mês da data-base, incluído o mês inicial; câmbio no mês da data-base ou depois já está em moeda atual. Juros pela taxa legal mensal do Banco Central, simples, sobre o valor corrigido, do dia do evento ao fim do mês da data-base; antes de agosto de 2024, convenção do CAOMA: Selic do mês menos o IPCA do mês, com piso zero. A pecúnia atualizada fica fora dos totais. Nos exemplos das notas, o câmbio hipotético de R$ 5,50 é tomado na data-base do exemplo, sem correção.",
+    fonte: "NT 026/2026, seções 3.5 e 9.1 e Quadro A13; NT 027/2026, seção 3.5 e Quadro 3; NT 028/2026, seção 3.6 e Quadro 3; Código Civil, arts. 389, parágrafo único, e 406; Resolução CMN nº 5.171/2024, arts. 2º, 6º e 7º; Súmula 54 do STJ",
   },
   {
     id: "coerencia-incendio",

@@ -457,6 +457,7 @@ function normalizarAtualizacao(c: { atualizacao: import("./atualizacao").Atualiz
     mesBase: mes,
     fatorIpca: normalizarParametro((ehObjeto(a.fatorIpca) ? a.fatorIpca : {}) as unknown as Parametro),
     jurosPercentual: normalizarParametro((ehObjeto(a.jurosPercentual) ? a.jurosPercentual : {}) as unknown as Parametro),
+    fatorIpcaProveito: normalizarParametro((ehObjeto(a.fatorIpcaProveito) ? a.fatorIpcaProveito : {}) as unknown as Parametro),
   };
 }
 

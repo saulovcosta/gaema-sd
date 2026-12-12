@@ -40,12 +40,14 @@ export interface AtualizacaoClima {
   fatorIpca: Parametro;
   /** Juros acumulados pela taxa legal, em % (regime simples). */
   jurosPercentual: Parametro;
+  /** Fator do IPCA do proveito, da data-base do valor provado à data-base do cálculo (1,0 = já em moeda atual). */
+  fatorIpcaProveito: Parametro;
 }
 
 const vazio = (): Parametro => ({ valor: null, fonte: "", dataBase: null, tabela: null });
 
 export function atualizacaoVazia(): AtualizacaoClima {
-  return { mesBase: null, fatorIpca: vazio(), jurosPercentual: vazio() };
+  return { mesBase: null, fatorIpca: vazio(), jurosPercentual: vazio(), fatorIpcaProveito: vazio() };
 }
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -174,7 +176,7 @@ export function jurosDasSeries(s: SeriesEmbutidas, evento: DataISO, mesFinal: st
   const partes: string[] = [];
   if (mesesSelic > 0)
     partes.push(
-      `${mesesSelic} ${mesesSelic === 1 ? "mês" : "meses"} antes de ago/2024 pela Selic do mês (SGS, série 4390) menos o IPCA do mês (SGS, série 433), com resultado negativo igual a zero (Código Civil, art. 406, § 3º)${zerados ? `, ${zerados} ${zerados === 1 ? "mês zerado" : "meses zerados"}` : ""}: ${num(somaSelic, 4)}%`,
+      `${mesesSelic} ${mesesSelic === 1 ? "mês" : "meses"} antes de ago/2024 pela convenção do CAOMA (NT 026/2026, seção 3.5): Selic do mês (SGS, série 4390) menos o IPCA do mês (SGS, série 433), com resultado negativo igual a zero${zerados ? `, ${zerados} ${zerados === 1 ? "mês zerado" : "meses zerados"}` : ""}: ${num(somaSelic, 4)}%`,
     );
   if (mesesTL > 0) partes.push(`${mesesTL} ${mesesTL === 1 ? "mês" : "meses"} pela taxa legal (SGS, série 29543; Resolução CMN nº 5.171/2024): ${num(somaTL, 4)}%`);
   return {
@@ -201,6 +203,7 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   c: C,
   evento: DataISO | null | undefined,
   s: SeriesEmbutidas | undefined,
+  inicioProveito?: DataISO | null,
 ): C {
   if (!s) return c;
   const a = c.atualizacao ?? atualizacaoVazia();
@@ -210,11 +213,18 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   const inicioCorrecao = dataValida(c.clima.cambio.dataBase) ? c.clima.cambio.dataBase.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
   const fim = base > mesFinalDasSeries(s) ? mesFinalDasSeries(s) : base;
   const semCorrecao: Parametro | null =
-    inicioCorrecao && inicioCorrecao > fim
-      ? { valor: 1, fonte: `Sem correção: o câmbio é de ${mesCurtoBR(inicioCorrecao)}, posterior à data-base (${mesCurtoBR(fim)})`, dataBase: `${fim}-${String(diasNoMes(fim)).padStart(2, "0")}`, tabela: { id: s.id, versao: s.versao, item: `ipca.${inicioCorrecao}.${fim}` } }
+    inicioCorrecao && inicioCorrecao >= fim
+      ? { valor: 1, fonte: `Sem correção: o câmbio é de ${mesCurtoBR(inicioCorrecao)}, no mês da data-base (${mesCurtoBR(fim)}) ou depois, e já está em moeda atual (NT 026/2026, seção 3.5)`, dataBase: `${fim}-${String(diasNoMes(fim)).padStart(2, "0")}`, tabela: { id: s.id, versao: s.versao, item: `ipca.${inicioCorrecao}.${fim}` } }
       : null;
   a.fatorIpca = trocar(a.fatorIpca, semCorrecao ?? ((inicioCorrecao && fatorIpcaDasSeries(s, inicioCorrecao, fim)) || null));
   a.jurosPercentual = trocar(a.jurosPercentual, (dataValida(evento) && jurosDasSeries(s, evento, fim)) || null);
+  // Proveito: corrige-se da data-base do valor provado (ou do evento, na falta dela) até a data-base do cálculo.
+  const inicioP = dataValida(inicioProveito) ? inicioProveito.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
+  const semCorrecaoP: Parametro | null =
+    inicioP && inicioP >= fim
+      ? { valor: 1, fonte: `Sem correção: o proveito está em moeda de ${mesCurtoBR(inicioP)}, no mês da data-base (${mesCurtoBR(fim)}) ou depois`, dataBase: `${fim}-${String(diasNoMes(fim)).padStart(2, "0")}`, tabela: { id: s.id, versao: s.versao, item: `ipca.proveito.${inicioP}.${fim}` } }
+      : null;
+  a.fatorIpcaProveito = trocar(a.fatorIpcaProveito ?? vazio(), semCorrecaoP ?? ((inicioP && fatorIpcaDasSeries(s, inicioP, fim)) || null));
   return c;
 }
 
@@ -231,29 +241,45 @@ export function entS(nome: string, p: Parametro, valor: string) {
   return ent(nome, valor, p.fonte, p.dataBase, p.tabela ? `${p.tabela.id} ${p.tabela.versao} (${p.tabela.item})` : null);
 }
 
+/** Atualização da pecúnia de uma forma de cumprir: só o que é pago em dinheiro (proveito e saldo climático). */
 export interface NumerosAtualizacao {
+  base: Numero;
   correcao: Numero;
   juros: Numero;
-  atualizado: Numero;
+  atualizada: Numero;
 }
 
 /**
- * Números da atualização da parcela climática, em linhas separadas do principal. Devolve null quando falta o
- * fator ou os juros; o chamador registra o aviso.
+ * Correção e juros só sobre o que for pago em dinheiro (NT 026/2026, seção 3.5 e Quadro A13; NT 027/2026, seção 3.5;
+ * NT 028/2026, seção 3.6): o saldo climático pago em dinheiro e o proveito. A parcela cumprida em espécie e as
+ * obrigações de fazer (recuperação, compensação), orçadas na data-base, não os recebem. A pecúnia atualizada fica fora
+ * dos totais, que seguem sem atualização. Devolve null quando falta o fator ou os juros.
  */
-export function numerosAtualizacao(principal: number, a: AtualizacaoClima | undefined, secao: string): NumerosAtualizacao | null {
-  if (!a || a.fatorIpca.valor === null || a.jurosPercentual.valor === null) return null;
-  const f = a.fatorIpca.valor;
+export function numerosAtualizacao(
+  id: string,
+  forma: string,
+  partes: { clima: number; proveito: number; semAtualizacao: number },
+  a: AtualizacaoClima | undefined,
+  secao: string,
+): NumerosAtualizacao | null {
+  if (!a || a.jurosPercentual.valor === null) return null;
+  const fC = partes.clima > 0 ? a.fatorIpca.valor : 1;
+  const fP = partes.proveito > 0 ? (a.fatorIpcaProveito?.valor ?? null) : 1;
+  if (fC === null || fP === null) return null;
   const j = a.jurosPercentual.valor;
-  const corrigido = principal * f;
-  const correcao = principal * (f - 1);
+  const base = partes.clima + partes.proveito;
+  const correcao = partes.clima * (fC - 1) + partes.proveito * (fP - 1);
+  const corrigido = base + correcao;
   const juros = (corrigido * j) / 100;
-  const entF = entS("Fator do IPCA", a.fatorIpca, numCurto(f, 6));
+  const ate = a.jurosPercentual.dataBase ? mesCurtoBR(a.jurosPercentual.dataBase.slice(0, 7)) : "a data-base";
+  const entF = [...(partes.clima > 0 ? [entS("Fator do IPCA do clima", a.fatorIpca, numCurto(fC, 6))] : []), ...(partes.proveito > 0 && a.fatorIpcaProveito ? [entS("Fator do IPCA do proveito", a.fatorIpcaProveito, numCurto(fP, 6))] : [])];
   const entJ = entS("Juros acumulados", a.jurosPercentual, `${num(j, 4)}%`);
-  const ate = a.fatorIpca.dataBase ? mesCurtoBR(a.fatorIpca.dataBase.slice(0, 7)) : "a data-base";
+  const regra = `Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}).`;
+  const contaBase = [partes.clima > 0 ? `${reaisCentavos(partes.clima)} (clima em dinheiro)` : "", partes.proveito > 0 ? `${reaisCentavos(partes.proveito)} (proveito)` : ""].filter(Boolean).join(" + ") || "R$ 0,00";
   return {
-    correcao: numero("clima.correcao", `Correção monetária pelo IPCA até ${ate}`, correcao, "R$", "valor da parcela × (fator do IPCA − 1)", `${reaisCentavos(principal)} × (${numCurto(f, 6)} − 1)`, [entF], secao),
-    juros: numero("clima.juros", `Juros de mora pela taxa legal até ${ate}`, juros, "R$", "valor corrigido × juros acumulados", `${reaisCentavos(corrigido)} × ${num(j, 4)}%`, [entJ], secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
-    atualizado: numero("clima.atualizado", `Parcela climática atualizada até ${ate}`, principal + correcao + juros, "R$", "valor da parcela + correção + juros", `${reaisCentavos(principal)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, [entF, entJ], secao),
+    base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito", contaBase, [], secao, regra),
+    correcao: numero(`${id}.atualizacao.correcao`, `Correção monetária pelo IPCA até ${ate} (${forma})`, correcao, "R$", "clima × (fator do IPCA − 1) + proveito × (fator do proveito − 1)", `${reaisCentavos(partes.clima)} × (${numCurto(fC, 6)} − 1) + ${reaisCentavos(partes.proveito)} × (${numCurto(fP, 6)} − 1)`, entF, secao),
+    juros: numero(`${id}.atualizacao.juros`, `Juros de mora pela taxa legal até ${ate} (${forma})`, juros, "R$", "pecúnia corrigida × juros acumulados", `${reaisCentavos(corrigido)} × ${num(j, 4)}%`, [entJ], secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
+    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + partes.semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + partes.semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, [...entF, entJ], secao, "Fora dos totais, que seguem sem atualização."),
   };
 }

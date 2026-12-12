@@ -347,7 +347,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
       <Grupo titulo="Preço" ajuda="Referência do Protocolo do CNJ: US$ 5,00 por tCO₂e, ou outro maior com motivação técnica.">
         <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
       </Grupo>
-      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} numeros={calc.clima?.atualizacao ?? null} modo="completo" nomeEvento="data do fogo" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do fogo" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       <details className="saiba-mais" open={caso.clima.demaisGasesEmSeparado || !caso.clima.acrescimoDemaisGases}>
       <summary>Demais gases do fogo (padrão: acréscimo de 6% do Protocolo)</summary>
       <Grupo titulo="Demais gases do fogo">

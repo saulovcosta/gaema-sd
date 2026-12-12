@@ -1036,9 +1036,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
             "Informativo: medida de mitigação em massa equivalente, sujeita a demonstração de adicionalidade, permanência e monitoramento.",
           )
         : null;
-    const atualizacao = numerosAtualizacao(valorIntegral.valor, caso.atualizacao, SECOES.clima);
-    if (!atualizacao) L.aviso("clima", "clima.atualizacao", "A correção monetária e os juros da parcela climática não foram calculados: informe a data do evento (tE) para a calculadora buscar o IPCA e a taxa legal, ou informe o fator e os juros, com a fonte, no modo completo.", SECOES.clima);
-    clima = { emissaoCO2: numEmissao, emissaoTotal, demaisGases: numDemais, precoReaisPorT: nPreco, valorIntegral, valorDemaisGases, projetoAdicionalHa, atualizacao };
+    clima = { emissaoCO2: numEmissao, emissaoTotal, demaisGases: numDemais, precoReaisPorT: nPreco, valorIntegral, valorDemaisGases, projetoAdicionalHa };
   }
 
   // ------------------------------------------------------------------ Passo 6 (continuação): conta de carbono
@@ -1302,7 +1300,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       );
       const esforcoTotal = numero(`cenario.${id}.esforco`, "Esforço total", fazer.valor + pecunia.valor, "R$", "obrigações de fazer + pecúnia", `${num(fazer.valor, 0)} + ${num(pecunia.valor, 0)}`, [], SECOES.acordo, AVISO_SUBTOTAL);
       const esforcoPorHa = numero(`cenario.${id}.porHa`, "Esforço total por hectare", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
-      return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas };
+      const compDinheiro = comp.forma === "dinheiro" ? (compensacao.custoProjeto?.valor ?? 0) : 0;
+      const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13");
+      return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas, atualizacao };
     };
 
     const SEM_CONTA = "Conta de carbono não informada: o cenário sai sem crédito de carbono, com a emissão integral em dinheiro. Preencha a conta de carbono para ver o crédito previsto.";

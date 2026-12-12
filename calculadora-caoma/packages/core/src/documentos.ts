@@ -174,7 +174,6 @@ function todosOsNumeros(c: Calculo): Numero[] {
     lista.push(c.clima.precoReaisPorT, c.clima.valorIntegral);
     if (c.clima.valorDemaisGases) lista.push(c.clima.valorDemaisGases);
     if (c.clima.projetoAdicionalHa) lista.push(c.clima.projetoAdicionalHa);
-    if (c.clima.atualizacao) lista.push(c.clima.atualizacao.correcao, c.clima.atualizacao.juros, c.clima.atualizacao.atualizado);
   }
   if (c.contaCarbono) {
     const cc = c.contaCarbono;
@@ -183,7 +182,10 @@ function todosOsNumeros(c: Calculo): Numero[] {
   if (c.proveito) lista.push(c.proveito);
   if (c.cenarios) {
     lista.push(...c.cenarios.fazerParcelas.filter((n) => !lista.includes(n)), c.cenarios.fazer);
-    for (const cen of c.cenarios.lista) lista.push(cen.saldoClimaTCO2, cen.saldoClimaReais, cen.pecunia, cen.esforcoTotal, cen.esforcoPorHa);
+    for (const cen of c.cenarios.lista) {
+      lista.push(cen.saldoClimaTCO2, cen.saldoClimaReais, cen.pecunia, cen.esforcoTotal, cen.esforcoPorHa);
+      if (cen.atualizacao) lista.push(cen.atualizacao.base, cen.atualizacao.correcao, cen.atualizacao.juros, cen.atualizacao.atualizada);
+    }
   }
   if (c.conferencia?.valorServicos) lista.push(c.conferencia.valorServicos);
   for (const rv of c.revisoes) if (rv.custoConcluir) lista.push(rv.custoConcluir);
@@ -449,7 +451,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(h(3, "A.9. Dano climático"));
   if (c.clima) {
     const cl = c.clima;
-    const linhas = [cl.emissaoCO2, ...(cl.demaisGases ? [cl.demaisGases, cl.emissaoTotal] : []), cl.precoReaisPorT, cl.valorIntegral, ...(cl.valorDemaisGases ? [cl.valorDemaisGases] : []), ...(cl.atualizacao ? [cl.atualizacao.correcao, cl.atualizacao.juros, cl.atualizacao.atualizado] : []), ...(cl.projetoAdicionalHa ? [cl.projetoAdicionalHa] : [])];
+    const linhas = [cl.emissaoCO2, ...(cl.demaisGases ? [cl.demaisGases, cl.emissaoTotal] : []), cl.precoReaisPorT, cl.valorIntegral, ...(cl.valorDemaisGases ? [cl.valorDemaisGases] : []), ...(cl.projetoAdicionalHa ? [cl.projetoAdicionalHa] : [])];
     b.push(tabela("Emissão e valor", ["Linha", "Fórmula", "Conta", "Resultado"], linhasConta(linhas)));
     if (caso.evento === "supressao") {
       b.push(p(`Estoque de carbono: ${numCurto(caso.clima.supressao.estoqueCarbono.valor ?? 0)} tC/ha (${fonteDe(caso.clima.supressao.estoqueCarbono)}). Reservatórios considerados: conforme a fonte do estoque.`));
@@ -527,6 +529,20 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
 
   b.push(h(3, "A.13. Forma de reparação e hipóteses de revisão"));
   b.push(...notasCenarios(c));
+  if (c.cenarios?.lista.some((x) => x.atualizacao)) {
+    const ls = c.cenarios.lista.filter((x) => x.atualizacao);
+    b.push(
+      tabela(
+        "Pecúnia atualizada por forma de cumprir (fora dos totais)",
+        ["Linha e fórmula", ...ls.map((x) => x.titulo)],
+        (["base", "correcao", "juros", "atualizada"] as const).map((k) => {
+          const n0 = ls[0]!.atualizacao![k];
+          return [`${n0.rotulo.replace(/ \([^)]*\)$/, "")}: ${n0.formula}`, ...ls.map((x) => (mostrados.add(x.atualizacao![k]), `${x.atualizacao![k].conta} = ${valorFormatado(x.atualizacao![k])}`))];
+        }),
+      ),
+    );
+    b.push(p("Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie, medida em hectares e toneladas, e as obrigações de fazer não os recebem (NT 026/2026, seção 3.5 e Quadro A13). Juros simples sobre o valor corrigido, desde o evento (Resolução CMN nº 5.171/2024, arts. 6º e 7º; Súmula 54 do STJ)."));
+  }
   b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 026/2026, seção 5.4"));
   if (c.revisoes.length) {
     b.push(p("Revisões nos marcos de trajetória:"));

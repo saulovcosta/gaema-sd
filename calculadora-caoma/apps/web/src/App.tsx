@@ -71,7 +71,7 @@ const PASSO_RESULTADO: DefinicaoPasso = {
 const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   modulo: "desmatamento",
   passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
-  preparar: (c) => (c.modo === "triagem" ? aplicarPadroesDasNotas(c, TABELAS) : carregarAtualizacao(carregarQuadroA5(c, TABELAS), c.marcos.t0, TABELAS.series)),
+  preparar: (c) => (c.modo === "triagem" ? aplicarPadroesDasNotas(c, TABELAS) : carregarAtualizacao(carregarQuadroA5(c, TABELAS), c.marcos.t0, TABELAS.series, c.proveito.rendaPorHaAno.dataBase)),
   padroes: (c) => aplicarPadroesDasNotas(c, TABELAS),
   calcular: (c) => {
     const calculo = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });

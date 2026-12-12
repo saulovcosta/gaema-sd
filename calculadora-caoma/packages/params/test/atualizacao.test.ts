@@ -53,7 +53,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     expect(j?.fonte).toContain("53 meses antes de ago/2024");
     expect(j?.fonte).toContain("22 meses zerados");
     expect(j?.fonte).toContain("28 meses pela taxa legal");
-    expect(j?.fonte).toContain("art. 406, § 3º");
+    expect(j?.fonte).toContain("convenção do CAOMA (NT 026/2026, seção 3.5)");
   });
 
   it("taxa do mês: taxa legal a partir de ago/2024; antes, Selic menos IPCA com piso zero", () => {
@@ -80,21 +80,24 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     expect(cambioPtax(S, "2027-01-10")).toBeNull();
   });
 
-  it("caso do desmatamento: câmbio do evento, correção e juros em linhas separadas do principal", () => {
+  it("1.5.1: desmatamento com PTAX do evento: correção e juros só sobre a pecúnia de cada forma (clima em dinheiro + proveito)", () => {
     const c = exemploSupressao91();
     c.marcos.t0 = "2020-03-15";
     c.clima.cambio = { valor: null, fonte: "", dataBase: null, tabela: null };
-    carregarAtualizacao(c, c.marcos.t0, S);
+    carregarAtualizacao(c, c.marcos.t0, S, c.proveito.rendaPorHaAno.dataBase);
     expect(c.clima.cambio.valor).toBe(4.7362);
     const calc = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
-    const cl = calc.clima!;
-    const principal = cl.valorIntegral.valor;
-    expect(cl.atualizacao).not.toBeNull();
     const f = c.atualizacao.fatorIpca.valor as number;
+    const fp = c.atualizacao.fatorIpcaProveito.valor as number;
     const j = c.atualizacao.jurosPercentual.valor as number;
-    expect(cl.atualizacao!.correcao.valor).toBeCloseTo(principal * (f - 1), 6);
-    expect(cl.atualizacao!.juros.valor).toBeCloseTo((principal * f * j) / 100, 6);
-    expect(cl.atualizacao!.atualizado.valor).toBeCloseTo(principal * f * (1 + j / 100), 6);
+    for (const cen of calc.cenarios!.lista) {
+      const clima = cen.saldoClimaReais.valor;
+      const prov = calc.proveito?.valor ?? 0;
+      const a = cen.atualizacao!;
+      expect(a.base.valor).toBeCloseTo(clima + prov, 6);
+      expect(a.correcao.valor).toBeCloseTo(clima * (f - 1) + prov * (fp - 1), 6);
+      expect(a.juros.valor).toBeCloseTo(((clima * f + prov * fp) * j) / 100, 6);
+    }
   });
 
   it("câmbio informado à mão (exemplo 9.1, R$ 5,50) é mantido; a parcela climática continua em R$ 40.370", () => {
@@ -123,20 +126,54 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     c.clima.cambio = { valor: 5.5, fonte: "cotação informada (exemplo)", dataBase: "2026-12-10", tabela: null };
     carregarAtualizacao(c, c.marcos.t0, S);
     expect(c.atualizacao.fatorIpca.valor).toBe(1);
-    expect(c.atualizacao.fatorIpca.fonte).toContain("posterior à data-base");
+    expect(c.atualizacao.fatorIpca.fonte).toContain("no mês da data-base (nov/2026) ou depois");
     expect(c.atualizacao.jurosPercentual.valor).toBeGreaterThan(0);
   });
 
-  it("incêndio e mineração: câmbio da data do fogo e do início da lavra, com correção e juros", () => {
+  it("incêndio e mineração: câmbio da data do fogo e do início da lavra; correção e juros por forma de cumprir", () => {
     const i = exemploIncendioNT027();
     i.clima.cambio = { valor: null, fonte: "", dataBase: null, tabela: null };
     const ip = aplicarReferenciasIncendio(i, TABELAS);
     expect(ip.clima.cambio.tabela?.id).toBe(S.id);
-    expect(calcularIncendio(ip).clima?.atualizacao).not.toBeNull();
+    expect(calcularIncendio(ip).cenarios[0]?.atualizacao).not.toBeNull();
     const m = exemploMineracaoNT028();
     m.clima.cambio = { valor: null, fonte: "", dataBase: null, tabela: null };
     const mp = aplicarReferenciasMineracao(m, TABELAS);
     expect(mp.clima.cambio.tabela?.id).toBe(S.id);
-    expect(calcularMineracao(mp).clima?.atualizacao).not.toBeNull();
+    expect(calcularMineracao(mp).cenarios[0]?.atualizacao).not.toBeNull();
+  });
+
+  it("J1: exemplo 9.1, conta de carbono com as duas áreas: correção e juros só sobre o proveito de R$ 9.000; clima em dinheiro: sobre R$ 49.370", () => {
+    const c = aplicarPadroesDasNotas(exemploSupressao91(), TABELAS);
+    const calc = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
+    const duas = calc.cenarios!.lista.find((x) => x.id === "conta_duas_areas")!;
+    const din = calc.cenarios!.lista.find((x) => x.id === "clima_dinheiro")!;
+    expect(Math.round(duas.saldoClimaReais.valor)).toBe(0);
+    expect(Math.round(duas.atualizacao!.base.valor)).toBe(9000);
+    expect(duas.atualizacao!.base.conta).not.toContain("clima");
+    expect(Math.round(din.atualizacao!.base.valor)).toBe(49370);
+    expect(c.atualizacao.fatorIpca.valor).toBe(1);
+    // Os totais seguem sem atualização.
+    expect(Math.round(duas.esforcoTotal.valor)).toBe(37500);
+  });
+
+  it("J2 e J3: exemplos da NT 027 e da NT 028: clima de R$ 6.865 e R$ 8.074 sem correção; juros só na pecúnia, fora dos totais", () => {
+    const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
+    const ri = calcularIncendio(i);
+    expect(Math.round(ri.clima!.valorIntegral.valor)).toBe(6865);
+    expect(i.atualizacao.fatorIpca.valor).toBe(1);
+    const esp = ri.cenarios.find((x) => x.id === "especie_clima_dinheiro")!;
+    expect(Math.round(esp.esforco.valor)).toBeGreaterThanOrEqual(7700);
+    expect(Math.round(esp.esforco.valor)).toBeLessThanOrEqual(7716);
+    expect(esp.atualizacao!.correcao.valor).toBeCloseTo(0, 6);
+    const m = aplicarReferenciasMineracao(exemploMineracaoNT028(), TABELAS);
+    const rm = calcularMineracao(m);
+    expect(Math.round(rm.clima!.valorIntegral.valor)).toBe(8074);
+    expect(m.atualizacao.fatorIpca.valor).toBe(1);
+  });
+
+  it("J8: fator do IPCA de set/2022 a nov/2026 pelas séries: 1,210594 (= 7.734,33 ÷ 6.388,87)", () => {
+    expect(fatorIpcaDasSeries(S, "2022-09", "2026-11")?.valor).toBeCloseTo(1.210594, 6);
+    expect(Math.round((7734.33 / 6388.87) * 1e6) / 1e6).toBe(1.210594);
   });
 });

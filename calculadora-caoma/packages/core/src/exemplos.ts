@@ -217,7 +217,7 @@ export function exemploSupressao91(): Caso {
     snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };
   caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", DATA_EXEMPLO);
-  caso.clima.cambio = p(5.5, HIP_91, DATA_EXEMPLO);
+  caso.clima.cambio = p(5.5, "Câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros (NT 026/2026, seção 9.1)", DATA_EXEMPLO);
   caso.clima.supressao.estoqueCarbono = p(40, HIP_91);
   caso.contaCarbono.projeto = {
     regimeProtecao: "servidao_averbada",
@@ -327,7 +327,7 @@ export function exemploIncendio93(): Caso {
     snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };
   caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", "2026-08-10");
-  caso.clima.cambio = p(5.5, `${HIP_91} (a seção 9.3 usa "o preço e o câmbio do exemplo anterior")`, "2026-08-10");
+  caso.clima.cambio = p(5.5, `${HIP_91} (a seção 9.3 usa "o preço e o câmbio do exemplo anterior")`, DATA_EXEMPLO);
   caso.clima.incendio = {
     materialCombustivel: p(20, HIP_93),
     unidadeMaterial: "materia_seca",

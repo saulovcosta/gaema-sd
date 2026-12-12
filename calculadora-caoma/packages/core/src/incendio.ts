@@ -355,7 +355,8 @@ export function exemploIncendioNT027(): CasoIncendio {
   caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par() };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 027/2026, seção 3.5");
-  caso.clima.cambio = par(5.5, "NT 027/2026, Quadro 3 (câmbio hipotético)");
+  caso.clima.cambio = par(5.5, "NT 027/2026, Quadro 3: câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros", "2026-09-30");
+  caso.atualizacao.mesBase = "2026-09";
   caso.clima.acrescimoDemaisGases = true;
   caso.combate.houve = circunstancia("nao_apurado", "");
   caso.proveito = { estado: "nao_apurado", valor: par(), medida: "", prova: "" };
@@ -415,7 +416,7 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (vazioP(c.clima.preco) && preco) c.clima.preco = preco;
-  carregarAtualizacao(c, c.datas.fogo, tabelas.series);
+  carregarAtualizacao(c, c.datas.fogo, tabelas.series, c.proveito.valor.dataBase);
   return c;
 }
 
@@ -447,6 +448,8 @@ export interface CenarioIncendio {
   /** Esforço total por hectare (área queimada (fora do desmatamento)), como no desmatamento. */
   esforcoPorHa: Numero | null;
   parcial: boolean;
+  /** Correção e juros só sobre o que é pago em dinheiro (NT 027/2026, seção 3.5); fora dos totais. */
+  atualizacao: NumerosAtualizacao | null;
   notas: string[];
 }
 
@@ -458,7 +461,7 @@ export interface CalculoIncendio {
   estratos: ResultadoEstrato[];
   perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
   compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
-  clima: { emissaoCO2: Numero; demaisGases: Numero | null; emissaoTotal: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoAdicional: Numero | null; remocoes: Numero | null; atualizacao: NumerosAtualizacao | null } | null;
+  clima: { emissaoCO2: Numero; demaisGases: Numero | null; emissaoTotal: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoAdicional: Numero | null; remocoes: Numero | null } | null;
   combate: { total: Numero | null; aceitos: ItemCombate[]; recusados: { item: ItemCombate; motivo: string }[] };
   parcelas: Parcela[];
   cenarios: CenarioIncendio[];
@@ -832,9 +835,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
           if (g.tCO2 > E) L.aviso("clima", "ganho.maior", "O ganho adicional informado é maior que a emissão de CO₂; o crédito fica limitado ao CO₂.", S.clima);
         }
       }
-      const atualizacao = numerosAtualizacao(valorIntegral.valor, caso.atualizacao, S.clima);
-      if (!atualizacao) L.aviso("clima", "clima.atualizacao", "A correção monetária e os juros da parcela climática não foram calculados: informe a data do evento para a calculadora buscar o IPCA e a taxa legal.", S.clima);
-      clima = { emissaoCO2, demaisGases: demais, emissaoTotal, precoReaisPorT, valorIntegral, creditoAdicional, remocoes, atualizacao };
+      clima = { emissaoCO2, demaisGases: demais, emissaoTotal, precoReaisPorT, valorIntegral, creditoAdicional, remocoes };
     }
   }
 
@@ -1051,6 +1052,7 @@ function montarCenarios(
           : null,
       parcial,
       notas: [...notas, ...notaParcial],
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) }, caso.atualizacao, "NT 027/2026, seção 3.5"),
     };
   };
   const semParecer = x.clima?.creditoAdicional ? [] : ["Sem parecer de ganho adicional produzido pelo termo: igual à coluna anterior."];

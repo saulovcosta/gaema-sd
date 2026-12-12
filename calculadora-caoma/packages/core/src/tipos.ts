@@ -413,8 +413,6 @@ export interface ResultadoClima {
   valorIntegral: Numero;
   valorDemaisGases: Numero | null;
   projetoAdicionalHa: Numero | null;
-  /** Correção pelo IPCA e juros pela taxa legal até a data-base, em linhas separadas do principal. */
-  atualizacao: import("./atualizacao").NumerosAtualizacao | null;
 }
 
 export interface CreditoArea {
@@ -476,6 +474,8 @@ export interface Cenario {
   esforcoTotal: Numero;
   esforcoPorHa: Numero;
   notas: string[];
+  /** Correção e juros só sobre o que é pago em dinheiro nesta forma (NT 026/2026, seção 3.5); fora dos totais. */
+  atualizacao: import("./atualizacao").NumerosAtualizacao | null;
 }
 
 export interface ResultadoCenarios {

@@ -283,7 +283,8 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.agua = { atingida: nao("Exemplo hipotético"), fichas: [], toxico: nao("Exemplo hipotético"), rejeitos: nao("Exemplo hipotético"), contaminacao: nao("Exemplo hipotético") };
   caso.clima.estoqueC = par(40, "NT 028/2026, Quadro 3: 40 tC/ha (hipotético)");
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 028/2026, seção 3.6");
-  caso.clima.cambio = par(5.5, "NT 028/2026, Quadro 3 (câmbio hipotético)");
+  caso.clima.cambio = par(5.5, "NT 028/2026, Quadro 3: câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros", "2026-09-30");
+  caso.atualizacao.mesBase = "2026-09";
   caso.proveito = { ...caso.proveito, estado: "nao_apurado", medida: "lucro_venda" };
   caso.uniao = { rioFederal: nao("Exemplo hipotético"), terraIndigena: nao("Exemplo hipotético"), ucFederal: nao("Exemplo hipotético") };
   caso.rito = {
@@ -336,7 +337,7 @@ export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: Tabela
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (c.clima.preco.valor === null && preco) c.clima.preco = preco;
-  carregarAtualizacao(c, c.datas.inicioLavra, tabelas.series);
+  carregarAtualizacao(c, c.datas.inicioLavra, tabelas.series, (c.proveito.medida === "custos_evitados" ? c.proveito.custosEvitados : c.proveito.precoPorM3).dataBase);
   return c;
 }
 
@@ -370,6 +371,8 @@ export interface CenarioMineracao {
   esforco: Numero;
   /** Esforço total por hectare (área lavrada), como no desmatamento. */
   esforcoPorHa: Numero | null;
+  /** Correção e juros só sobre o que é pago em dinheiro (NT 028/2026, seção 3.6); fora dos totais. */
+  atualizacao: NumerosAtualizacao | null;
   parcial: boolean;
   notas: string[];
 }
@@ -382,7 +385,7 @@ export interface CalculoMineracao {
   perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
   compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
   recuperacao: Numero | null;
-  clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null; atualizacao: NumerosAtualizacao | null } | null;
+  clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null } | null;
   proveito: { bruto: Numero | null; deducao: Numero | null; exigivel: Numero | null; naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] };
   parcelas: Parcela[];
   cenarios: CenarioMineracao[];
@@ -714,9 +717,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       if (motivos.length) L.aviso("clima", "conta.condicoes", `Conta de carbono sem crédito: ${motivos.join("; ")}.`, S.clima);
       else creditoPrevisto = numero("clima.credito", "Fixação prevista creditável (projeção)", Math.min(cc.fixacaoPrevistaTCO2, E), "tCO2", "mín(fixação prevista, emissão)", `mín(${num(cc.fixacaoPrevistaTCO2, 2)}; ${num(E, 2)})`, [ent("Método", cc.metodo)], S.clima, "Só a medição nos marcos gera crédito; a garantia cobre o saldo não creditado desde a assinatura, e o que não for fixado até o marco de resultado é pago em dinheiro.");
     }
-    const atualizacao = numerosAtualizacao(valorIntegral.valor, caso.atualizacao, S.clima);
-    if (!atualizacao) L.aviso("clima", "clima.atualizacao", "A correção monetária e os juros da parcela climática não foram calculados: informe a data do evento para a calculadora buscar o IPCA e a taxa legal.", S.clima);
-    clima = { emissao, precoReaisPorT, valorIntegral, creditoPrevisto, atualizacao };
+    clima = { emissao, precoReaisPorT, valorIntegral, creditoPrevisto };
   }
 
   // Volumes
@@ -896,6 +897,7 @@ function cenariosMineracao(
           : null,
       parcial,
       notas: [...notas, ...notaParcial],
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: prov, semAtualizacao: extra }, caso.atualizacao, "NT 028/2026, seção 3.6"),
     };
   };
   return [

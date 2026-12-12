@@ -2,6 +2,7 @@
  * Os passos do módulo de desmatamento, na linguagem do Anexo V da NT 026/2026.
  * Esta tela só coleta entradas e mostra o que o núcleo devolve: nenhuma conta é feita aqui.
  */
+import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
 import { AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
@@ -507,7 +508,7 @@ function Clima({ caso, calculo, mudar }: PropsPasso): ReactNode {
       <Grupo titulo="Preço de referência" ajuda="O dano climático é a emissão do evento multiplicada pelo preço. Recuperar a área não apaga essa conta.">
         <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂" comDataBase modo={caso.modo} parametro={caso.clima.preco} onChange={(novo) => mudar((c) => void (c.clima.preco = novo))} />
       </Grupo>
-      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} numeros={clima?.atualizacao ?? null} modo={caso.modo} nomeEvento="data do evento (tE)" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calculo.cenarios?.lista ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo={caso.modo} nomeEvento="data do evento (tE)" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       {caso.evento === "supressao" ? (
         <Grupo titulo="Carbono que havia na vegetação">
           <CampoParametro
