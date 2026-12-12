@@ -150,7 +150,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   ref.fv = numeroOuNulo(ref.fv);
   ref.fi = numeroOuNulo(ref.fi);
   const brutoRef = (ehObjeto(dados.danoMoral) && ehObjeto((dados.danoMoral as Objeto).referencia) ? ((dados.danoMoral as Objeto).referencia as Objeto) : {}) as Objeto;
-  if (typeof brutoRef.ajusteConduta === "number" && brutoRef.ajusteConduta > 0) avisos.push("Os ajustes de conduta do dano moral coletivo passaram a ser marcados um a um (adesão, isolamento, CAR, compensação no primeiro ano): marque os componentes que se aplicam.");
+  if (typeof brutoRef.ajusteConduta === "number" && brutoRef.ajusteConduta > 0) avisos.push("O arquivo trazia só a soma dos ajustes de conduta do dano moral coletivo: marque, um a um, os componentes que se aplicam (adesão, isolamento, CAR, compensação no primeiro ano).");
   delete (ref as unknown as Objeto).ajusteConduta;
   for (const k of ["adesaoVoluntaria", "isolamento60dias", "carRetificado", "compensacaoPrimeiroAno"] as const) ref.conduta[k] = ref.conduta[k] === true;
   c.pacote = normalizarPacote(c.pacote);
@@ -467,7 +467,7 @@ function normalizarDeducoes(dados: unknown, avisos: string[]): DeducaoOutraEsfer
     else {
       // Arquivo anterior à 1.3.1: o tipo vem da marca de multa e da esfera; acordo cível fica sem tipo, com aviso.
       x.tipo = bruto.multa === true ? "multa_administrativa" : x.esfera === "penal" ? "prestacao_pecuniaria" : x.esfera === "administrativa" ? "projeto_orgao_ambiental" : null;
-      avisos.push(`Dedução ${x.id}: o tipo do pagamento ou da execução passou a ser obrigatório; confira o tipo atribuído (${x.tipo ? TIPOS_DEDUCAO[x.tipo].nome : "nenhum"}).`);
+      avisos.push(`Dedução ${x.id}: confira o tipo do pagamento ou da execução atribuído (${x.tipo ? TIPOS_DEDUCAO[x.tipo].nome : "nenhum"}); só os tipos reparatórios se abatem.`);
     }
     if (x.tipo) x.esfera = TIPOS_DEDUCAO[x.tipo].esfera;
     x.valor = numeroOuNulo(x.valor);
@@ -581,7 +581,7 @@ function normalizarCompensacaoModulo(comp: CompensacaoModulo, avisos: string[]):
   comp.formacao = escolher(comp.formacao, ["savanica", "florestal"] as const, null);
   comp.forma = escolher(comp.forma, ["especie", "dinheiro"] as const, "especie");
   const at = ehObjeto(bruto.atualizacao) ? (bruto.atualizacao as Objeto) : null;
-  if (at && typeof at.fator === "number" && at.fator !== 1) avisos.push("O arquivo trazia um fator de atualização livre do custo da compensação. A referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA: para outra data, informe o mês e o número-índice do IPCA.");
+  if (at && typeof at.fator === "number" && at.fator !== 1) avisos.push("O arquivo trazia um fator de atualização livre do custo da compensação. A referência é a Portaria Ibama nº 118/2022 corrigida pelo IPCA: para outra data, informe o mês e o número-índice do IPCA.");
   delete bruto.atualizacao;
   comp.correcao = normalizarCorrecao(bruto.correcao);
   comp.tecnicas = normalizarTecnicas(bruto.tecnicas);
@@ -594,7 +594,7 @@ const TABELAS_ANTIGAS = ["custos-referencia-2018", "custos-ibama-118-cerrado", "
 
 function trocarTabelaAntiga(p: Parametro, avisos: string[], onde: string): Parametro {
   if (!p.tabela || !TABELAS_ANTIGAS.includes(p.tabela.id)) return p;
-  avisos.push(`O custo por hectare ${onde} vinha de uma tabela anterior; a referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA. Confira a técnica e a formação.`);
+  avisos.push(`O custo por hectare ${onde} vinha de outra tabela; a referência é a Portaria Ibama nº 118/2022 corrigida pelo IPCA. Confira a técnica e a formação.`);
   return { valor: null, fonte: "", dataBase: null, tabela: null };
 }
 

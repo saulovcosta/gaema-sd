@@ -321,7 +321,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   const e1 = informados.estratos[0]!;
   e1.fatorCombustao = { valor: 0.7, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
   e1.fatorEmissao = { valor: 1600, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
-  informados.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  informados.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, tecnicas: [], correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const orcamento = exemploIncendioResidual();
   orcamento.recuperacao.orcamentoTotal = { valor: 9000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null };
   const ativaI = exemploIncendioNT027();
@@ -374,7 +374,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   garimpo.rito.garimpo = { resposta: "sim", evidencia: "vistoria" };
   garimpo.rito.beneficiamentoDocumentado = { resposta: "sim", evidencia: "triagem" };
   garimpo.atividade.substancia = "ouro";
-  garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, tecnicas: [], correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const duasLinhas = exemploMineracaoNT028();
   duasLinhas.linhas[0]!.peso = 0.5;
   duasLinhas.linhas.push({ id: "l2", componenteId: "c1", atributo: "relevo", d: 1, T: 30, r: 0.5, peso: 0.5, inicioLavra: "2025-01-01", confianca: "baixa", fonte: "parecer" });

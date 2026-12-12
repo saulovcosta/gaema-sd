@@ -18,7 +18,7 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 320 testes aprovados (versão 1.3.1) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 342 testes aprovados (versão 1.4.0) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
 | Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 114 de 114 conferências aprovadas |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar; seis tamanhos de tela, na vertical e na horizontal | NAVEGADOR AUTOMATIZADO | 30 de 30 conferências aprovadas |
@@ -225,7 +225,7 @@ Rótulos de proveniência:
 
 ## 9. Arquivo do caso
 
-O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. Versões atuais do esquema: desmatamento 6, incêndio 5 e mineração 5 (a 1.3.0 acrescentou a data-base do IPCA, a restauração ativa e a substância lavrada). Os casos de incêndio e de mineração têm esquema próprio, com o campo `modulo`. Caso de incêndio feito no desmatamento por versão anterior é convertido para o módulo de incêndio, com aviso. `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
+O caso é exportado em JSON com envelope `{ aplicativo, schemaVersion, caso }`. Versões atuais do esquema: desmatamento 7, incêndio 5 e mineração 5 (a 1.3.0 acrescentou a data-base do IPCA, a restauração ativa e a substância lavrada). Os casos de incêndio e de mineração têm esquema próprio, com o campo `modulo`. Caso de incêndio feito no desmatamento por versão anterior é convertido para o módulo de incêndio, com aviso. `importarCaso` (em `packages/core/src/esquema.ts`) lê versões anteriores, migra e avisa; recusa arquivo de versão mais nova que a do aplicativo.
 
 Para criar uma versão 5: subir `VERSAO_ESQUEMA`, escrever `migrar4para5`, incluí-la em `MIGRACOES` e acrescentar um arquivo de exemplo da versão 4 nos testes.
 

@@ -2,6 +2,15 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.4.0 (2026-12-12)
+
+Pacote da faixa 1 e menos digitação, conforme as NT 026, 027 e 028/2026 de 12/12/2026. Detalhes, números dos testes, divergências e pendências em [`docs/Nota_de_versao_1.4.0.md`](docs/Nota_de_versao_1.4.0.md).
+
+- Desmatamento: faixa no passo 1 (com o motivo); pacote da faixa 1 pelo Quadro A5 (linha do isolamento, coluna da recuperação pactuada), saldo garantido e Quadro A12 do caso; componentes de conduta por caixas; R1 e desembolso com o dano moral coletivo; excedente convertido em hectares; dois desembolsos; acordo × ação civil pública; leitura ao lado dos Quadros A8 e A9; convenção temporal sem pergunta.
+- Três abas: técnicas combinadas com percentual da área; padrão marcado com a fonte em letra pequena; botão "Usar padrões das notas"; modo simples como inicial; texto em linguagem simples nas memórias.
+- Tabelas novas: Quadro A5 da NT 026, Valores de Terra Nua 2026 da Receita Federal (74 municípios do Tocantins) e câmbio de referência (PTAX de 30/11/2026).
+- Esquema do desmatamento 7.
+
 ## 1.3.1 (2026-12-11)
 
 Auditoria de 11/12/2026 sobre a 1.3.0.

@@ -463,3 +463,9 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Deduções:** só tipos reparatórios abatem, cada um com a base legal conferida no Planalto (Lei nº 9.605/1998, arts. 12, 20, 27 e 28, I; Decreto nº 6.514/2008, art. 141 e art. 143, § 1º); sanções ficam bloqueadas com mensagem. Arquivo antigo recebe o tipo pela esfera e pela marca de multa, com aviso.
 - **Documentos:** terminam sempre no "Encerramento" em prosa; rodapé igual ao das notas (endereço e página).
 - **Páginas:** exemplo 9.1 com 15 páginas; a meta de cerca de 13 depende de cortar conteúdo, o que fica para decisão do usuário.
+
+## DEC-048 — Calculadora CAOMA, versão 1.4.0: pacote da faixa 1 (12/12/2026)
+- **Fonte de verdade:** NT 026, 027 e 028/2026 de 12/12/2026; divergências com o pedido registradas em `calculadora-caoma/docs/Nota_de_versao_1.4.0.md`, seção 3.
+- **Tabelas:** Quadro A5 (fatores com desconto e simples), Valores de Terra Nua 2026 da Receita Federal (PDF publicado em 25/09/2026, sha256 a0f0c059…) e câmbio de referência pela PTAX de venda do último dia útil do mês anterior (pendente de decisão sobre fonte e periodicidade).
+- **Regras:** linha seguinte do Quadro A5 para tempo entre linhas; convenção temporal decorre da proteção permanente; dano moral coletivo entra no desembolso e no R1 do desmatamento, nunca nas parcelas materiais; nenhuma parcela material recebe percentual de redução (varredura em teste).
+- **Exemplo 9.1** abre como pacote da faixa 1 (VTN de R$ 5.837/ha, fatores neutros), com os números da nota.

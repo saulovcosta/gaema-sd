@@ -98,6 +98,48 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     regra: "O investimento em plantio, semeadura ou enriquecimento não muda nenhuma parcela. Cumpre em espécie, nesta ordem, a recuperação da área atingida, a compensação feita em área receptora adicional e o clima por medição nos marcos (no incêndio, só o ganho de CO₂ adicional à rebrota). Com parecer que demonstre ganho maior, a área de projeto exigida é dividida pelo ganho relativo (1,25 = 25% maior); sem parecer, o ganho é desconsiderado. Não alcança a perda passada, as sanções nem o dano moral coletivo.",
     fonte: "NT 026/2026, seção 5.4; NT 027/2026, seções 3.2 e 3.5; NT 028/2026, seção 3.2",
   },
+  {
+    id: "faixa1-pacote",
+    modulos: ["desmatamento"],
+    tema: "Pacote da faixa 1",
+    regra: "Na faixa 1 (e na faixa 2 quando o termo pré-precificar a trajetória), o fator de compensação é o do Quadro A5, na linha do tempo até o isolamento comprovado e na coluna da recuperação pactuada (padrão: 15 anos). Tempo entre duas linhas usa a linha seguinte, nunca a anterior; acima de 10 anos, o fator sai da memória do cálculo. A compensação mínima é a da coluna de 10 anos, e a diferença até a coluna pactuada é saldo garantido, extinto se o marco de cobertura for atingido.",
+    fonte: "NT 026/2026, seções 5.1 e 8.2; Anexo III, Quadros A5 e A12",
+  },
+  {
+    id: "convencao-temporal",
+    modulos: ["desmatamento"],
+    tema: "Convenção temporal",
+    regra: "Com proteção permanente da área compensatória (padrão, por servidão ambiental), contabilidade com desconto de 3% ao ano e projeto permanente; sem proteção permanente, regra simples (20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9).",
+    fonte: "NT 026/2026, seção 5.5 e Quadro A5",
+  },
+  {
+    id: "dmc-desembolso",
+    modulos: ["desmatamento"],
+    tema: "Dano moral coletivo no desembolso",
+    regra: "O desembolso em dinheiro e o R1 incluem o dano moral coletivo arbitrado ou, sem arbitramento, a referência da seção 5.9. O excedente ao limite de viabilidade converte-se primeiro na parcela do dano moral coletivo e depois nas demais, em hectares de restauração pelo custo unitário da memória. As três formas de cumprir a parcela do clima continuam sem o dano moral coletivo.",
+    fonte: "NT 026/2026, seções 7.2 e 8.1",
+  },
+  {
+    id: "dmc-conduta",
+    modulos: ["desmatamento"],
+    tema: "Componentes de conduta e integridade",
+    regra: "r é a soma dos componentes marcados (adesão voluntária, 0,10; isolamento em 60 dias, 0,05; CAR retificado, 0,05, provisório; compensação no primeiro ano com M1, 0,05, provisório), até 0,25, com a trava de 35% junto com Fi. O componente provisório mostra a diferença em reais exigível no marco se não confirmado. Fi: 0,85 (imóvel íntegro) a 1,25 (alto risco); 1,0 é o fator neutro do exemplo. Faixa 3: sem Fi nem r.",
+    fonte: "NT 026/2026, seção 5.9",
+  },
+  {
+    id: "vtn-cambio",
+    modulos: ["desmatamento"],
+    tema: "Valor da Terra Nua e câmbio de referência",
+    regra: "Valor da Terra Nua pelo município, na tabela de 2026 da Receita Federal (aptidão pastagem plantada como padrão); fora da tabela, a média estadual citada na NT 026/2026, seção 7.2. Câmbio de referência divulgado com a calculadora: PTAX de venda do Banco Central do último dia útil do mês anterior à versão.",
+    fonte: "NT 026/2026, seções 5.1 e 7.2",
+  },
+  {
+    id: "tecnicas-combinadas",
+    modulos: ["desmatamento", "incendio", "mineracao"],
+    tema: "Técnicas combinadas",
+    regra: "Cada técnica marcada recebe o percentual da área; o custo é a soma de área × percentual × custo unitário de cada técnica, e a soma dos percentuais precisa dar 100%.",
+    fonte: "NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, seção 3.2",
+  },
 ];
 
 /** Regras de aplicação de um módulo. */
