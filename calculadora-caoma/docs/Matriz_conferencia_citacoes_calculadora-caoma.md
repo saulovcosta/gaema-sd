@@ -1,4 +1,4 @@
-# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental, versão 1.0.0
+# Matriz de conferência de citações: Calculadora CAOMA de Dano Ambiental (base da versão 1.0.0, atualizada nas versões 1.5.0 e 1.5.1)
 
 Documento de apoio interno. Não integra o aplicativo nem acompanha peça alguma. Data da conferência: 11/12/2026. Substitui a matriz da versão 0.3.0 (a 1.0.0 troca os custos de 2018 pela Portaria Ibama nº 118/2022 e trata três conflitos).
 
@@ -198,3 +198,18 @@ Notas usadas: NT 026, 027 e 028/2026 nas revisões de 12/12/2026 entregues pelo 
 | Selic acumulada no mês | Banco Central, SGS série 4390 | mês em curso (dez/2026) excluído |
 
 Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.
+
+## 8. Versão 1.5.1 (conferência de 12/12/2026)
+
+Notas usadas: NT 026, 027 e 028/2026 nas revisões entregues pelo usuário em 12/12/2026, às 19h30 (texto extraído fora do repositório). Comparação por programa (`reconf151.py` e roteiros do Quadro A13 e das cláusulas, fora do repositório), depois de normalizar espaços, aspas e apóstrofos. Quando o trecho do código tem partes variáveis, cada parte fixa com mais de 15 caracteres é procurada na nota.
+
+| Grupo | Itens | Divergentes ou não localizados | Observação |
+|---|---|---|---|
+| Trechos da seção 2 desta matriz, reconferidos nas notas de 19h30 | 84 | 0 | 72 idênticos; 11 adaptações declaradas (títulos de passo); o nº 48 é idêntico na parte da nota, seguido de nota da calculadora entre parênteses |
+| Quadro A13 da NT 026/2026, transcrito na ficha | 36 células (9 linhas) | 0 | 36 idênticas; a linha nova "Atualização e juros" está na quarta posição, como na nota |
+| Cláusulas do Anexo IV da NT 026/2026 (inclui "Cumprimento do projeto de recuperação aprovado", nova) | 11 parágrafos | 0 | 9 idênticos; 2 são texto da calculadora (introdução e nota entre parênteses na conta de carbono) |
+
+Correção de erro da versão 1.5.0. Os itens 13 e 14 (convenção de compensação das NT 027 e 028, seção 3.3) foram alterados no código na versão 1.5.0: o final "sem desconto." virou "sem ponderação temporal.", para passar na varredura de margens da memória. A seção 7 registrou esses itens como idênticos sem que fossem. A versão 1.5.1 volta o texto literal da nota ("sem desconto."), trava a frase por teste (`packages/core/test/literais-151.test.ts`) e deixa a varredura da memória aceitar essa frase exata, porque nela "desconto" é o desconto temporal da convenção, e não margem de negociação. A calculadora segue usando "ponderação temporal" só nas explicações próprias, que não são apresentadas como texto da nota.
+
+Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.
+

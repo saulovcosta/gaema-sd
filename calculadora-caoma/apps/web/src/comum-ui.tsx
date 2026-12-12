@@ -754,7 +754,6 @@ export function CamposRestauracaoAtiva(p: {
 const LINK_PTAX = "https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes";
 const LINK_SIDRA = "https://sidra.ibge.gov.br/tabela/1737";
 const LINK_CALC_CIDADAO = "https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores";
-const LINK_SGS = "https://www3.bcb.gov.br/sgspub/";
 
 /** Número digitado com vírgula decimal e ponto de milhar ("7.734,33"). */
 function lerNumero(x: string): number | null {
@@ -844,10 +843,8 @@ export function CamposAtualizacao(p: {
             </button>
           ) : null}
           <CampoParametro rotulo="Juros acumulados pela taxa legal" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.jurosPercentual} onChange={(n) => p.mudar((x) => void (x.jurosPercentual = n))} ajuda="Caminho: some as taxas legais mensais do Banco Central (SGS, série 29543), em juros simples, do evento à data-base; para meses anteriores a agosto de 2024, Selic do mês menos IPCA, com piso zero (convenção do CAOMA, NT 026/2026, seção 3.5)." />
-          <p className="ajuda">
-            <a href={LINK_SGS} target="_blank" rel="noreferrer">Banco Central, SGS</a>
-          </p>
-          <CampoTexto rotulo="Taxas mensais (%), uma por linha" valor={taxas} onChange={setTaxas} linhas={3} exemplo={"0,7066\n1,1545"} />
+          <p className="ajuda">Onde achar: Banco Central, Sistema Gerenciador de Séries Temporais (SGS), série 29543, no portal do Banco Central.</p>
+          <CampoTexto rotulo="Taxas mensais (%), uma por linha" valor={taxas} onChange={setTaxas} linhas={3} exemplo={"0,605306\n0,676227"} />
           {lista.length ? (
             <button type="button" className="botao secundario" onClick={() => p.mudar((x) => void (x.jurosPercentual = { valor: Math.round(soma * 1e6) / 1e6, fonte: `Soma simples de ${lista.length} taxas mensais (negativas como zero) = ${soma.toFixed(4).replace(".", ",")}%; informado à mão, ${consulta}; caminho: Banco Central, SGS, série 29543, e convenção do CAOMA (NT 026/2026, seção 3.5)`, dataBase: ultimaData(p.atualizacao.mesBase ?? fim), tabela: null }))}>
               Usar a soma de {lista.length} {lista.length === 1 ? "taxa" : "taxas"}: {soma.toFixed(4).replace(".", ",")}%

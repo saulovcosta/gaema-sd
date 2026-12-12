@@ -134,7 +134,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
                 ...b.linhas.map((l) => l.map((c, i) => ({ text: semQuebraNoHifen(c), style: "celula", fontSize: tam, alignment: alinhar(i), ...(corEstado(c) ? { fillColor: corEstado(c) } : {}) }))),
               ],
             },
-            layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => "#000000", vLineColor: () => "#000000", paddingTop: () => 2, paddingBottom: () => 2, paddingLeft: () => 4, paddingRight: () => 4 },
+            layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => "#000000", vLineColor: () => "#000000", paddingTop: () => 1.5, paddingBottom: () => 1.5, paddingLeft: () => 4, paddingRight: () => 4 },
           },
         ],
         margin: [0, 4, 0, 6],
@@ -147,9 +147,13 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
 export function definicaoPdf(doc: Documento): Conteudo {
   doc = documentoComHifenComum(doc);
   const quadro = { n: 0 };
+  // Margem de baixo acompanha o rodapé: com o órgão de execução em três linhas, a mesma de antes (2,4 cm); só com o nome da calculadora, menor.
+  const margemBaixo = Math.max(1.6 * CM, 2.4 * CM - (3 - Math.min(3, (doc.rodapeLinhas ?? ENDERECO_CAOMA).length)) * 10.5);
+  // Limites de posição dos títulos e das legendas: mesmos 114 e 74 pontos acima do fim da área útil de antes.
+  const fimUtil = 841.89 - margemBaixo;
   return {
     pageSize: "A4",
-    pageMargins: [3 * CM, 3.4 * CM, 2 * CM, 2.4 * CM],
+    pageMargins: [3 * CM, 3.4 * CM, 2 * CM, margemBaixo],
     info: { title: doc.titulo, subject: doc.subtitulo, creator: "Calculadora CAOMA de Dano Ambiental" },
     images: { cabecalho: CABECALHO_CAOMA },
     header: () => ({ image: "cabecalho", width: LARGURA_UTIL, height: LARGURA_UTIL * PROPORCAO_CABECALHO, margin: [3 * CM, 0.9 * CM, 2 * CM, 0] }),
@@ -171,7 +175,7 @@ export function definicaoPdf(doc: Documento): Conteudo {
     pageBreakBefore: (no: { id?: string; headlineLevel?: number; startPosition: { top: number } }, ctx: { getFollowingNodesOnPage: () => { id?: string }[] }) => {
       const seguintes = ctx.getFollowingNodesOnPage();
       if (no.id === "antes-do-fecho" && !seguintes.some((s) => s.id === "fecho")) return true;
-      return Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > (no.headlineLevel === 4 ? 700 : 660));
+      return Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > (no.headlineLevel === 4 ? fimUtil - 74 : fimUtil - 114));
     },
     content: [
       { text: doc.titulo.toLocaleUpperCase("pt-BR"), style: "titulo" },
@@ -183,13 +187,13 @@ export function definicaoPdf(doc: Documento): Conteudo {
     styles: {
       titulo: { bold: true, alignment: "center", margin: [0, 0, 0, 6] },
       subtitulo: { fontSize: 11, alignment: "center", margin: [0, 0, 0, 10] },
-      t2: { bold: true, alignment: "left", margin: [0, 14, 0, 7] },
-      t3: { bold: true, alignment: "left", margin: [0, 10, 0, 5] },
+      t2: { bold: true, alignment: "left", margin: [0, 12, 0, 6] },
+      t3: { bold: true, alignment: "left", margin: [0, 8, 0, 4] },
       corpo: { leadingIndent: 1.25 * CM, margin: [0, 0, 0, 4] },
       destaque: { bold: true, leadingIndent: 1.25 * CM, margin: [0, 0, 0, 4] },
       item: { alignment: "justify" },
       aviso: { bold: true, fontSize: 11 },
-      legenda: { bold: true, fontSize: 11, alignment: "left", margin: [0, 6, 0, 3] },
+      legenda: { bold: true, fontSize: 11, alignment: "left", margin: [0, 5, 0, 2] },
       cabecalho: { bold: true, alignment: "center", lineHeight: 1 },
       celula: { lineHeight: 1 },
       fonteQuadro: { fontSize: 10, alignment: "left", margin: [0, 2, 0, 5] },

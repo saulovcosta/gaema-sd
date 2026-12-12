@@ -120,7 +120,8 @@ export async function pdfEmTexto(doc: Documento): Promise<{ texto: string; pagin
 }
 
 function achados(texto: string): string[] {
-  const plano = texto.replace(/\s+/g, " ");
+  // "sem desconto" da convenção das NT 027 e 028 (seção 3.3) é texto literal da nota e quer dizer sem desconto temporal; não é margem de negociação.
+  const plano = texto.replace(/\s+/g, " ").replace("13,5 no patamar), sem desconto.", "13,5 no patamar), [convenção literal].");
   const r: string[] = [];
   for (const t of TERMOS_DE_MARGEM) {
     const m = new RegExp(t.source, t.flags.includes("g") ? t.flags : t.flags + "g");
@@ -156,8 +157,8 @@ describe("1.5.0, parte A: a memória não traz margem de negociação", () => {
 });
 
 describe("1.5.0, parte G: páginas das memórias e hífen no PDF", () => {
-  it.skipIf(!temPdftotext)("9.1 até 14 páginas, incêndio até 9, mineração até 10; sem 'data- base' partido; última página com texto além do Encerramento", async () => {
-    const limites: Record<string, number> = { "desmatamento 9.1": 14, "desmatamento 9.2": 14, "incêndio NT 027": 9, "incêndio com resíduo": 9, "mineração NT 028": 10, "mineração com proveito": 10 };
+  it.skipIf(!temPdftotext)("1.5.1, J7: 9.1 até 12 páginas, incêndio até 9, mineração até 9; sem 'data- base' partido; última página com texto além do Encerramento", async () => {
+    const limites: Record<string, number> = { "desmatamento 9.1": 12, "desmatamento 9.2": 12, "incêndio NT 027": 9, "incêndio com resíduo": 9, "mineração NT 028": 9, "mineração com proveito": 9 };
     for (const { nome, doc } of memoriasDosExemplos()) {
       const { paginas, porPagina, texto } = await pdfEmTexto(doc);
       expect(paginas, nome).toBeLessThanOrEqual(limites[nome] ?? 0);
