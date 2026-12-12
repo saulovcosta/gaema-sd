@@ -3,7 +3,7 @@
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
 import { dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import type { ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
@@ -854,6 +854,34 @@ export function CamposAtualizacao(p: {
             </button>
           ) : null}
         </details>
+      ) : null}
+    </Grupo>
+  );
+}
+
+/** Projeto de recuperação aprovado (NT 026/2026, seção 2; NT 027/2026, seção 3.2): o orçamento substitui o custo de referência. */
+export function CamposProjetoAprovado(p: { valor: ProjetoAprovado; fonte: string; alterar: (f: (x: ProjetoAprovado) => void) => void }): ReactNode {
+  const v = p.valor;
+  return (
+    <Grupo titulo="Projeto de recuperação aprovado" ajuda={`Havendo projeto aprovado pelo órgão ambiental, o compromisso manda cumpri-lo, o orçamento dele substitui o custo de referência da recuperação e os indicadores dele servem de marcos (${p.fonte}). As demais parcelas continuam calculadas.`}>
+      <Escolha
+        rotulo="Já há projeto de recuperação aprovado pelo órgão ambiental?"
+        valor={v.existe === "nao_apurado" ? null : v.existe}
+        onChange={(r) => p.alterar((x) => void (x.existe = r))}
+        opcoes={[
+          { valor: "sim", rotulo: "Sim" },
+          { valor: "nao", rotulo: "Não" },
+        ]}
+      />
+      {v.existe === "sim" ? (
+        <>
+          <div className="parametro-grade">
+            <CampoTexto rotulo="Número do processo" valor={v.processo} onChange={(t) => p.alterar((x) => void (x.processo = t))} />
+            <CampoTexto rotulo="Órgão que aprovou" valor={v.orgao} onChange={(t) => p.alterar((x) => void (x.orgao = t))} exemplo="Naturatins" />
+          </div>
+          <CampoParametro rotulo="Orçamento total do projeto" unidade="R$" comDataBase modo="completo" parametro={v.orcamento} onChange={(n) => p.alterar((x) => void (x.orcamento = n))} />
+          <CampoNumero rotulo="Prazo do projeto" unidade="anos" valor={v.prazoAnos} onChange={(n) => p.alterar((x) => void (x.prazoAnos = n))} />
+        </>
       ) : null}
     </Grupo>
   );

@@ -10,7 +10,7 @@
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
 import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
-import {
+import { projetoAprovadoVazio, usaProjetoAprovado,
   referenciaDaCompensacao,
   avaliarRestauracaoAtiva,
   restauracaoAtivaVazia,
@@ -62,7 +62,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 6 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 7 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -184,7 +184,7 @@ export interface CasoIncendio {
   mortandadeFauna: Circunstancia;
   nexo: { origem: OrigemIgnicao | null; fundamentacao: string; propagacao: string; deverDeAgir: string; provasPrevencao: string };
   estratos: EstratoIncendio[];
-  recuperacao: { tecnica: string; areaIntervencaoHa: number | null; custoPorHa: Parametro; orcamentoTotal: Parametro };
+  recuperacao: { tecnica: string; areaIntervencaoHa: number | null; custoPorHa: Parametro; orcamentoTotal: Parametro; projetoAprovado: import("./apoio").ProjetoAprovado };
   compensacao: CompensacaoModulo;
   clima: {
     preco: Parametro;
@@ -265,7 +265,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     mortandadeFauna: c(),
     nexo: { origem: null, fundamentacao: "", propagacao: "", deverDeAgir: "", provasPrevencao: "" },
     estratos: [estratoVazio("e1")],
-    recuperacao: { tecnica: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par() },
+    recuperacao: { tecnica: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), projetoAprovado: projetoAprovadoVazio() },
     compensacao: compensacaoVazia(),
     clima: {
       preco: par(),
@@ -352,7 +352,7 @@ export function exemploIncendioNT027(): CasoIncendio {
       unidadeMaterial: "materia_seca",
     },
   ];
-  caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par() };
+  caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), projetoAprovado: projetoAprovadoVazio() };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 027/2026, seção 3.5");
   caso.clima.cambio = par(5.5, "NT 027/2026, Quadro 3: câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros", "2026-09-30");
@@ -778,7 +778,11 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     const area = caso.recuperacao.areaIntervencaoHa;
     const cph = caso.recuperacao.custoPorHa;
     if (vazio(caso.recuperacao.tecnica)) L.aviso("recuperar", "rec.tecnica", "Descreva a técnica de recuperação indicada pelo diagnóstico (proteção e regeneração natural, condução ou intervenção ativa).", S.recuperacao);
-    if (orc.valor !== null) {
+    const proj = caso.recuperacao.projetoAprovado;
+    if (proj?.existe === "sim" && !usaProjetoAprovado(proj)) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 027/2026, seção 3.2).", S.recuperacao);
+    if (usaProjetoAprovado(proj)) {
+      recuperacaoValor = numero("rec", "Recuperação: projeto de recuperação aprovado", proj.orcamento.valor, "R$", "orçamento do projeto aprovado pelo órgão ambiental", `processo ${proj.processo || "não informado"}, ${proj.orgao || "órgão não informado"}${proj.prazoAnos !== null ? `, prazo de ${numCurto(proj.prazoAnos, 2)} anos` : ""}: ${reais(proj.orcamento.valor)}`, [entP("Orçamento do projeto aprovado", proj.orcamento, reais(proj.orcamento.valor))], "NT 027/2026, seção 3.2", "O compromisso manda cumprir o projeto aprovado; o orçamento dele substitui o custo de referência, e os indicadores dele são os marcos de verificação.");
+    } else if (orc.valor !== null) {
       recuperacaoValor = numero("rec", "Recuperação da área queimada (obrigação de fazer)", orc.valor, "R$", "Orçamento do caso", reais(orc.valor), [entP("Orçamento", orc, reais(orc.valor))], S.recuperacao, "O orçamento do caso prevalece sobre as referências.");
     } else if (area !== null && cph.valor !== null) {
       const v = area * cph.valor;
@@ -819,7 +823,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pReais, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pReais)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entS("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
       const unidade = demais ? "tCO2e" : "tCO2";
       const emissaoTotal = numero("e.total", demais ? "Emissão em CO₂ equivalente" : "Emissão de CO₂", total, unidade, demais ? "E + demais gases" : "E", demais ? `${num(E, 2)} + ${num(demais.valor, 2)} = ${num(total, 2)} tCO₂e` : `${num(E, 2)} tCO₂`, [], S.clima);
-      const valorIntegral = numero("clima.valor", "Dano climático (emissão integral)", total * pReais, "R$", "Emissão × preço em reais", `${num(total, 2)} × ${reaisCentavos(pReais)} = ${reais(total * pReais)}`, [ent("Emissão", `${num(total, 2)}`), ent("Preço em reais", reaisCentavos(pReais))], S.clima, "A rebrota espontânea não gera crédito: integra o cenário de referência, porque ocorreria sem o acordo.");
+      const valorIntegral = numero("clima.valor", "Dano climático (emissão integral)", total * pReais, "R$", "Emissão × preço em reais", `${num(total, 2)} × ${reaisCentavos(pReais)} = ${reais(total * pReais)}`, [ent("Emissão", `${num(total, 2)}`), ent("Preço em reais", reaisCentavos(pReais), "preço (US$) × câmbio", caso.clima.cambio.dataBase)], S.clima, "A rebrota espontânea não gera crédito: integra o cenário de referência, porque ocorreria sem o acordo.");
       let remocoes: Numero | null = null;
       if (caso.clima.remocoesTCO2.valor !== null) {
         remocoes = numero("remocoes", "Remoções posteriores (registro à parte)", caso.clima.remocoesTCO2.valor, "tCO2", "Registro do parecer", `${num(caso.clima.remocoesTCO2.valor, 2)} tCO₂`, [entP("Remoções", caso.clima.remocoesTCO2, num(caso.clima.remocoesTCO2.valor, 2))], S.clima, "Registradas à parte; não se abatem da emissão.");

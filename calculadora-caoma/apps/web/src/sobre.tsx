@@ -17,7 +17,7 @@ export function Sobre({ aberto, fechar }: { aberto: boolean; fechar: () => void 
       <div className="palavras-corpo">
         <h2 id="titulo-sobre">Sobre a calculadora</h2>
         <p>
-          A calculadora aplica as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal) do CAOMA. Faz as contas e mostra a fórmula, a conta, as entradas e a fonte de cada número. Não substitui o parecer técnico.
+          A calculadora aplica as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal e queimada ilegal) e NT 028/2026 (mineração ilegal) do CAOMA. Faz as contas e mostra a fórmula, a conta, as entradas e a fonte de cada número. Não substitui o parecer técnico.
         </p>
         <h3>Regras de aplicação</h3>
         <p className="ajuda">Como a calculadora aplica as notas onde o texto pede uma leitura. Cada regra traz a fonte.</p>

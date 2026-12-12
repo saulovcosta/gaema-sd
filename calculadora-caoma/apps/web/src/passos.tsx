@@ -6,7 +6,7 @@ import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
 import { AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -307,6 +307,7 @@ function Perda({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
 function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
   return (
     <>
+      <CamposProjetoAprovado valor={caso.recuperacao.projetoAprovado} fonte="NT 026/2026, seção 2" alterar={(f) => mudar((c) => f(c.recuperacao.projetoAprovado))} />
       <Grupo titulo="Recuperação da própria área" ajuda="A recuperação da área atingida é obrigação de fazer. O custo dela não se soma ao que é pago em dinheiro.">
         <CamposTecnicas<Tecnica>
           rotulo="Técnica indicada pelo diagnóstico"

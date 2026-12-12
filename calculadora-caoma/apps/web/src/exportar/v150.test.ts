@@ -162,7 +162,7 @@ describe("1.5.0, parte G: páginas das memórias e hífen no PDF", () => {
       const { paginas, porPagina, texto } = await pdfEmTexto(doc);
       expect(paginas, nome).toBeLessThanOrEqual(limites[nome] ?? 0);
       expect(texto, nome).not.toMatch(/data-\s*\n\s*base|data- base/);
-      const ultima = (porPagina[paginas - 1] ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/Quadra 202 Norte|CEP: 77\.006|^Página \d+ de \d+$/.test(l));
+      const ultima = (porPagina[paginas - 1] ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/Quadra 202 Norte|CEP: 77\.006|^Calculadora CAOMA de Dano Ambiental, versão|^Página \d+ de \d+$/.test(l));
       const antes = ultima.findIndex((l) => l === "ENCERRAMENTO");
       expect(antes, `${nome}: a última página não pode ter só o Encerramento`).toBeGreaterThan(0);
     }

@@ -278,7 +278,7 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.componentes = [{ id: "c1", tipo: "cava", nome: "Cava da cascalheira", areaHa: 2, vegetacaoSuprimidaHa: 2, fonte: HIP }];
   caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, peso: null, inicioLavra: null, confianca: "media", fonte: HIP }];
   caso.volumes = { movimentadoM3: null, aproveitavelM3: null, vendidoM3: 30000, metodo: "Exemplo: 30.000 m³ extraídos", conversoes: "", incerteza: "" };
-  caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha"), orcamentoTotal: par() };
+  caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha", "2026-09-30"), orcamentoTotal: par() };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.agua = { atingida: nao("Exemplo hipotético"), fichas: [], toxico: nao("Exemplo hipotético"), rejeitos: nao("Exemplo hipotético"), contaminacao: nao("Exemplo hipotético") };
   caso.clima.estoqueC = par(40, "NT 028/2026, Quadro 3: 40 tC/ha (hipotético)");
@@ -320,8 +320,8 @@ export function exemploMineracaoComProveito(): CasoMineracao {
     medida: "lucro_venda",
     volumeVendidoProvado: circunstancia("sim", "Notas fiscais (hipotéticas)"),
     origemPreco: "nota_venda",
-    precoPorM3: par(4, "NT 028/2026, Quadro 3: lucro de R$ 4,00/m³ hipotético (preço menos custo)"),
-    custoPorM3: par(0, "Custos já descontados no lucro unitário do exemplo"),
+    precoPorM3: par(4, "NT 028/2026, Quadro 3: lucro de R$ 4,00/m³ hipotético (preço menos custo)", "2026-09-30"),
+    custoPorM3: par(0, "Custos já descontados no lucro unitário do exemplo", "2026-09-30"),
     prova: "Notas fiscais e registros de transporte (hipotéticos)",
   };
   return caso;

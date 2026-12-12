@@ -193,6 +193,8 @@ function situacoes(): { nome: string; caso: Caso }[] {
   manual.atualizacao.fatorIpca = { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null };
   manual.atualizacao.jurosPercentual = { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null };
   manual.atualizacao.fatorIpcaProveito = { valor: 1.05, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null };
+  const projeto = exemploSupressao91();
+  projeto.recuperacao.projetoAprovado = { existe: "sim", processo: "0001/2026 (exemplo)", orgao: "órgão ambiental (exemplo)", orcamento: { valor: 25000, fonte: "projeto aprovado (exemplo)", dataBase: "2026-09-30", tabela: null }, prazoAnos: 5 };
   const dissuasao = exemploSupressao91();
   dissuasao.proveito.estado = "nao_apurado";
   dissuasao.proveito.prova = "";
@@ -201,6 +203,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
   outras.rito.outrasNoImovel = { resposta: "sim", areaHa: 95 };
   return [
     { nome: "1.5.0: outras supressões no imóvel", caso: outras },
+    { nome: "1.5.1: projeto de recuperação aprovado", caso: projeto },
     { nome: "1.5.0: estimativa de arrendamento (ficha)", caso: dissuasao },
     { nome: "1.5.0: fator e juros informados à mão", caso: manual },
     { nome: "1.5.0: câmbio, IPCA e juros pelas séries", caso: serie },
@@ -329,7 +332,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   if (!completo.estratos[0]!.esperaAnos) completo.estratos[0]!.esperaAnos = 1;
   completo.clima.remocoesTCO2 = { valor: 30, fonte: "parecer", dataBase: null, tabela: null };
   completo.clima.ganhoAdicional = { tCO2: 50, medidaDoTermo: "controle de exóticas", parecer: "parecer hipotético" };
-  completo.recuperacao = { tecnica: "aceiros", areaIntervencaoHa: 2, custoPorHa: { valor: 1500, fonte: "orçamento", dataBase: "2026-01-01", tabela: null }, orcamentoTotal: { valor: null, fonte: "", dataBase: null, tabela: null } };
+  completo.recuperacao = { tecnica: "aceiros", areaIntervencaoHa: 2, custoPorHa: { valor: 1500, fonte: "orçamento", dataBase: "2026-01-01", tabela: null }, orcamentoTotal: { valor: null, fonte: "", dataBase: null, tabela: null }, projetoAprovado: { existe: "sim", processo: "0001/2026 (exemplo)", orgao: "órgão ambiental (exemplo)", orcamento: { valor: 12000, fonte: "projeto aprovado (exemplo)", dataBase: "2026-09-30", tabela: null }, prazoAnos: 5 } };
   completo.multaInformada = 30000;
   completo.reparacaoOutraEsfera = "registro hipotético";
   const restrita = exemploIncendioNT027();
@@ -348,6 +351,9 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   orcamento.recuperacao.orcamentoTotal = { valor: 9000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null };
   const ativaI = exemploIncendioNT027();
   ativaI.restauracaoAtiva = ATIVA(10, 3);
+  // sem projeto aprovado, vale o custo por hectare de referência (1.5.1, parte D)
+  const semProjeto = structuredClone(completo);
+  semProjeto.recuperacao.projetoAprovado.existe = "nao";
   const ef = efeitos(
     [
       { nome: "1.5.0: data-base informada", caso: Object.assign(exemploIncendioNT027(), { atualizacao: { ...exemploIncendioNT027().atualizacao, mesBase: "2026-09" } }) },
@@ -355,6 +361,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
       { nome: "restauração ativa", caso: ativaI },
       { nome: "exemplo NT 027", caso: exemploIncendioNT027() },
       { nome: "completo", caso: completo },
+      { nome: "completo sem projeto aprovado", caso: semProjeto },
       { nome: "queima restrita", caso: restrita },
       { nome: "gases em separado", caso: separado },
       { nome: "residual com orçamento", caso: orcamento },

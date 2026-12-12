@@ -180,3 +180,25 @@ export async function baixarArquivo(conteudo: Blob, nome: string): Promise<Resul
 export function prepararSalvamento(): void {
   if (NO_ARTEFATO) void pedirSalvarDoClaude();
 }
+
+/**
+ * Órgão de execução e endereço (versão 1.5.1, parte E7): vai ao cabeçalho e ao rodapé da memória e da ficha.
+ * Fica neste aparelho; sem preenchimento, o rodapé leva só o nome da calculadora e a versão.
+ */
+const CHAVE_ORGAO = "caoma.orgao";
+let orgaoNaMemoria = "";
+export function lerOrgao(): string {
+  try {
+    return globalThis.localStorage?.getItem(CHAVE_ORGAO) ?? orgaoNaMemoria;
+  } catch {
+    return orgaoNaMemoria;
+  }
+}
+export function gravarOrgao(texto: string): void {
+  orgaoNaMemoria = texto;
+  try {
+    globalThis.localStorage?.setItem(CHAVE_ORGAO, texto);
+  } catch {
+    /* navegador sem armazenamento: fica só nesta visita */
+  }
+}

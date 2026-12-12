@@ -169,7 +169,7 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
             ...b.linhas.map((l) => new TableRow({ cantSplit: true, children: l.map((c, i) => celula(c, false, w[i] ?? 1000, tamanho)) })),
           ],
         }),
-        new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 60, after: 200, line: LINHA }, children: [run("Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.", { tamanho: 20 })] }),
+        new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 200, line: LINHA }, children: [] }),
       ];
     }
   }
@@ -203,7 +203,7 @@ export function montarDocx(doc: Documento): Document {
         footers: {
           default: new Footer({
             children: [
-              ...ENDERECO_CAOMA.map((linha) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [run(linha, { tamanho: 16 })] })),
+              ...(doc.rodapeLinhas ?? ENDERECO_CAOMA).map((linha) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [run(linha, { tamanho: 16 })] })),
               new Paragraph({
                 alignment: AlignmentType.LEFT,
                 tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],

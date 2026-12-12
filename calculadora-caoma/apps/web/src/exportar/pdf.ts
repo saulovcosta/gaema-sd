@@ -85,7 +85,11 @@ function marcarFecho(nos: Conteudo[], blocos: Bloco[]): Conteudo[] {
     const parte2 = { ...tab, table: { ...tab.table, body: [...cab, ...finais] } };
     r[i - 1] = { ...ant, stack: [ant.stack[0] as Conteudo, parte1, parte2, ...ant.stack.slice(2)] };
   } else if (ant.stack && ant.stack.length) ant.stack = [{ ...(ant.stack[0] as Conteudo), id: "antes-do-fecho" }, ...ant.stack.slice(1)];
-  else r[i - 1] = { ...ant, id: "antes-do-fecho" };
+  else if (i >= 2 && blocos[i - 2]?.tipo === "titulo") {
+    // Parágrafo único depois de um título: o título desce junto, para não ficar sozinho no pé da página.
+    r[i - 2] = { stack: [r[i - 2] as Conteudo, ant], id: "antes-do-fecho" } as Conteudo;
+    r.splice(i - 1, 1);
+  } else r[i - 1] = { ...ant, id: "antes-do-fecho" };
   return r;
 }
 
@@ -132,7 +136,6 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
             },
             layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => "#000000", vLineColor: () => "#000000", paddingTop: () => 2, paddingBottom: () => 2, paddingLeft: () => 4, paddingRight: () => 4 },
           },
-          { text: "Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.", style: "fonteQuadro" },
         ],
         margin: [0, 4, 0, 6],
       };
@@ -152,7 +155,7 @@ export function definicaoPdf(doc: Documento): Conteudo {
     header: () => ({ image: "cabecalho", width: LARGURA_UTIL, height: LARGURA_UTIL * PROPORCAO_CABECALHO, margin: [3 * CM, 0.9 * CM, 2 * CM, 0] }),
     footer: (pagina: number, total: number) => ({
       stack: [
-        { text: ENDERECO_CAOMA.join("\n"), style: "rodape", alignment: "center", margin: [0, 0, 0, 3] },
+        { text: (doc.rodapeLinhas ?? ENDERECO_CAOMA).join("\n"), style: "rodape", alignment: "center", margin: [0, 0, 0, 3] },
         { canvas: [{ type: "line", x1: 0, y1: 0, x2: LARGURA_UTIL, y2: 0, lineWidth: 0.5 }] },
         {
           columns: [...(doc.marca ? [{ text: doc.marca, style: "rodape", bold: true, alignment: "left" as const, width: "auto" as const }] : []), { text: `Página ${pagina} de ${total}`, style: "rodape", alignment: "right", width: "*" }],

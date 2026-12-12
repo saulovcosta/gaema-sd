@@ -20,7 +20,7 @@ import { COMPONENTES_CONDUTA } from "./pacote";
 import { blocosLinguagemSimples } from "./simplesmemoria";
 import { NOME_APTIDAO } from "./triagem";
 import { NOME_RESPOSTA } from "./comum";
-import { nomeDeducao } from "./apoio";
+import { nomeDeducao, usaProjetoAprovado } from "./apoio";
 
 /** Origem dos custos de referência do desmatamento (versão 1.0.0). */
 export const NOTA_CUSTOS_DESMATAMENTO =
@@ -41,12 +41,16 @@ export interface Documento {
   blocos: Bloco[];
   /** Marca repetida no pé de cada página, ao lado do número (a ficha sai como "CONFIDENCIAL"). */
   marca?: string;
+  /** Linhas do rodapé: o órgão de execução e o endereço, ou o nome e a versão da calculadora. */
+  rodapeLinhas?: string[];
 }
 
 export interface MetaDocumento {
   /** Data em que o documento é emitido (AAAA-MM-DD), informada por quem chama. */
   dataEmissao: DataISO;
   versaoAplicativo: string;
+  /** Órgão de execução e endereço (linhas), informados em "Meus casos"; vão ao cabeçalho e ao rodapé. */
+  orgao?: string;
 }
 
 const NOME_APLICATIVO = "Calculadora CAOMA de Dano Ambiental";
@@ -120,7 +124,13 @@ export function avisoDoDocumento(rodape: string): string {
  * de que a nota não é normativa e de que a calculadora é versão de teste. Nunca termina em quadro ou título.
  */
 export function fechar(doc: Documento, meta: MetaDocumento): Documento {
-  return { ...doc, blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape)}`)] };
+  const linhas = (meta.orgao ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  return {
+    ...doc,
+    subtitulo: linhas[0] ? `${linhas[0]} · ${doc.subtitulo}` : doc.subtitulo,
+    rodapeLinhas: linhas.length ? linhas : [`${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}`],
+    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
+  };
 }
 
 function p(texto: string): Bloco {
@@ -133,11 +143,12 @@ function tabela(legenda: string, cabecalho: string[], linhas: string[][]): Bloco
   return { tipo: "tabela", legenda, cabecalho, linhas };
 }
 
-function fonteDe(par: Parametro): string {
+/** Fonte do parâmetro; a data-base só aparece em valor em reais (com "não informada" quando falta). */
+function fonteDe(par: Parametro, emReais = true): string {
   const partes: string[] = [];
   if (par.fonte) partes.push(par.fonte);
   if (par.tabela) partes.push(`tabela ${par.tabela.id}, versão ${par.tabela.versao}`);
-  partes.push(`data-base: ${par.dataBase ? dataBR(par.dataBase) : "não informada"}`);
+  if (emReais) partes.push(`data-base: ${par.dataBase ? dataBR(par.dataBase) : "não informada"}`);
   return partes.join("; ");
 }
 
@@ -401,9 +412,11 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(
     tabela("Recuperação em espécie", ["Campo", "Conteúdo"], [
       ["Técnica", nomeTecnica(caso.recuperacao.tecnica)],
-      ["Custo por hectare", caso.recuperacao.custoPorHa.valor !== null ? `${reaisUnitario(caso.recuperacao.custoPorHa.valor)} (${fonteDe(caso.recuperacao.custoPorHa)})` : "não informado"],
+      usaProjetoAprovado(caso.recuperacao.projetoAprovado)
+        ? ["Projeto de recuperação aprovado", `processo ${caso.recuperacao.projetoAprovado.processo || "não informado"}, ${caso.recuperacao.projetoAprovado.orgao || "órgão não informado"}${caso.recuperacao.projetoAprovado.prazoAnos !== null ? `, prazo de ${numCurto(caso.recuperacao.projetoAprovado.prazoAnos, 2)} anos` : ""}; orçamento de ${reais(caso.recuperacao.projetoAprovado.orcamento.valor)} (${fonteDe(caso.recuperacao.projetoAprovado.orcamento)}), no lugar do custo de referência (NT 026/2026, seção 2)`]
+        : ["Custo por hectare", caso.recuperacao.custoPorHa.valor !== null ? `${reaisUnitario(caso.recuperacao.custoPorHa.valor)} (${fonteDe(caso.recuperacao.custoPorHa)})` : "não informado"],
       ["Orçamento (base da execução e da garantia)", c.cenarios?.fazerParcelas[0] ? comConta(c.cenarios.fazerParcelas[0]) : "não calculado"],
-      ["Cronograma, indicadores e marcos", "Fixados no plano aprovado no marco M0 (seção 8.2). A calculadora registra os marcos de carbono e as revisões de trajetória lançados no caso."],
+      ["Cronograma, indicadores e marcos", usaProjetoAprovado(caso.recuperacao.projetoAprovado) ? "Os indicadores do projeto aprovado servem de marcos de verificação (NT 026/2026, seção 2)." : "Fixados no plano aprovado no marco M0 (seção 8.2). A calculadora registra os marcos de carbono e as revisões de trajetória lançados no caso."],
     ]),
   );
   b.push(p("O orçamento da recuperação dimensiona a execução e a garantia. Não é cobrado em dinheiro: a substituição por dinheiro só cabe se a recuperação for inviável."));
@@ -440,13 +453,13 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         ["Valor v", `${reais(vs.valor)} por hectare por ano`],
         ["Fonte, unidade e data-base", fonteDe(vs)],
         ["Serviços incluídos e excluídos", `O valor v exclui a emissão do evento, já cobrada como dano climático (declarado no caso). Demais serviços incluídos e excluídos: ${NAO_COLETADO}`],
-        ["Resultado da conferência", c.conferencia?.valorServicos ? `${comConta(c.conferencia.valorServicos)}. Não entra no total.` : "não calculado"],
+        ["Resultado da conferência", c.conferencia?.valorServicos ? comConta(c.conferencia.valorServicos) : "não calculado"],
       ]),
     );
   } else {
     b.push(p("Valor dos serviços (via subsidiária e de conferência): não usado. A memória conserva a medida física e usa a compensação ou o seu custo."));
   }
-  b.push(p("Na via do valor dos serviços, o CAOMA não aplica ponderação temporal, por convenção declarada (seção 5.5). Correção e juros por parcela: a definir no termo ou na petição inicial; valor já expresso em moeda da data-base não se corrige de novo desde o evento, e os juros incidem sobre cada parcela anual a partir do ano em que ocorreu (seção 5.5). Sensibilidade: a calculadora apresenta as duas contabilidades da compensação e três formas de cumprir; outras variações pedem novo cálculo, com versão própria."));
+  b.push(p("Na via do valor dos serviços, o CAOMA não aplica ponderação temporal, por convenção declarada (seção 5.5). Correção e juros: só sobre o que for pago em dinheiro (proveito e clima em dinheiro), pelo IPCA e pela taxa legal, simples e sobre o valor corrigido, desde o evento; a parcela cumprida em espécie e as obrigações de fazer não os recebem (NT 026/2026, seção 3.5). Formas de cumprir: no item 3 da síntese; outras variações pedem novo cálculo, com versão própria."));
 
   b.push(h(3, "A.9. Dano climático"));
   if (c.clima) {
@@ -454,11 +467,11 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     const linhas = [cl.emissaoCO2, ...(cl.demaisGases ? [cl.demaisGases, cl.emissaoTotal] : []), cl.precoReaisPorT, cl.valorIntegral, ...(cl.valorDemaisGases ? [cl.valorDemaisGases] : []), ...(cl.projetoAdicionalHa ? [cl.projetoAdicionalHa] : [])];
     b.push(tabela("Emissão e valor", ["Linha", "Fórmula", "Conta", "Resultado"], linhasConta(linhas)));
     if (caso.evento === "supressao") {
-      b.push(p(`Estoque de carbono: ${numCurto(caso.clima.supressao.estoqueCarbono.valor ?? 0)} tC/ha (${fonteDe(caso.clima.supressao.estoqueCarbono)}). Reservatórios considerados: conforme a fonte do estoque.`));
+      b.push(p(`Estoque de carbono: ${numCurto(caso.clima.supressao.estoqueCarbono.valor ?? 0)} tC/ha (${fonteDe(caso.clima.supressao.estoqueCarbono, false)}). Reservatórios considerados: conforme a fonte do estoque.`));
     } else {
-      b.push(p(`Material combustível, em matéria seca: ${numCurto(caso.clima.incendio.materialCombustivel.valor ?? 0)} t/ha (${fonteDe(caso.clima.incendio.materialCombustivel)}). Fator de combustão: ${numCurto(caso.clima.incendio.fatorCombustao.valor ?? 0)} (${fonteDe(caso.clima.incendio.fatorCombustao)}). Fator de emissão: ${numCurto(caso.clima.incendio.fatorEmissao.valor ?? 0)} g/kg (${fonteDe(caso.clima.incendio.fatorEmissao)}).`));
+      b.push(p(`Material combustível, em matéria seca: ${numCurto(caso.clima.incendio.materialCombustivel.valor ?? 0)} t/ha (${fonteDe(caso.clima.incendio.materialCombustivel, false)}). Fator de combustão: ${numCurto(caso.clima.incendio.fatorCombustao.valor ?? 0)} (${fonteDe(caso.clima.incendio.fatorCombustao, false)}). Fator de emissão: ${numCurto(caso.clima.incendio.fatorEmissao.valor ?? 0)} g/kg (${fonteDe(caso.clima.incendio.fatorEmissao, false)}).`));
     }
-    b.push(p(`Preço: US$ ${num(caso.clima.preco.valor ?? 0, 2)} por tonelada (${fonteDe(caso.clima.preco)}). Câmbio: ${reaisCentavos(caso.clima.cambio.valor ?? 0)} por dólar (${fonteDe(caso.clima.cambio)}).`));
+    b.push(p(`Preço: US$ ${num(caso.clima.preco.valor ?? 0, 2)} por tonelada (${fonteDe(caso.clima.preco, false)}). Câmbio: ${reaisCentavos(caso.clima.cambio.valor ?? 0)} por dólar (${fonteDe(caso.clima.cambio)}).`));
     b.push(p("A parcela climática corresponde à emissão integral. Não se aplica fator de redução da massa precificada em razão do tempo ou da recuperação esperada (seção 5.7)."));
   } else {
     b.push(p("Não calculado: há entradas pendentes."));
@@ -725,7 +738,7 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
   } else b.push(p("Ainda não há variável com valor informado para testar."));
 
   b.push(h(2, "13. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
-  b.push(tabela("Quadro A13. Margens de negociação e seus limites", ["Margem", "O que admite", "Limite", "Seção"], QUADRO_A13));
+  b.push(tabela("Margens de negociação e seus limites (NT 026/2026, Quadro A13)", ["Margem", "O que admite", "Limite", "Seção"], QUADRO_A13));
   b.push(p("Fonte: NT 026/2026, Anexo IV, Quadro A13, transcrito."));
   return b;
 }
@@ -758,6 +771,7 @@ export const QUADRO_A13: string[][] = [
   ["Forma de cumprir", "Recuperar, compensar em espécie ou pagar; parcela climática em espécie, por projeto em área com servidão averbada", "A medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)", "5.1 e 8.1"],
   ["Fator de compensação", "Convenção com desconto de 3% ao ano, que reduz a área de projeto", "Só com proteção permanente da área compensatória; sem ela, a regra simples", "5.5"],
   ["Isolamento e velocidade", "Linha do Quadro A12 conforme o isolamento comprovado e a recuperação pactuada", "Saldo garantido até a coluna pactuada, revisto nos marcos", "8.2"],
+  ["Atualização e juros", "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe", "Proveito e saldo pago em dinheiro atualizados desde o evento", "3.5"],
   ["Prazo e pagamento", "Entrada, parcelamento e sazonalidade", "Caixa documentado, quando alegada incapacidade de pagamento", "7.2"],
   ["Excedente", "Conversão do desembolso acima do limite de viabilidade em restauração adicional", "Converte primeiro a parcela do dano moral coletivo", "7.2"],
   ["Dano moral coletivo", "Fator Fi de 0,85 a 1,25 e descontos de conduta de até 0,25", "Trava de 35%; componente provisório não confirmado torna-se exigível", "5.8 e 5.9"],
@@ -876,6 +890,11 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
 
   b.push(h(2, "Cumprimento do projeto de recuperação aprovado"));
   b.push(p("O compromissário obriga-se a executar integralmente o projeto de recuperação aprovado pelo órgão ambiental no processo indicado, com as suas metas e o seu cronograma, que passam a integrar este termo como anexo. As alterações do projeto aprovadas pelo órgão ambiental serão comunicadas ao Ministério Público em 30 dias. O descumprimento do projeto sujeita o compromissário à multa prevista neste termo e à execução específica, sem prejuízo das medidas administrativas."));
+
+  {
+    const pj = caso.recuperacao.projetoAprovado;
+    if (usaProjetoAprovado(pj)) b.push({ tipo: "lista", itens: [`Projeto do caso: processo ${pj.processo || "[•]"}, aprovado por ${pj.orgao || "[•]"}, orçamento de ${reais(pj.orcamento.valor)}${pj.prazoAnos !== null ? `, prazo de ${numCurto(pj.prazoAnos, 2)} anos` : ""}.`] });
+  }
 
   b.push(h(2, "Revisão do saldo"));
   b.push(p("O compromissário obriga-se a compensar a perda interina futura estimada na memória de cálculo anexa. Nos marcos de trajetória, o saldo será revisto pela soma da perda observada desde a celebração com a perda projetada para o período restante, deduzida a compensação já satisfeita pelo mesmo objeto, segundo os indicadores, os métodos e a autoridade atestadora previstos no plano aprovado em M0. Desvios dentro da faixa de tolerância fixada no plano ajustam o manejo sem alterar o saldo. A revisão não alcança a perda anterior à celebração, cuja parcela é definitiva e exigível. O saldo futuro estimado é exigível conforme o cronograma até que decisão motivada do Ministério Público, tomada no marco, altere as parcelas vincendas. O acréscimo é formalizado por termo aditivo ou convertido em extensão da compensação ecológica, na proporção fixada em tabela anexa; havendo impugnação técnica não resolvida em 30 dias, a diferença é cobrada por via própria, sem suspender a execução do que foi pactuado. A reestimativa não altera o cronograma da obrigação de fazer."));

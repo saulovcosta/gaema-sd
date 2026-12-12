@@ -88,7 +88,7 @@ const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>>
   padroes: (c) => aplicarReferenciasIncendio(c, TABELAS),
   calcular: calcularIncendio,
   avisos: (r) => r.problemas,
-  rotuloModo: () => "Incêndio florestal",
+  rotuloModo: () => "Incêndio florestal e queimada ilegal",
 };
 
 const CONFIG_MINERACAO: Config<CasoMineracao, ReturnType<typeof calcularMineracao>> = {
@@ -345,7 +345,7 @@ export function App(): ReactNode {
       )}
       <footer className="rodape">
         <p>
-          Calculadora CAOMA de Dano Ambiental, versão {__VERSAO_APLICATIVO__}. Segue as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal) e NT 028/2026 (mineração ilegal). Apoio ao cálculo: o resultado depende da prova de cada número e da declaração da sua fonte, e não substitui o parecer técnico.
+          Calculadora CAOMA de Dano Ambiental, versão {__VERSAO_APLICATIVO__}. Segue as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal e queimada ilegal) e NT 028/2026 (mineração ilegal). Apoio ao cálculo: o resultado depende da prova de cada número e da declaração da sua fonte, e não substitui o parecer técnico.
         </p>
       </footer>
       <Palavras aberto={palavras} fechar={() => setPalavras(false)} />

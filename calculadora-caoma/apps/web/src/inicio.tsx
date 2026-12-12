@@ -2,7 +2,7 @@
 import { casoIncendioVazio, casoMineracaoVazio, casoVazio, dataBR, ErroDeImportacao, exemploIncendioNT027, exemploIncendioResidual, exemploMineracaoComProveito, exemploMineracaoNT028, exemploRevisao92, exemploSupressao91, importarQualquer, LISTA_MODULOS, MODULOS } from "@caoma/core";
 import type { CasoQualquer, ModuloId } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { apagarCaso, gravarCaso, guardaSoNaMemoria, listarCasos, novoId, type Registro } from "./armazenamento";
+import { apagarCaso, gravarCaso, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, novoId, type Registro } from "./armazenamento";
 import { InstalarComoAplicativo } from "./instalar";
 import { NO_ARTEFATO } from "./rota";
 
@@ -22,6 +22,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
   const [mensagens, setMensagens] = useState<string[]>([]);
   const [aApagar, setAApagar] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
+  const [orgao, setOrgao] = useState(lerOrgao);
 
   const recarregar = (): void => void listarCasos().then(setCasos);
   useEffect(recarregar, []);
@@ -91,6 +92,24 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
             </ul>
           ) : null}
         </div>
+      </section>
+
+      <section aria-labelledby="titulo-orgao" className="orgao">
+        <h2 id="titulo-orgao">Órgão de execução e endereço</h2>
+        <label className="campo">
+          <span className="rotulo">Vai ao cabeçalho e ao rodapé da memória e da ficha. Uma linha por item.</span>
+          <textarea
+            data-campo="orgao"
+            rows={3}
+            value={orgao}
+            placeholder={"Promotoria de Justiça de exemplo\nRua de exemplo, 100, Centro, Cidade/UF"}
+            onChange={(e) => {
+              setOrgao(e.target.value);
+              gravarOrgao(e.target.value);
+            }}
+          />
+        </label>
+        <p className="ajuda">Sem preenchimento, o rodapé leva só o nome da calculadora e a versão. Fica guardado neste aparelho.</p>
       </section>
 
       <section aria-labelledby="titulo-casos">

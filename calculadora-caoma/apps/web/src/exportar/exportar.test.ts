@@ -79,13 +79,20 @@ describe("Exportação em Word e PDF", () => {
     expect(JSON.stringify(definicaoPdf(gerarFicha(caso, calculo, META)))).toContain("R$ 59.720");
   });
 
-  it("leva o cabeçalho e o endereço das notas do CAOMA (uso autorizado, DEC-045), no Word e no PDF", async () => {
+  it("leva o cabeçalho das notas do CAOMA (DEC-045) e, no rodapé, o órgão de execução ou só o nome e a versão da calculadora (1.5.1, E7)", async () => {
     const buffer = await Packer.toBuffer(montarDocx(gerarMemoria(caso, calculo, META)));
     expect(lerDoZip(buffer, "word/header1.xml")).toContain("Ministério Público do Estado do Tocantins");
-    expect(lerDoZip(buffer, "word/footer1.xml")).toContain("Quadra 202 Norte");
+    expect(lerDoZip(buffer, "word/footer1.xml")).toContain("Calculadora CAOMA de Dano Ambiental, versão");
+    expect(lerDoZip(buffer, "word/footer1.xml")).not.toContain("Quadra 202 Norte");
     const def = definicaoPdf(gerarMemoria(caso, calculo, META)) as { images: Record<string, string>; footer: (a: number, b: number) => unknown };
     expect(def.images.cabecalho?.startsWith("data:image/png;base64,")).toBe(true);
-    expect(JSON.stringify(def.footer(1, 2))).toContain("Palmas/TO");
+    expect(JSON.stringify(def.footer(1, 2))).not.toContain("Palmas/TO");
+    const comOrgao = { ...META, orgao: "Promotoria de Justiça de exemplo\nRua de exemplo, 100, Cidade/UF" };
+    const memoria = gerarMemoria(caso, calculo, comOrgao);
+    expect(memoria.subtitulo.startsWith("Promotoria de Justiça de exemplo · ")).toBe(true);
+    const bufferOrgao = await Packer.toBuffer(montarDocx(memoria));
+    expect(lerDoZip(bufferOrgao, "word/footer1.xml")).toContain("Rua de exemplo, 100, Cidade/UF");
+    expect(JSON.stringify((definicaoPdf(memoria) as { footer: (a: number, b: number) => unknown }).footer(1, 2))).toContain("Promotoria de Justiça de exemplo");
   });
 
   it("todo quadro cabe na largura útil do A4 e a situação da parcela tem cor e nome escritos", () => {
@@ -106,7 +113,9 @@ describe("Exportação em Word e PDF", () => {
     expect(xml).toContain('<w:jc w:val="both"/>');
     expect(xml).toContain('w:firstLine="709"');
     expect(xml).toContain("Quadro 1. ");
-    expect(xml).toContain("Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.");
+    // 1.5.1, parte I: a fonte genérica sai de cada quadro e vai uma única vez ao Encerramento
+    expect(xml).not.toContain("Fonte: Calculadora CAOMA de Dano Ambiental, com os dados do caso.");
+    expect(xml.split("Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.").length).toBe(2);
     expect(xml).toContain('w:fill="D9D9D9"');
     expect(xml).toContain('w:left="1701"');
     const def = definicaoPdf(gerarMemoria(caso, calculo, META)) as { defaultStyle: { alignment: string; font: string; fontSize: number } };
@@ -207,7 +216,7 @@ describe("Versão 1.3.0: texto extraído do Word e do PDF", () => {
       const { paginas, porPagina } = await pdfEmTexto(doc);
       const titulos = doc.blocos.filter((b) => b.tipo === "titulo").map((b) => (b.tipo === "titulo" && b.nivel !== 3 ? b.texto.toLocaleUpperCase("pt-BR") : "texto" in b ? b.texto : ""));
       for (let i = 0; i < paginas; i += 1) {
-        const linhas = (porPagina[i] ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/Quadra 202 Norte|CEP: 77\.006|^Página \d+ de \d+$/.test(l));
+        const linhas = (porPagina[i] ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/Quadra 202 Norte|CEP: 77\.006|^Calculadora CAOMA de Dano Ambiental, versão|^Página \d+ de \d+$/.test(l));
         const ultima = linhas[linhas.length - 1] ?? "";
         expect(titulos.includes(ultima), `${nome}, página ${i + 1} termina em título: ${ultima}`).toBe(false);
         expect(/^Quadro \d+\./.test(ultima), `${nome}, página ${i + 1} termina em legenda`).toBe(false);

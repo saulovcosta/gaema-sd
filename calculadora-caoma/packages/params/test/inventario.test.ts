@@ -217,7 +217,7 @@ function gerar(): string {
     "Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos exemplos das notas: cada campo é alterado e classificado pelo que muda. Entra na conta: muda algum número calculado. Condiciona parcela: muda o estado de parcela, a faixa, a atribuição ou os avisos, sem mudar número. Só descreve: muda só o texto dos documentos. A decisão segue a parte F do pedido da versão 1.5.0. Parâmetros (valor, fonte, data-base e tabela) e respostas (sim, não, não apurado, com a evidência) contam como um campo só. Campo sem efeito nos exemplos não marca nenhuma coluna: o efeito aparece em outras situações, conferidas pelo teste de variáveis.",
     "",
     tabelaMd("Desmatamento (NT 026/2026)", desm, PASSOS_DESMATAMENTO),
-    tabelaMd("Incêndio florestal (NT 027/2026)", inc, passosSimples),
+    tabelaMd("Incêndio florestal e queimada ilegal (NT 027/2026)", inc, passosSimples),
     tabelaMd("Mineração ilegal (NT 028/2026)", min, passosSimples),
   ].join("\n");
 }
@@ -227,7 +227,7 @@ describe("1.5.0, parte F: inventário de campos", () => {
     if (process.env.GERAR_INVENTARIO === "1") writeFileSync(ARQUIVO, gerar());
     expect(existsSync(ARQUIVO)).toBe(true);
     const t = readFileSync(ARQUIVO, "utf8");
-    for (const m of ["Desmatamento (NT 026/2026)", "Incêndio florestal (NT 027/2026)", "Mineração ilegal (NT 028/2026)"]) expect(t).toContain(m);
+    for (const m of ["Desmatamento (NT 026/2026)", "Incêndio florestal e queimada ilegal (NT 027/2026)", "Mineração ilegal (NT 028/2026)"]) expect(t).toContain(m);
     expect(t).toContain("rito.outrasNoImovel");
   }, 600000);
 });

@@ -624,3 +624,24 @@ export function custoCombinado(tabela: TabelaCustosIpca, formacao: string | null
     erro: null,
   };
 }
+
+/**
+ * Projeto de recuperação aprovado pelo órgão ambiental (NT 026/2026, seção 2; NT 027/2026, seção 3.2): o compromisso
+ * manda cumpri-lo, o orçamento dele substitui o custo de referência da recuperação e os indicadores dele são os marcos.
+ */
+export interface ProjetoAprovado {
+  existe: import("./comum").Resposta;
+  processo: string;
+  orgao: string;
+  orcamento: Parametro;
+  prazoAnos: number | null;
+}
+
+export function projetoAprovadoVazio(): ProjetoAprovado {
+  return { existe: "nao_apurado", processo: "", orgao: "", orcamento: { valor: null, fonte: "", dataBase: null, tabela: null }, prazoAnos: null };
+}
+
+/** Projeto aprovado com orçamento: substitui o custo de referência da recuperação. */
+export function usaProjetoAprovado(p: ProjetoAprovado | undefined): p is ProjetoAprovado & { orcamento: Parametro & { valor: number } } {
+  return !!p && p.existe === "sim" && p.orcamento.valor !== null && Number.isFinite(p.orcamento.valor);
+}

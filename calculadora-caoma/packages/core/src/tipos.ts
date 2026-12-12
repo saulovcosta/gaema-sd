@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 8 as const;
+export const VERSAO_ESQUEMA = 9 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -159,7 +159,7 @@ export interface Caso {
      */
     inicioAntecipado: { data: DataISO | null; deficitNoAcordo: number | null; prova: string };
   };
-  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[] };
+  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[]; projetoAprovado: import("./apoio").ProjetoAprovado };
   /**
    * Autorização válida posterior à supressão (NT 026/2026, seção 5.2): na parte coberta, a perda passada
    * conta-se até a autorização e a futura deixa de correr; o proveito abrange os custos evitados do

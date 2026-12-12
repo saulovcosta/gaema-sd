@@ -4,11 +4,12 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-164 campos.
+170 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
 | atualizacao.fatorIpca | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
+| atualizacao.fatorIpcaProveito | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.mesBase | Clima e carbono | sim |  |  | manter (data-base editável; padrão: fim das séries) |
 | clima.cambio | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
@@ -38,6 +39,11 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | correcaoCustos.mesFinal | Como recuperar |  | sim |  | ocultar no modo completo (substituição das séries) |
 | recuperacao.custoPorHa | Como recuperar | sim |  |  | manter |
 | recuperacao.monitoramento | Como recuperar | sim |  |  | manter |
+| recuperacao.projetoAprovado.existe | Como recuperar |  | sim |  | manter |
+| recuperacao.projetoAprovado.orcamento | Como recuperar |  |  |  | manter |
+| recuperacao.projetoAprovado.orgao | Como recuperar |  |  |  | manter |
+| recuperacao.projetoAprovado.prazoAnos | Como recuperar |  |  |  | manter |
+| recuperacao.projetoAprovado.processo | Como recuperar |  |  |  | manter |
 | recuperacao.tecnica | Como recuperar |  |  | sim | manter (só descreve) |
 | restauracaoAtiva.areaLesadaHa | Como recuperar |  | sim |  | manter |
 | restauracaoAtiva.areaReceptoraHa | Como recuperar |  | sim |  | manter |
@@ -173,9 +179,9 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | compensacao.tecnica | Restauração adicional |  |  | sim | manter (só descreve) |
 | schemaVersion | schemaVersion |  |  |  | manter (identifica o arquivo) |
 
-## Incêndio florestal (NT 027/2026)
+## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-104 campos.
+110 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -196,6 +202,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | estratos.T | Áreas e perda | sim |  |  | manter |
 | estratos.unidadeMaterial | Áreas e perda | sim |  |  | ocultar no modo completo |
 | atualizacao.fatorIpca | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
+| atualizacao.fatorIpcaProveito | Clima |  |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.mesBase | Clima | sim |  |  | manter (data-base editável; padrão: fim das séries) |
 | clima.acrescimoDemaisGases | Clima | sim |  |  | ocultar no modo completo |
@@ -273,6 +280,11 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | recuperacao.areaIntervencaoHa | Recuperar e compensar |  |  |  | manter |
 | recuperacao.custoPorHa | Recuperar e compensar |  |  |  | manter |
 | recuperacao.orcamentoTotal | Recuperar e compensar | sim |  |  | manter |
+| recuperacao.projetoAprovado.existe | Recuperar e compensar |  | sim |  | manter |
+| recuperacao.projetoAprovado.orcamento | Recuperar e compensar |  |  |  | manter |
+| recuperacao.projetoAprovado.orgao | Recuperar e compensar |  |  |  | manter |
+| recuperacao.projetoAprovado.prazoAnos | Recuperar e compensar |  |  |  | manter |
+| recuperacao.projetoAprovado.processo | Recuperar e compensar |  |  |  | manter |
 | recuperacao.tecnica | Recuperar e compensar |  |  |  | manter |
 | restauracaoAtiva.areaLesadaHa | Recuperar e compensar |  | sim |  | manter |
 | restauracaoAtiva.areaReceptoraHa | Recuperar e compensar |  | sim |  | manter |
@@ -286,7 +298,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-131 campos.
+132 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -325,6 +337,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | atribuicao.supressaoAppHa | atribuicao |  |  | sim | manter (só descreve) |
 | atribuicao.supressaoSemAutorizacaoHa | atribuicao |  |  | sim | manter (só descreve) |
 | atualizacao.fatorIpca | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
+| atualizacao.fatorIpcaProveito | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.mesBase | Clima | sim |  |  | manter (data-base editável; padrão: fim das séries) |
 | clima.cambio | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |

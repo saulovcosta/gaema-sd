@@ -26,7 +26,7 @@ export const MODULOS: Record<ModuloId, DescricaoModulo> = {
   incendio: {
     id: "incendio",
     nota: "NT 027/2026",
-    titulo: "Incêndio florestal",
+    titulo: "Incêndio florestal e queimada ilegal",
     resumo: "Incêndio florestal ou queimada ilegal que não esteja ligada a desmatamento.",
   },
   mineracao: {

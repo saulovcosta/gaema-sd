@@ -80,7 +80,8 @@ export function blocosEntradas(numeros: Numero[], legenda = "Entradas: fonte, da
     for (const e of n.entradas) {
       if (jaMostrado?.(e.valor, e.fonte)) continue;
       const fonte = `${e.fonte || "fonte não informada"}${e.tabela ? `; tabela ${e.tabela}` : ""}`;
-      const item = `${e.nome} = ${e.valor} (data-base: ${e.dataBase ? dataBR(e.dataBase) : "não informada"})`;
+      // Data-base só em valor em reais.
+      const item = /R\$/.test(e.valor) ? `${e.nome} = ${e.valor} (data-base: ${e.dataBase ? dataBR(e.dataBase) : "não informada"})` : `${e.nome} = ${e.valor}`;
       if (!grupos.has(fonte)) grupos.set(fonte, new Set());
       grupos.get(fonte)?.add(item);
     }

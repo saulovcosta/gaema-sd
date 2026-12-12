@@ -4,14 +4,14 @@ import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPad
 import type { Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { useCallback, useMemo, type ReactNode } from "react";
-import { hojeISO } from "./armazenamento";
+import { hojeISO, lerOrgao } from "./armazenamento";
 import { BlocoAtribuicao, BlocoCenarios, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
 import { FiguraDaPerda } from "./figura";
 import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
 import type { PropsPasso } from "./passos";
 
 export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactNode {
-  const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__ }), []);
+  const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadro = useCallback(
     (v: number) =>
       quadroSensibilidade(caso.modo === "triagem" ? aplicarPadroesDasNotas(caso, TABELAS) : caso, (c) => calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, v),

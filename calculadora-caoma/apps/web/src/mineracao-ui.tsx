@@ -27,7 +27,7 @@ import {
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
-import { hojeISO, novoId } from "./armazenamento";
+import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
@@ -553,7 +553,7 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
 }
 
 function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
-  const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__ }), []);
+  const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadroMin = useCallback(
     (v: number) => quadroSensibilidade(aplicarReferenciasMineracao(caso, TABELAS), calcularMineracao, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_MINERACAO, INDICADORES_MINERACAO, v),
     [caso],

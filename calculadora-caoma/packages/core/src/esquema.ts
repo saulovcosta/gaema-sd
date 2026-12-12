@@ -175,6 +175,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
   normalizarAtualizacao(c);
+  c.recuperacao.projetoAprovado = normalizarProjeto(c.recuperacao.projetoAprovado);
   c.dissuasao.arrendamentoPorHaAno = normalizarParametro(c.dissuasao.arrendamentoPorHaAno);
   c.dissuasao.anos = numeroOuNulo(c.dissuasao.anos);
   c.recuperacao.tecnicas = normalizarTecnicas((c.recuperacao as unknown as Objeto).tecnicas);
@@ -333,6 +334,7 @@ function migrar1para2(v1: Objeto): Objeto {
       tecnica: escolher(v1.tecnica, TECNICAS, null),
       custoPorHa: par(v1.custoRecuperacaoPorHa, v1.fonteCusto, true),
       monitoramento: { valor: null, fonte: "", dataBase: null, tabela: null },
+      projetoAprovado: { existe: "nao_apurado", processo: "", orgao: "", orcamento: { valor: null, fonte: "", dataBase: null, tabela: null }, prazoAnos: null },
       tecnicas: [],
     },
     compensacao: {
@@ -435,6 +437,7 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   // 6 → 7 (versão 1.4.0): passo 1 e pacote da faixa 1; componentes de conduta por caixas de seleção.
   6: (v6: Objeto): Objeto => ({ ...v6 }),
   7: (v7: Objeto): Objeto => ({ ...v7 }),
+  8: (v8: Objeto): Objeto => ({ ...v8 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -447,6 +450,18 @@ function normalizarCircunstancias(obj: unknown): void {
       v.evidencia = typeof v.evidencia === "string" ? v.evidencia : "";
     } else normalizarCircunstancias(v);
   }
+}
+
+/** Projeto de recuperação aprovado: resposta em três estados, orçamento com fonte e data-base. */
+function normalizarProjeto(x: unknown): import("./apoio").ProjetoAprovado {
+  const o = ehObjeto(x) ? x : {};
+  return {
+    existe: escolher(o.existe, ["sim", "nao", "nao_apurado"] as const, "nao_apurado"),
+    processo: typeof o.processo === "string" ? o.processo : "",
+    orgao: typeof o.orgao === "string" ? o.orgao : "",
+    orcamento: normalizarParametro((ehObjeto(o.orcamento) ? o.orcamento : {}) as unknown as Parametro),
+    prazoAnos: numeroOuNulo(o.prazoAnos),
+  };
 }
 
 /** Data-base da atualização: "AAAA-MM" ou vazio; parâmetros com valor, fonte e data-base. */
@@ -536,6 +551,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   normalizarCircunstancias(c);
   normalizarParametros(c);
   normalizarAtualizacao(c);
+  c.recuperacao.projetoAprovado = normalizarProjeto(c.recuperacao.projetoAprovado);
   return c;
 }
 

@@ -5,7 +5,7 @@
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
 import { entS, avisoDataBase, numerosAtualizacao } from "./atualizacao";
-import { avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
+import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
@@ -634,8 +634,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 4: como recuperar
   if (!caso.recuperacao.tecnica) L.erro("recuperar", "tecnica.falta", "Escolha a técnica de recuperação indicada pelo diagnóstico.");
+  const proj = caso.recuperacao.projetoAprovado;
+  const comProjeto = usaProjetoAprovado(proj);
+  if (proj?.existe === "sim" && !comProjeto) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 026/2026, seção 2).");
+  if (comProjeto && (!proj.processo.trim() || !proj.orgao.trim())) L.aviso("recuperar", "projeto.identificacao", "Informe o número do processo e o órgão que aprovou o projeto de recuperação.");
+  if (comProjeto) L.parametro("recuperar", "projeto.orcamento", "orçamento do projeto de recuperação aprovado", proj.orcamento, { obrigatorio: true, monetario: true, permiteZero: true });
   const custoRec = L.parametro("recuperar", "custoRec", "custo de recuperação por hectare", caso.recuperacao.custoPorHa, {
-    obrigatorio: true,
+    obrigatorio: !comProjeto,
     monetario: true,
     permiteZero: true,
   });
@@ -1248,15 +1253,27 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 9: cenários
   let cenarios: ResultadoCenarios | null = null;
-  if (A !== null && custoRec !== null && compensacao && compensacao.custoProjeto && clima && emissaoCO2 !== null && precoReais !== null) {
-    const fazerRec = numero(
+  if (A !== null && (custoRec !== null || comProjeto) && compensacao && compensacao.custoProjeto && clima && emissaoCO2 !== null && precoReais !== null) {
+    const fazerRec = comProjeto
+      ? numero(
+          "fazer.recuperacao",
+          "Recomposição no local: projeto de recuperação aprovado",
+          proj.orcamento.valor,
+          "R$",
+          "orçamento do projeto aprovado pelo órgão ambiental",
+          `processo ${proj.processo || "não informado"}, ${proj.orgao || "órgão não informado"}${proj.prazoAnos !== null ? `, prazo de ${numCurto(proj.prazoAnos, 2)} anos` : ""}: ${reais(proj.orcamento.valor)}`,
+          [entP("Orçamento do projeto aprovado", proj.orcamento, reais(proj.orcamento.valor))],
+          "NT 026/2026, seção 2",
+          "O compromisso manda cumprir o projeto aprovado; o orçamento dele substitui o custo de referência da recuperação, e os indicadores dele são os marcos de verificação. Obrigação de fazer; não é cobrado em dinheiro.",
+        )
+      : numero(
       "fazer.recuperacao",
       "Recomposição no local (recuperação da área lesada)",
-      (Ar ?? A) * custoRec,
+      (Ar ?? A) * (custoRec as number),
       "R$",
       aut ? "(A − Ac) × custo por hectare da técnica" : "A × custo por hectare da técnica",
-      `${numCurto(Ar ?? A)} × ${reaisUnitario(custoRec)}`,
-      [ent("Área (A)", hectares(A), caso.area.fonte), entP(`Custo por hectare (${nomeTecnica(caso.recuperacao.tecnica)})`, caso.recuperacao.custoPorHa, reaisUnitario(custoRec))],
+      `${numCurto(Ar ?? A)} × ${reaisUnitario(custoRec as number)}`,
+      [ent("Área (A)", hectares(A), caso.area.fonte), entP(`Custo por hectare (${nomeTecnica(caso.recuperacao.tecnica)})`, caso.recuperacao.custoPorHa, reaisUnitario(custoRec as number))],
       "Seção 5.4",
       "Obrigação de fazer. O orçamento dimensiona a execução e a garantia; não é cobrado em dinheiro.",
     );

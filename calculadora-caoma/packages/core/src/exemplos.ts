@@ -8,6 +8,7 @@ import { condutaVazia, pacoteVazio } from "./pacote";
 import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { atualizacaoVazia } from "./atualizacao";
+import { projetoAprovadoVazio } from "./apoio";
 import { circunstancia } from "./comum";
 import type { RitoDesmatamento } from "./tipos";
 
@@ -42,7 +43,7 @@ export function casoVazio(id: string): Caso {
       intervalosPassados: [],
       inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
     },
-    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio(), tecnicas: [] },
+    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() },
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
     correcaoCustos: { mesFinal: null, indiceFinal: null },
@@ -201,7 +202,7 @@ export function exemploSupressao91(): Caso {
     intervalosPassados: [],
     inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio(), tecnicas: [] };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() };
   caso.compensacao = {
     forma: "especie",
     contabilidade: "desconto",
@@ -311,7 +312,7 @@ export function exemploIncendio93(): Caso {
     intervalosPassados: [{ anos: 3, deficitMedio: 0.3, fonte: `${HIP_93}: o déficit cai de 60% a zero em três anos (média de 30%)` }],
     inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio(), tecnicas: [] };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() };
   caso.compensacao = {
     forma: "dinheiro",
     contabilidade: "desconto",
