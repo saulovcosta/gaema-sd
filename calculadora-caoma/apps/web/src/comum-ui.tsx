@@ -2,13 +2,13 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
 import { alineaDoItem } from "./exportar/tabela";
-import { CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
+import { CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { Ligacao } from "./ligacao";
 import { Proveniencia } from "./numeros";
 
@@ -743,5 +743,55 @@ export function CamposRestauracaoAtiva(p: {
         </div>
       ) : null}
     </details>
+  );
+}
+
+/**
+ * Câmbio da data do evento, data-base e atualização (NT 026/2026, seção 3.5). No fluxo comum, o câmbio, o fator
+ * do IPCA e os juros vêm das séries embutidas; no modo completo, podem ser substituídos, com fonte.
+ */
+export function CamposAtualizacao(p: {
+  cambio: Parametro;
+  atualizacao: AtualizacaoClima;
+  numeros: NumerosAtualizacao | null;
+  modo: Modo;
+  nomeEvento: string;
+  mudarCambio: (n: Parametro) => void;
+  mudar: (f: (a: AtualizacaoClima) => void) => void;
+}): ReactNode {
+  const s = TABELAS.series;
+  const c = p.cambio;
+  const fim = mesBaseEfetivo({ ...p.atualizacao, mesBase: null }, s);
+  return (
+    <Grupo titulo="Câmbio, correção e juros" ajuda={`O dólar é convertido pela cotação de venda (PTAX) do Banco Central na ${p.nomeEvento}; o valor é corrigido pelo IPCA e recebe juros pela taxa legal até a data-base (NT 026/2026, seção 3.5).`}>
+      <p className="origem padrao">
+        {c.valor !== null ? (
+          <>
+            Câmbio: R$ {num(c.valor, 4)} por dólar{c.tabela ? `; ${c.fonte}` : `; informado à mão: ${c.fonte || "sem fonte"}${c.dataBase ? `, de ${dataBR(c.dataBase)}` : ""}`}.
+          </>
+        ) : (
+          <>Informe a {p.nomeEvento} para a calculadora buscar o câmbio do dia.</>
+        )}
+      </p>
+      <CampoMes
+        rotulo="Data-base (mês)"
+        valor={p.atualizacao.mesBase}
+        onChange={(v) => p.mudar((a) => void (a.mesBase = v))}
+        ajuda={`Vazio = ${mesCurtoBR(fim)}, último mês das séries. Séries atualizadas até: PTAX ${dataBR(s.ptax.atualizadoAte)}; IPCA ${mesCurtoBR(s.ipcaIndice.atualizadoAte)}; taxa legal ${mesCurtoBR(s.taxaLegal.atualizadoAte)} (extraídas em ${dataBR(s.extraidoEm)}).`}
+      />
+      {p.numeros ? (
+        <p className="origem">
+          Correção pelo IPCA: {reais(p.numeros.correcao.valor)} (fator {numCurto(p.atualizacao.fatorIpca.valor ?? 1, 6)}). Juros pela taxa legal: {reais(p.numeros.juros.valor)} ({num(p.atualizacao.jurosPercentual.valor ?? 0, 2)}%). Parcela climática atualizada: {reais(p.numeros.atualizado.valor)}.
+        </p>
+      ) : null}
+      {p.modo === "completo" ? (
+        <details className="saiba-mais">
+          <summary>Substituir câmbio, fator do IPCA ou juros</summary>
+          <CampoParametro rotulo="Câmbio" unidade="R$ por US$" comDataBase modo="completo" parametro={c} onChange={p.mudarCambio} ajuda="Só para substituir a PTAX da data do evento. Informe a cotação, a data e a fonte. Não misture o câmbio de uma data com a correção desde outra." />
+          <CampoParametro rotulo="Fator de correção pelo IPCA" unidade="fator" comDataBase modo="completo" parametro={p.atualizacao.fatorIpca} onChange={(n) => p.mudar((a) => void (a.fatorIpca = n))} />
+          <CampoParametro rotulo="Juros acumulados pela taxa legal" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.jurosPercentual} onChange={(n) => p.mudar((a) => void (a.jurosPercentual = n))} />
+        </details>
+      ) : null}
+    </Grupo>
   );
 }

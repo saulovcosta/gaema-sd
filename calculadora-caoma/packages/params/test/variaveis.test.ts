@@ -21,6 +21,7 @@ import {
   type CasoIncendio,
   type CasoMineracao,
   aplicarPadroesDasNotas,
+  carregarAtualizacao,
   aplicarTriagem,
   calcularCaso,
   clonarCaso,
@@ -182,7 +183,19 @@ function situacoes(): { nome: string; caso: Caso }[] {
   pacoteSimples.compensacao.permanencia = "trinta_anos";
   const restauracao = exemploSupressao91();
   restauracao.restauracaoAtiva = ATIVA(10, 3);
+  const serie = exemploSupressao91();
+  serie.clima.cambio = { valor: null, fonte: "", dataBase: null, tabela: null };
+  carregarAtualizacao(serie, serie.marcos.t0, TABELAS.series);
+  const serieTriagem = exemploSupressao91();
+  serieTriagem.modo = "triagem";
+  serieTriagem.atualizacao.mesBase = "2026-09";
+  const manual = exemploSupressao91();
+  manual.atualizacao.fatorIpca = { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null };
+  manual.atualizacao.jurosPercentual = { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null };
   return [
+    { nome: "1.5.0: fator e juros informados à mão", caso: manual },
+    { nome: "1.5.0: câmbio, IPCA e juros pelas séries", caso: serie },
+    { nome: "1.5.0: data-base informada, em triagem", caso: serieTriagem },
     { nome: "1.4.0: pacote da faixa 1", caso: pacoteFaixa1 },
     { nome: "1.4.0: pacote sem proteção permanente", caso: pacoteSimples },
     { nome: "1.3.0: restauração ativa", caso: restauracao },
@@ -328,6 +341,8 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   ativaI.restauracaoAtiva = ATIVA(10, 3);
   const ef = efeitos(
     [
+      { nome: "1.5.0: data-base informada", caso: Object.assign(exemploIncendioNT027(), { atualizacao: { ...exemploIncendioNT027().atualizacao, mesBase: "2026-09" } }) },
+      { nome: "1.5.0: fator e juros informados à mão", caso: Object.assign(exemploIncendioNT027(), { atualizacao: { mesBase: null, fatorIpca: { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, jurosPercentual: { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null } } }) },
       { nome: "restauração ativa", caso: ativaI },
       { nome: "exemplo NT 027", caso: exemploIncendioNT027() },
       { nome: "completo", caso: completo },
@@ -388,6 +403,8 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   ativaM.restauracaoAtiva = ATIVA(1, 1);
   const ef = efeitos(
     [
+      { nome: "1.5.0: data-base informada", caso: Object.assign(exemploMineracaoNT028(), { atualizacao: { ...exemploMineracaoNT028().atualizacao, mesBase: "2026-09" } }) },
+      { nome: "1.5.0: fator e juros informados à mão", caso: Object.assign(exemploMineracaoNT028(), { atualizacao: { mesBase: null, fatorIpca: { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, jurosPercentual: { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null } } }) },
       { nome: "restauração ativa", caso: ativaM },
       { nome: "cava alagada", caso: lago },
       { nome: "custos corrigidos até outubro de 2026 (índice hipotético)", caso: corrigido },

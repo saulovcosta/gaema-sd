@@ -4,7 +4,7 @@
  */
 import { AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -511,16 +511,8 @@ function Clima({ caso, calculo, mudar }: PropsPasso): ReactNode {
     <>
       <Grupo titulo="Preço de referência" ajuda="O dano climático é a emissão do evento multiplicada pelo preço. Recuperar a área não apaga essa conta.">
         <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂" comDataBase modo={caso.modo} parametro={caso.clima.preco} onChange={(novo) => mudar((c) => void (c.clima.preco = novo))} />
-        <CampoParametro
-          rotulo="Câmbio"
-          unidade="R$ por US$"
-          comDataBase
-          modo={caso.modo}
-          parametro={caso.clima.cambio}
-          onChange={(novo) => mudar((c) => void (c.clima.cambio = novo))}
-          ajuda="Quanto valia 1 dólar em reais. Não há padrão: informe a cotação, a data dela e a fonte. A nota registra duas soluções (a cotação da data da condenação ou a da data do evento, com correção e juros desde então) e o CAOMA sugere a segunda. Não misture o câmbio de uma data com a atualização desde outra."
-        />
       </Grupo>
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} numeros={clima?.atualizacao ?? null} modo={caso.modo} nomeEvento="data do evento (tE)" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       {caso.evento === "supressao" ? (
         <Grupo titulo="Carbono que havia na vegetação">
           <CampoParametro

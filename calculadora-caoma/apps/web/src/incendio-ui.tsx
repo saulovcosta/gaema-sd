@@ -28,7 +28,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -342,10 +342,10 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
           </fieldset>
         ))}
       </Grupo>
-      <Grupo titulo="Preço e câmbio" ajuda="Referência do Protocolo do CNJ: US$ 5,00 por tCO₂e, ou outro maior com motivação técnica. Câmbio da data-base, informado por você.">
+      <Grupo titulo="Preço" ajuda="Referência do Protocolo do CNJ: US$ 5,00 por tCO₂e, ou outro maior com motivação técnica.">
         <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
-        <CampoParametro rotulo="Câmbio (quanto valia 1 dólar em reais)" unidade="R$/US$" comDataBase modo="completo" parametro={caso.clima.cambio} onChange={(n) => mudar((c) => void (c.clima.cambio = n))} />
       </Grupo>
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} numeros={calc.clima?.atualizacao ?? null} modo="completo" nomeEvento="data do fogo" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       <Grupo titulo="Demais gases do fogo">
         <Escolha
           rotulo="Como entram os demais gases"

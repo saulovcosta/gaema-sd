@@ -10,6 +10,7 @@ import preco from "../tabelas/preco-carbono.json";
 import premissas from "../tabelas/premissas-triagem.json";
 import quadroA5 from "../tabelas/quadro-a5.json";
 import vtn from "../tabelas/vtn-receita-2026-to.json";
+import series from "../tabelas/series.json";
 
 export interface ItemTabela {
   id: string;
@@ -70,6 +71,27 @@ export interface Tabelas {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
+  series: SeriesEmbutidas;
+}
+
+/** Séries diárias e mensais (PTAX, IPCA, taxa legal, Selic), cada uma com fonte e "atualizado até". */
+export interface SerieMensal {
+  fonte: string;
+  atualizadoAte: string;
+  valores: Record<string, number>;
+}
+
+export interface SeriesEmbutidas {
+  id: string;
+  titulo: string;
+  versao: string;
+  extraidoEm: string;
+  observacoes: string;
+  ptax: SerieMensal;
+  ipcaIndice: SerieMensal;
+  ipcaVariacao: SerieMensal;
+  taxaLegal: SerieMensal;
+  selic: SerieMensal;
 }
 
 export const TABELAS: Tabelas = {
@@ -80,6 +102,7 @@ export const TABELAS: Tabelas = {
   preco: preco as Tabela,
   fogo: fogo as Tabela,
   premissas: premissas as Tabela,
+  series: series as SeriesEmbutidas,
 };
 
 export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.quadroA5, TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas];

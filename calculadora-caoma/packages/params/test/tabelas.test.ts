@@ -7,7 +7,7 @@ describe("Tabelas de triagem", () => {
   });
 
   it("valores conferem com o Quadro A7 da NT 026/2026", () => {
-    const valor = (tabela: Exclude<keyof typeof TABELAS, "vtn">, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
+    const valor = (tabela: Exclude<keyof typeof TABELAS, "vtn" | "series">, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
     // Portaria Ibama nº 118/2022 corrigida pelo IPCA (7.695,82 ÷ 6.407,93); a NT 026/2026 arredonda ao real (Quadro A7).
     const fator = 7695.82 / 6407.93;
     const base: [string, number, number][] = [["plantio.savanica", 16132.5, 19375], ["semeadura.savanica", 15561, 18689], ["conducao.savanica", 1580.5, 1898], ["plantio.florestal", 15106, 18142], ["semeadura.florestal", 17948.5, 21556], ["conducao.florestal", 2905, 3489]];
@@ -28,10 +28,20 @@ describe("Tabelas de triagem", () => {
     expect(valor("fogo", "fe.florestal")).toBe(1580);
   });
 
-  it("o câmbio de referência é o divulgado com a calculadora (NT 026/2026, seção 5.1), com data e fonte", () => {
-    const c = TABELAS.preco.itens.find((i) => i.id === "cambio");
-    expect(c?.dataBase).toBe("2026-11-30");
-    expect(c?.fonte).toContain("Banco Central");
+  it("1.5.0: séries de PTAX, IPCA, taxa legal e Selic desde 2008, com fonte e 'atualizado até'", () => {
+    const s = TABELAS.series;
+    expect(s.extraidoEm).toBe("2026-12-12");
+    expect(s.ptax.valores["2008-01-02"]).toBe(1.7722);
+    expect(s.ptax.valores["2020-03-13"]).toBe(4.7362);
+    expect(s.ptax.valores["2020-03-15"]).toBeUndefined();
+    expect(s.ptax.atualizadoAte).toBe("2026-12-11");
+    expect(s.ipcaIndice.valores["2026-11"]).toBe(7734.33);
+    expect(s.ipcaIndice.valores["2007-12"]).toBeDefined();
+    expect(s.taxaLegal.valores["2024-08"]).toBeDefined();
+    expect(s.taxaLegal.valores["2024-07"]).toBeUndefined();
+    expect(s.selic.valores["2026-12"]).toBeUndefined();
+    for (const k of ["ptax", "ipcaIndice", "ipcaVariacao", "taxaLegal", "selic"] as const) expect(s[k].fonte.length, k).toBeGreaterThan(20);
+    expect(TABELAS.preco.itens.find((i) => i.id === "cambio")).toBeUndefined();
   });
 
   it("não há tabela de redutor temporal, abatimento por conduta nem fração do valor da terra", () => {
@@ -51,15 +61,12 @@ describe("Tabelas de triagem", () => {
     }
   });
 
-  it("1.4.0: Valores de Terra Nua 2026 da Receita Federal, 74 municípios do Tocantins, e câmbio de referência com fonte", () => {
+  it("1.4.0: Valores de Terra Nua 2026 da Receita Federal, 74 municípios do Tocantins", () => {
     expect(TABELAS.vtn.linhas).toHaveLength(74);
     const linha = (m: string) => TABELAS.vtn.linhas.find((l) => l.municipio === m);
     expect(linha("ARAGUAINA")).toMatchObject({ lavoura_boa: 21785.04, pastagem_plantada: 10892.52, preservacao: 5446.26 });
     expect(linha("PALMAS")).toMatchObject({ pastagem_plantada: 8117.95 });
     expect(linha("FORTALEZA DO TABOCAO")?.lavoura_restrita).toBeNull();
     expect(TABELAS.vtn.mediaEstadualNt026.pastagem_plantada).toBe(5837);
-    const cambio = TABELAS.preco.itens.find((i) => i.id === "cambio");
-    expect(cambio?.valor).toBe(5.5501);
-    expect(cambio?.fonte).toContain("PTAX");
   });
 });

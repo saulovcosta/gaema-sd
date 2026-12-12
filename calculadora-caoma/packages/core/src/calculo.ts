@@ -4,6 +4,7 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
+import { entS, avisoDataBase, numerosAtualizacao } from "./atualizacao";
 import { avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
@@ -897,6 +898,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     obrigatorio: true,
     monetario: true,
   });
+  L.parametro("clima", "atualizacao.fator", "fator de correção pelo IPCA", caso.atualizacao?.fatorIpca ?? { valor: null, fonte: "", dataBase: null, tabela: null }, { obrigatorio: false, minimo: 0 });
+  L.parametro("clima", "atualizacao.juros", "juros acumulados pela taxa legal (%)", caso.atualizacao?.jurosPercentual ?? { valor: null, fonte: "", dataBase: null, tabela: null }, { obrigatorio: false, permiteZero: true });
+  {
+    const aviso = avisoDataBase(caso.atualizacao);
+    if (aviso) L.aviso("clima", "atualizacao.dataBase", aviso, SECOES.clima);
+  }
   if (preco !== null && referencias.precoMinimoUSD != null && preco < referencias.precoMinimoUSD) {
     L.aviso(
       "clima",
@@ -986,7 +993,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   if (numEmissao && emissaoCO2 !== null && preco !== null && cambio !== null) {
     precoReais = preco * cambio;
     const entPreco = entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)} por tonelada`);
-    const entCambio = entP("Câmbio", caso.clima.cambio, `${reaisCentavos(cambio)} por US$`);
+    const entCambio = entS("Câmbio", caso.clima.cambio, `${reaisCentavos(cambio)} por US$`);
     const nPreco = numero("clima.precoReais", "Preço por tonelada, em reais", precoReais, "R$/t", "preço × câmbio", `${num(preco, 2)} × ${num(cambio, 2)}`, [entPreco, entCambio], SECOES.clima);
     const totalT = emissaoCO2 + demaisGases;
     const emissaoTotal =
@@ -1022,7 +1029,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
             "Informativo: medida de mitigação em massa equivalente, sujeita a demonstração de adicionalidade, permanência e monitoramento.",
           )
         : null;
-    clima = { emissaoCO2: numEmissao, emissaoTotal, demaisGases: numDemais, precoReaisPorT: nPreco, valorIntegral, valorDemaisGases, projetoAdicionalHa };
+    const atualizacao = numerosAtualizacao(valorIntegral.valor, caso.atualizacao, SECOES.clima);
+    if (!atualizacao) L.aviso("clima", "clima.atualizacao", "A correção monetária e os juros da parcela climática não foram calculados: informe a data do evento (tE) para a calculadora buscar o IPCA e a taxa legal, ou informe o fator e os juros, com a fonte, no modo completo.", SECOES.clima);
+    clima = { emissaoCO2: numEmissao, emissaoTotal, demaisGases: numDemais, precoReaisPorT: nPreco, valorIntegral, valorDemaisGases, projetoAdicionalHa, atualizacao };
   }
 
   // ------------------------------------------------------------------ Passo 6 (continuação): conta de carbono

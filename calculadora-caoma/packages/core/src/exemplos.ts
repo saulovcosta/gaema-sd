@@ -7,6 +7,7 @@ import { restauracaoAtivaVazia } from "./apoio";
 import { condutaVazia, pacoteVazio } from "./pacote";
 import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
+import { atualizacaoVazia } from "./atualizacao";
 import { circunstancia } from "./comum";
 import type { RitoDesmatamento } from "./tipos";
 
@@ -45,6 +46,7 @@ export function casoVazio(id: string): Caso {
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
     correcaoCustos: { mesFinal: null, indiceFinal: null },
+    atualizacao: atualizacaoVazia(),
     restauracaoAtiva: restauracaoAtivaVazia(),
     pacote: pacoteVazio(),
     compensacao: {

@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 7 as const;
+export const VERSAO_ESQUEMA = 8 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -170,6 +170,8 @@ export interface Caso {
   deducoes: import("./apoio").DeducaoOutraEsfera[];
   /** Data-base dos custos da Portaria Ibama nº 118/2022 corrigidos pelo IPCA (vazio = a da tabela). */
   correcaoCustos: import("./apoio").CorrecaoIpca;
+  /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
+  atualizacao: import("./atualizacao").AtualizacaoClima;
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 026/2026, seção 5.4). */
   restauracaoAtiva: import("./apoio").RestauracaoAtiva;
   /** Passo 1 e pacote da faixa 1 (NT 026/2026, seções 5.1, 7.2 e 8.2). */
@@ -404,6 +406,8 @@ export interface ResultadoClima {
   valorIntegral: Numero;
   valorDemaisGases: Numero | null;
   projetoAdicionalHa: Numero | null;
+  /** Correção pelo IPCA e juros pela taxa legal até a data-base, em linhas separadas do principal. */
+  atualizacao: import("./atualizacao").NumerosAtualizacao | null;
 }
 
 export interface CreditoArea {

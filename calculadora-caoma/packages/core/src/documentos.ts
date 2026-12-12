@@ -170,6 +170,7 @@ function todosOsNumeros(c: Calculo): Numero[] {
     lista.push(c.clima.precoReaisPorT, c.clima.valorIntegral);
     if (c.clima.valorDemaisGases) lista.push(c.clima.valorDemaisGases);
     if (c.clima.projetoAdicionalHa) lista.push(c.clima.projetoAdicionalHa);
+    if (c.clima.atualizacao) lista.push(c.clima.atualizacao.correcao, c.clima.atualizacao.juros, c.clima.atualizacao.atualizado);
   }
   if (c.contaCarbono) {
     const cc = c.contaCarbono;

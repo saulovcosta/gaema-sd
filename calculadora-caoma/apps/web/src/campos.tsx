@@ -129,6 +129,29 @@ export function CampoData(p: Base & { valor: string | null; onChange: (v: string
   );
 }
 
+/** Mês e ano ("AAAA-MM"). */
+export function CampoMes(p: Base & { valor: string | null; onChange: (v: string | null) => void }): ReactNode {
+  const id = useId();
+  return (
+    <div className="campo campo-data">
+      <label htmlFor={id}>{p.rotulo}</label>
+      <input
+        id={id}
+        type="month"
+        min="2008-01"
+        value={p.valor ?? ""}
+        aria-describedby={p.ajuda ? `${id}-ajuda` : undefined}
+        onChange={(e) => p.onChange(/^\d{4}-\d{2}$/.test(e.target.value) ? e.target.value : null)}
+      />
+      {p.ajuda ? (
+        <p className="ajuda" id={`${id}-ajuda`}>
+          {p.ajuda}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export interface Opcao<T extends string> {
   valor: T;
   rotulo: string;

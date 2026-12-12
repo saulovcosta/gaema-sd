@@ -2,6 +2,7 @@
  * Modo de triagem: aplica ao caso os padrões das tabelas versionadas (packages/params).
  * O núcleo só conhece o FORMATO das tabelas; trocar a tabela não exige mexer no código.
  */
+import { carregarAtualizacao } from "./atualizacao";
 import { custoCombinado, custoPortariaCorrigido, type CorrecaoIpca, type ParteTecnica, type TabelaCustosIpca } from "./apoio";
 import type { Caso, Formacao, Parametro, Tecnica } from "./tipos";
 
@@ -38,6 +39,8 @@ export interface TabelaVtnTriagem {
 }
 
 export interface TabelasTriagem {
+  /** Séries de câmbio, IPCA e taxa legal (packages/params/tabelas/series.json). */
+  series?: import("./atualizacao").SeriesEmbutidas;
   quadroA5?: Tabela;
   vtn?: TabelaVtnTriagem;
   custos: Tabela;
@@ -89,6 +92,7 @@ function aplicar(atual: Parametro, novo: Parametro | null): Parametro {
  */
 export function aplicarTriagem(caso: Caso, tabelas: TabelasTriagem): Caso {
   const c = clonarCaso(caso);
+  carregarAtualizacao(c, c.marcos.t0, tabelas.series);
   const formacao = c.fitofisionomia.formacao;
 
   const cr = c.correcaoCustos ?? null;
@@ -180,7 +184,6 @@ export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Cas
   c.compensacao.permanencia = c.compensacao.permanencia ?? "permanente";
   c.compensacao.contabilidade = c.compensacao.permanencia === "permanente" ? "desconto" : "simples";
   c.compensacao.forma = c.compensacao.forma ?? "especie";
-  c.clima.cambio = aplicar(c.clima.cambio, parametroDaTabela(tabelas.preco, "cambio"));
   carregarQuadroA5(c, tabelas);
   if (c.pacote) {
     const vtn = valorTerraDoMunicipio(tabelas, c.pacote.municipio, c.pacote.aptidao);

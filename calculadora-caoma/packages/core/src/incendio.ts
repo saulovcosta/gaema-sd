@@ -9,6 +9,7 @@
  *
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
+import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import {
   referenciaDaCompensacao,
   avaliarRestauracaoAtiva,
@@ -61,7 +62,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 5 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 6 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -213,6 +214,8 @@ export interface CasoIncendio {
   queimaAutorizada: { resposta: Circunstancia; documento: string; excedente: string };
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 027/2026, seção 3.2). */
   restauracaoAtiva: RestauracaoAtiva;
+  /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
+  atualizacao: AtualizacaoClima;
 }
 
 // ---------------------------------------------------------------------------
@@ -307,6 +310,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     deducoes: [],
     queimaAutorizada: { resposta: c("nao_apurado"), documento: "", excedente: "" },
     restauracaoAtiva: restauracaoAtivaVazia(),
+    atualizacao: atualizacaoVazia(),
   };
 }
 
@@ -411,6 +415,7 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (vazioP(c.clima.preco) && preco) c.clima.preco = preco;
+  carregarAtualizacao(c, c.datas.fogo, tabelas.series);
   return c;
 }
 
@@ -453,7 +458,7 @@ export interface CalculoIncendio {
   estratos: ResultadoEstrato[];
   perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
   compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
-  clima: { emissaoCO2: Numero; demaisGases: Numero | null; emissaoTotal: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoAdicional: Numero | null; remocoes: Numero | null } | null;
+  clima: { emissaoCO2: Numero; demaisGases: Numero | null; emissaoTotal: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoAdicional: Numero | null; remocoes: Numero | null; atualizacao: NumerosAtualizacao | null } | null;
   combate: { total: Numero | null; aceitos: ItemCombate[]; recusados: { item: ItemCombate; motivo: string }[] };
   parcelas: Parcela[];
   cenarios: CenarioIncendio[];
@@ -791,8 +796,10 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     if (preco === null) L.erro("clima", "clima.preco", "Informe o preço por tonelada (referência do Protocolo do CNJ: US$ 5,00 por tCO₂e).", S.clima);
     else if (preco < 5) L.erro("clima", "clima.precoMinimo", "Preço abaixo da referência de US$ 5,00 por tCO₂e do Protocolo do CNJ. Use a referência ou outro maior, com motivação técnica.", S.clima);
     else if (preco > 5 && vazio(caso.clima.preco.fonte)) L.aviso("clima", "clima.precoMotivacao", "Preço acima da referência: informe a motivação técnica.", S.clima);
-    if (cambio === null) L.erro("clima", "clima.cambio", "Informe o câmbio da data-base (quanto valia 1 dólar em reais), com a data e a fonte.", S.clima);
+    if (cambio === null) L.erro("clima", "clima.cambio", "Informe a data do fogo para a calculadora buscar a cotação do dólar (PTAX) do dia, ou informe o câmbio com a data e a fonte.", S.clima);
+    else if (!caso.clima.cambio.tabela && vazio(caso.clima.cambio.fonte)) L.erro("clima", "clima.cambioFonte", "Informe a fonte do câmbio informado à mão.", S.clima);
     else if (caso.clima.cambio.dataBase === null) L.aviso("clima", "clima.cambioData", "Informe a data-base do câmbio.", S.clima);
+    { const a = avisoDataBase(caso.atualizacao); if (a) L.aviso("clima", "atualizacao.dataBase", a, S.clima); }
     if (todasEmissoes && preco !== null && cambio !== null && !(caso.clima.acrescimoDemaisGases && caso.clima.demaisGasesEmSeparado)) {
       const E = soma(emissoes.map((e) => (e.emissao as Numero).valor));
       const emissaoCO2 = numero("e", "Emissão de CO₂", E, "tCO2", "Soma das emissões dos estratos", emissoes.map((e) => `${e.nome}: ${num((e.emissao as Numero).valor, 2)}`).join("; ") + ` = ${num(E, 2)} tCO₂`, emissoes.map((e) => ent(e.nome, `${num((e.emissao as Numero).valor, 2)} tCO₂`)), S.clima);
@@ -806,7 +813,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       }
       const total = E + (demais?.valor ?? 0);
       const pReais = preco * cambio;
-      const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pReais, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pReais)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entP("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
+      const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pReais, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pReais)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entS("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
       const unidade = demais ? "tCO2e" : "tCO2";
       const emissaoTotal = numero("e.total", demais ? "Emissão em CO₂ equivalente" : "Emissão de CO₂", total, unidade, demais ? "E + demais gases" : "E", demais ? `${num(E, 2)} + ${num(demais.valor, 2)} = ${num(total, 2)} tCO₂e` : `${num(E, 2)} tCO₂`, [], S.clima);
       const valorIntegral = numero("clima.valor", "Dano climático (emissão integral)", total * pReais, "R$", "Emissão × preço em reais", `${num(total, 2)} × ${reaisCentavos(pReais)} = ${reais(total * pReais)}`, [ent("Emissão", `${num(total, 2)}`), ent("Preço em reais", reaisCentavos(pReais))], S.clima, "A rebrota espontânea não gera crédito: integra o cenário de referência, porque ocorreria sem o acordo.");
@@ -825,7 +832,9 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
           if (g.tCO2 > E) L.aviso("clima", "ganho.maior", "O ganho adicional informado é maior que a emissão de CO₂; o crédito fica limitado ao CO₂.", S.clima);
         }
       }
-      clima = { emissaoCO2, demaisGases: demais, emissaoTotal, precoReaisPorT, valorIntegral, creditoAdicional, remocoes };
+      const atualizacao = numerosAtualizacao(valorIntegral.valor, caso.atualizacao, S.clima);
+      if (!atualizacao) L.aviso("clima", "clima.atualizacao", "A correção monetária e os juros da parcela climática não foram calculados: informe a data do evento para a calculadora buscar o IPCA e a taxa legal.", S.clima);
+      clima = { emissaoCO2, demaisGases: demais, emissaoTotal, precoReaisPorT, valorIntegral, creditoAdicional, remocoes, atualizacao };
     }
   }
 

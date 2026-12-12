@@ -173,6 +173,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.compensacao.snuc.areaCumpridaHa = numeroOuNulo(c.compensacao.snuc.areaCumpridaHa);
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
+  normalizarAtualizacao(c);
   c.recuperacao.tecnicas = normalizarTecnicas((c.recuperacao as unknown as Objeto).tecnicas);
   c.compensacao.tecnicas = normalizarTecnicas((c.compensacao as unknown as Objeto).tecnicas);
   c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
@@ -430,6 +431,7 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   5: (v5: Objeto): Objeto => ({ ...v5 }),
   // 6 → 7 (versão 1.4.0): passo 1 e pacote da faixa 1; componentes de conduta por caixas de seleção.
   6: (v6: Objeto): Objeto => ({ ...v6 }),
+  7: (v7: Objeto): Objeto => ({ ...v7 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -442,6 +444,17 @@ function normalizarCircunstancias(obj: unknown): void {
       v.evidencia = typeof v.evidencia === "string" ? v.evidencia : "";
     } else normalizarCircunstancias(v);
   }
+}
+
+/** Data-base da atualização: "AAAA-MM" ou vazio; parâmetros com valor, fonte e data-base. */
+function normalizarAtualizacao(c: { atualizacao: import("./atualizacao").AtualizacaoClima }): void {
+  const a = ehObjeto(c.atualizacao) ? (c.atualizacao as unknown as Objeto) : {};
+  const mes = typeof a.mesBase === "string" && /^\d{4}-\d{2}$/.test(a.mesBase) ? a.mesBase : null;
+  c.atualizacao = {
+    mesBase: mes,
+    fatorIpca: normalizarParametro((ehObjeto(a.fatorIpca) ? a.fatorIpca : {}) as unknown as Parametro),
+    jurosPercentual: normalizarParametro((ehObjeto(a.jurosPercentual) ? a.jurosPercentual : {}) as unknown as Parametro),
+  };
 }
 
 /** Parâmetros (valor, fonte, data-base, tabela) em qualquer profundidade. */
@@ -518,6 +531,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
   normalizarCircunstancias(c);
   normalizarParametros(c);
+  normalizarAtualizacao(c);
   return c;
 }
 

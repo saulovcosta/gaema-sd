@@ -6,6 +6,7 @@
  * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
+import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
@@ -28,7 +29,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 5 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 6 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -169,6 +170,8 @@ export interface CasoMineracao {
   multaInformada: number | null;
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 028/2026, seção 3.2). */
   restauracaoAtiva: RestauracaoAtiva;
+  /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
+  atualizacao: AtualizacaoClima;
 }
 
 function par(valor: number | null = null, fonte = "", dataBase: string | null = null): Parametro {
@@ -252,6 +255,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     },
     multaInformada: null,
     restauracaoAtiva: restauracaoAtivaVazia(),
+    atualizacao: atualizacaoVazia(),
   };
 }
 
@@ -332,6 +336,7 @@ export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: Tabela
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (c.clima.preco.valor === null && preco) c.clima.preco = preco;
+  carregarAtualizacao(c, c.datas.inicioLavra, tabelas.series);
   return c;
 }
 
@@ -377,7 +382,7 @@ export interface CalculoMineracao {
   perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
   compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
   recuperacao: Numero | null;
-  clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null } | null;
+  clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null; atualizacao: NumerosAtualizacao | null } | null;
   proveito: { bruto: Numero | null; deducao: Numero | null; exigivel: Numero | null; naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] };
   parcelas: Parcela[];
   cenarios: CenarioMineracao[];
@@ -688,14 +693,16 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   else if (vazio(caso.clima.estoqueC.fonte)) L.aviso("clima", "clima.Cfonte", "Informe a fonte do estoque de carbono.", S.clima);
   if (preco === null) L.erro("clima", "clima.preco", "Informe o preço por tonelada (referência do Protocolo do CNJ: US$ 5,00).", S.clima);
   else if (preco < 5) L.erro("clima", "clima.precoMinimo", "Preço abaixo da referência de US$ 5,00 do Protocolo do CNJ.", S.clima);
-  if (cambio === null) L.erro("clima", "clima.cambio", "Informe o câmbio da data-base, com a data e a fonte.", S.clima);
+  if (cambio === null) L.erro("clima", "clima.cambio", "Informe a data do início da lavra para a calculadora buscar a cotação do dólar (PTAX) do dia, ou informe o câmbio com a data e a fonte.", S.clima);
+  else if (!caso.clima.cambio.tabela && vazio(caso.clima.cambio.fonte)) L.erro("clima", "clima.cambioFonte", "Informe a fonte do câmbio informado à mão.", S.clima);
   else if (caso.clima.cambio.dataBase === null) L.aviso("clima", "clima.cambioData", "Informe a data-base do câmbio.", S.clima);
+  { const a = avisoDataBase(caso.atualizacao); if (a) L.aviso("clima", "atualizacao.dataBase", a, S.clima); }
   L.info("clima", "clima.solo", "O carbono do solo removido fica fora deste roteiro, salvo avaliação própria do destino e da transformação do solo.", S.clima);
   if (C !== null && preco !== null && preco >= 5 && cambio !== null && areaSuprimida !== null) {
     const E = areaSuprimida * C * FATOR_C_PARA_CO2;
     const pR = preco * cambio;
     const emissao = numero("e", "Emissão da vegetação suprimida", E, "tCO2", "A_suprimida × C × 3,67", `${num(areaSuprimida, 2)} × ${numCurto(C, 3)} × 3,67 = ${num(E, 2)} tCO₂`, [ent("A_suprimida", hectares(areaSuprimida)), entP("C (tC/ha)", caso.clima.estoqueC, numCurto(C, 3))], S.clima);
-    const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pR, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pR)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entP("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
+    const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pR, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pR)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entS("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
     const valorIntegral = numero("clima.valor", "Dano climático", E * pR, "R$", "DC = A_suprimida × C × 3,67 × P", `${num(E, 2)} × ${reaisCentavos(pR)} = ${reais(E * pR)}`, [], S.clima, "A recuperação não reduz a parcela climática.");
     let creditoPrevisto: Numero | null = null;
     const cc = caso.clima.contaCarbono;
@@ -707,7 +714,9 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       if (motivos.length) L.aviso("clima", "conta.condicoes", `Conta de carbono sem crédito: ${motivos.join("; ")}.`, S.clima);
       else creditoPrevisto = numero("clima.credito", "Fixação prevista creditável (projeção)", Math.min(cc.fixacaoPrevistaTCO2, E), "tCO2", "mín(fixação prevista, emissão)", `mín(${num(cc.fixacaoPrevistaTCO2, 2)}; ${num(E, 2)})`, [ent("Método", cc.metodo)], S.clima, "Só a medição nos marcos gera crédito; a garantia cobre o saldo não creditado desde a assinatura, e o que não for fixado até o marco de resultado é pago em dinheiro.");
     }
-    clima = { emissao, precoReaisPorT, valorIntegral, creditoPrevisto };
+    const atualizacao = numerosAtualizacao(valorIntegral.valor, caso.atualizacao, S.clima);
+    if (!atualizacao) L.aviso("clima", "clima.atualizacao", "A correção monetária e os juros da parcela climática não foram calculados: informe a data do evento para a calculadora buscar o IPCA e a taxa legal.", S.clima);
+    clima = { emissao, precoReaisPorT, valorIntegral, creditoPrevisto, atualizacao };
   }
 
   // Volumes

@@ -29,7 +29,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
 import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -346,8 +346,8 @@ function Clima({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
       <Grupo titulo="Emissão da vegetação suprimida" ajuda={`DC = A_suprimida × C × 3,67 × P. A área é só a da vegetação efetivamente suprimida (soma dos componentes: ${calc.areaSuprimida === null ? "falta informar" : `${numCurto(calc.areaSuprimida, 4)} ha`}). O carbono do solo fica fora.`}>
         <CampoParametro rotulo="C: estoque de carbono" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="De preferência pela calculadora de carbono do IPAM, como orienta o Protocolo do CNJ." />
         <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} ajuda="Mínimo de referência do Protocolo do CNJ: US$ 5,00." />
-        <CampoParametro rotulo="Câmbio (quanto valia 1 dólar em reais)" unidade="R$/US$" comDataBase modo="completo" parametro={caso.clima.cambio} onChange={(n) => mudar((c) => void (c.clima.cambio = n))} />
       </Grupo>
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} numeros={calc.clima?.atualizacao ?? null} modo="completo" nomeEvento="data do início da lavra" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       <Grupo titulo="Conta de carbono (cumprimento em espécie)" ajuda="A recuperação não reduz a parcela. O carbono que a vegetação voltar a fixar, sob proteção permanente, só cumpre a parcela por medição nos marcos, com garantia do saldo desde a assinatura.">
         <CampoNumero rotulo="Fixação prevista (projeção)" unidade="tCO₂" valor={cc.fixacaoPrevistaTCO2} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.fixacaoPrevistaTCO2 = v))} />
         <CampoResposta rotulo="As áreas terão proteção permanente?" valor={cc.protecaoPermanente} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.protecaoPermanente = v))} />

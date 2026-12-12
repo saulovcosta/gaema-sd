@@ -21,3 +21,4 @@ export * from "./quesitos";
 export * from "./docmodulos";
 export * from "./sensibilidade";
 export * from "./pacote";
+export * from "./atualizacao";
