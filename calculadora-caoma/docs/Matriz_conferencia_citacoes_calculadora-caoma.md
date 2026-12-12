@@ -172,3 +172,29 @@ Versão 1.4.0: Valores de Terra Nua 2026 conferidos no PDF da Receita Federal (t
 5. A NT 026/2026 cita o REsp 2.215.534/MT e outros julgados que a calculadora não usa em tela; não foram conferidos.
 6. Os conflitos entre as notas e a especificação estão registrados no próprio aplicativo (lista "Conflitos registrados") e em `packages/core/src/conflitos.ts`. Na versão 1.0.0 nenhum depende de decisão: a soma da supressão irregular (NT 026/2026, seção 8.7), a agregação por pesos (NT 028/2026, seção 3.3) e a faixa 3 do incêndio foram tratadas conforme as notas revisadas.
 7. Floresta de transição Cerrado-Amazônia: opção nova na lista de vegetação, sem estoque de carbono nem formação sugerida, porque as notas não trazem esses valores; o estoque vem do parecer.
+
+## 7. Versão 1.5.0 (conferência de 12/12/2026)
+
+Notas usadas: NT 026, 027 e 028/2026 nas revisões de 12/12/2026 entregues pelo usuário (texto extraído fora do repositório). Comparação por programa, depois de normalizar espaços, aspas e apóstrofos.
+
+| Grupo | Itens | Divergentes ou não localizados | Observação |
+|---|---|---|---|
+| Trechos da seção 2 desta matriz, reconferidos nas notas novas | 84 | 0 | 73 idênticos; 11 adaptações declaradas (títulos de passo); o nº 31 difere só no apóstrofo tipográfico da nota (’), igual no código |
+| Quadro A13 da NT 026/2026 (Anexo IV), transcrito na ficha | 32 células | 0 | 32 idênticas |
+| Cláusulas do Anexo IV da NT 026/2026 | 9 | 0 | 8 idênticas; a de conta de carbono é idêntica nos trechos fixos, com os números do caso nos campos [•] |
+
+| Ato | O que foi lido | Fonte aberta | Uso no aplicativo |
+|---|---|---|---|
+| Lei nº 12.527/2011, art. 7º, § 3º | O acesso aos documentos que fundamentam a decisão é assegurado com a edição do ato decisório | planalto.gov.br (página da lei) | Aviso do topo da ficha, em redação do usuário, sem aspas |
+| Resolução CMN nº 5.171/2024, arts. 2º, 6º e 7º | Fórmula da taxa legal (Selic sobre IPCA-15 do mês anterior, piso zero), regime de juros simples e incidência sobre o valor atualizado | bcb.gov.br (PDF da resolução) | Regra de correção e juros; fonte das linhas de juros |
+| Código Civil, art. 406, § 3º (Lei nº 14.905/2024) | Taxa negativa igual a zero | citado pela NT 026/2026, seção 3.5, e pela resolução | Meses anteriores a ago/2024 |
+
+| Série | Fonte | Conferência |
+|---|---|---|
+| PTAX de venda diária | Banco Central, SGS série 1 | 4.759 cotações de 02/01/2008 a 11/12/2026, iguais às de um segundo download independente |
+| IPCA, número-índice | IBGE, SIDRA, tabela 1737, variável 2266 | nov/2026 = 7.734,33 |
+| IPCA, variação mensal | IBGE, via Banco Central (SGS série 433) | até nov/2026 |
+| Taxa legal mensal | Banco Central, SGS série 29543 | 29 meses (ago/2024 a dez/2026) conferidos com a fórmula do art. 2º da resolução a partir das séries 29541 e 29542: 0 divergências. O nome das três séries no portal do Banco Central não pôde ser aberto (página carregada por script); a identificação vem da conferência da fórmula |
+| Selic acumulada no mês | Banco Central, SGS série 4390 | mês em curso (dez/2026) excluído |
+
+Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.

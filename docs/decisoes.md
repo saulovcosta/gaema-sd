@@ -469,3 +469,14 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Tabelas:** Quadro A5 (fatores com desconto e simples), Valores de Terra Nua 2026 da Receita Federal (PDF publicado em 25/09/2026, sha256 a0f0c059…) e câmbio de referência pela PTAX de venda do último dia útil do mês anterior (pendente de decisão sobre fonte e periodicidade).
 - **Regras:** linha seguinte do Quadro A5 para tempo entre linhas; convenção temporal decorre da proteção permanente; dano moral coletivo entra no desembolso e no R1 do desmatamento, nunca nas parcelas materiais; nenhuma parcela material recebe percentual de redução (varredura em teste).
 - **Exemplo 9.1** abre como pacote da faixa 1 (VTN de R$ 5.837/ha, fatores neutros), com os números da nota.
+
+
+## DEC-049 — Calculadora CAOMA, versão 1.5.0: memória sem margens, ficha confidencial e câmbio do evento (12/12/2026)
+
+- Proveniência: pedido do usuário de 12/12/2026 (partes 0 a J) e NT 026, 027 e 028/2026 nas revisões de 12/12/2026; as notas prevalecem.
+- Memória: sem margem de negociação (varredura por teste de trava, piso, Fi, componentes de conduta, R1, R2, limite de viabilidade, margem e desconto no Word e no PDF dos seis exemplos). A conta de compensação "com desconto" passa a chamar-se "com ponderação temporal de 3% ao ano" (NT 026/2026, seção 5.5); o Quadro A13, transcrito na ficha, mantém o texto literal da nota.
+- Ficha: título e pé de página com CONFIDENCIAL (pedido do usuário) e o aviso da Lei nº 12.527/2011, art. 7º, § 3º; o pé de página da ficha ganha a marca ao lado do número da página, exceção à DEC-047.
+- Câmbio, correção e juros: `series.json` gerado por `scripts/atualizar-series.mjs` (fora do núcleo, que segue sem rede); regras e divergências em `conflitos.ts` (cambio-evento, correcao-juros).
+- Incêndio: alerta de coerência na memória (NT 027/2026, seção 1), não na ficha.
+- Esquemas: desmatamento 8, incêndio 6, mineração 6.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.

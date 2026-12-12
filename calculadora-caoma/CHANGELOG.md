@@ -2,6 +2,13 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.0 (2026-12-12)
+
+Memória sem margens de negociação, ficha confidencial, câmbio do evento com correção e juros, incêndio comparado à supressão, campos enxutos e tela de celular. Detalhes em [`docs/Nota_de_versao_1.5.0.md`](docs/Nota_de_versao_1.5.0.md).
+
+- Esquemas: desmatamento 8, incêndio 6, mineração 6 (campos `atualizacao`, `dissuasao`, `rito.outrasNoImovel`).
+- Tabela nova `series.json` (PTAX, IPCA, taxa legal, Selic); o câmbio fixo saiu de `preco-carbono.json`.
+
 ## 1.4.0 (2026-12-12)
 
 Pacote da faixa 1 e menos digitação, conforme as NT 026, 027 e 028/2026 de 12/12/2026. Detalhes, números dos testes, divergências e pendências em [`docs/Nota_de_versao_1.4.0.md`](docs/Nota_de_versao_1.4.0.md).

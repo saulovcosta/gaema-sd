@@ -203,6 +203,17 @@ O teste do Quadro A5 recalcula os 24 valores do quadro. Vinte e três batem com 
 
 ## 8. Tabelas de triagem
 
+### Séries de câmbio, IPCA e taxa legal (`series.json`)
+
+`packages/params/tabelas/series.json` traz a PTAX de venda diária (Banco Central, SGS 1), o IPCA (IBGE, SIDRA 1737), a taxa legal mensal (Banco Central, SGS 29543) e a Selic mensal (SGS 4390), desde janeiro de 2008, com a fonte e o "atualizado até" de cada uma. A cada versão, troque o arquivo rodando, com acesso à internet:
+
+```bash
+node scripts/atualizar-series.mjs AAAA-MM-DD
+```
+
+A data é a da extração. Depois rode `npm test`: os testes de `packages/params/test/atualizacao.test.ts` têm valores fixados (PTAX de 13/03/2020, IPCA de nov/2026) e precisam ser revistos quando a série mudar.
+
+
 Ficam em `packages/params/tabelas/`, versão `2026.12-nt026-027-028`:
 
 | Arquivo | Conteúdo | Origem |

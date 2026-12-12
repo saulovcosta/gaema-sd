@@ -30,6 +30,7 @@
 }
 
 html {
+  -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -46,6 +47,7 @@ body {
 
 #raiz {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -182,8 +184,10 @@ h1:focus-visible {
   min-height: 2.75rem;
 }
 
-.topo-link.discreto:hover {
-  background: rgb(238 242 238 / 12%);
+@media (hover: hover) and (pointer: fine) {
+  .topo-link.discreto:hover {
+    background: rgb(238 242 238 / 12%);
+  }
 }
 
 .topo-historico {
@@ -200,8 +204,10 @@ h1:focus-visible {
   min-height: 2.75rem;
 }
 
-.topo-historico .topo-link:hover:not(:disabled) {
-  background: rgb(238 242 238 / 12%);
+@media (hover: hover) and (pointer: fine) {
+  .topo-historico .topo-link:hover:not(:disabled) {
+    background: rgb(238 242 238 / 12%);
+  }
 }
 
 .topo-historico .topo-link:disabled {
@@ -403,9 +409,11 @@ h1:focus-visible {
     white-space: normal;
   }
 
-  .passo-link:hover {
-    border-color: var(--linha);
-  }
+@media (hover: hover) and (pointer: fine) {
+    .passo-link:hover {
+      border-color: var(--linha);
+    }
+}
 
   .trilho li.depois {
     margin-top: 0.75rem;
@@ -648,9 +656,11 @@ legend {
   text-align: center;
 }
 
-.botao:hover {
-  background: var(--mata);
-  border-color: var(--mata);
+@media (hover: hover) and (pointer: fine) {
+  .botao:hover {
+    background: var(--mata);
+    border-color: var(--mata);
+  }
 }
 
 .botao.secundario {
@@ -659,8 +669,10 @@ legend {
   border-color: var(--mata);
 }
 
-.botao.secundario:hover {
-  background: #e3ebe5;
+@media (hover: hover) and (pointer: fine) {
+  .botao.secundario:hover {
+    background: #e3ebe5;
+  }
 }
 
 .botao.discreto {
@@ -1310,8 +1322,10 @@ tbody th {
   min-height: 2.75rem;
 }
 
-.caso-abrir:hover .caso-nome {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .caso-abrir:hover .caso-nome {
+    text-decoration: underline;
+  }
 }
 
 .caso-nome {
@@ -1521,6 +1535,7 @@ tbody th {
   padding: 0;
   width: min(44rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   background: var(--papel);
   color: var(--grafite);
   border-top: 6px solid var(--cerrado);
@@ -1710,8 +1725,10 @@ tbody th {
   border-top-color: var(--solo);
 }
 
-.modulo-abrir:hover {
-  background: var(--nevoa);
+@media (hover: hover) and (pointer: fine) {
+  .modulo-abrir:hover {
+    background: var(--nevoa);
+  }
 }
 
 .modulo-abrir:focus-visible {
@@ -2522,6 +2539,7 @@ td {
 
 .subpasso-navegacao {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
   margin: 0.5rem 0 1.5rem;
@@ -2567,4 +2585,79 @@ td {
 .recolhivel > summary:focus-visible {
   outline: 3px solid var(--sol);
   outline-offset: 2px;
+}
+
+/* O rodapé fixo do celular não cobre o campo em foco; seta dos recolhíveis sem movimento quando pedido. */
+@media (max-width: 39.99rem) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recolhivel > summary::before {
+    transition: none;
+  }
+}
+
+/* Retorno ao pressionar */
+.botao {
+  transition-property: transform, background-color, border-color;
+  transition-duration: 0.12s;
+  transition-timing-function: ease-out;
+}
+
+.botao:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botao {
+    transition: none;
+  }
+
+  .botao:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Toque imediato, sem a espera do duplo toque; rótulo de botão não se seleciona ao segurar. */
+button,
+a,
+summary,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+.botao,
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Celular: o topo tem altura fixa, sem quebra de linha, para a troca da fonte não empurrar a página. */
+@media (max-width: 39.99rem) {
+  .marca-app,
+  .topo-link {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .topo {
+    flex-wrap: wrap;
+  }
+
+  .marca-app {
+    flex: 1 1 60%;
+  }
+
+  .topo > .topo-link.discreto {
+    flex: 1 1 40%;
+    justify-content: center;
+  }
 }
