@@ -192,7 +192,12 @@ function situacoes(): { nome: string; caso: Caso }[] {
   const manual = exemploSupressao91();
   manual.atualizacao.fatorIpca = { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null };
   manual.atualizacao.jurosPercentual = { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null };
+  const dissuasao = exemploSupressao91();
+  dissuasao.proveito.estado = "nao_apurado";
+  dissuasao.proveito.prova = "";
+  dissuasao.dissuasao = { arrendamentoPorHaAno: { valor: 300, fonte: "arrendamento regional (exemplo)", dataBase: "2026-11-30", tabela: null }, anos: 3 };
   return [
+    { nome: "1.5.0: estimativa de arrendamento (ficha)", caso: dissuasao },
     { nome: "1.5.0: fator e juros informados à mão", caso: manual },
     { nome: "1.5.0: câmbio, IPCA e juros pelas séries", caso: serie },
     { nome: "1.5.0: data-base informada, em triagem", caso: serieTriagem },

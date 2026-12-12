@@ -172,6 +172,11 @@ export interface Caso {
   correcaoCustos: import("./apoio").CorrecaoIpca;
   /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
   atualizacao: import("./atualizacao").AtualizacaoClima;
+  /**
+   * Estimativa de vantagem pelo arrendamento regional (NT 026/2026, seção 5.8): só na ficha, como comparação com o
+   * esforço total; não é parcela, não se soma nem se abate.
+   */
+  dissuasao: { arrendamentoPorHaAno: Parametro; anos: number | null };
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 026/2026, seção 5.4). */
   restauracaoAtiva: import("./apoio").RestauracaoAtiva;
   /** Passo 1 e pacote da faixa 1 (NT 026/2026, seções 5.1, 7.2 e 8.2). */

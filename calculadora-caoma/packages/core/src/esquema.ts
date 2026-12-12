@@ -174,6 +174,8 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
   normalizarAtualizacao(c);
+  c.dissuasao.arrendamentoPorHaAno = normalizarParametro(c.dissuasao.arrendamentoPorHaAno);
+  c.dissuasao.anos = numeroOuNulo(c.dissuasao.anos);
   c.recuperacao.tecnicas = normalizarTecnicas((c.recuperacao as unknown as Objeto).tecnicas);
   c.compensacao.tecnicas = normalizarTecnicas((c.compensacao as unknown as Objeto).tecnicas);
   c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);

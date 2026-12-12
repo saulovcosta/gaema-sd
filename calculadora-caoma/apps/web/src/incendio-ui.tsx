@@ -2,7 +2,7 @@
  * Passos e resultado do módulo de incêndio florestal (NT 027/2026).
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
-import {
+import { coerenciaIncendioSupressao,
   aplicarReferenciasIncendio,
   calcularIncendio,
   INDICADORES_INCENDIO,
@@ -537,13 +537,14 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
     (v: number) => quadroSensibilidade(aplicarReferenciasIncendio(caso, TABELAS), calcularIncendio, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_INCENDIO, INDICADORES_INCENDIO, v),
     [caso],
   );
+  const coerencia = useMemo(() => coerenciaIncendioSupressao(caso, calc, TABELAS), [caso, calc]);
   const itens = useMemo(
     () => [
-      { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaIncendio(caso, calc, meta) },
+      { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaIncendio(caso, calc, meta, { coerencia }) },
       { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("incendio", caso, meta) },
       { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaIncendio(caso, calc, meta) },
     ],
-    [caso, calc, meta],
+    [caso, calc, meta, coerencia],
   );
   const erros = calc.problemas.filter((p) => p.nivel === "erro");
   return (
@@ -555,6 +556,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
         </section>
       ) : null}
       <ListaAvisos avisos={erros} titulo="O que falta preencher" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
+      {coerencia ? <p className={coerencia.alerta ? "nota-lateral" : "nota-lateral ok"} data-coerencia={coerencia.alerta ? "alerta" : "ok"}>{coerencia.mensagem}</p> : null}
       {!calc.imputacao.permitida ? <p className="nota-lateral">Memória preliminar: estima a extensão do dano sem imputá-lo. A proposta de compromisso fica bloqueada até o nexo ser fundamentado.</p> : null}
       {erros.length ? (
         <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências acima forem resolvidas.</p>

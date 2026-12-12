@@ -154,6 +154,30 @@ Correção pelo IPCA (número-índice, IBGE, SIDRA, tabela 1737) do mês do câm
 
 Fonte: NT 026/2026, seções 3.5 e 5.5; Código Civil, arts. 389, parágrafo único, e 406; Resolução CMN nº 5.171/2024, arts. 2º, 6º e 7º.
 
+## Incêndio comparado à supressão da mesma vegetação
+
+Módulos: incêndio (NT 027/2026).
+
+A calculadora calcula, em segundo plano, a supressão da mesma área e formação pelo roteiro da NT 026/2026, com os padrões das tabelas, e compara o esforço total por hectare (recuperação e compensação em espécie, clima em dinheiro, sem o dano moral coletivo). Se o incêndio passar a supressão, a memória do incêndio traz o alerta para rever severidade, perda que não volta e estoque. A área já medida como supressão não entra no incêndio.
+
+Fonte: NT 027/2026, seção 1.
+
+## Proveito e efeito dissuasório
+
+Módulos: desmatamento (NT 026/2026).
+
+O proveito demonstrado é exigido por inteiro; sem prova, a parcela fica pendente e sem valor. A estimativa pelo arrendamento regional (R$ por hectare por ano × anos × área) fica só na ficha, ao lado do esforço total do acordo: não é parcela, não se soma nem se abate.
+
+Fonte: NT 026/2026, seção 5.8.
+
+## Memória e ficha
+
+Módulos: desmatamento (NT 026/2026).
+
+A memória traz entradas, fontes, fórmulas, o valor integral de cada parcela, as formas de cumprir, os hectares, o cronograma, os marcos, a garantia e a conciliação, com os totais sem o dano moral coletivo e o valor arbitrado, se houver. A ficha, documento de trabalho do órgão de execução, traz as margens do Quadro A13: referência de arbitramento do dano moral coletivo com os fatores, limite de viabilidade, R1 e R2, outras referências e a estimativa pelo arrendamento.
+
+Fonte: NT 026/2026, Anexo IV e Quadro A13; Lei nº 12.527/2011, art. 7º, § 3º.
+
 ## Técnicas combinadas
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).

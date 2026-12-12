@@ -236,7 +236,7 @@ export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: R
   return b;
 }
 
-export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento): Documento {
+export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento, opcoes: { coerencia?: import("./coerencia").ResultadoCoerencia | null } = {}): Documento {
   const b: Bloco[] = blocosSintese({
     identificacao: [
       ["Procedimento", caso.identificacao.procedimento || "não informado"],
@@ -250,7 +250,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     cenarios: blocosCenarios(c.cenarios),
     rito: c.rito,
     atribuicao: c.atribuicao,
-    alertas: c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo],
+    alertas: [...(c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo]), ...(opcoes.coerencia?.alerta ? [opcoes.coerencia.mensagem] : [])],
     aviso: avisoDoDocumento(rodape("NT 027/2026", meta)),
     simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: false }),
   });

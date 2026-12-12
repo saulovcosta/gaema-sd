@@ -676,7 +676,12 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         <Razao titulo="Proveito econômico">
           <LinhaNumero numero={calculo.proveito} forte />
         </Razao>
-      ) : null}
+      ) : (
+        <Grupo titulo="Só para a ficha: vantagem estimada pelo arrendamento" ajuda="Sem prova do proveito, a ficha compara o esforço total do acordo com o arrendamento regional no período (NT 026/2026, seção 5.8). A estimativa não é parcela: não se soma nem se abate, e não vai à memória.">
+          <CampoParametro rotulo="Arrendamento regional por hectare e por ano" unidade="R$/ha/ano" comDataBase modo="completo" parametro={caso.dissuasao.arrendamentoPorHaAno} onChange={(novo) => mudar((c) => void (c.dissuasao.arrendamentoPorHaAno = novo))} />
+          <CampoNumero rotulo="Anos de uso da área" unidade="anos" valor={caso.dissuasao.anos} onChange={(v) => mudar((c) => void (c.dissuasao.anos = v))} />
+        </Grupo>
+      )}
       <Grupo
         titulo="Há dano moral coletivo?"
         ajuda="O valor é arbitrado com motivação, pelos critérios do voto no REsp 2.200.069/MT. Não há fórmula: explique cada critério. O valor fica fora dos subtotais."

@@ -47,6 +47,7 @@ export function casoVazio(id: string): Caso {
     deducoes: [],
     correcaoCustos: { mesFinal: null, indiceFinal: null },
     atualizacao: atualizacaoVazia(),
+    dissuasao: { arrendamentoPorHaAno: { valor: null, fonte: "", dataBase: null, tabela: null }, anos: null },
     restauracaoAtiva: restauracaoAtivaVazia(),
     pacote: pacoteVazio(),
     compensacao: {

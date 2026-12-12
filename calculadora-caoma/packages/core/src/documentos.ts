@@ -700,10 +700,43 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
   }
   if (pk.comparacaoAcp) b.push(p(`Acordo e ação civil pública em horizonte comum (seções 5.2 e 9.1): ${valorFormatado(pk.comparacaoAcp.diferencaHaAno)}${pk.comparacaoAcp.diferencaReais ? `; ${valorFormatado(pk.comparacaoAcp.diferencaReais)}` : ""}. Só informa: não gera cobrança nem abatimento.`));
 
-  b.push(h(2, "10. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
+  b.push(h(2, "10. Efeito dissuasório (seção 5.8)"));
+  const dis = efeitoDissuasorio(caso, pk);
+  if (dis) {
+    b.push(
+      tabela("Vantagem estimada pelo arrendamento regional, ao lado do esforço total", ["Linha", "Conteúdo"], [
+        ["Estimativa", `${reais(dis.estimativa)} = ${reais(dis.porHaAno)} por hectare por ano × ${numCurto(dis.anos, 2)} anos × ${hectares(dis.area)} (${fonteDe(caso.dissuasao.arrendamentoPorHaAno)})`],
+        ["Esforço total do acordo, com o dano moral coletivo", reais(dis.esforco)],
+        ["Leitura", dis.texto],
+      ]),
+    );
+    b.push(p("A estimativa só compara: não é parcela, não se soma ao acordo nem se abate dele, e não entra na memória. O proveito demonstrado é exigido por inteiro."));
+  } else b.push(p(c.proveito ? "Proveito demonstrado: exigido por inteiro, na memória." : "Proveito não provado e estimativa pelo arrendamento regional não informada (passo do proveito, modo completo)."));
+
+  b.push(h(2, "11. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
   b.push(tabela("Quadro A13. Margens de negociação e seus limites", ["Margem", "O que admite", "Limite", "Seção"], QUADRO_A13));
   b.push(p("Fonte: NT 026/2026, Anexo IV, Quadro A13, transcrito."));
   return b;
+}
+
+/** Comparação do esforço total com a vantagem estimada pelo arrendamento regional (NT 026/2026, seção 5.8). */
+export function efeitoDissuasorio(caso: Caso, pk: ExtrasDesmatamento["pacote"]): { estimativa: number; porHaAno: number; anos: number; area: number; esforco: number; supera: boolean; texto: string } | null {
+  const v = caso.dissuasao?.arrendamentoPorHaAno.valor ?? null;
+  const anos = caso.dissuasao?.anos ?? null;
+  const A = caso.area.hectares;
+  const esforco = pk.esforco?.valor ?? null;
+  if (v === null || anos === null || A === null || esforco === null || v <= 0 || anos <= 0) return null;
+  const estimativa = v * anos * A;
+  const supera = esforco >= estimativa;
+  return {
+    estimativa,
+    porHaAno: v,
+    anos,
+    area: A,
+    esforco,
+    supera,
+    texto: supera ? "O acordo supera a vantagem estimada." : "O acordo fica abaixo da vantagem estimada: rever premissas e motivar o valor (NT 026/2026, seção 5.8).",
+  };
 }
 
 /** Aviso do topo da ficha (Lei nº 12.527/2011, art. 7º, § 3º). */

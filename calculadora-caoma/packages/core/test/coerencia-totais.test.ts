@@ -112,3 +112,34 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
     expect(txt(gerarMemoria(k, ck, META))).not.toContain(reais(6567));
   });
 });
+
+describe("1.5.0, parte E: efeito dissuasório só na ficha", () => {
+  const base = (v: number, anos: number) =>
+    caso91((x) => {
+      x.proveito = { estado: "nao_apurado", rendaPorHaAno: { valor: null, fonte: "", dataBase: null, tabela: null }, anos: null, medida: "", prova: "" };
+      x.dissuasao = { arrendamentoPorHaAno: { valor: v, fonte: "arrendamento regional (exemplo)", dataBase: "2026-11-30", tabela: null }, anos };
+    });
+  it("estimativa abaixo do esforço total: 'o acordo supera a vantagem estimada'", () => {
+    const c = base(300, 3);
+    const calc = calcularCaso(c);
+    const f = txt(gerarFicha(c, calc, META));
+    expect(f).toContain("R$ 9.000 = R$ 300 por hectare por ano × 3 anos × 10,00 ha");
+    expect(f).toContain("O acordo supera a vantagem estimada.");
+    const m = txt(gerarMemoria(c, calc, META));
+    expect(m).not.toContain("arrendamento regional (exemplo)");
+    expect(m).not.toContain("vantagem estimada");
+  });
+  it("estimativa acima do esforço total: 'rever premissas e motivar o valor'", () => {
+    const c = base(5000, 3);
+    const f = txt(gerarFicha(c, calcularCaso(c), META));
+    expect(f).toContain("O acordo fica abaixo da vantagem estimada: rever premissas e motivar o valor (NT 026/2026, seção 5.8).");
+  });
+  it("nada é somado nem retirado: os totais não mudam com a estimativa", () => {
+    const a = base(300, 3);
+    const b = base(5000, 3);
+    const pa = calcularExtrasDesmatamento(a, calcularCaso(a)).pacote;
+    const pb = calcularExtrasDesmatamento(b, calcularCaso(b)).pacote;
+    expect(pa.esforco?.valor).toBe(pb.esforco?.valor);
+    expect(pa.semDmc.desembolso.valor).toBe(pb.semDmc.desembolso.valor);
+  });
+});
