@@ -6,7 +6,9 @@
  * A interface só o desenha na tela, em PDF e em DOCX: nenhum texto ou número nasce lá.
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
-import { AVISO_SUBTOTAL, nomeRegime, nomeTecnica } from "./calculo";
+import { AVISO_SUBTOTAL, calcularCaso, nomeRegime, nomeTecnica } from "./calculo";
+import { INDICADORES_DESMATAMENTO, quadroSensibilidade, VARIACAO_TESTE_PADRAO, VARIAVEIS_DESMATAMENTO } from "./sensibilidade";
+import { clonarCaso } from "./triagem";
 import { SECOES, TAXA_DESCONTO } from "./constantes";
 import { dataBR } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
@@ -638,7 +640,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
 // ---------------------------------------------------------------------------
 
 /** O que a memória não traz: referência do dano moral coletivo, limite de viabilidade, R1 e R2, outras referências e Quadro A13. */
-function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatamento): Bloco[] {
+function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, sensibilidade: boolean): Bloco[] {
   const b: Bloco[] = [];
   const pk = ex.pacote;
   b.push(h(2, "7. Dano moral coletivo: referência de arbitramento (seção 5.9)"));
@@ -713,7 +715,18 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
     b.push(p("A estimativa só compara: não é parcela, não se soma ao acordo nem se abate dele, e não entra na memória. O proveito demonstrado é exigido por inteiro."));
   } else b.push(p(c.proveito ? "Proveito demonstrado: exigido por inteiro, na memória." : "Proveito não provado e estimativa pelo arrendamento regional não informada (passo do proveito, modo completo)."));
 
-  b.push(h(2, "11. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
+  b.push(h(2, "11. O que move o resultado"));
+  const q = sensibilidade ? quadroSensibilidade(caso, (x: Caso) => calcularCaso(x), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, VARIACAO_TESTE_PADRAO) : null;
+  if (!q) b.push(p("Quadro de sensibilidade: na tela de resultado, bloco \"O que move o resultado\"."));
+  else if (q.linhas.length) {
+    const fmt = (u: string, v: number | null): string => (v === null ? "não fecha" : Math.abs(v) < 0.005 ? "sem mudança" : `${v > 0 ? "+" : "−"}${u === "R$" ? reais(Math.abs(v)) : `${num(Math.abs(v), 2)} ${u}`}`);
+    b.push(
+      tabela(`Variação de ${porcento(q.variacao)} em cada variável, uma de cada vez`, ["Variável (seção)", "Efeito se cair", "Efeito se subir"], q.linhas.map((l) => [`${l.rotulo} (${l.secao})`, l.efeitos.map((e) => `${e.rotulo}: ${fmt(e.unidade, e.menos)}`).join("; "), l.efeitos.map((e) => `${e.rotulo}: ${fmt(e.unidade, e.mais)}`).join("; ")])),
+    );
+    b.push(p("A variação de teste é convenção da calculadora, não parâmetro das notas, e não muda o caso. Só entram variáveis que medem o dano."));
+  } else b.push(p("Ainda não há variável com valor informado para testar."));
+
+  b.push(h(2, "12. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
   b.push(tabela("Quadro A13. Margens de negociação e seus limites", ["Margem", "O que admite", "Limite", "Seção"], QUADRO_A13));
   b.push(p("Fonte: NT 026/2026, Anexo IV, Quadro A13, transcrito."));
   return b;
@@ -766,7 +779,7 @@ export function linhasTotaisDuasLinhas(pk: ExtrasDesmatamento["pacote"], arbitra
   return l;
 }
 
-export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
+export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: { sensibilidade?: boolean } = {}): Documento {
   const b: Bloco[] = [];
   const ex = calcularExtrasDesmatamento(caso, c);
   const pk = ex.pacote;
@@ -842,7 +855,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento): Documen
       "Multa administrativa não abate a reparação nem lhe serve de teto. Os valores ficam em reais, com data-base e índice, nunca em salários mínimos.",
     ],
   });
-  b.push(...blocosMargensDesmatamento(caso, c, ex));
+  b.push(...blocosMargensDesmatamento(caso, c, ex, opcoes.sensibilidade === true));
   return fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b, marca: "CONFIDENCIAL" }, meta);
 }
 
@@ -853,6 +866,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento): Documen
 function regimeNaClausula(regime: string | null): string {
   if (regime === "reserva_legal") return "reserva legal";
   if (regime === "app") return "área de preservação permanente";
+  if (regime === "app_e_reserva_legal") return "área de preservação permanente e reserva legal";
   if (regime === "servidao_averbada") return "servidão ambiental averbada na matrícula";
   return "[ATENÇÃO: a área recuperada não tem proteção permanente indicada; nesse caso credita-se apenas o projeto. Adaptar a redação]";
 }

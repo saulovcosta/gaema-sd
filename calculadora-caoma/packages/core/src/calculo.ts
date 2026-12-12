@@ -75,6 +75,7 @@ export function nomeTecnica(tecnica: string | null): string {
 const NOMES_REGIME: Record<string, string> = {
   reserva_legal: "reserva legal",
   app: "área de preservação permanente",
+  app_e_reserva_legal: "área de preservação permanente e reserva legal",
   servidao_averbada: "servidão ambiental averbada na matrícula ou instrumento equivalente",
   nenhum: "nenhum (a área pode ser convertida de novo com autorização)",
 };
@@ -233,6 +234,12 @@ function condicoesDoCredito(
     if (area.regimeProtecao === null || area.regimeProtecao === "nenhum") {
       motivos.push(
         "A área recuperada não está sob proteção permanente (reserva legal, área de preservação permanente ou servidão averbada). Sem ela, o crédito vale zero: credita-se apenas o projeto.",
+      );
+    }
+    const fora = caso.rito?.areaSemAutorizacaoHa ?? null;
+    if ((area.regimeProtecao === "app" || area.regimeProtecao === "reserva_legal" || area.regimeProtecao === "app_e_reserva_legal") && fora !== null && fora > 0) {
+      motivos.push(
+        `Parte da área recuperada (${hectares(fora)}) fica fora da área de preservação permanente e da reserva legal: essa parte só gera crédito com servidão ambiental averbada ou instrumento equivalente. Confira o regime de cada parte antes de creditar.`,
       );
     }
     if (caso.evento === "incendio" && !caso.contaCarbono.medidasPrevencaoManejo) {

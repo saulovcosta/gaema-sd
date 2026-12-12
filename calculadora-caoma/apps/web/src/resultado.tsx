@@ -19,7 +19,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoria(caso, calculo, meta) },
-      { id: "ficha", rotulo: "Ficha de negociação", sufixo: "ficha-de-negociacao", doc: gerarFicha(caso, calculo, meta) },
+      { id: "ficha", rotulo: "Ficha de negociação", sufixo: "ficha-de-negociacao", doc: gerarFicha(caso, calculo, meta, { sensibilidade: true }) },
       { id: "clausulas", rotulo: "Cláusulas", sufixo: "clausulas", doc: gerarClausulas(caso, calculo, meta) },
     ],
     [caso, calculo, meta],

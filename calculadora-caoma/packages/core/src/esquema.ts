@@ -128,7 +128,7 @@ function normalizarParametro(p: Parametro): Parametro {
 }
 
 const TECNICAS = ["conducao", "semeadura", "plantio"] as const;
-const REGIMES = ["reserva_legal", "app", "servidao_averbada", "nenhum"] as const;
+const REGIMES = ["reserva_legal", "app", "app_e_reserva_legal", "servidao_averbada", "nenhum"] as const;
 
 /** Leva um objeto no formato 2 (possivelmente incompleto) ao tipo Caso, com padrões seguros. */
 function normalizarV2(dados: Objeto, avisos: string[]): Caso {
@@ -156,6 +156,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.pacote = normalizarPacote(c.pacote);
   ref.pisoReais = normalizarParametro(ref.pisoReais);
   for (const k of ["areaAppHa", "areaReservaLegalHa", "areaSemAutorizacaoHa", "areaIrregularImovelHa"] as const) c.rito[k] = numeroOuNulo(c.rito[k]);
+  c.rito.outrasNoImovel = { resposta: escolher(c.rito.outrasNoImovel?.resposta, ["sim", "nao", "nao_apurado"] as const, "nao_apurado"), areaHa: numeroOuNulo(c.rito.outrasNoImovel?.areaHa) };
   normalizarCircunstancias(c.rito);
   c.viabilidade.caixaDocumentado = normalizarParametro(c.viabilidade.caixaDocumentado);
   c.viabilidade.limiteAlterado = numeroOuNulo(c.viabilidade.limiteAlterado);

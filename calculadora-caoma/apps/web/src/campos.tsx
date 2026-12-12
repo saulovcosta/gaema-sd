@@ -277,3 +277,31 @@ export function Grupo(p: { titulo: string; children: ReactNode; ajuda?: ReactNod
     </section>
   );
 }
+
+/** Tipos de prova do campo "Fonte e prova" (um por passo). */
+export const TIPOS_DE_PROVA = ["Ficha remota do Radar Ambiental", "Auto de infração", "Laudo", "Declaração do responsável", "Fotografias georreferenciadas", "Outro"] as const;
+
+function lerFonte(v: string): { tipo: string; detalhe: string } {
+  const t = v.trim();
+  if (!t) return { tipo: "", detalhe: "" };
+  for (const k of TIPOS_DE_PROVA) {
+    if (t === k) return { tipo: k, detalhe: "" };
+    if (t.startsWith(`${k}: `)) return { tipo: k, detalhe: t.slice(k.length + 2) };
+  }
+  return { tipo: "Outro", detalhe: t };
+}
+
+/** "Fonte e prova" de um passo: lista com o tipo de prova e texto livre opcional; grava o mesmo texto em todos os campos de fonte do passo. */
+export function FonteProva(p: { rotulo?: string; valor: string; onChange: (v: string) => void; ajuda?: string }): ReactNode {
+  const atual = lerFonte(p.valor);
+  const juntar = (tipo: string, detalhe: string): string => (tipo === "" ? detalhe.trim() : detalhe.trim() ? `${tipo}: ${detalhe.trim()}` : tipo);
+  return (
+    <fieldset className="parametro fonte-prova">
+      <legend>{p.rotulo ?? "Fonte e prova"}</legend>
+      <div className="parametro-grade">
+        <Selecao rotulo="Tipo de prova" valor={atual.tipo} opcoes={[{ valor: "", rotulo: "Escolha" }, ...TIPOS_DE_PROVA.map((k) => ({ valor: k, rotulo: k }))]} onChange={(v) => p.onChange(juntar(v, atual.detalhe))} />
+        <CampoTexto rotulo="Detalhe (opcional)" valor={atual.detalhe} onChange={(v) => p.onChange(juntar(atual.tipo, v))} exemplo="Número, data, quem mediu" ajuda={p.ajuda} />
+      </div>
+    </fieldset>
+  );
+}

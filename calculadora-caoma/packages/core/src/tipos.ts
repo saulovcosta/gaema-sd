@@ -18,7 +18,7 @@ export type Evento = "supressao" | "incendio";
 export type Modo = "triagem" | "completo";
 export type Tecnica = "conducao" | "semeadura" | "plantio";
 export type Formacao = "savanica" | "florestal";
-export type RegimeProtecao = "reserva_legal" | "app" | "servidao_averbada" | "nenhum";
+export type RegimeProtecao = "reserva_legal" | "app" | "app_e_reserva_legal" | "servidao_averbada" | "nenhum";
 export type Permanencia = "permanente" | "trinta_anos";
 export type Contabilidade = "desconto" | "simples";
 export type FormaCompensacao = "especie" | "dinheiro";
@@ -302,6 +302,8 @@ export interface RitoDesmatamento {
   areaSemAutorizacaoHa: number | null;
   /** Soma das supressões irregulares do mesmo imóvel, inclusive a deste evento (Portaria GAEMA nº 001/2026, art. 4º, caput; NT 026/2026, seção 8.7). */
   areaIrregularImovelHa: number | null;
+  /** Há outras supressões irregulares no mesmo imóvel, além desta? Com "sim", a área delas; a soma é feita pela calculadora. */
+  outrasNoImovel: { resposta: import("./comum").Resposta; areaHa: number | null };
   fonteAreas: string;
   veredaAreaUmida: import("./comum").Circunstancia;
   reincidencia: import("./comum").Circunstancia;

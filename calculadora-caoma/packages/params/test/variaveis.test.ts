@@ -196,7 +196,10 @@ function situacoes(): { nome: string; caso: Caso }[] {
   dissuasao.proveito.estado = "nao_apurado";
   dissuasao.proveito.prova = "";
   dissuasao.dissuasao = { arrendamentoPorHaAno: { valor: 300, fonte: "arrendamento regional (exemplo)", dataBase: "2026-11-30", tabela: null }, anos: 3 };
+  const outras = clonarCaso(nt026);
+  outras.rito.outrasNoImovel = { resposta: "sim", areaHa: 95 };
   return [
+    { nome: "1.5.0: outras supressões no imóvel", caso: outras },
     { nome: "1.5.0: estimativa de arrendamento (ficha)", caso: dissuasao },
     { nome: "1.5.0: fator e juros informados à mão", caso: manual },
     { nome: "1.5.0: câmbio, IPCA e juros pelas séries", caso: serie },
@@ -271,7 +274,7 @@ describe("Todas as variáveis do caso produzem efeito", () => {
         }
       }
     }
-  }, 30000);
+  }, 120000);
 });
 
 // ---------------------------------------------------------------------------

@@ -517,7 +517,10 @@ export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar
         />
       ) : null}
       <CampoParametro rotulo="Custo por hectare do projeto" unidade="R$/ha" comDataBase modo="completo" parametro={c.custoPorHa} onChange={(n) => p.alterar((x) => void (x.custoPorHa = n))} />
-      <CamposCorrecaoIpca valor={c.correcao} alterar={(f) => p.alterar((x) => f(x.correcao))} />
+      <details className="saiba-mais" open={c.correcao.mesFinal !== null}>
+        <summary>Substituir a data-base dos custos (modo completo)</summary>
+        <CamposCorrecaoIpca valor={c.correcao} alterar={(f) => p.alterar((x) => f(x.correcao))} />
+      </details>
     </>
   );
 }
@@ -561,12 +564,11 @@ function hipotese(base: number, diferenca: number | null, unidade: EfeitoSensibi
 }
 
 /**
- * Quadro "o que move o resultado". O núcleo recalcula; a tela só mostra. A porcentagem de teste é
- * convenção de exibição (AUTORAL), editável, e não muda o caso.
+ * Quadro "o que move o resultado". O núcleo recalcula; a tela só mostra. A variação de teste é a padrão
+ * convenção de exibição (AUTORAL), sem campo na tela, e não muda o caso.
  */
 export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number) => QuadroSensibilidade }): ReactNode {
-  const [pct, setPct] = useState<number | null>(VARIACAO_TESTE_PADRAO * 100);
-  const variacao = pct !== null && pct > 0 && pct < 100 ? pct / 100 : VARIACAO_TESTE_PADRAO;
+  const variacao = VARIACAO_TESTE_PADRAO;
   const { calcularQuadro } = p;
   const quadro = useMemo(() => calcularQuadro(variacao), [calcularQuadro, variacao]);
   const rotuloPct = `${(quadro.variacao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
@@ -574,7 +576,6 @@ export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number)
     <section className="sensibilidade" aria-labelledby="titulo-sensibilidade">
       <h2 id="titulo-sensibilidade">O que move o resultado</h2>
       <p className="ajuda">{quadro.nota}</p>
-      <CampoNumero rotulo="Variação de teste" unidade="%" valor={pct} onChange={setPct} ajuda="Convenção da calculadora para comparar o peso de cada variável; não é parâmetro das notas e não altera o caso." />
       {quadro.linhas.length === 0 ? (
         <p className="ajuda">Ainda não há variável com valor informado para testar.</p>
       ) : (

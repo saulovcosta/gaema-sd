@@ -27,7 +27,7 @@ import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCom
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
-import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
+import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
 import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
@@ -73,7 +73,6 @@ function Evento({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
       </Grupo>
       <Grupo titulo="Quando">
         <CampoData rotulo="Data do fogo" valor={caso.datas.fogo} onChange={(v) => mudar((c) => void (c.datas.fogo = v))} />
-        <CampoTexto rotulo="Fonte da data do fogo" valor={caso.datas.fonteFogo} onChange={(v) => mudar((c) => void (c.datas.fonteFogo = v))} exemplo="Imagens anteriores e posteriores, foco de calor" />
         <Escolha
           rotulo="A segunda data é a de quê"
           valor={caso.datas.tipoT1}
@@ -84,7 +83,7 @@ function Evento({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
           ]}
         />
         <CampoData rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} ajuda="Separa a perda passada, definitiva, da projetada, revisável nos marcos." />
-        <CampoTexto rotulo="Fonte desta data" valor={caso.datas.fonteAcordo} onChange={(v) => mudar((c) => void (c.datas.fonteAcordo = v))} />
+        <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteFogo} onChange={(v) => mudar((c) => void ((c.datas.fonteFogo = v), (c.datas.fonteAcordo = v)))} />
       </Grupo>
       <Grupo titulo="O que queimou">
         <CampoResposta
@@ -326,15 +325,18 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
           <fieldset className="parametro" key={e.id}>
             <legend>{e.nome.trim() || `Estrato ${i + 1}`}</legend>
             <CampoParametro rotulo="M (material combustível)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />
-            <Escolha
-              rotulo="Unidade em que o número foi obtido"
-              valor={e.unidadeMaterial}
-              onChange={(v) => mudar((c) => void (c.estratos[i]!.unidadeMaterial = v))}
-              opcoes={[
-                { valor: "materia_seca", rotulo: "Matéria seca" },
-                { valor: "carbono", rotulo: "Carbono", detalhe: "Bloqueia: converta em matéria seca, com o fator declarado." },
-              ]}
-            />
+            <details className="saiba-mais" open={e.unidadeMaterial === "carbono"}>
+              <summary>Unidade do número de M (modo completo)</summary>
+              <Escolha
+                rotulo="Unidade em que o número foi obtido"
+                valor={e.unidadeMaterial}
+                onChange={(v) => mudar((c) => void (c.estratos[i]!.unidadeMaterial = v))}
+                opcoes={[
+                  { valor: "materia_seca", rotulo: "Matéria seca" },
+                  { valor: "carbono", rotulo: "Carbono", detalhe: "Bloqueia: converta em matéria seca, com o fator declarado." },
+                ]}
+              />
+            </details>
             <div className="parametro-grade">
               <CampoParametro rotulo="Fator de combustão (FC)" unidade="fração" modo="completo" parametro={e.fatorCombustao} onChange={(n) => mudar((c) => void (c.estratos[i]!.fatorCombustao = n))} />
               <CampoParametro rotulo="Fator de emissão (FE)" unidade="g de CO₂/kg" modo="completo" parametro={e.fatorEmissao} onChange={(n) => mudar((c) => void (c.estratos[i]!.fatorEmissao = n))} />
@@ -346,6 +348,8 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
       </Grupo>
       <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} numeros={calc.clima?.atualizacao ?? null} modo="completo" nomeEvento="data do fogo" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
+      <details className="saiba-mais" open={caso.clima.demaisGasesEmSeparado || !caso.clima.acrescimoDemaisGases}>
+      <summary>Demais gases do fogo (padrão: acréscimo de 6% do Protocolo)</summary>
       <Grupo titulo="Demais gases do fogo">
         <Escolha
           rotulo="Como entram os demais gases"
@@ -364,6 +368,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         />
         {caso.clima.demaisGasesEmSeparado ? <CampoParametro rotulo="Demais gases estimados em separado" unidade="tCO₂e" modo="completo" parametro={caso.clima.demaisGasesTCO2e} onChange={(n) => mudar((c) => void (c.clima.demaisGasesTCO2e = n))} /> : null}
       </Grupo>
+      </details>
       <Grupo titulo="Remoções e ganho adicional" ajuda="A rebrota espontânea não gera crédito: ocorreria sem o acordo. As remoções ficam registradas à parte, sem abater a emissão.">
         <CampoParametro rotulo="Remoções posteriores medidas (registro)" unidade="tCO₂" modo="completo" parametro={caso.clima.remocoesTCO2} onChange={(n) => mudar((c) => void (c.clima.remocoesTCO2 = n))} />
         <CampoNumero rotulo="Ganho de carbono adicional à rebrota, produzido pelo termo (previsto)" unidade="tCO₂" valor={g.tCO2} onChange={(v) => mudar((c) => void (c.clima.ganhoAdicional.tCO2 = v))} ajuda="Só com parecer e com a medida do próprio termo; cumpre parte do CO₂, nunca os demais gases." />

@@ -46,6 +46,10 @@ function soma(n: (number | null)[]): number | null {
 export function areasDoRito(caso: Caso): { evento: number | null; imovel: number | null; imovelDeclarado: boolean } {
   const r = caso.rito;
   const evento = soma([r.areaAppHa, r.areaReservaLegalHa, r.areaSemAutorizacaoHa]);
+  const o = r.outrasNoImovel;
+  if (o && evento !== null && (o.resposta === "nao" || (o.resposta === "sim" && o.areaHa !== null && Number.isFinite(o.areaHa)))) {
+    return { evento, imovel: evento + (o.resposta === "sim" ? Math.max(0, o.areaHa as number) : 0), imovelDeclarado: true };
+  }
   const declarado = r.areaIrregularImovelHa !== null && Number.isFinite(r.areaIrregularImovelHa);
   const imovel = declarado ? Math.max(r.areaIrregularImovelHa as number, evento ?? 0) : evento;
   return { evento, imovel, imovelDeclarado: declarado };
@@ -61,11 +65,11 @@ function limiteImovel(caso: Caso, limite: number): Resposta {
 function textoAreas(caso: Caso): string {
   const r = caso.rito;
   const { evento } = areasDoRito(caso);
-  return `Área de preservação permanente: ${r.areaAppHa ?? "não informada"} ha; reserva legal: ${r.areaReservaLegalHa ?? "não informada"} ha; fora delas, sem autorização: ${r.areaSemAutorizacaoHa ?? "não informada"} ha; supressão irregular do evento: ${evento ?? "não apurada"} ha; supressões irregulares no imóvel: ${r.areaIrregularImovelHa ?? "não informadas"} ha. Fonte: ${r.fonteAreas || "não informada"}.`;
+  return `Área de preservação permanente: ${r.areaAppHa ?? "não informada"} ha; reserva legal: ${r.areaReservaLegalHa ?? "não informada"} ha; fora delas, sem autorização: ${r.areaSemAutorizacaoHa ?? "não informada"} ha; supressão irregular do evento: ${evento ?? "não apurada"} ha; supressões irregulares no imóvel: ${areasDoRito(caso).imovelDeclarado ? `${areasDoRito(caso).imovel} ha` : "não informadas"}${r.outrasNoImovel?.resposta === "sim" ? ` (outras supressões: ${r.outrasNoImovel.areaHa ?? "área não informada"} ha)` : r.outrasNoImovel?.resposta === "nao" ? " (sem outras supressões)" : ""}. Fonte: ${r.fonteAreas || "não informada"}.`;
 }
 
 export const REGRA_SOMA_RITO =
-  "Para os pisos de 20 e 100 ha, conta-se toda a supressão irregular, em área de preservação permanente, em reserva legal ou fora delas, cada hectare uma única vez; o limite próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão (Resolução CPJ nº 003/2026, art. 3º, I, \"b\"); no Gaema, somam-se as supressões irregulares do mesmo imóvel (Portaria GAEMA nº 001/2026, art. 4º, caput). Fonte: NT 026/2026, seção 8.7.";
+  "Para os limites de 20 e 100 ha, conta-se toda a supressão irregular, em área de preservação permanente, em reserva legal ou fora delas, cada hectare uma única vez; o limite próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão (Resolução CPJ nº 003/2026, art. 3º, I, \"b\"); no Gaema, somam-se as supressões irregulares do mesmo imóvel (Portaria GAEMA nº 001/2026, art. 4º, caput). Fonte: NT 026/2026, seção 8.7.";
 
 export function ritoDesmatamento(caso: Caso): ResultadoRito {
   const r = caso.rito;

@@ -125,6 +125,7 @@ export function ritoDesmatamentoVazio(): RitoDesmatamento {
     areaReservaLegalHa: null,
     areaSemAutorizacaoHa: null,
     areaIrregularImovelHa: null,
+    outrasNoImovel: { resposta: "nao_apurado", areaHa: null },
     fonteAreas: "",
     veredaAreaUmida: c(),
     reincidencia: c(),

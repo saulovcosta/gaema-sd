@@ -8,7 +8,7 @@ import { CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCor
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
-import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, type Opcao } from "./campos";
+import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, type Opcao } from "./campos";
 import { FiguraDaPerda } from "./figura";
 import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
 
@@ -37,6 +37,7 @@ const TECNICAS: Opcao<Tecnica>[] = [
 const REGIMES: Opcao<RegimeProtecao>[] = [
   { valor: "reserva_legal", rotulo: "Reserva legal" },
   { valor: "app", rotulo: "Área de preservação permanente" },
+  { valor: "app_e_reserva_legal", rotulo: "Área de preservação permanente e reserva legal", detalhe: "Quando a área suprimida e recuperada alcança as duas." },
   { valor: "servidao_averbada", rotulo: "Servidão ambiental averbada na matrícula" },
   { valor: "nenhum", rotulo: "Nenhum", detalhe: "A área pode ser convertida de novo com autorização: não gera crédito de carbono." },
 ];
@@ -86,13 +87,7 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           onChange={(v) => mudar((c) => void (c.area.hectares = v))}
           ajuda="Meça a área sem contar duas vezes o mesmo hectare."
         />
-        <CampoTexto
-          rotulo="Fonte da área"
-          valor={caso.area.fonte}
-          onChange={(v) => mudar((c) => void (c.area.fonte = v))}
-          ajuda="De onde saiu o número da área: o documento (laudo, auto de infração, relatório técnico, CAR), quem mediu e a data da imagem ou da vistoria."
-          exemplo="Laudo de vistoria n. 0/2026 (exemplo), polígono medido sobre imagem de 10/3/2026"
-        />
+        <FonteProva rotulo="Fonte e prova da área" valor={caso.area.fonte} onChange={(v) => mudar((c) => void (c.area.fonte = v))} ajuda="De onde saiu o número da área: quem mediu e a data da imagem ou da vistoria. Sem o Radar Ambiental, valem fotografias georreferenciadas." />
         <CampoNumero rotulo="Parte da área que já estava degradada antes do evento (se houver)" unidade="ha" valor={caso.area.jaDegradadaHa} onChange={(v) => mudar((c) => void (c.area.jaDegradadaHa = v))} ajuda="Não se valora como intacta: o déficit dessa parte se mede contra a trajetória provável sem o evento (NT 026/2026, seção 5.1)." />
         {caso.area.jaDegradadaHa !== null ? (
           <CampoTexto rotulo="Obrigações preexistentes sobre essa parte" valor={caso.area.obrigacoesPreexistentes} onChange={(v) => mudar((c) => void (c.area.obrigacoesPreexistentes = v))} linhas={2} ajuda="Não se extinguem: ficam registradas em separado." />
@@ -160,7 +155,6 @@ function Quando({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
       ) : null}
       <Grupo titulo="Data do evento">
         <CampoData rotulo="Data do evento (tE)" valor={caso.marcos.t0} onChange={(v) => mudar((c) => void (c.marcos.t0 = v))} />
-        <CampoTexto rotulo="Como se chegou à data do evento" valor={caso.marcos.fonteT0} onChange={(v) => mudar((c) => void (c.marcos.fonteT0 = v))} exemplo="Imagem, auto de infração ou laudo" />
       </Grupo>
       <Grupo titulo="Data do acordo ou do ajuizamento">
         <Escolha
@@ -173,8 +167,8 @@ function Quando({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           ]}
         />
         <CampoData rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva." />
-        <CampoTexto rotulo="Fonte desta data" valor={caso.marcos.fonteT1} onChange={(v) => mudar((c) => void (c.marcos.fonteT1 = v))} />
       </Grupo>
+      <FonteProva rotulo="Fonte e prova das datas" valor={caso.marcos.fonteT0} onChange={(v) => mudar((c) => void ((c.marcos.fonteT0 = v), (c.marcos.fonteT1 = v)))} />
       <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o isolamento comprovado (NT 026/2026, seção 8.2). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
         <Marcar rotulo="A área não foi isolada" valor={caso.pacote.isolamento.naoIsolada} onChange={(v) => mudar((c) => void (c.pacote.isolamento.naoIsolada = v))} />
         {!caso.pacote.isolamento.naoIsolada ? (
@@ -343,7 +337,7 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
           ajuda="O custo do monitoramento integra o orçamento do projeto e cabe ao responsável (NT 026/2026, seção 8.2)."
         />
       </Grupo>
-      <CamposCorrecaoIpca valor={caso.correcaoCustos} alterar={(f) => mudar((c) => f(c.correcaoCustos))} />
+      {caso.modo === "completo" ? <CamposCorrecaoIpca valor={caso.correcaoCustos} alterar={(f) => mudar((c) => f(c.correcaoCustos))} /> : null}
       <CamposRestauracaoAtiva valor={caso.restauracaoAtiva} resultado={calculo.restauracao} fonte="NT 026/2026, seção 5.4" alterar={(f) => mudar((c) => f(c.restauracaoAtiva))} />
       {calculo.cenarios ? (
         <Razao titulo="Obrigação de fazer na área atingida">
@@ -695,8 +689,8 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         <CampoData rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
       <Grupo
-        titulo="Referência de arbitramento, não tarifa"
-        ajuda="NT 026/2026, seção 5.9: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65). Orienta o arbitramento e não o substitui. Vale só aqui, no dano moral coletivo: nenhum fator ou ajuste toca parcela material. O Valor da Terra Nua vem do passo da conferência."
+        titulo="Só para a ficha: referência de arbitramento, não tarifa"
+        ajuda="NT 026/2026, seção 5.9: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65). Não vai à memória. Orienta o arbitramento e não o substitui. Vale só aqui, no dano moral coletivo: nenhum fator ou ajuste toca parcela material. O Valor da Terra Nua vem do passo da conferência."
       >
         {ref.classes.map((k, i) => (
           <fieldset className="parametro" key={k.id}>
@@ -890,8 +884,8 @@ function Conferencia({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         </Razao>
       ) : null}
       <Grupo
-        titulo="Limite de viabilidade"
-        ajuda="Referência padrão: o menor entre o Valor da Terra Nua da área afetada e o caixa documentado do compromissário no período do parcelamento. O que passar do limite vira hectares adicionais de restauração, pelo mesmo custo unitário, nunca desconto."
+        titulo="Só para a ficha: limite de viabilidade"
+        ajuda="Não vai à memória. Referência padrão: o menor entre o Valor da Terra Nua da área afetada e o caixa documentado do compromissário no período do parcelamento. O que passar do limite vira hectares adicionais de restauração, pelo mesmo custo unitário, sem reduzir o dano."
       >
         <CampoParametro
           rotulo="Caixa documentado no período do parcelamento"
@@ -904,15 +898,20 @@ function Conferencia({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         <p className="ajuda" data-limite-padrao>
           Referência padrão: {vb.limitePadrao ? reais(vb.limitePadrao.valor) : "aparece quando houver o VTN ou o caixa documentado"}.
         </p>
-        <CampoNumero
-          rotulo="Limite adotado, se diferente da referência"
-          unidade="R$"
-          valor={caso.viabilidade.limiteAlterado}
-          onChange={(v) => mudar((c) => void (c.viabilidade.limiteAlterado = v))}
-          ajuda={`Deixe em branco para usar a referência padrão${vb.limitePadrao ? ` (${reais(vb.limitePadrao.valor)})` : ""}. Se alterar, a justificativa é obrigatória e vai para a memória, ao lado do valor original.`}
-        />
-        {caso.viabilidade.limiteAlterado !== null ? (
-          <CampoTexto rotulo="Justificativa da alteração do limite" valor={caso.viabilidade.justificativa} onChange={(v) => mudar((c) => void (c.viabilidade.justificativa = v))} linhas={2} />
+        {caso.modo === "completo" ? (
+          <details className="saiba-mais" open={caso.viabilidade.limiteAlterado !== null}>
+            <summary>Alterar o limite</summary>
+            <CampoNumero
+              rotulo="Limite adotado, se diferente da referência"
+              unidade="R$"
+              valor={caso.viabilidade.limiteAlterado}
+              onChange={(v) => mudar((c) => void (c.viabilidade.limiteAlterado = v))}
+              ajuda={`Deixe em branco para usar a referência padrão${vb.limitePadrao ? ` (${reais(vb.limitePadrao.valor)})` : ""}. Se alterar, a justificativa é obrigatória e vai para a ficha, ao lado do valor original.`}
+            />
+            {caso.viabilidade.limiteAlterado !== null ? (
+              <CampoTexto rotulo="Justificativa da alteração do limite" valor={caso.viabilidade.justificativa} onChange={(v) => mudar((c) => void (c.viabilidade.justificativa = v))} linhas={2} />
+            ) : null}
+          </details>
         ) : null}
         {vb.porCenario.length ? (
           <div className="rolagem" tabIndex={0} role="group" aria-label="Desembolso e limite de viabilidade">
@@ -1154,8 +1153,19 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
         <CampoNumero rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudar((c) => void (c.rito.areaAppHa = v))} />
         <CampoNumero rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudar((c) => void (c.rito.areaReservaLegalHa = v))} />
         <CampoNumero rotulo="Área suprimida sem autorização, fora dessas áreas" unidade="ha" valor={r.areaSemAutorizacaoHa} onChange={(v) => mudar((c) => void (c.rito.areaSemAutorizacaoHa = v))} />
-        <CampoNumero rotulo="Soma das supressões irregulares no mesmo imóvel, incluída esta" unidade="ha" valor={r.areaIrregularImovelHa} onChange={(v) => mudar((c) => void (c.rito.areaIrregularImovelHa = v))} ajuda="Para o Gaema, que mede o limite de 100 ha pelo que o imóvel contém (Portaria GAEMA nº 001/2026, art. 4º, caput). Sem esse dado, a atribuição do Gaema fica pendente." />
-        <CampoTexto rotulo="Fonte das áreas" valor={r.fonteAreas} onChange={(v) => mudar((c) => void (c.rito.fonteAreas = v))} exemplo="CAR, laudo, imagem e data" />
+        <Escolha
+          rotulo="Há outras supressões irregulares no imóvel?"
+          valor={r.outrasNoImovel.resposta}
+          onChange={(v) => mudar((c) => void (c.rito.outrasNoImovel.resposta = v))}
+          opcoes={[
+            { valor: "nao", rotulo: "Não" },
+            { valor: "sim", rotulo: "Sim" },
+            { valor: "nao_apurado", rotulo: "Não apurado" },
+          ]}
+          ajuda="O Gaema mede o limite de 100 ha pelo que o imóvel contém (Portaria GAEMA nº 001/2026, art. 4º, caput). A calculadora soma: área de preservação permanente + reserva legal + fora delas + outras supressões, cada hectare uma vez."
+        />
+        {r.outrasNoImovel.resposta === "sim" ? <CampoNumero rotulo="Área das outras supressões irregulares" unidade="ha" valor={r.outrasNoImovel.areaHa} onChange={(v) => mudar((c) => void (c.rito.outrasNoImovel.areaHa = v))} /> : null}
+        <FonteProva rotulo="Fonte e prova das áreas" valor={r.fonteAreas} onChange={(v) => mudar((c) => void (c.rito.fonteAreas = v))} />
       </Grupo>
       <Grupo titulo="Uso atual e lugar" ajuda="O uso atual entra na faixa (lavoura leva à faixa 2) e no grau de alteração do dano moral coletivo; o município busca o Valor da Terra Nua na tabela de 2026 da Receita Federal.">
         <Escolha
@@ -1211,7 +1221,7 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
             { valor: "lenta", rotulo: "Trajetória lenta", detalhe: "Implanta-se a diferença até a coluna de 25 anos." },
           ]}
         />
-        <Marcar rotulo="O responsável alega incapacidade de pagamento" valor={caso.pacote.alegaIncapacidade} onChange={(v) => mudar((c) => void (c.pacote.alegaIncapacidade = v))} ajuda="O limite passa a ser o caixa documentado no período do parcelamento, quando menor que o Valor da Terra Nua da área (seção 7.2)." />
+        <Marcar rotulo="O responsável alega incapacidade de pagamento (só para a ficha)" valor={caso.pacote.alegaIncapacidade} onChange={(v) => mudar((c) => void (c.pacote.alegaIncapacidade = v))} ajuda="O limite passa a ser o caixa documentado no período do parcelamento, quando menor que o Valor da Terra Nua da área (seção 7.2)." />
         {extras.pacote.faixa === 1 ? <Marcar rotulo="Pagar a parcela climática em dinheiro" valor={caso.pacote.climaEmDinheiro} onChange={(v) => mudar((c) => void (c.pacote.climaEmDinheiro = v))} ajuda="Padrão da faixa 1: em espécie, pela conta de carbono medida nos marcos." /> : null}
       </Grupo>
       <div className="rito-atribuicao">
@@ -1231,7 +1241,7 @@ export const PASSOS: DefinicaoPasso[] = [
   { id: "perda", curto: "Quanto se perdeu", pergunta: "Quanto se perdeu?", explicacao: "Diga, de 0% a 100%, quanto dos serviços da vegetação foi perdido, quanto tempo leva para recuperar e o que não volta.", Tela: Perda },
   { id: "recuperar", curto: "Como recuperar", pergunta: "Como recuperar?", explicacao: "Indique a técnica que o diagnóstico recomenda para a própria área e o custo por hectare.", Tela: Recuperar },
   { id: "compensacao", curto: "Restauração adicional", pergunta: "Como compensar esse tempo de perda?", explicacao: "Com área nova, recuperada em lugar equivalente. Se a compensação for paga em dinheiro, paga-se o custo do projeto.", Tela: Compensacao },
-  { id: "clima", curto: "Clima e carbono", pergunta: "E o clima?", explicacao: "Informe o preço, o dólar e o carbono que havia. A forma de cumprir (dinheiro ou conta de carbono) aparece no Resultado, em três cenários.", Tela: Clima },
+  { id: "clima", curto: "Clima e carbono", pergunta: "E o clima?", explicacao: "Informe o preço e o carbono que havia; o dólar vem da data do evento, com correção e juros até a data-base. A forma de cumprir (dinheiro ou conta de carbono) aparece no Resultado, em três cenários.", Tela: Clima },
   { id: "proveito", curto: "Proveito e dano moral", pergunta: "O responsável lucrou? Há dano moral coletivo?", explicacao: "Some o ganho provado e, se for o caso, motive o dano moral coletivo.", Tela: Proveito },
   { id: "conferencia", curto: "Conferência", pergunta: "Algo foi contado duas vezes? O resultado é plausível?", explicacao: "Passe a soma pela matriz de não duplicidade e compare com o valor da terra.", Tela: Conferencia },
 ];

@@ -28,7 +28,7 @@ import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, Ficha
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId } from "./armazenamento";
-import { CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
+import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
@@ -91,7 +91,6 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
       </Grupo>
       <Grupo titulo="Datas" ajuda="t é o tempo da lavra ao acordo; D, do acordo à conclusão da reconformação com a implantação da revegetação.">
         <CampoData rotulo="Início da lavra" valor={caso.datas.inicioLavra} onChange={(v) => mudar((c) => void (c.datas.inicioLavra = v))} />
-        <CampoTexto rotulo="Fonte da data de início" valor={caso.datas.fonteInicio} onChange={(v) => mudar((c) => void (c.datas.fonteInicio = v))} exemplo="Imagens de várias datas" />
         <Escolha
           rotulo="A segunda data é a de quê"
           valor={caso.datas.tipoT1}
@@ -102,7 +101,7 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           ]}
         />
         <CampoData rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} />
-        <CampoTexto rotulo="Fonte desta data" valor={caso.datas.fonteAcordo} onChange={(v) => mudar((c) => void (c.datas.fonteAcordo = v))} />
+        <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteInicio} onChange={(v) => mudar((c) => void ((c.datas.fonteInicio = v), (c.datas.fonteAcordo = v)))} />
       </Grupo>
       <Grupo titulo="Componentes da lavra" ajuda="Cava, pilhas, acessos, pátios e beneficiamento, com a área e a vegetação efetivamente suprimida em cada um. A supressão para abrir a lavra entra só aqui, uma vez.">
         {caso.componentes.map((k, i) => (
@@ -216,6 +215,8 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <button type="button" className="botao secundario" onClick={() => mudar((c) => void c.linhas.push(linhaVazia(novoId(), c.componentes[0]?.id ?? "")))}>
           Incluir linha (outro atributo)
         </button>
+        <details className="saiba-mais" open={caso.agregacao.regra === "pesos"}>
+        <summary>Pesos e agregação (modo completo)</summary>
         <Escolha
           rotulo="Regra de agregação, quando um componente tem mais de um atributo"
           valor={caso.agregacao.regra}
@@ -227,6 +228,7 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           ajuda="Na falta de regra própria no parecer, entra em cada componente a linha do atributo de maior perda (NT 028/2026, seção 3.3)."
         />
         {caso.agregacao.regra === "pesos" ? <CampoTexto rotulo="Justificativa dos pesos" valor={caso.agregacao.justificativa} onChange={(v) => mudar((c) => void (c.agregacao.justificativa = v))} linhas={2} /> : null}
+        </details>
       </Grupo>
       <FiguraTrajetoria t={fig} titulo={primeira ? `A perda ao longo do tempo: ${primeira.nome}` : undefined} texto={calc.perda ? `: ${valorFormatado(calc.perda.passada)} até o acordo e ${valorFormatado(calc.perda.futura)} depois.` : "."} vazio="O desenho aparece quando houver as datas, D e uma linha completa." />
       {calc.perda ? (
