@@ -768,7 +768,7 @@ export function CamposAtualizacao(p: {
       <p className="origem padrao">
         {c.valor !== null ? (
           <>
-            Câmbio: R$ {num(c.valor, 4)} por dólar{c.tabela ? `; ${c.fonte}` : `; informado à mão: ${c.fonte || "sem fonte"}${c.dataBase ? `, de ${dataBR(c.dataBase)}` : ""}`}.
+            Câmbio: R$ {c.valor.toFixed(4).replace(/0{1,2}$/, "").replace(".", ",")} por dólar{c.tabela ? `; ${c.fonte}` : `; informado à mão: ${c.fonte || "sem fonte"}${c.dataBase ? `, de ${dataBR(c.dataBase)}` : ""}`}.
           </>
         ) : (
           <>Informe a {p.nomeEvento} para a calculadora buscar o câmbio do dia.</>

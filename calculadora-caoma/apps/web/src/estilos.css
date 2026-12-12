@@ -2661,3 +2661,10 @@ summary {
     justify-content: center;
   }
 }
+
+/* Barra do celular: sem "Voltar" (primeiro passo), o "Avançar" ocupa a largura toda. */
+@media (max-width: 39.99rem) {
+  .navegacao > span:empty {
+    display: none;
+  }
+}
