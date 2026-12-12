@@ -110,7 +110,7 @@ export function fatorSimples(e: EntradaFator): FatorSimples {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Fator com desconto de 3% ao ano (seção 5.5; Quadro A10)
+// 3. Fator com ponderação temporal de 3% ao ano (seção 5.5; Quadro A10)
 // ---------------------------------------------------------------------------
 
 interface Pedaco {
@@ -178,7 +178,7 @@ export interface FatorDesconto {
 }
 
 /**
- * Contabilidade com desconto: data-base em tA, taxa de 3% ao ano, cada ano no ponto médio.
+ * Contabilidade com ponderação temporal: data-base em tA, taxa de 3% ao ano, cada ano no ponto médio.
  *   passada = soma de 1,03^(k − 0,5), k = 1..td (vezes o déficit do ano)
  *   futura  = soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR
  *   resíduo = r × soma de 1,03^−(j − 0,5), j > tR

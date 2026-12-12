@@ -460,7 +460,7 @@ export const AVISO_ESFERA_FEDERAL =
 export function atribuicaoMineracao(caso: CasoMineracao): ResultadoAtribuicao {
   const a = caso.atribuicao;
   const obs = [
-    "O critério da supressão prevalece: a lavra simples cuja supressão atinja o piso regional segue o critério da supressão, e a necessidade de perícia não encaminha o caso automaticamente à Regional ou ao Gaema (NT 028/2026, seção 5).",
+    "O critério da supressão prevalece: a lavra simples cuja supressão atinja o limite regional segue o critério da supressão, e a necessidade de perícia não encaminha o caso automaticamente à Regional ou ao Gaema (NT 028/2026, seção 5).",
     "A comunicação à Agência Nacional de Mineração e ao Ministério Público Federal sobre a usurpação não suspende a atuação do Ministério Público do Estado na reparação ambiental.",
     "O CAOMA presta apoio técnico e não exerce atividade de órgão de execução (Resolução CPJ nº 003/2026, art. 4º, §§ 1º e 2º).",
   ];

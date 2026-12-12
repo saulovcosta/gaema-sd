@@ -1,5 +1,5 @@
 /** Passo 9: três cenários lado a lado, separando obrigações de fazer, pecúnia e esforço total; documentos de saída. */
-import { AJUDA_RESTAURACAO, aplicarPadroesDasNotas, calcularCaso, clonarCaso, INDICADORES_DESMATAMENTO, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
+import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, INDICADORES_DESMATAMENTO, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -55,8 +55,38 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
           <p className="ajuda">Resumo para leitura rápida. Valem os números e as fontes da memória de cálculo.</p>
         </section>
       ) : null}
+      {pk.desembolso ? (
+        <section className="totais" aria-labelledby="titulo-totais">
+          <h2 id="titulo-totais">Totais</h2>
+          <dl>
+            <div className="par total">
+              <dt>Desembolso em dinheiro, sem o dano moral coletivo</dt>
+              <dd data-campo="desembolso-sem">{reais(pk.semDmc.desembolso.valor)}</dd>
+            </div>
+            <div className="par">
+              <dt>{caso.danoMoral.valorArbitrado !== null ? "Desembolso com o dano moral coletivo arbitrado" : "Desembolso com o dano moral coletivo (referência da ficha)"}</dt>
+              <dd data-campo="desembolso-com">{reais(pk.desembolso.valor)}</dd>
+            </div>
+            {pk.esforco && pk.semDmc.esforco ? (
+              <>
+                <div className="par total">
+                  <dt>Esforço total (executar + pagar), sem o dano moral coletivo</dt>
+                  <dd data-campo="esforco-sem">{reais(pk.semDmc.esforco.valor)}</dd>
+                </div>
+                <div className="par">
+                  <dt>{caso.danoMoral.valorArbitrado !== null ? "Esforço total com o dano moral coletivo arbitrado" : "Esforço total com o dano moral coletivo (referência da ficha)"}</dt>
+                  <dd data-campo="esforco-com">{reais(pk.esforco.valor)}</dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+          <p className="ajuda">A memória traz só os totais sem o dano moral coletivo, e o valor arbitrado, se houver. A referência de arbitramento fica na ficha.</p>
+        </section>
+      ) : null}
 
       {cen ? <FiguraDaPerda caso={caso} calculo={calculo} /> : null}
+
+      <h2 className="titulo-secao" id="titulo-autos">Para os autos (memória de cálculo)</h2>
 
       {incompleto ? <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências indicadas nesta tela forem resolvidas.</p> : null}
       {cen ? (
@@ -109,34 +139,23 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
             <p className="ajuda">{AJUDA_RESTAURACAO}</p>
           </div>
           <div className="moeda" data-moeda="reais">
-            <h3>Reais de desembolso, com o dano moral coletivo</h3>
+            <h3>Reais de desembolso, sem o dano moral coletivo</h3>
             <dl>
               <div className="par total">
                 <dt>{pk.clima.emEspecie ? "Desembolso (clima em espécie)" : "Desembolso (clima em dinheiro)"}</dt>
-                <dd data-campo="desembolso">
-                  {pk.desembolso ? reais(pk.desembolso.valor) : "não calculado"}
-                  {pk.r1 ? <span className="menor">R1 = {pk.r1.valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</span> : null}
-                </dd>
+                <dd data-campo="desembolso">{pk.desembolso ? reais(pk.semDmc.desembolso.valor) : "não calculado"}</dd>
               </div>
               {pk.desembolsoClimaDinheiro && pk.clima.emEspecie ? (
                 <div className="par">
                   <dt>Com o clima em dinheiro</dt>
-                  <dd>
-                    {reais(pk.desembolsoClimaDinheiro.valor)}
-                    {pk.r1ClimaDinheiro ? <span className="menor">R1 = {pk.r1ClimaDinheiro.valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</span> : null}
-                  </dd>
+                  <dd>{pk.semDmc.desembolsoClimaDinheiro ? reais(pk.semDmc.desembolsoClimaDinheiro.valor) : "não calculado"}</dd>
                 </div>
               ) : null}
               <div className="par soma">
                 <dt>Esforço total (executar + pagar)</dt>
-                <dd data-campo="esforco-pacote">{pk.esforco ? reais(pk.esforco.valor) : "não calculado"}</dd>
+                <dd data-campo="esforco-pacote">{pk.semDmc.esforco ? reais(pk.semDmc.esforco.valor) : "não calculado"}</dd>
               </div>
             </dl>
-            <p className="ajuda">
-              R1 é o desembolso em dinheiro, incluído o dano moral coletivo, dividido pelo Valor da Terra Nua da área (NT 026/2026, seção 7.2).{" "}
-              {pk.limite ? `Limite de viabilidade: ${reais(pk.limite.valor)}.` : "Escolha o município (ou informe o VTN) para ver o limite de viabilidade."}{" "}
-              {pk.excedente ? `Excedente convertido em hectares: ${pk.excedente.conta}.` : "Sem excedente."}
-            </p>
           </div>
         </div>
       </section>
@@ -157,21 +176,70 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
             </>
           ) : null}
         </Razao>
-        <Razao titulo="Clima, dano moral e dois desembolsos">
+        <Razao titulo="Clima e dois desembolsos, sem o dano moral coletivo">
           <LinhaNumero numero={pk.clima.debito} />
           <LinhaNumero numero={pk.clima.creditaveis} />
-          <LinhaNumero numero={pk.dmc.valor} />
+          {pk.semDmc.doisDesembolsos ? (
+            <>
+              <LinhaNumero numero={pk.semDmc.doisDesembolsos.dinheiro} />
+              <LinhaNumero numero={pk.semDmc.doisDesembolsos.especie} forte />
+            </>
+          ) : null}
+          <p className="ajuda" data-campo="dmc-memoria">Dano moral coletivo: {dmcNaMemoria(caso.danoMoral)}.</p>
+        </Razao>
+      </section>
+
+      <ListaParcelas parcelas={extras.parcelas} />
+
+      {cen ? (
+        <>
+          <h2 className="titulo-secao">As contas por trás</h2>
+          <Razao titulo="Obrigações de fazer">
+            {cen.fazerParcelas.map((n) => (
+              <LinhaNumero key={n.id} numero={n} />
+            ))}
+            <LinhaNumero numero={cen.fazer} forte />
+            <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele não é pagamento em dinheiro e não se soma à pecúnia.</p>
+          </Razao>
+          {cen.pecuniaComum.length > 0 ? (
+            <Razao titulo="Pecúnia comum aos três cenários">
+              {cen.pecuniaComum.map((n) => (
+                <LinhaNumero key={n.id} numero={n} />
+              ))}
+            </Razao>
+          ) : null}
+        </>
+      ) : null}
+
+      <div className="rito-atribuicao">
+        <BlocoRito rito={extras.rito} />
+        <BlocoAtribuicao atribuicao={extras.atribuicao} />
+      </div>
+
+      <ListaProblemas problemas={problemasDoPasso(calculo, "resultado")} titulo="Avisos do resultado" />
+      <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "resultado" && !avisoDeMargem(x.codigo))} titulo="Avisos do resultado" />
+
+      <section className="so-promotor" aria-labelledby="titulo-ficha">
+        <h2 className="titulo-secao" id="titulo-ficha">Só para o promotor (ficha de negociação)</h2>
+        <p className="aviso-confidencial" role="note">{AVISO_FICHA}</p>
+        <Razao titulo="Dano moral coletivo: referência de arbitramento (seção 5.9)">
+          <LinhaNumero numero={pk.dmc.origem === "referencia" ? pk.dmc.valor : null} />
+          {pk.dmc.origem !== "referencia" ? <p className="ajuda">{caso.danoMoral.valorArbitrado !== null ? `Valor arbitrado: ${reais(caso.danoMoral.valorArbitrado)}.` : "Referência não calculada: falta o Valor da Terra Nua ou as classes de área."}</p> : null}
           {pk.dmc.provisorios.map((x) => (
             <p className="ajuda" key={x.rotulo}>
               {x.rotulo}: {reais(x.diferenca)}.
             </p>
           ))}
-          {pk.doisDesembolsos ? (
-            <>
-              <LinhaNumero numero={pk.doisDesembolsos.dinheiro} />
-              <LinhaNumero numero={pk.doisDesembolsos.especie} forte />
-            </>
-          ) : null}
+        </Razao>
+        <Razao titulo="Limite de viabilidade, R1 e R2 (seção 7.2)">
+          <LinhaNumero numero={pk.valorTerraArea} />
+          <LinhaNumero numero={pk.limite} />
+          <LinhaNumero numero={pk.r1} forte />
+          <LinhaNumero numero={pk.r1ClimaDinheiro} />
+          <p className="ajuda">
+            {pk.esforco && pk.valorTerraArea ? `R2 (esforço total com o dano moral coletivo ÷ VTN da área, informativo): ${(pk.esforco.valor / pk.valorTerraArea.valor).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}. ` : ""}
+            {pk.excedente ? `Excedente convertido em hectares: ${pk.excedente.conta}.` : "Sem excedente."}
+          </p>
         </Razao>
         {pk.quadroA12.length ? (
           <div className="rolagem" tabIndex={0} role="group" aria-label="Quadro A12 do caso">
@@ -238,47 +306,14 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
             </table>
           </div>
         </details>
-      </section>
-
-      <ListaParcelas parcelas={extras.parcelas} />
-
-      {cen ? (
-        <>
-          <h2 className="titulo-secao">As contas por trás</h2>
-          <Razao titulo="Obrigações de fazer">
-            {cen.fazerParcelas.map((n) => (
-              <LinhaNumero key={n.id} numero={n} />
-            ))}
-            <LinhaNumero numero={cen.fazer} forte />
-            <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele não é pagamento em dinheiro e não se soma à pecúnia.</p>
-          </Razao>
-          {cen.pecuniaComum.length > 0 ? (
-            <Razao titulo="Pecúnia comum aos três cenários">
-              {cen.pecuniaComum.map((n) => (
-                <LinhaNumero key={n.id} numero={n} />
-              ))}
-            </Razao>
-          ) : null}
-          <Razao titulo="Só para comparar (fora dos subtotais)">
+        {cen?.maisOneroso ? (
+          <Razao titulo="Configuração mais onerosa (só para comparar)">
             <LinhaNumero numero={cen.maisOneroso} />
-            <p className="ajuda">
-              {caso.danoMoral.valorArbitrado !== null
-                ? `Dano moral coletivo arbitrado: ${reais(caso.danoMoral.valorArbitrado)}. É parcela própria, motivada: fica fora das três formas de cumprir e entra no desembolso e no R1.`
-                : "Dano moral coletivo: sem valor arbitrado neste caso; a referência da seção 5.9 entra no desembolso e no R1, fora das três formas de cumprir."}
-            </p>
           </Razao>
-        </>
-      ) : null}
-
-      <div className="rito-atribuicao">
-        <BlocoRito rito={extras.rito} />
-        <BlocoAtribuicao atribuicao={extras.atribuicao} />
-      </div>
-
-      <ListaProblemas problemas={problemasDoPasso(calculo, "resultado")} titulo="Avisos do resultado" />
-      <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "resultado")} titulo="Avisos do resultado (rito e viabilidade)" />
-
-      <QuadroSensibilidadeBloco calcularQuadro={quadro} />
+        ) : null}
+        <ListaAvisos avisos={extras.problemas.filter((x) => avisoDeMargem(x.codigo))} titulo="Avisos da ficha" />
+        <QuadroSensibilidadeBloco calcularQuadro={quadro} />
+      </section>
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarCaso(caso)} />
     </>
   );

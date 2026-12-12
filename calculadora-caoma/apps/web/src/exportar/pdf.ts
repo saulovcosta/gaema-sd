@@ -104,7 +104,7 @@ export function definicaoPdf(doc: Documento): Conteudo {
         { text: ENDERECO_CAOMA.join("\n"), style: "rodape", alignment: "center", margin: [0, 0, 0, 3] },
         { canvas: [{ type: "line", x1: 0, y1: 0, x2: LARGURA_UTIL, y2: 0, lineWidth: 0.5 }] },
         {
-          columns: [{ text: `Página ${pagina} de ${total}`, style: "rodape", alignment: "right", width: "*" }],
+          columns: [...(doc.marca ? [{ text: doc.marca, style: "rodape", bold: true, alignment: "left" as const, width: "auto" as const }] : []), { text: `Página ${pagina} de ${total}`, style: "rodape", alignment: "right", width: "*" }],
           margin: [0, 4, 0, 0],
         },
       ],

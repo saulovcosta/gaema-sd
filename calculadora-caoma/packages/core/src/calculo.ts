@@ -680,7 +680,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   }
   if (tp !== null && tp > HORIZONTE_SIMPLES_ANOS) {
     const texto = `A contabilidade simples conta o ganho do projeto por ${HORIZONTE_SIMPLES_ANOS} anos; um projeto que leva ${numCurto(tp, 2)} anos para atingir o ganho não cabe nessa conta.`;
-    if (comp.permanencia !== "permanente") L.erro("compensacao", "tp.simples", `${texto} Use a contabilidade com desconto.`, SECOES.fatorSimples);
+    if (comp.permanencia !== "permanente") L.erro("compensacao", "tp.simples", `${texto} Use a contabilidade com ponderação temporal.`, SECOES.fatorSimples);
   }
 
   let compensacao: ResultadoCompensacao | null = null;
@@ -713,7 +713,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       fatorTotal: numero("simples.fatorTotal", "Fator de compensação (regra simples)", fs.total, "fator", "fator da perda interina + fator do resíduo", `${num(fs.interina, 3)} + ${num(fs.residuo, 3)}`, [], SECOES.fatorSimples),
       areaInterina: numero("simples.areaInterina", "Projeto para a perda interina (regra simples)", areaExigida(A, fs.interina), "ha", "A × fator da perda interina", `${numCurto(A)} × ${num(fs.interina, 3)}`, [entArea], SECOES.fatorSimples),
       areaResiduo: numero("simples.areaResiduo", "Projeto para o resíduo (regra simples)", areaExigida(A, fs.residuo), "ha", "A × r ÷ g", `${numCurto(A)} × ${numCurto(r)} ÷ ${numCurto(g)}`, [entArea], SECOES.residual),
-      areaTotal: numero("simples.areaTotal", "Área de projeto exigida (regra simples)", areaExigida(A, fs.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fs.total, 3)}`, [entArea], SECOES.fatorSimples, "Sem desconto, com o ganho do projeto contado por 30 anos."),
+      areaTotal: numero("simples.areaTotal", "Área de projeto exigida (regra simples)", areaExigida(A, fs.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fs.total, 3)}`, [entArea], SECOES.fatorSimples, "Sem ponderação temporal, com o ganho do projeto contado por 30 anos."),
       residuoSatisfeito: true,
     };
 
@@ -736,12 +736,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           ? []
           : [numero("desconto.ganhoPermanente", "Ganho de um projeto permanente (referência para o resíduo)", fd.ganhoPermanente, "ha-ano/ha", "ganho linear de 0 a g em tp anos e g depois, sem termo final, descontado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} nos anos seguintes`, [entG, entTp], SECOES.fatorDesconto)]),
       ],
-      fatorInterina: numero("desconto.fatorInterina", "Fator da perda interina (com desconto)", fd.interina, "fator", "(perda passada + perda futura) ÷ ganho do projeto", `(${num(fd.passada, 2)} + ${num(fd.futura, 2)}) ÷ ${num(fd.ganho, 2)}`, [], SECOES.fatorDesconto),
-      fatorResiduo: numero("desconto.fatorResiduo", "Fator do resíduo (com desconto)", fd.residuo, "fator", "dano residual ÷ ganho de projeto permanente", `${num(fd.residuoPerda, 2)} ÷ ${num(fd.ganhoPermanente, 2)}`, [], SECOES.fatorDesconto, permanente ? undefined : "O resíduo é permanente: o projeto garantido por 30 anos não o satisfaz. O fator indica o projeto permanente próprio que ele pede."),
-      fatorTotal: numero("desconto.fatorTotal", "Fator de compensação (com desconto)", fd.total, "fator", "fator da perda interina + fator do resíduo", `${num(fd.interina, 3)} + ${num(fd.residuo, 3)}`, [], SECOES.fatorDesconto),
-      areaInterina: numero("desconto.areaInterina", "Projeto para a perda interina (com desconto)", areaExigida(A, fd.interina), "ha", "A × fator da perda interina", `${numCurto(A)} × ${num(fd.interina, 3)}`, [entArea], SECOES.fatorDesconto),
-      areaResiduo: numero("desconto.areaResiduo", "Projeto permanente para o resíduo (com desconto)", areaExigida(A, fd.residuo), "ha", "A × fator do resíduo", `${numCurto(A)} × ${num(fd.residuo, 3)}`, [entArea], SECOES.fatorDesconto),
-      areaTotal: numero("desconto.areaTotal", "Área de projeto exigida (com desconto)", areaExigida(A, fd.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fd.total, 3)}`, [entArea], SECOES.fatorDesconto, `Taxa de ${taxaTexto} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio.`),
+      fatorInterina: numero("desconto.fatorInterina", "Fator da perda interina (com ponderação temporal)", fd.interina, "fator", "(perda passada + perda futura) ÷ ganho do projeto", `(${num(fd.passada, 2)} + ${num(fd.futura, 2)}) ÷ ${num(fd.ganho, 2)}`, [], SECOES.fatorDesconto),
+      fatorResiduo: numero("desconto.fatorResiduo", "Fator do resíduo (com ponderação temporal)", fd.residuo, "fator", "dano residual ÷ ganho de projeto permanente", `${num(fd.residuoPerda, 2)} ÷ ${num(fd.ganhoPermanente, 2)}`, [], SECOES.fatorDesconto, permanente ? undefined : "O resíduo é permanente: o projeto garantido por 30 anos não o satisfaz. O fator indica o projeto permanente próprio que ele pede."),
+      fatorTotal: numero("desconto.fatorTotal", "Fator de compensação (com ponderação temporal)", fd.total, "fator", "fator da perda interina + fator do resíduo", `${num(fd.interina, 3)} + ${num(fd.residuo, 3)}`, [], SECOES.fatorDesconto),
+      areaInterina: numero("desconto.areaInterina", "Projeto para a perda interina (com ponderação temporal)", areaExigida(A, fd.interina), "ha", "A × fator da perda interina", `${numCurto(A)} × ${num(fd.interina, 3)}`, [entArea], SECOES.fatorDesconto),
+      areaResiduo: numero("desconto.areaResiduo", "Projeto permanente para o resíduo (com ponderação temporal)", areaExigida(A, fd.residuo), "ha", "A × fator do resíduo", `${numCurto(A)} × ${num(fd.residuo, 3)}`, [entArea], SECOES.fatorDesconto),
+      areaTotal: numero("desconto.areaTotal", "Área de projeto exigida (com ponderação temporal)", areaExigida(A, fd.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fd.total, 3)}`, [entArea], SECOES.fatorDesconto, `Taxa de ${taxaTexto} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio.`),
       residuoSatisfeito: fd.residuoSatisfeito,
     };
 
@@ -749,12 +749,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       L.info(
         "compensacao",
         "desconto.fracao",
-        "Há prazo que não é número inteiro de anos. Na contabilidade com desconto, a fração de ano foi contada pelo ponto médio do próprio intervalo, extensão da convenção do Quadro A10 (que usa anos inteiros).",
+        "Há prazo que não é número inteiro de anos. Na contabilidade com ponderação temporal, a fração de ano foi contada pelo ponto médio do próprio intervalo, extensão da convenção do Quadro A10 (que usa anos inteiros).",
         SECOES.fatorDesconto,
       );
     }
 
-    // Convenção temporal sem escolha na tela (versão 1.4.0): projeto permanente → contabilidade com desconto de
+    // Convenção temporal sem escolha na tela (versão 1.4.0): projeto permanente → contabilidade com ponderação temporal de
     // 3% ao ano; sem proteção permanente → regra simples (NT 026/2026, seção 5.5 e Quadro A5).
     const adotada: typeof comp.contabilidade = comp.permanencia === "permanente" ? "desconto" : "simples";
     const escolhido = adotada === "desconto" ? desconto : simples;
@@ -784,8 +784,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       escolhido.areaTotal.entradas,
       escolhido.areaTotal.secao,
       adotada === "desconto"
-        ? `Contabilidade com desconto de ${taxaTexto} ao ano e projeto ${permanente ? "permanente" : "garantido por 30 anos"}.`
-        : "Contabilidade simples, sem desconto, com ganho contado por 30 anos.",
+        ? `Contabilidade com ponderação temporal de ${taxaTexto} ao ano e projeto ${permanente ? "permanente" : "garantido por 30 anos"}.`
+        : "Contabilidade simples, sem ponderação temporal, com ganho contado por 30 anos.",
     );
 
     // Compensação do SNUC já cumprida (NT 026/2026, seção 3.7): só o efetivamente cumprido, com a perda que satisfez.
@@ -1332,7 +1332,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         `${num(A * custoPlantio, 0)} + ${num(servicos, 0)} + ${num(clima.valorIntegral.valor, 0)} + ${num(proveito?.valor ?? 0, 0)}`,
         [entP("Custo do plantio por hectare", cf.custoPlantioPorHa, reaisUnitario(custoPlantio)), entP("Valor anual dos serviços (v)", cf.valorServicos, reais(v))],
         SECOES.acordo,
-        "Só para comparação. A diferença para os cenários acima vem da técnica, da via de conversão e da forma de cumprir cada parcela, sem desconto sobre o dano.",
+        "Só para comparação. A diferença para os cenários acima vem da técnica, da via de conversão e da forma de cumprir cada parcela, sem redução do dano.",
       );
     }
     cenarios = { fazer, fazerParcelas, pecuniaComum, lista, maisOneroso, aviso: AVISO_SUBTOTAL };
@@ -1368,7 +1368,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       L.aviso(
         "conferencia",
         "terra.aviso",
-        "A comparação com o valor da terra é só um teste das premissas. Não é teto, piso nem parcela do dano, e não altera nenhum valor. Razão alta pede reexame de área, referência, déficit, prazo, valor v, unidades e sobreposição de parcelas; razão baixa pede verificar parcela omitida. Razão alta, por si, não autoriza desconto.",
+        "A comparação com o valor da terra é só um teste das premissas. Não é limite de valor nem parcela do dano, e não altera nenhum valor. Razão alta pede reexame de área, referência, déficit, prazo, valor v, unidades e sobreposição de parcelas; razão baixa pede verificar parcela omitida. Razão alta, por si, não autoriza reduzir o dano.",
         SECOES.valorTerra,
       );
     }

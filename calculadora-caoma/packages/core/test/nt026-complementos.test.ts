@@ -124,15 +124,16 @@ describe("Duas moedas e limite de viabilidade (seção 7.2)", () => {
     perto(ultimo?.excedente ?? NaN, 49370 - 20000, 1);
     perto(ultimo?.hectaresAdicionais ?? NaN, (49370 - 20000) / 1900, 0.01);
   });
-  it("alterar o limite exige justificativa, e a memória mostra o valor original", () => {
+  it("alterar o limite exige justificativa, e a ficha (não a memória) mostra o valor original", () => {
     const c = com91((x) => {
       x.conferencia.valorTerra = { valor: 5837, fonte: "VTN", dataBase: "2026-12-10", tabela: null };
       x.viabilidade.limiteAlterado = 30000;
     });
     expect(calcularExtrasDesmatamento(c, calc(c)).problemas.some((p) => p.codigo === "viab.justificativa" && p.nivel === "erro")).toBe(true);
     c.viabilidade.justificativa = "Parcelamento em 48 meses demonstrado";
-    const t = texto(gerarMemoria(c, calc(c), META));
+    const t = texto(gerarFicha(c, calc(c), META));
     expect(t).toContain("valor original R$ 58.370");
+    expect(texto(gerarMemoria(c, calc(c), META))).not.toContain("valor original R$ 58.370");
     expect(t).toContain("Parcelamento em 48 meses demonstrado");
   });
 });

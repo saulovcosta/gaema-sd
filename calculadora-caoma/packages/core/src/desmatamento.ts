@@ -65,7 +65,7 @@ function textoAreas(caso: Caso): string {
 }
 
 export const REGRA_SOMA_RITO =
-  "Para os pisos de 20 e 100 ha, conta-se toda a supressão irregular, em área de preservação permanente, em reserva legal ou fora delas, cada hectare uma única vez; o piso próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão (Resolução CPJ nº 003/2026, art. 3º, I, \"b\"); no Gaema, somam-se as supressões irregulares do mesmo imóvel (Portaria GAEMA nº 001/2026, art. 4º, caput). Fonte: NT 026/2026, seção 8.7.";
+  "Para os pisos de 20 e 100 ha, conta-se toda a supressão irregular, em área de preservação permanente, em reserva legal ou fora delas, cada hectare uma única vez; o limite próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão (Resolução CPJ nº 003/2026, art. 3º, I, \"b\"); no Gaema, somam-se as supressões irregulares do mesmo imóvel (Portaria GAEMA nº 001/2026, art. 4º, caput). Fonte: NT 026/2026, seção 8.7.";
 
 export function ritoDesmatamento(caso: Caso): ResultadoRito {
   const r = caso.rito;
@@ -375,14 +375,14 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     };
   });
   if (porCenario.some((p) => p.excedente > 0)) {
-    L.info("resultado", "viab.excedente", "O desembolso acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, sem desconto nem renúncia de parcela. Descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro.", S.viabilidade);
+    L.info("resultado", "viab.excedente", "O desembolso acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, sem redução nem renúncia de parcela. Descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro.", S.viabilidade);
   }
 
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
   const semProv = referenciaDmc ? referenciaArbitramento(caso, rito.faixaMinima === 3, undefined, true) : null;
   const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L });
   const pdm = parcelas.find((x) => x.id === "dano_moral");
-  if (pdm && dm.valorArbitrado === null && pacote.dmc.valor) pdm.motivo = `A arbitrar, com motivação; a referência da seção 5.9 (${reais(pacote.dmc.valor.valor)}) entra no desembolso e no R1.`;
+  if (pdm && dm.valorArbitrado === null && pacote.dmc.valor) pdm.motivo = "A arbitrar pelo órgão de execução, com motivação pelos critérios do REsp 2.200.069/MT.";
   const deducoes = conciliarDeducoes(
     L,
     "conferencia",

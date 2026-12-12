@@ -54,7 +54,7 @@ Fonte: NT 026/2026, seção 5.9 e Anexo V, j.
 
 Módulos: desmatamento (NT 026/2026).
 
-A comparação usa o desembolso (R1) e serve de controle das premissas, sem teto nem piso.
+A comparação usa o desembolso (R1) e serve de controle das premissas, sem limite de valor.
 
 Fonte: NT 026/2026, seção 7.2.
 
@@ -62,7 +62,7 @@ Fonte: NT 026/2026, seção 7.2.
 
 Módulos: desmatamento (NT 026/2026).
 
-Para os pisos de 20 e 100 ha conta-se toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas), cada hectare uma vez; o piso próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão; no Gaema, a soma das supressões irregulares do mesmo imóvel.
+Para os pisos de 20 e 100 ha conta-se toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas), cada hectare uma vez; o limite próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão; no Gaema, a soma das supressões irregulares do mesmo imóvel.
 
 Fonte: NT 026/2026, seção 8.7; Resolução CPJ nº 003/2026, art. 3º, I, "b"; Portaria GAEMA nº 001/2026, art. 4º, caput.
 
@@ -110,7 +110,7 @@ Fonte: NT 026/2026, seções 5.1 e 8.2; Anexo III, Quadros A5 e A12.
 
 Módulos: desmatamento (NT 026/2026).
 
-Com proteção permanente da área compensatória (padrão, por servidão ambiental), contabilidade com desconto de 3% ao ano e projeto permanente; sem proteção permanente, regra simples (20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9).
+Com proteção permanente da área compensatória (padrão, por servidão ambiental), contabilidade com ponderação temporal de 3% ao ano e projeto permanente; sem proteção permanente, regra simples (20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9).
 
 Fonte: NT 026/2026, seção 5.5 e Quadro A5.
 
@@ -130,13 +130,29 @@ r é a soma dos componentes marcados (adesão voluntária, 0,10; isolamento em 6
 
 Fonte: NT 026/2026, seção 5.9.
 
-## Valor da Terra Nua e câmbio de referência
+## Valor da Terra Nua
 
 Módulos: desmatamento (NT 026/2026).
 
-Valor da Terra Nua pelo município, na tabela de 2026 da Receita Federal (aptidão pastagem plantada como padrão); fora da tabela, a média estadual citada na NT 026/2026, seção 7.2. Câmbio de referência divulgado com a calculadora: PTAX de venda do Banco Central do último dia útil do mês anterior à versão.
+Valor da Terra Nua pelo município, na tabela de 2026 da Receita Federal (aptidão pastagem plantada como padrão); fora da tabela, a média estadual citada na NT 026/2026, seção 7.2.
 
 Fonte: NT 026/2026, seções 5.1 e 7.2.
+
+## Câmbio da parcela climática
+
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
+
+PTAX de venda do Banco Central na data do evento (no incêndio, a data do fogo; na mineração, o início da lavra); sem cotação no dia, a do último dia útil anterior. As NT 027 e 028/2026 falam em câmbio "da data-base que a memória declarar": a calculadora declara como essa data a do evento, solução que a NT 026/2026 sugere. No modo completo, o câmbio pode ser substituído, com fonte e data.
+
+Fonte: NT 026/2026, seções 3.5 e 5.1; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6.
+
+## Correção monetária e juros da parcela climática
+
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
+
+Correção pelo IPCA (número-índice, IBGE, SIDRA, tabela 1737) do mês do câmbio ao mês da data-base, incluído o mês inicial. Juros pela taxa legal mensal do Banco Central (Código Civil, art. 406; Resolução CMN nº 5.171/2024), em regime simples, sobre o valor corrigido, do dia do evento ao fim do mês da data-base; o mês do evento entra pela fração de dias. Antes de agosto de 2024 não há taxa legal divulgada: usa-se a Selic do mês menos o IPCA do mês, com resultado negativo igual a zero (art. 406, § 3º); a taxa legal oficial deduz o IPCA-15 do mês anterior (Resolução, art. 2º), e não o IPCA do mês. Data-base padrão: o último mês das séries embutidas. Correção e juros ficam em linhas separadas do principal e não entram nos totais do acordo. Os custos da Portaria seguem a data-base da tabela de custos.
+
+Fonte: NT 026/2026, seções 3.5 e 5.5; Código Civil, arts. 389, parágrafo único, e 406; Resolução CMN nº 5.171/2024, arts. 2º, 6º e 7º.
 
 ## Técnicas combinadas
 

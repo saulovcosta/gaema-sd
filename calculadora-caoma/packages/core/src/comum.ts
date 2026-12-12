@@ -306,4 +306,4 @@ export const ANOS_PATAMAR = 15;
 export const HA_ANO_POR_HA_PROJETO = (GANHO_PROJETO * ANOS_SUBIDA) / 2 + GANHO_PROJETO * ANOS_PATAMAR;
 
 export const TEXTO_CONVENCAO =
-  "Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da condição de referência, medido em relação à linha de base do próprio projeto, e 15 nesse patamar, devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar), sem desconto.";
+  "Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da condição de referência, medido em relação à linha de base do próprio projeto, e 15 nesse patamar, devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar), sem ponderação temporal.";

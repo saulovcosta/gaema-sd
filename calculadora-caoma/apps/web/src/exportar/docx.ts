@@ -203,7 +203,7 @@ export function montarDocx(doc: Documento): Document {
                 tabStops: [{ type: TabStopType.RIGHT, position: LARGURA_UTIL }],
                 border: { top: { ...filete, size: 4 } },
                 spacing: { before: 60 },
-                children: [run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
+                children: [...(doc.marca ? [run(doc.marca, { tamanho: 16, negrito: true })] : []), run("\tPágina ", { tamanho: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONTE }), run(" de ", { tamanho: 16 }), new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONTE })],
               }),
             ],
           }),

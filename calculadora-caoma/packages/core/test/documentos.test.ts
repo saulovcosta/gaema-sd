@@ -27,9 +27,12 @@ describe("Documentos de saída", () => {
     for (const campo of ["Identificação", "Polígono", "Marcos", "Referência, meta, atributo e indicador", "Déficit", "Hectares-ano", "Dano residual", "Recuperação", "Valor monetário", "Dano climático", "Proveito econômico", "Dano moral coletivo", "Conciliação", "Forma de reparação"]) {
       expect(t, campo).toContain(campo);
     }
-    for (const numero of ["112,5 ha-ano", "R$ 40.370", "1.468 tCO₂", "R$ 28.500", "R$ 37.500", "R$ 59.720", "R$ 77.870", "R$ 464.370", "R$ 9.000", "101,7", "19,2"]) {
+    for (const numero of ["112,5 ha-ano", "R$ 40.370", "1.468 tCO₂", "R$ 28.500", "R$ 37.500", "R$ 59.720", "R$ 77.870", "R$ 9.000", "101,7", "19,2"]) {
       expect(t, numero).toContain(numero);
     }
+    // Configuração mais onerosa: comparação econômica, só na ficha (1.5.0).
+    expect(t).not.toContain("R$ 464.370");
+    expect(texto(gerarFicha(caso, calc, META))).toContain("R$ 464.370");
     expect(t).toContain("Subtotal antes de monitoramento e garantia.");
     expect(t).toContain("11/12/2026");
   });
@@ -72,7 +75,7 @@ describe("Documentos de saída", () => {
 
   it("ficha de negociação separa obrigações de fazer, pecúnia e esforço total", () => {
     const t = texto(gerarFicha(caso, calc, META));
-    for (const trecho of ["Totais que não se confundem", "Obrigações de fazer", "Pecúnia", "Esforço total", "Calendário de desembolsos", "Razão alta não autoriza desconto", "4,70"]) {
+    for (const trecho of ["Totais que não se confundem", "Obrigações de fazer", "Pecúnia", "Esforço total", "Calendário de desembolsos", "Razão alta não autoriza reduzir o dano", "4,70", "CONFIDENCIAL"]) {
       expect(t, trecho).toContain(trecho);
     }
   });

@@ -29,9 +29,9 @@ export function blocosLinguagemSimples(caso: Caso, c: Calculo, ex: ExtrasDesmata
   if (pk.compensacaoHa) itens.push(`Como compensar esse tempo de perda? Recuperando área nova, em lugar equivalente: ${hectares(pk.compensacaoHa.valor)}${pk.compensacaoReais ? `, que custam cerca de ${reais(pk.compensacaoReais.valor)}` : ""}. A área a recuperar é menor quando a área é isolada cedo e se recupera depressa, porque a perda dura menos.`);
   if (c.clima) itens.push(`E o clima? A vegetação suprimida liberou ${num(c.clima.emissaoTotal.valor, 0)} toneladas de gás carbônico, que valem ${reais(c.clima.valorIntegral.valor)}. ${pk.clima.emEspecie ? "Essa conta pode ser cumprida com o carbono que a vegetação recuperada voltar a guardar, medido nos marcos; só o que faltar é pago em dinheiro." : "Essa parcela é paga em dinheiro."}`);
   itens.push(c.proveito ? `O responsável lucrou com a área? Sim, ${reais(c.proveito.valor)} provados, que são devolvidos.` : "O responsável lucrou com a área? Sem prova, o lucro não se presume.");
-  if (pk.dmc.valor) itens.push(`Há dano moral coletivo? Ele é decidido com motivação própria; como referência, ${reais(pk.dmc.valor.valor)}.`);
-  if (pk.desembolso) itens.push(`Quanto sai em dinheiro? ${reais(pk.desembolso.valor)}${pk.esforco ? `; somado ao que o responsável executa na área, o esforço total é de ${reais(pk.esforco.valor)}` : ""}. Nada disso é desconto: o que muda é a forma de cumprir.`);
-  if (pk.r1) itens.push(`O resultado é razoável? O dinheiro a pagar equivale a ${num(pk.r1.valor, 2)} vez o valor da terra da área. A comparação serve só para revisar as premissas, não é teto nem piso.`);
+  const dm = caso.danoMoral;
+  itens.push(dm.valorArbitrado !== null ? `Há dano moral coletivo? Sim: ${reais(dm.valorArbitrado)}, arbitrados pelo órgão de execução, com motivação própria.` : "Há dano moral coletivo? O valor é arbitrado pelo órgão de execução, com motivação própria, e fica fora dos totais abaixo.");
+  if (pk.desembolso) itens.push(`Quanto sai em dinheiro? ${reais(pk.semDmc.desembolso.valor)}${pk.semDmc.esforco ? `; somado ao que o responsável executa na área, o esforço total é de ${reais(pk.semDmc.esforco.valor)}` : ""}, sem o dano moral coletivo. Nenhum valor do dano foi reduzido: o que muda é a forma de cumprir.`);
   itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova; só a parte futura da perda pode ser revista, para mais ou para menos.");
   return [h("Em linguagem simples"), { tipo: "lista", itens }];
 }
@@ -59,7 +59,7 @@ export function blocosLinguagemSimplesModulo(o: {
   if (o.compensacaoHa !== null) itens.push(`Como compensar o tempo de perda? Recuperando ${hectares(o.compensacaoHa)} de área nova${o.compensacaoReais !== null ? `, que custam cerca de ${reais(o.compensacaoReais)}` : ""}.`);
   if (o.emissaoT !== null && o.climaReais !== null) itens.push(`E o clima? ${o.modulo === "incendio" ? "O fogo" : "A supressão para a lavra"} liberou ${num(o.emissaoT, 1)} toneladas de gás carbônico, que valem ${reais(o.climaReais)}.${o.modulo === "incendio" ? " A rebrota natural não apaga essa conta." : ""}`);
   if (o.esforco !== null) itens.push(`Quanto é, ao todo? Cerca de ${reais(o.esforco)}${o.esforcoPorHa !== null ? `, ou ${reais(o.esforcoPorHa)} por hectare` : ""}, somando o que se executa e o que se paga. O dano moral coletivo é decidido à parte.`);
-  if (o.piso) itens.push("Há algo que ainda não foi medido? Sim: a contaminação depende de perícia; por isso o valor é piso.");
+  if (o.piso) itens.push("Há algo que ainda não foi medido? Sim: a contaminação depende de perícia; por isso o valor ainda pode aumentar.");
   itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova.");
   return [h("Em linguagem simples"), { tipo: "lista", itens }];
 }

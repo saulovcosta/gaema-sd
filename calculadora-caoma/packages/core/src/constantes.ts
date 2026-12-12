@@ -3,7 +3,7 @@
  * nenhuma é parâmetro de caso (esses ficam em packages/params ou no próprio caso).
  */
 
-/** Taxa real de desconto da contabilidade com desconto: 3% ao ano (seção 5.5; Quadro A10). */
+/** Taxa real de desconto da contabilidade com ponderação temporal: 3% ao ano (seção 5.5; Quadro A10). */
 export const TAXA_DESCONTO = 0.03;
 
 /** Horizonte em que a contabilidade simples conta o ganho do projeto: 30 anos (seção 5.5). */

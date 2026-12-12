@@ -385,7 +385,7 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
             })
           }
           opcoes={[
-            { valor: "permanente", rotulo: "Sim, por servidão ambiental averbada (padrão)", detalhe: "Contabilidade com desconto de 3% ao ano e projeto permanente (Quadro A5)." },
+            { valor: "permanente", rotulo: "Sim, por servidão ambiental averbada (padrão)", detalhe: "Contabilidade com ponderação temporal de 3% ao ano e projeto permanente (Quadro A5)." },
             { valor: "trinta_anos", rotulo: "Não", detalhe: "Regra simples: 20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9." },
           ]}
         />
@@ -448,7 +448,7 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
       </details>
       {comp ? (
         <>
-          <Razao titulo={comp.adotada === "desconto" ? "Fator de compensação adotado (com desconto)" : "Fator de compensação adotado (simples)"}>
+          <Razao titulo={comp.adotada === "desconto" ? "Fator de compensação adotado (com ponderação temporal)" : "Fator de compensação adotado (simples)"}>
             {(comp.adotada === "desconto" ? comp.desconto : comp.simples).memoria.map((n) => (
               <LinhaNumero key={n.id} numero={n} />
             ))}
@@ -458,7 +458,7 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
             <LinhaNumero numero={comp.areaExigida} forte />
             <LinhaNumero numero={comp.custoProjeto} />
           </Razao>
-          <Razao titulo={comp.adotada === "desconto" ? "Para comparar: contabilidade simples" : "Para comparar: com desconto de 3% ao ano"}>
+          <Razao titulo={comp.adotada === "desconto" ? "Para comparar: contabilidade simples" : "Para comparar: com ponderação temporal de 3% ao ano"}>
             <LinhaNumero numero={(comp.adotada === "desconto" ? comp.simples : comp.desconto).fatorTotal} />
             <LinhaNumero numero={(comp.adotada === "desconto" ? comp.simples : comp.desconto).areaTotal} />
           </Razao>
@@ -809,7 +809,7 @@ const TRAVAS_FIXAS = [
   "A mesma tonelada não entra em duas parcelas nem em dois acordos.",
   "A multa administrativa não abate a reparação nem serve de teto.",
   "Os valores ficam em reais, com data-base, nunca em salários mínimos.",
-  "A comparação com o valor da terra só indica se as premissas devem ser revistas: não é teto nem piso.",
+  "A comparação com o valor da terra só indica se as premissas devem ser revistas: não é limite de valor.",
 ];
 
 function Conferencia({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
@@ -859,7 +859,7 @@ function Conferencia({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           ajuda="Se o valor incluir carbono, a emissão seria cobrada duas vezes."
         />
       </Grupo>
-      <Grupo titulo="O resultado é plausível?" ajuda="A comparação com o Valor da Terra Nua usa só o desembolso em dinheiro e serve para revisar as premissas: não é teto nem piso.">
+      <Grupo titulo="O resultado é plausível?" ajuda="A comparação com o Valor da Terra Nua usa só o desembolso em dinheiro e serve para revisar as premissas: não é limite de valor.">
         <CampoParametro
           rotulo="Valor da Terra Nua (VTN) por hectare"
           unidade="R$/ha"

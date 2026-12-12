@@ -60,14 +60,14 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "vtn-r1",
     modulos: ["desmatamento"],
     tema: "Comparação com o Valor da Terra Nua",
-    regra: "A comparação usa o desembolso (R1) e serve de controle das premissas, sem teto nem piso.",
+    regra: "A comparação usa o desembolso (R1) e serve de controle das premissas, sem limite de valor.",
     fonte: "NT 026/2026, seção 7.2",
   },
   {
     id: "pisos-supressao",
     modulos: ["desmatamento"],
     tema: "Pisos de 20 e 100 ha no desmatamento",
-    regra: "Para os pisos de 20 e 100 ha conta-se toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas), cada hectare uma vez; o piso próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão; no Gaema, a soma das supressões irregulares do mesmo imóvel.",
+    regra: "Para os pisos de 20 e 100 ha conta-se toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas), cada hectare uma vez; o limite próprio da área de preservação permanente (5 ha na Regional, 20 ha no Gaema) é hipótese adicional. Na Regional, conta a área da supressão; no Gaema, a soma das supressões irregulares do mesmo imóvel.",
     fonte: "NT 026/2026, seção 8.7; Resolução CPJ nº 003/2026, art. 3º, I, \"b\"; Portaria GAEMA nº 001/2026, art. 4º, caput",
   },
   {
@@ -109,7 +109,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "convencao-temporal",
     modulos: ["desmatamento"],
     tema: "Convenção temporal",
-    regra: "Com proteção permanente da área compensatória (padrão, por servidão ambiental), contabilidade com desconto de 3% ao ano e projeto permanente; sem proteção permanente, regra simples (20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9).",
+    regra: "Com proteção permanente da área compensatória (padrão, por servidão ambiental), contabilidade com ponderação temporal de 3% ao ano e projeto permanente; sem proteção permanente, regra simples (20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9).",
     fonte: "NT 026/2026, seção 5.5 e Quadro A5",
   },
   {
@@ -129,9 +129,23 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
   {
     id: "vtn-cambio",
     modulos: ["desmatamento"],
-    tema: "Valor da Terra Nua e câmbio de referência",
-    regra: "Valor da Terra Nua pelo município, na tabela de 2026 da Receita Federal (aptidão pastagem plantada como padrão); fora da tabela, a média estadual citada na NT 026/2026, seção 7.2. Câmbio de referência divulgado com a calculadora: PTAX de venda do Banco Central do último dia útil do mês anterior à versão.",
+    tema: "Valor da Terra Nua",
+    regra: "Valor da Terra Nua pelo município, na tabela de 2026 da Receita Federal (aptidão pastagem plantada como padrão); fora da tabela, a média estadual citada na NT 026/2026, seção 7.2.",
     fonte: "NT 026/2026, seções 5.1 e 7.2",
+  },
+  {
+    id: "cambio-evento",
+    modulos: ["desmatamento", "incendio", "mineracao"],
+    tema: "Câmbio da parcela climática",
+    regra: "PTAX de venda do Banco Central na data do evento (no incêndio, a data do fogo; na mineração, o início da lavra); sem cotação no dia, a do último dia útil anterior. As NT 027 e 028/2026 falam em câmbio \"da data-base que a memória declarar\": a calculadora declara como essa data a do evento, solução que a NT 026/2026 sugere. No modo completo, o câmbio pode ser substituído, com fonte e data.",
+    fonte: "NT 026/2026, seções 3.5 e 5.1; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6",
+  },
+  {
+    id: "correcao-juros",
+    modulos: ["desmatamento", "incendio", "mineracao"],
+    tema: "Correção monetária e juros da parcela climática",
+    regra: "Correção pelo IPCA (número-índice, IBGE, SIDRA, tabela 1737) do mês do câmbio ao mês da data-base, incluído o mês inicial. Juros pela taxa legal mensal do Banco Central (Código Civil, art. 406; Resolução CMN nº 5.171/2024), em regime simples, sobre o valor corrigido, do dia do evento ao fim do mês da data-base; o mês do evento entra pela fração de dias. Antes de agosto de 2024 não há taxa legal divulgada: usa-se a Selic do mês menos o IPCA do mês, com resultado negativo igual a zero (art. 406, § 3º); a taxa legal oficial deduz o IPCA-15 do mês anterior (Resolução, art. 2º), e não o IPCA do mês. Data-base padrão: o último mês das séries embutidas. Correção e juros ficam em linhas separadas do principal e não entram nos totais do acordo. Os custos da Portaria seguem a data-base da tabela de custos.",
+    fonte: "NT 026/2026, seções 3.5 e 5.5; Código Civil, arts. 389, parágrafo único, e 406; Resolução CMN nº 5.171/2024, arts. 2º, 6º e 7º",
   },
   {
     id: "tecnicas-combinadas",

@@ -515,7 +515,7 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           <CampoResposta key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
         ))}
       </Grupo>
-      <Grupo titulo="Dados da atribuição" ajuda="O critério da supressão prevalece: a lavra cuja supressão atinja o piso regional segue esse critério. A necessidade de perícia não encaminha o caso à Regional nem ao Gaema.">
+      <Grupo titulo="Dados da atribuição" ajuda="O critério da supressão prevalece: a lavra cuja supressão atinja o limite regional segue esse critério. A necessidade de perícia não encaminha o caso à Regional nem ao Gaema.">
         <CampoResposta rotulo="Empreendimento de grande porte sujeito a EIA ou a licenciamento estadual que não seja simplificado nem por adesão?" valor={a.grandePorte} onChange={(v) => mudar((c) => void (c.atribuicao.grandePorte = v))} />
         <CampoNumero rotulo="Supressão ilegal para a lavra em área de preservação permanente" unidade="ha" valor={a.supressaoAppHa} onChange={(v) => mudar((c) => void (c.atribuicao.supressaoAppHa = v))} />
         <CampoNumero rotulo="Supressão sem autorização para a lavra" unidade="ha" valor={a.supressaoSemAutorizacaoHa} onChange={(v) => mudar((c) => void (c.atribuicao.supressaoSemAutorizacaoHa = v))} />
