@@ -86,6 +86,13 @@ async function aguardarValor(campo, esperado) {
 
 const grupo = (page, nome) => page.getByRole("group", { name: nome, exact: true });
 
+/** 1.5.0: "Fonte e prova" do passo (lista e detalhe). */
+async function fonteProva(page, nome, tipo, detalhe) {
+  const g = grupo(page, nome);
+  await g.getByLabel("Tipo de prova").selectOption(tipo);
+  await g.getByLabel("Detalhe (opcional)").fill(detalhe);
+}
+
 async function parametro(page, nome, valor, fonte, data) {
   const g = grupo(page, nome);
   await g.getByLabel("Valor", { exact: true }).fill(valor);
@@ -144,16 +151,15 @@ async function preencherCaso91(page) {
   await page.getByLabel("Polígono", { exact: true }).fill("P-01");
   await page.getByRole("radio", { name: /^Completo/ }).check();
   await page.getByLabel("Área atingida").fill("10");
-  await page.getByLabel("Fonte da área").fill(HIP);
+  await fonteProva(page, "Fonte e prova da área", "Laudo", HIP);
   await page.getByLabel("Vegetação que havia (fitofisionomia)").selectOption({ label: "Outra (descrever)" });
   await page.getByLabel("Descrição da vegetação").fill("Cerrado convertido em pastagem");
   await page.getByRole("radio", { name: /^Savânica/ }).check();
   // Passo 2
   await irAoPasso(page, "Desde quando");
   await page.getByLabel("Data do evento (tE)").fill("2023-12-10");
-  await page.getByLabel("Como se chegou à data do evento").fill(HIP);
   await page.getByLabel("Data do acordo ou do ajuizamento (tA)").fill(D);
-  await page.getByLabel("Fonte desta data").fill(HIP);
+  await fonteProva(page, "Fonte e prova das datas", "Outro", HIP);
   // Passo 3
   await irAoPasso(page, "Quanto se perdeu");
   await page.getByLabel("Quanto dos serviços da vegetação foi perdido").fill("100");
@@ -178,6 +184,7 @@ async function preencherCaso91(page) {
   // Passo 6
   await irAoPasso(page, "Clima e carbono");
   await parametro(page, "Preço por tonelada", "5", "Protocolo do CNJ: preço mínimo de referência");
+  await page.getByText("Substituir câmbio, fator do IPCA ou juros").click();
   await parametro(page, "Câmbio", "5,50", HIP, D);
   await parametro(page, "Estoque de carbono", "40", HIP);
   for (const [nome, uso] of [
@@ -330,7 +337,7 @@ try {
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 7 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 8 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
@@ -403,7 +410,7 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 7/).waitFor();
+  await page.getByText(/convertido para o esquema 8/).waitFor();
   conferir("aviso de migração do esquema 1 para o 4", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
@@ -433,7 +440,8 @@ try {
   await custo.getByLabel("Fonte do valor").fill("Orçamento do caso (teste)");
   await irAoPasso(page, "Clima e carbono");
   conferir("triagem: estoque de 39,92 tC/ha", await aguardarValor(grupo(page, "Estoque de carbono").getByLabel("Valor", { exact: true }), "39,92"));
-  conferir("simples: câmbio de referência divulgado com a calculadora (PTAX de 30/11/2026)", (await grupo(page, "Câmbio").getByLabel("Valor", { exact: true }).inputValue()) === "5,5501");
+  conferir("simples: sem data do evento, a tela pede a data para buscar o câmbio do dia", /Informe a data do evento \(tE\) para a calculadora buscar o câmbio do dia/.test(await page.locator("section.grupo", { has: page.getByRole("heading", { name: "Câmbio, correção e juros" }) }).innerText()));
+  conferir("simples: data-base e 'atualizado até' visíveis", /Séries atualizadas até: PTAX 11\/12\/2026; IPCA nov\/2026/.test(await page.locator("section.grupo", { has: page.getByRole("heading", { name: "Câmbio, correção e juros" }) }).innerText()));
   await axe(page, "triagem, clima");
 
   console.log("11. Módulo de incêndio (NT 027/2026)");
@@ -517,7 +525,7 @@ try {
   await page.getByRole("radio", { name: /^Simples/ }).focus();
   await page.keyboard.press("ArrowDown");
   conferir("opções mudam pelas setas", await page.getByRole("radio", { name: /^Completo/ }).isChecked());
-  await page.getByRole("link", { name: /^Seguir:/ }).focus();
+  await page.getByRole("link", { name: /^Avançar/ }).focus();
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { level: 1, name: "Desde quando?" }).waitFor();
   conferir("avançar de passo só com o teclado", true);

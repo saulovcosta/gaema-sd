@@ -736,12 +736,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const desconto: ResultadoFator = {
       memoria: [
         numero("desconto.passada", "Perda passada, capitalizada até a data do acordo", fd.passada, "ha-ano/ha", "soma de d × 1,03^(k − 0,5), k = 1..(tA − tE)", `déficit dos ${numCurto(td, 2)} anos anteriores ao acordo, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.futura", "Perda futura, descontada", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, descontado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.residuo", "Dano residual, descontado", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(espera + tR, 2)} anos, descontado`, [], SECOES.fatorDesconto),
-        numero("desconto.ganho", permanente ? "Ganho do projeto permanente" : "Ganho do projeto garantido por 30 anos", fd.ganho, "ha-ano/ha", permanente ? "ganho linear de 0 a g em tp anos e g depois, sem termo final, descontado" : "ganho linear de 0 a g em tp anos e g até o 30º ano, descontado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} ${permanente ? "nos anos seguintes" : "até o 30º ano"}`, [entG, entTp], SECOES.fatorDesconto),
+        numero("desconto.futura", "Perda futura, ponderada a 3% ao ano", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, ponderado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
+        numero("desconto.residuo", "Dano residual, ponderado a 3% ao ano", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(espera + tR, 2)} anos, ponderado`, [], SECOES.fatorDesconto),
+        numero("desconto.ganho", permanente ? "Ganho do projeto permanente" : "Ganho do projeto garantido por 30 anos", fd.ganho, "ha-ano/ha", permanente ? "ganho linear de 0 a g em tp anos e g depois, sem termo final, ponderado" : "ganho linear de 0 a g em tp anos e g até o 30º ano, ponderado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} ${permanente ? "nos anos seguintes" : "até o 30º ano"}`, [entG, entTp], SECOES.fatorDesconto),
         ...(permanente
           ? []
-          : [numero("desconto.ganhoPermanente", "Ganho de um projeto permanente (referência para o resíduo)", fd.ganhoPermanente, "ha-ano/ha", "ganho linear de 0 a g em tp anos e g depois, sem termo final, descontado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} nos anos seguintes`, [entG, entTp], SECOES.fatorDesconto)]),
+          : [numero("desconto.ganhoPermanente", "Ganho de um projeto permanente (referência para o resíduo)", fd.ganhoPermanente, "ha-ano/ha", "ganho linear de 0 a g em tp anos e g depois, sem termo final, ponderado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} nos anos seguintes`, [entG, entTp], SECOES.fatorDesconto)]),
       ],
       fatorInterina: numero("desconto.fatorInterina", "Fator da perda interina (com ponderação temporal)", fd.interina, "fator", "(perda passada + perda futura) ÷ ganho do projeto", `(${num(fd.passada, 2)} + ${num(fd.futura, 2)}) ÷ ${num(fd.ganho, 2)}`, [], SECOES.fatorDesconto),
       fatorResiduo: numero("desconto.fatorResiduo", "Fator do resíduo (com ponderação temporal)", fd.residuo, "fator", "dano residual ÷ ganho de projeto permanente", `${num(fd.residuoPerda, 2)} ÷ ${num(fd.ganhoPermanente, 2)}`, [], SECOES.fatorDesconto, permanente ? undefined : "O resíduo é permanente: o projeto garantido por 30 anos não o satisfaz. O fator indica o projeto permanente próprio que ele pede."),
@@ -805,7 +805,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         const restante = Math.max(0, areaEx.valor - sv);
         areaEx = numero(
           "compensacao.areaExigida",
-          "Área de projeto exigida, descontada a compensação do SNUC já cumprida",
+          "Área de projeto exigida, abatida a compensação do SNUC já cumprida",
           restante,
           "ha",
           "área exigida − área de projeto equivalente já cumprida no SNUC (mínimo zero)",

@@ -162,9 +162,9 @@ function todosOsNumeros(c: Calculo): Numero[] {
   const lista: Numero[] = [];
   if (c.perda) lista.push(c.perda.td, c.perda.passada, c.perda.futura, c.perda.total, c.perda.residualHaEquivalente);
   if (c.compensacao) {
-    for (const f of [c.compensacao.simples, c.compensacao.desconto]) {
-      lista.push(...f.memoria, f.fatorInterina, f.fatorResiduo, f.fatorTotal, f.areaInterina, f.areaResiduo, f.areaTotal);
-    }
+    // Só a contabilidade adotada; a outra é comparação de margem (Quadro A13) e vai à ficha.
+    const f = c.compensacao.adotada === "desconto" ? c.compensacao.desconto : c.compensacao.simples;
+    lista.push(...f.memoria, f.fatorInterina, f.fatorResiduo, f.fatorTotal, f.areaInterina, f.areaResiduo, f.areaTotal);
     lista.push(c.compensacao.areaExigida);
     if (c.compensacao.custoProjeto) lista.push(c.compensacao.custoProjeto);
   }
@@ -219,19 +219,29 @@ function blocoProblemas(c: Calculo): Bloco[] {
   return blocos;
 }
 
-function tabelaCenarios(c: Calculo): Bloco[] {
+/**
+ * Quadro único das formas de cumprir: cada linha traz a fórmula e, em cada forma, a conta e o valor (sem repetir o
+ * quadro no anexo). Os números mostrados entram em `marcar`, para não voltarem em "Demais números".
+ */
+function tabelaCenarios(c: Calculo, marcar?: Set<Numero>): Bloco[] {
   if (!c.cenarios) return [p("Cenários não calculados: há entradas pendentes.")];
   const cen = c.cenarios;
-  const linhas: string[][] = [
-    ["Obrigações de fazer", ...cen.lista.map(() => reais(cen.fazer.valor))],
-    ["Saldo climático em dinheiro", ...cen.lista.map((x) => `${reais(x.saldoClimaReais.valor)} (${num(x.saldoClimaTCO2.valor, 0)} t)`)],
-    ...cen.pecuniaComum.map((n) => [n.rotulo, ...cen.lista.map(() => reais(n.valor))]),
-    ["Pecúnia", ...cen.lista.map((x) => reais(x.pecunia.valor))],
-    ["Esforço total", ...cen.lista.map((x) => reais(x.esforcoTotal.valor))],
-    ["Esforço total por hectare", ...cen.lista.map((x) => reais(x.esforcoPorHa.valor))],
-  ];
+  const itens: ((x: (typeof cen.lista)[number]) => Numero)[] = [(x) => x.saldoClimaTCO2, (x) => x.saldoClimaReais, (x) => x.pecunia, (x) => x.esforcoTotal, (x) => x.esforcoPorHa];
+  const linhas: string[][] = [["Obrigações de fazer", ...cen.lista.map(() => reais(cen.fazer.valor))], ...cen.pecuniaComum.map((n) => [n.rotulo, ...cen.lista.map(() => reais(n.valor))])];
+  const obs = new Set<string>();
+  for (const f of itens) {
+    const ns = cen.lista.map(f);
+    const n0 = ns[0] as Numero;
+    const mesma = ns.every((n) => n.formula === n0.formula);
+    linhas.push([mesma ? `${n0.rotulo}: ${n0.formula}` : n0.rotulo, ...ns.map((n) => `${mesma ? "" : `${n.formula}\n`}${n.conta} = ${valorFormatado(n)}`)]);
+    for (const n of ns) {
+      marcar?.add(n);
+      if (n.observacao) obs.add(n.observacao);
+    }
+  }
   return [
     tabela("Três cenários sobre a mesma memória", ["Item", ...cen.lista.map((x) => x.titulo)], linhas),
+    ...(marcar && [...obs].some((o) => o !== AVISO_SUBTOTAL) ? [p([...obs].filter((o) => o !== AVISO_SUBTOTAL).join(" "))] : []),
     { tipo: "aviso", texto: `${AVISO_SUBTOTAL} O custo da recuperação e da compensação executadas pelo responsável é obrigação de fazer, serve de base para a garantia e não se soma à pecúnia como se fosse pagamento. O dano moral coletivo é arbitrado à parte.` },
   ];
 }
@@ -260,6 +270,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
     ["Desembolso em dinheiro, sem o dano moral coletivo", reais(s.desembolso.valor)],
     ["Esforço total (executar + pagar), sem o dano moral coletivo", s.esforco ? reais(s.esforco.valor) : "não calculado"],
     ...(s.desembolsoClimaDinheiro && pk.clima.emEspecie ? [["Com o clima em dinheiro, sem o dano moral coletivo", `desembolso de ${reais(s.desembolsoClimaDinheiro.valor)}${s.esforcoClimaDinheiro ? `, esforço de ${reais(s.esforcoClimaDinheiro.valor)}` : ""}`]] : []),
+    ...(s.doisDesembolsos ? [["Dois desembolsos (seção 8.1), sem o dano moral coletivo", `${reais(s.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro (${s.doisDesembolsos.dinheiro.conta}), contra ${reais(s.doisDesembolsos.especie.valor)} com elas em espécie; a recomposição da própria área (${ex.hectaresFazer.recomposicao === null ? "área não informada" : hectares(ex.hectaresFazer.recomposicao)}) é sempre obrigação de fazer`]] : []),
     ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral)],
     ...(pk.saldoGarantido ? [["Compensação mínima e saldo garantido", `${hectares(pk.saldoGarantido.minimoHa.valor)} desde logo; saldo garantido de ${hectares(pk.saldoGarantido.saldoHa.valor)}${pk.saldoGarantido.saldoReais ? ` (${reais(pk.saldoGarantido.saldoReais.valor)})` : ""}`]] : []),
     ...(pk.tabelado ? [["Garantia e monitoramento", "Natureza propter rem, servidão ambiental averbada e vencimento antecipado do saldo, sem garantia financeira (seção 8.4); monitoramento remoto, com vistoria amostral (seção 8.2)"]] : []),
@@ -307,7 +318,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ],
       parcelas: ex.parcelas,
       erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
-      cenarios: tabelaCenarios(c),
+      cenarios: tabelaCenarios(c, mostrados),
       rito: ex.rito,
       atribuicao: ex.atribuicao,
       aviso: avisoDoDocumento(rodape(meta)),
@@ -405,7 +416,6 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     b.push(p(ex.pacote.convencao));
     b.push(p(`Detalhe da convenção: ${comp.adotada === "desconto" ? `contabilidade com ponderação temporal de ${porcento(TAXA_DESCONTO)} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio, projeto ${caso.compensacao.permanencia === "permanente" ? "permanente" : "garantido por 30 anos"}` : "contabilidade simples, sem ponderação temporal, com o ganho do projeto contado por 30 anos"}.`));
     b.push(tabela(comp.adotada === "desconto" ? "Fator de compensação com ponderação temporal (contabilidade adotada, como no Quadro A10)" : "Fator de compensação pela regra simples (contabilidade adotada)", ["Linha", "Fórmula", "Conta", "Resultado"], linhasConta(linhasFator(adot))));
-    b.push(p(`Para comparação, ${comp.adotada === "desconto" ? "a regra simples, sem ponderação temporal," : "a contabilidade com ponderação temporal"} pediria ${valorFormatado(outra.areaTotal)} (fator ${num(outra.fatorTotal.valor, 3)}: ${outra.fatorTotal.formula}; ${outra.fatorTotal.conta}). Essa conta não é adotada e não entra em nenhuma parcela; suas linhas estão no item A.18.`));
     b.push(
       tabela("Projeto de compensação", ["Campo", "Conteúdo"], [
         ["Forma", caso.compensacao.forma === "especie" ? "Em espécie: projeto em área equivalente, executado ou custeado pelo responsável" : "Convertida em dinheiro, pelo custo do projeto equivalente"],
@@ -439,7 +449,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(h(3, "A.9. Dano climático"));
   if (c.clima) {
     const cl = c.clima;
-    const linhas = [cl.emissaoCO2, ...(cl.demaisGases ? [cl.demaisGases, cl.emissaoTotal] : []), cl.precoReaisPorT, cl.valorIntegral, ...(cl.valorDemaisGases ? [cl.valorDemaisGases] : []), ...(cl.projetoAdicionalHa ? [cl.projetoAdicionalHa] : [])];
+    const linhas = [cl.emissaoCO2, ...(cl.demaisGases ? [cl.demaisGases, cl.emissaoTotal] : []), cl.precoReaisPorT, cl.valorIntegral, ...(cl.valorDemaisGases ? [cl.valorDemaisGases] : []), ...(cl.atualizacao ? [cl.atualizacao.correcao, cl.atualizacao.juros, cl.atualizacao.atualizado] : []), ...(cl.projetoAdicionalHa ? [cl.projetoAdicionalHa] : [])];
     b.push(tabela("Emissão e valor", ["Linha", "Fórmula", "Conta", "Resultado"], linhasConta(linhas)));
     if (caso.evento === "supressao") {
       b.push(p(`Estoque de carbono: ${numCurto(caso.clima.supressao.estoqueCarbono.valor ?? 0)} tC/ha (${fonteDe(caso.clima.supressao.estoqueCarbono)}). Reservatórios considerados: conforme a fonte do estoque.`));
@@ -502,47 +512,21 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   );
   b.push(p("O dano moral coletivo é arbitrado pelo órgão de execução, com motivação própria, sem fórmula, sem fração automática das demais parcelas e sem métrica em hectares-ano. Não entra nos totais desta memória."));
   b.push(h(3, "A.12. Conciliação (Quadro 2)"));
-  b.push(p("O Quadro 2 da nota tem 20 pares de parcelas. A calculadora confere os sete abaixo:"));
-  b.push({
-    tipo: "lista",
-    itens: [
-      "Recuperação em espécie e indenização: o custo da recuperação executada ficou nas obrigações de fazer e não foi somado à pecúnia.",
-      `Perda interina e dano climático: ${vs.valor !== null ? "o valor v foi declarado sem a emissão do evento e só serve de conferência" : "o valor dos serviços não foi usado"}.`,
-      `Dano residual e dano climático: ${caso.perda.residualIncluiCarbono ? "PENDENTE: o déficit residual foi marcado como contendo carbono" : "o déficit residual foi declarado sem o atributo carbono"}.`,
-      "Recuperação em espécie e dano climático: a emissão é devida por inteiro; a remoção só cumpre a parcela pela conta de carbono, medida nos marcos, com proteção permanente e declaração de que as toneladas não entram em outro compromisso nem são vendidas como crédito.",
-      "Perda interina e proveito econômico: o proveito foi calculado em separado, pela vantagem provada.",
-      "Dano moral coletivo e demais parcelas: arbitramento motivado, sem fração das outras parcelas.",
-      `Esferas penal, administrativa e cível: multa não abate a reparação nem lhe serve de teto${caso.conferencia.multaInformada ? ` (multa registrada só como informação: ${reais(caso.conferencia.multaInformada)})` : ""}.`,
-    ],
-  });
   b.push(
-    p(
-      "Os outros treze pares dependem de conferência nos autos, e a calculadora não os verifica: recuperação e custo evitado; perda interina e dano residual; emissão e perda de remoção; fogo e supressão posterior; serviços intermediários e finais; polígonos e proteção legal; acordo, projeto ou cota anterior e nova prestação; perda interina e dano residual no projeto permanente; perda passada, correção e juros; proveito por valorização e recuperação; responsáveis solidários; reparação no órgão ambiental e compromisso ou sentença; compensação do SNUC e reparação. No par das esferas penal, administrativa e cível, a nota manda deduzir o que já foi pago ou executado como reparação do mesmo dano em outra esfera: a dedução informada no caso aparece no item A.17, só pelo mesmo objeto e até a parcela. Créditos já verificados pelo mesmo objeto: registrar com a prova.",
-    ),
+    tabela("Não duplicidade: pares do Quadro 2 conferidos pela calculadora", ["Par de parcelas", "Conferência"], [
+      ["Recuperação em espécie e indenização", "O custo da recuperação executada ficou nas obrigações de fazer e não foi somado à pecúnia."],
+      ["Perda interina e dano climático", vs.valor !== null ? "O valor v foi declarado sem a emissão do evento e só serve de conferência." : "O valor dos serviços não foi usado."],
+      ["Dano residual e dano climático", caso.perda.residualIncluiCarbono ? "PENDENTE: o déficit residual foi marcado como contendo carbono." : "O déficit residual foi declarado sem o atributo carbono."],
+      ["Recuperação em espécie e dano climático", "A emissão é devida por inteiro; a remoção só cumpre a parcela pela conta de carbono, medida nos marcos, com proteção permanente e declaração de que as toneladas não entram em outro compromisso nem são vendidas como crédito."],
+      ["Perda interina e proveito econômico", "O proveito foi calculado em separado, pela vantagem provada."],
+      ["Dano moral coletivo e demais parcelas", "Arbitramento motivado, sem fração das outras parcelas."],
+      ["Esferas penal, administrativa e cível", `Multa não abate a reparação nem lhe serve de teto${caso.conferencia.multaInformada ? ` (multa registrada só como informação: ${reais(caso.conferencia.multaInformada)})` : ""}; o que foi pago ou executado como reparação do mesmo dano em outra esfera aparece no item A.15, só pelo mesmo objeto e até a parcela.`],
+      ["Os outros treze pares", "Dependem de conferência nos autos: recuperação e custo evitado; perda interina e dano residual; emissão e perda de remoção; fogo e supressão posterior; serviços intermediários e finais; polígonos e proteção legal; acordo, projeto ou cota anterior e nova prestação; perda interina e dano residual no projeto permanente; perda passada, correção e juros; proveito por valorização e recuperação; responsáveis solidários; reparação no órgão ambiental e compromisso ou sentença; compensação do SNUC e reparação. Créditos já verificados pelo mesmo objeto: registrar com a prova."],
+    ]),
   );
-
 
   b.push(h(3, "A.13. Forma de reparação e hipóteses de revisão"));
   b.push(...notasCenarios(c));
-  if (c.cenarios) {
-    // Contas das formas de cumprir em um quadro: uma linha por item, uma coluna por forma.
-    const cen = c.cenarios;
-    const itens: ((x: (typeof cen.lista)[number]) => Numero)[] = [(x) => x.saldoClimaTCO2, (x) => x.saldoClimaReais, (x) => x.pecunia, (x) => x.esforcoTotal, (x) => x.esforcoPorHa];
-    const linhas: string[][] = [];
-    const obs = new Set<string>();
-    for (const f of itens) {
-      const ns = cen.lista.map(f);
-      const n0 = ns[0] as Numero;
-      const mesma = ns.every((n) => n.formula === n0.formula);
-      linhas.push([mesma ? `${n0.rotulo}: ${n0.formula}` : n0.rotulo, ...ns.map((n) => `${mesma ? "" : `${n.formula}\n`}${n.conta} = ${valorFormatado(n)}`)]);
-      for (const n of ns) {
-        mostrados.add(n);
-        if (n.observacao) obs.add(n.observacao);
-      }
-    }
-    b.push(tabela("Contas das formas de cumprir", ["Linha e fórmula", ...cen.lista.map((x) => x.titulo)], linhas));
-    if (obs.size) b.push(p([...obs].join(" ")));
-  }
   b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 026/2026, seção 5.4"));
   if (c.revisoes.length) {
     b.push(p("Revisões nos marcos de trajetória:"));
@@ -568,10 +552,9 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ]),
     );
   }
-  b.push(h(3, "A.14. Critérios do rito (NT 026/2026, seção 5.1)"));
+  b.push(h(3, "A.14. Rito e atribuição (NT 026/2026, seções 5.1 e 8.7)"));
   b.push(...blocosRitoCriterios(ex.rito));
-  b.push(h(3, "A.15. Atribuição (NT 026/2026, seção 8.7)"));
-  b.push({ tipo: "lista", itens: ex.atribuicao.observacoes });
+  b.push(p(`A atribuição sugerida está no Quadro 5 da síntese. ${ex.atribuicao.observacoes.join(" ")}`));
   b.push(
     tabela("Circunstâncias registradas", ["Circunstância", "Resposta e evidência"], [
       ["Supressão posterior a 22/7/2008", NOME_RESPOSTA[ex.posterior2008] + (ex.posterior2008 === "sim" ? ": recomposição no próprio local obrigatória; a compensação de reserva legal do art. 66 não a substitui" : "")],
@@ -582,23 +565,14 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     ]),
   );
 
-  b.push(h(3, "A.16. Duas moedas e dois desembolsos (seção 8.1)"));
-  b.push(p(`${ROTULO_RESTAURACAO}: ${AJUDA_RESTAURACAO}`));
-  const hf = ex.hectaresFazer;
-  b.push(
-    tabela("Duas moedas: hectares de obrigação de fazer e reais de desembolso", ["Moeda", "Conteúdo"], [
-      [`Hectares: ${ROTULO_RECOMPOSICAO.toLowerCase()}`, hf.recomposicao === null ? "não informado" : hectares(hf.recomposicao)],
-      [`Hectares: ${ROTULO_RESTAURACAO.toLowerCase()}`, pk.compensacaoHa ? comConta(pk.compensacaoHa) : hf.restauracao === null ? "não calculado" : caso.compensacao.forma === "dinheiro" ? "0 ha (convertida em dinheiro)" : hectares(hf.restauracao)],
-      ["Parcelas que admitem espécie convertidas em dinheiro (sem o dano moral coletivo)", pk.semDmc.doisDesembolsos ? comConta(pk.semDmc.doisDesembolsos.dinheiro) : "não calculado"],
-      ["As mesmas parcelas executadas em espécie (sem o dano moral coletivo)", pk.semDmc.doisDesembolsos ? comConta(pk.semDmc.doisDesembolsos.especie) : "não calculado"],
-      ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral)],
-    ]),
-  );
-  b.push(h(3, "A.17. Situações particulares e deduções"));
+  b.push(h(3, "A.15. Situações particulares e deduções"));
   const ia = caso.perda.inicioAntecipado;
   const au = caso.autorizacaoPosterior;
   const sn = caso.compensacao.snuc;
-  b.push(
+  if (caso.area.jaDegradadaHa === null && !ia.data && !au.data && sn.areaCumpridaHa === null) {
+    b.push(p("Situações particulares (área já degradada antes do evento, isolamento antes do acordo, autorização posterior e compensação do SNUC já cumprida): nenhuma informada (NT 026/2026, seções 3.7, 4, 5.1, 5.2 e 8.1)."));
+  } else {
+    b.push(
     tabela("Situações particulares da área e do tempo", ["Situação", "Registro"], [
       ["Área já degradada antes do evento (seção 5.1)", caso.area.jaDegradadaHa !== null ? `${hectares(caso.area.jaDegradadaHa)}; não se valora como intacta. Obrigações preexistentes, em separado: ${caso.area.obrigacoesPreexistentes || "não registradas"}` : "não informada"],
       ["Isolamento e início da recuperação antes do acordo (seções 4 e 8.1, i)", ia.data ? `desde ${dataBR(ia.data)}; déficit observado no acordo: ${ia.deficitNoAcordo !== null ? porcento(ia.deficitNoAcordo) : "não informado"}; prova: ${ia.prova || "não informada"}` : "não informado"],
@@ -606,6 +580,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Compensação do SNUC já cumprida (seção 3.7)", sn.areaCumpridaHa !== null ? `${hectares(sn.areaCumpridaHa)} de projeto; perda que satisfez: ${sn.perdaSatisfeita || "não informada"}; prova: ${sn.prova || "não informada"}` : "não informada"],
     ]),
   );
+  }
   b.push(p("A independência das instâncias separa as sanções e não multiplica a reparação; os critérios de medida são os mesmos em todas as esferas (CF, art. 225, § 3º; NT 026/2026, seção 7.1)."));
   const dd = ex.deducoes;
   if (caso.deducoes.length > 0) {
@@ -621,7 +596,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   }
 
 
-  b.push(h(3, "A.18. Demais números e entradas"));
+  b.push(h(3, "A.16. Demais números e entradas"));
   const todos = todosOsNumeros(c);
   const demais = todos.filter((n) => !mostrados.has(n));
   if (demais.length) b.push(tabela("Demais números: fórmula, conta e seção", ["Número", "Valor", "Fórmula e conta", "Na nota"], demais.map((n) => [n.rotulo, valorFormatado(n), `${n.formula}\n${n.conta}${n.observacao ? `\n${n.observacao}` : ""}`, n.secao])));
@@ -702,7 +677,14 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
   }
   if (pk.comparacaoAcp) b.push(p(`Acordo e ação civil pública em horizonte comum (seções 5.2 e 9.1): ${valorFormatado(pk.comparacaoAcp.diferencaHaAno)}${pk.comparacaoAcp.diferencaReais ? `; ${valorFormatado(pk.comparacaoAcp.diferencaReais)}` : ""}. Só informa: não gera cobrança nem abatimento.`));
 
-  b.push(h(2, "10. Efeito dissuasório (seção 5.8)"));
+  if (c.compensacao) {
+    const comp = c.compensacao;
+    const outra = comp.adotada === "desconto" ? comp.simples : comp.desconto;
+    b.push(h(2, "10. Contabilidade da compensação não adotada (seção 5.5)"));
+    b.push(p(`${comp.adotada === "desconto" ? "A regra simples, sem ponderação temporal," : "A contabilidade com ponderação temporal de 3% ao ano"} pediria ${valorFormatado(outra.areaTotal)} (fator ${num(outra.fatorTotal.valor, 3)}: ${outra.fatorTotal.formula}; ${outra.fatorTotal.conta}), contra ${valorFormatado(comp.areaExigida)} da contabilidade adotada. Só comparação: não entra em parcela.`));
+  }
+
+  b.push(h(2, "11. Efeito dissuasório (seção 5.8)"));
   const dis = efeitoDissuasorio(caso, pk);
   if (dis) {
     b.push(
@@ -715,7 +697,7 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
     b.push(p("A estimativa só compara: não é parcela, não se soma ao acordo nem se abate dele, e não entra na memória. O proveito demonstrado é exigido por inteiro."));
   } else b.push(p(c.proveito ? "Proveito demonstrado: exigido por inteiro, na memória." : "Proveito não provado e estimativa pelo arrendamento regional não informada (passo do proveito, modo completo)."));
 
-  b.push(h(2, "11. O que move o resultado"));
+  b.push(h(2, "12. O que move o resultado"));
   const q = sensibilidade ? quadroSensibilidade(caso, (x: Caso) => calcularCaso(x), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, VARIACAO_TESTE_PADRAO) : null;
   if (!q) b.push(p("Quadro de sensibilidade: na tela de resultado, bloco \"O que move o resultado\"."));
   else if (q.linhas.length) {
@@ -726,7 +708,7 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
     b.push(p("A variação de teste é convenção da calculadora, não parâmetro das notas, e não muda o caso. Só entram variáveis que medem o dano."));
   } else b.push(p("Ainda não há variável com valor informado para testar."));
 
-  b.push(h(2, "12. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
+  b.push(h(2, "13. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
   b.push(tabela("Quadro A13. Margens de negociação e seus limites", ["Margem", "O que admite", "Limite", "Seção"], QUADRO_A13));
   b.push(p("Fonte: NT 026/2026, Anexo IV, Quadro A13, transcrito."));
   return b;

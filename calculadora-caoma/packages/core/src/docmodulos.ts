@@ -47,8 +47,8 @@ export function blocosParcelas(parcelas: Parcela[]): Bloco[] {
   const b: Bloco[] = [
     tabela(
       "Parcelas: nenhuma sai da memória; só muda a forma de cumprimento",
-      ["Parcela", "Estado", "Valor", "Forma de cumprimento", "Motivo", "Diligência"],
-      parcelas.map((x) => [x.nome, NOME_ESTADO[x.estado], rotuloParcela(x), forma(x), x.motivo, x.diligencia || "nenhuma"]),
+      ["Parcela", "Estado e valor", "Forma de cumprimento", "Motivo e diligência"],
+      parcelas.map((x) => [x.nome, x.estado === "quantificada" || x.estado === "zero_comprovado" ? `${NOME_ESTADO[x.estado]}: ${rotuloParcela(x)}` : NOME_ESTADO[x.estado], forma(x), x.diligencia ? `${x.motivo} Diligência: ${x.diligencia}` : x.motivo]),
     ),
   ];
   const abertas = parcelas.filter((x) => x.estado === "pendente_prova" || x.estado === "exige_pericia");
@@ -95,20 +95,25 @@ export function blocosRitoResumo(rito: ResultadoRito): Bloco[] {
       true,
     ),
     ...(rito.motivos.length ? [p(`Motivo: ${rito.motivos.join("; ")}.`)] : []),
-    p(`Regra aplicada: ${rito.regra} (${rito.fonte}).`),
   ];
 }
 
 export function blocosRitoCriterios(rito: ResultadoRito): Bloco[] {
   // Um quadro só: o critério não apurado que pode mudar a faixa leva a diligência na coluna da evidência.
   const pend = new Map(rito.pendencias.map((x) => [x.id, x]));
+  // Evidência igual à da linha anterior vira "idem": a mesma fonte não se repete linha a linha.
+  let anterior = "";
   return [
+    p(`Regra aplicada: ${rito.regra} (${rito.fonte}).`),
     tabela(
       "Critérios do rito",
-      ["Critério", "Resposta", "Evidência ou diligência", "Se sim", "Se não"],
+      ["Critério", "Resposta", "Evidência ou diligência", "Faixa se sim / se não"],
       rito.criterios.map((c) => {
         const d = pend.get(c.id);
-        return [c.pergunta, NOME_RESPOSTA[c.resposta], d ? `Pode levar à faixa ${d.podeLevarA}. Diligência: ${d.diligencia}` : c.evidencia || "não registrada", `faixa ${c.seSim}`, `faixa ${c.seNao}`];
+        const ev = d ? `Pode levar à faixa ${d.podeLevarA}. Diligência: ${d.diligencia}` : c.evidencia || "não registrada";
+        const mostrar = ev === anterior ? "idem" : ev;
+        anterior = ev;
+        return [c.pergunta, NOME_RESPOSTA[c.resposta], mostrar, `${c.seSim} / ${c.seNao}`];
       }),
     ),
   ];
@@ -148,8 +153,8 @@ export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[
   b.push(
     tabela(
       "Atribuição sugerida (não decorre da faixa)",
-      ["Órgão de execução", "Situação", "Regra aplicada", "Fonte", "Diligência"],
-      o.atribuicao.sugestoes.map((s) => [s.nome, s.situacao === "sugerida" ? "sugerida" : "pendente de dado", s.regra, s.fonte, s.diligencias.join(" ") || "nenhuma"]),
+      ["Órgão de execução e situação", "Regra aplicada e fonte", "Diligência"],
+      o.atribuicao.sugestoes.map((s) => [`${s.nome} (${s.situacao === "sugerida" ? "sugerida" : "pendente de dado"})`, `${s.regra} (${s.fonte})`, s.diligencias.join(" ") || "nenhuma"]),
     ),
   );
   b.push(h(2, "Anexo: detalhamento do cálculo"));

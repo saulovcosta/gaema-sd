@@ -1,4 +1,5 @@
 /** Campos de formulário. Rótulo sempre visível, ajuda ligada por aria-describedby. */
+import { useCelular } from "./celular";
 import { editarParametro, fracaoDoPercentual, lerNumero, percentualDaFracao, textoDoNumero, dataBR } from "@caoma/core";
 import type { Modo, Parametro } from "@caoma/core";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -269,10 +270,20 @@ export function CampoParametro(
 }
 
 export function Grupo(p: { titulo: string; children: ReactNode; ajuda?: ReactNode }): ReactNode {
+  const celular = useCelular();
   return (
     <section className="grupo">
       <h2>{p.titulo}</h2>
-      {p.ajuda ? <p className="ajuda">{p.ajuda}</p> : null}
+      {p.ajuda ? (
+        celular ? (
+          <details className="saiba-mais">
+            <summary>Saiba mais</summary>
+            <p className="ajuda">{p.ajuda}</p>
+          </details>
+        ) : (
+          <p className="ajuda">{p.ajuda}</p>
+        )
+      ) : null}
       {p.children}
     </section>
   );

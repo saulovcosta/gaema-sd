@@ -19,6 +19,12 @@ type Conteudo = Record<string, unknown>;
 const CM = 28.3465;
 const LARGURA_UTIL = (21 - 5) * CM;
 
+/** Cor da situação pelo nome escrito no começo da célula ("quantificada: R$ 19.000"). */
+function corEstado(c: string): string | undefined {
+  const k = Object.keys(COR_ESTADO).find((e) => c.trim() === e || c.trim().startsWith(`${e}:`));
+  return k ? COR_ESTADO[k] : undefined;
+}
+
 const COR_ESTADO: Record<string, string> = {
   quantificada: "#E2EFDA",
   "zero comprovado": "#E2EFDA",
@@ -38,23 +44,68 @@ export function largurasPdf(n: number): number[] {
   return [primeira, ...Array.from({ length: n - 1 }, () => resto)].map((w) => w - 8.5);
 }
 
+/**
+ * Palavra composta com hífen ("data-base", "hectares-ano") não se parte na linha: a Liberation Serif não tem o
+ * glifo do hífen inseparável (U+2011), então a palavra vai como trecho com noWrap, com o hífen comum.
+ */
+export function semQuebraNoHifen(t: string): string | (string | { text: string; noWrap: true })[] {
+  const re = /[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
+  if (!re.test(t)) return t;
+  re.lastIndex = 0;
+  const partes: (string | { text: string; noWrap: true })[] = [];
+  let ultimo = 0;
+  for (const m of t.matchAll(re)) {
+    const i = m.index ?? 0;
+    if (i > ultimo) partes.push(t.slice(ultimo, i));
+    partes.push({ text: m[0], noWrap: true });
+    ultimo = i + m[0].length;
+  }
+  if (ultimo < t.length) partes.push(t.slice(ultimo));
+  return partes;
+}
+
+/** Marca o título do Encerramento ("fecho") e o primeiro nó do bloco anterior ("antes-do-fecho"). */
+function marcarFecho(nos: Conteudo[], blocos: Bloco[]): Conteudo[] {
+  const i = blocos.findIndex((b) => b.tipo === "titulo" && b.texto === "Encerramento");
+  if (i <= 0) return nos;
+  const r = [...nos];
+  // Título e texto do Encerramento num bloco só, inseparável e fora da regra dos títulos.
+  const titulo = { ...(r[i] as Conteudo), id: "fecho" };
+  delete (titulo as { headlineLevel?: number }).headlineLevel;
+  r.splice(i, 2, { stack: [titulo, ...(r[i + 1] ? [r[i + 1] as Conteudo] : [])], unbreakable: true });
+  const ant = r[i - 1] as Conteudo & { stack?: Conteudo[] };
+  const tab = ant.stack?.[1] as (Conteudo & { table?: { body: unknown[][]; headerRows?: number } }) | undefined;
+  if (ant.stack && tab?.table && tab.table.body.length >= 4) {
+    // Quadro no fim: as duas últimas linhas, com o cabeçalho repetido, podem descer com o Encerramento.
+    const corpo = tab.table.body;
+    const cab = corpo.slice(0, 1);
+    const parte1 = { ...tab, table: { ...tab.table, body: corpo.slice(0, -2) } };
+    // A marca vai na primeira célula de dados: o nó do quadro não tem posição própria no pdfmake.
+    const finais = corpo.slice(-2).map((linha, k) => (k === 0 ? linha.map((c, j) => (j === 0 ? { ...(c as Conteudo), id: "antes-do-fecho" } : c)) : linha));
+    const parte2 = { ...tab, table: { ...tab.table, body: [...cab, ...finais] } };
+    r[i - 1] = { ...ant, stack: [ant.stack[0] as Conteudo, parte1, parte2, ...ant.stack.slice(2)] };
+  } else if (ant.stack && ant.stack.length) ant.stack = [{ ...(ant.stack[0] as Conteudo), id: "antes-do-fecho" }, ...ant.stack.slice(1)];
+  else r[i - 1] = { ...ant, id: "antes-do-fecho" };
+  return r;
+}
+
 function bloco(b: Bloco, quadro: { n: number }): Conteudo {
   switch (b.tipo) {
     case "titulo":
       return { text: b.nivel === 3 ? b.texto : b.texto.toLocaleUpperCase("pt-BR"), style: b.nivel === 3 ? "t3" : "t2", headlineLevel: b.nivel };
     case "paragrafo":
-      return { text: b.texto, style: b.destaque ? "destaque" : "corpo" };
+      return { text: semQuebraNoHifen(b.texto), style: b.destaque ? "destaque" : "corpo" };
     case "lista":
       return {
         stack: b.itens.map((i, k) => {
           const a = alineaDoItem(i, k);
-          return { columns: [{ text: a.letra, width: 0.75 * CM }, { text: a.texto, style: "item" }], margin: [1.25 * CM, 0, 0, 4] };
+          return { columns: [{ text: a.letra, width: 0.75 * CM }, { text: semQuebraNoHifen(a.texto), style: "item" }], margin: [1.25 * CM, 0, 0, 4] };
         }),
         margin: [0, 0, 0, 6],
       };
     case "aviso":
       return {
-        table: { widths: ["*"], body: [[{ text: b.texto, style: "aviso", fillColor: "#F2F2F2" }]] },
+        table: { widths: ["*"], body: [[{ text: semQuebraNoHifen(b.texto), style: "aviso", fillColor: "#F2F2F2" }]] },
         layout: { hLineWidth: () => 0, vLineWidth: (i: number) => (i === 0 ? 3 : 0), vLineColor: () => "#000000", paddingTop: () => 6, paddingBottom: () => 6, paddingLeft: () => 9, paddingRight: () => 8 },
         margin: [0, 6, 0, 12],
       };
@@ -63,7 +114,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
       b = ajustarTabela(b);
       const colunas = b.cabecalho.length;
       const widths = fracoesPorConteudo(b).map((f) => f * LARGURA_UTIL - 8.5);
-      const tam = colunas >= 7 ? 8 : 9;
+      const tam = colunas >= 4 ? 8 : 9;
       // Coluna estreita (menos de 5 cm) não é justificada: sem hifenização, o justificado abre buracos.
       const alinhar = (i: number): string => ((widths[i] ?? 0) >= 5 * CM ? "justify" : "left");
       return {
@@ -72,11 +123,11 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
           {
             table: {
               headerRows: 1,
-              dontBreakRows: true,
+              dontBreakRows: false,
               widths,
               body: [
                 b.cabecalho.map((c) => ({ text: c, style: "cabecalho", fontSize: tam, fillColor: "#D9D9D9" })),
-                ...b.linhas.map((l) => l.map((c, i) => ({ text: c, style: "celula", fontSize: tam, alignment: alinhar(i), ...(COR_ESTADO[c.trim()] ? { fillColor: COR_ESTADO[c.trim()] } : {}) }))),
+                ...b.linhas.map((l) => l.map((c, i) => ({ text: semQuebraNoHifen(c), style: "celula", fontSize: tam, alignment: alinhar(i), ...(corEstado(c) ? { fillColor: corEstado(c) } : {}) }))),
               ],
             },
             layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => "#000000", vLineColor: () => "#000000", paddingTop: () => 2, paddingBottom: () => 2, paddingLeft: () => 4, paddingRight: () => 4 },
@@ -112,28 +163,33 @@ export function definicaoPdf(doc: Documento): Conteudo {
     }),
     // Título ou legenda de quadro nunca fica sozinho no pé da página.
     // O título de seção pede espaço para a legenda e as primeiras linhas do quadro que o segue.
-    pageBreakBefore: (no: { headlineLevel?: number; startPosition: { top: number } }, seguintes: unknown[]) =>
-      Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > (no.headlineLevel === 4 ? 700 : 660)),
+    // O Encerramento nunca fica sozinho na última página: se não couber na página do último bloco, o bloco desce com ele.
+    // pdfmake 0.3: o segundo argumento traz funções que devolvem os nós da página.
+    pageBreakBefore: (no: { id?: string; headlineLevel?: number; startPosition: { top: number } }, ctx: { getFollowingNodesOnPage: () => { id?: string }[] }) => {
+      const seguintes = ctx.getFollowingNodesOnPage();
+      if (no.id === "antes-do-fecho" && !seguintes.some((s) => s.id === "fecho")) return true;
+      return Boolean(no.headlineLevel) && (seguintes.length === 0 || no.startPosition.top > (no.headlineLevel === 4 ? 700 : 660));
+    },
     content: [
       { text: doc.titulo.toLocaleUpperCase("pt-BR"), style: "titulo" },
       { text: doc.subtitulo, style: "subtitulo" },
       { canvas: [{ type: "line", x1: 0, y1: 0, x2: LARGURA_UTIL, y2: 0, lineWidth: 0.5 }], margin: [0, 0, 0, 16] },
-      ...doc.blocos.map((b) => bloco(b, quadro)),
+      ...marcarFecho(doc.blocos.map((b) => bloco(b, quadro)), doc.blocos),
     ],
     defaultStyle: { font: "Serifa", fontSize: 12, lineHeight: 1.15, color: "#000000", alignment: "justify" },
     styles: {
       titulo: { bold: true, alignment: "center", margin: [0, 0, 0, 6] },
       subtitulo: { fontSize: 11, alignment: "center", margin: [0, 0, 0, 10] },
-      t2: { bold: true, alignment: "left", margin: [0, 18, 0, 9] },
-      t3: { bold: true, alignment: "left", margin: [0, 13, 0, 7] },
-      corpo: { leadingIndent: 1.25 * CM, margin: [0, 0, 0, 6] },
-      destaque: { bold: true, leadingIndent: 1.25 * CM, margin: [0, 0, 0, 6] },
+      t2: { bold: true, alignment: "left", margin: [0, 14, 0, 7] },
+      t3: { bold: true, alignment: "left", margin: [0, 10, 0, 5] },
+      corpo: { leadingIndent: 1.25 * CM, margin: [0, 0, 0, 4] },
+      destaque: { bold: true, leadingIndent: 1.25 * CM, margin: [0, 0, 0, 4] },
       item: { alignment: "justify" },
       aviso: { bold: true, fontSize: 11 },
-      legenda: { bold: true, fontSize: 11, alignment: "left", margin: [0, 10, 0, 4] },
+      legenda: { bold: true, fontSize: 11, alignment: "left", margin: [0, 6, 0, 3] },
       cabecalho: { bold: true, alignment: "center", lineHeight: 1 },
       celula: { lineHeight: 1 },
-      fonteQuadro: { fontSize: 10, alignment: "left", margin: [0, 3, 0, 8] },
+      fonteQuadro: { fontSize: 10, alignment: "left", margin: [0, 2, 0, 5] },
       rodape: { fontSize: 8, alignment: "left" },
       cabecalhoPagina: { fontSize: 8, alignment: "left" },
     },

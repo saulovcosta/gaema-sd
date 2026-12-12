@@ -20,7 +20,7 @@
   --atencao-fundo: #f6f0d9;
   --fonte: "Archivo Variable", "Archivo", "Segoe UI", system-ui, sans-serif;
   --raio: 4px;
-  --medida: 44rem;
+  --medida: 70ch;
 }
 
 *,
@@ -449,9 +449,12 @@ legend {
 
 input[type="text"],
 input[type="date"],
+input[type="month"],
+input[type="number"],
 select,
 textarea {
   font: inherit;
+  font-size: max(1rem, 16px);
   color: var(--grafite);
   background: var(--papel);
   border: 1.5px solid #6c7772;
@@ -2032,7 +2035,7 @@ tbody th {
   text-align: justify;
   text-indent: 1.25cm;
   margin: 0 0 0.45rem;
-  hyphens: auto;
+  hyphens: none;
 }
 
 .papel .doc-titulo {
@@ -2137,17 +2140,26 @@ tbody th {
   margin: 0.2rem 0 0.9rem;
 }
 
-/* Texto corrido justificado, com hifenização em português (preferência do usuário).
-   :where() mantém a especificidade baixa: blocos com alinhamento próprio (números, faixas) não mudam. */
+/* Texto corrido: sem hifenização; justificado só a partir de 600 px (no celular, à esquerda, para não abrir
+   rios entre as palavras). :where() mantém a especificidade baixa: blocos com alinhamento próprio não mudam. */
 :where(.conteudo, .rodape, .palavras, .papel) :where(p, li, figcaption, dd),
 .ajuda,
 .opcao-detalhe,
 .explicacao {
-  text-align: justify;
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  text-align: left;
+  hyphens: none;
+  -webkit-hyphens: none;
   overflow-wrap: break-word;
   text-wrap: pretty;
+}
+
+@media (min-width: 37.5rem) {
+  :where(.conteudo, .rodape, .palavras, .papel) :where(p, li, figcaption, dd),
+  .ajuda,
+  .opcao-detalhe,
+  .explicacao {
+    text-align: justify;
+  }
 }
 
 /* Topo: em telas menores que um monitor largo, a informação das notas desce para a própria linha,
@@ -2412,4 +2424,147 @@ tbody th {
   color: var(--falta);
   margin: 0 0 1rem;
   max-width: var(--medida);
+}
+
+/* 1.5.0: títulos mais claros; tabelas com cabeçalho fixo e números à direita, em algarismos tabulares */
+.grupo > h2,
+.razao > h2,
+.titulo-secao {
+  color: var(--mata);
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.grupo > h2 {
+  font-size: 1.25rem;
+}
+
+.titulo-secao {
+  font-size: 1.35rem;
+  margin-top: 2rem;
+}
+
+.rolagem {
+  max-height: min(70vh, 42rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.rolagem thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--papel);
+}
+
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+.numeros-tabela td,
+.rolagem td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.linha-numero,
+.par dd,
+.moeda dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Celular: Voltar e Avançar numa barra fixa no rodapé, com área de toque de 44 px e a margem segura do aparelho;
+   o histórico do navegador sai do cabeçalho. */
+@media (max-width: 39.99rem) {
+  .topo-historico {
+    display: none;
+  }
+
+  .navegacao {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 20;
+    margin: 0;
+    padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+    background: var(--papel);
+    border-top: 1px solid var(--linha);
+    box-shadow: 0 -2px 8px rgb(18 53 42 / 10%);
+    flex-wrap: nowrap;
+  }
+
+  .navegacao > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .navegacao .botao {
+    min-height: 44px;
+    padding-inline: 0.6rem;
+    font-size: 1rem;
+  }
+
+  .navegacao .botao .passo-nome {
+    display: none;
+  }
+
+  .conteudo {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+.subpasso-indice {
+  font-weight: 700;
+  color: var(--mata);
+  margin: 0 0 0.75rem;
+}
+
+.subpasso-navegacao {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.5rem;
+}
+
+.subpasso-navegacao .botao {
+  min-height: 44px;
+}
+
+/* Resultado: blocos recolhíveis (abertos na tela larga, fechados no celular) */
+.recolhivel > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.recolhivel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.recolhivel > summary::before {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid var(--mata);
+  border-bottom: 2px solid var(--mata);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease-out;
+}
+
+.recolhivel[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.recolhivel > summary .titulo-secao {
+  margin: 0.5rem 0;
+}
+
+.recolhivel > summary:focus-visible {
+  outline: 3px solid var(--sol);
+  outline-offset: 2px;
 }

@@ -48,6 +48,12 @@ const borda = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 const bordas = { top: borda, bottom: borda, left: borda, right: borda };
 
 /** Fundo da situação da parcela; o texto continua escrito na célula. */
+/** Cor da situação pelo nome escrito no começo da célula ("quantificada: R$ 19.000"). */
+function corEstado(c: string): string | undefined {
+  const k = Object.keys(COR_ESTADO).find((e) => c.trim() === e || c.trim().startsWith(`${e}:`));
+  return k ? COR_ESTADO[k] : undefined;
+}
+
 const COR_ESTADO: Record<string, string> = {
   quantificada: "E2EFDA",
   "zero comprovado": "E2EFDA",
@@ -73,7 +79,7 @@ function corpo(texto: string, o: { negrito?: boolean; recuo?: boolean } = {}): P
 const LARGURA_JUSTIFICA = 2835;
 
 function celula(texto: string, cabecalho: boolean, largura: number, tamanho: number): TableCell {
-  const cor = cabecalho ? "D9D9D9" : COR_ESTADO[texto.trim()];
+  const cor = cabecalho ? "D9D9D9" : corEstado(texto);
   return new TableCell({
     width: { size: largura, type: WidthType.DXA },
     borders: bordas,
@@ -150,7 +156,7 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
       b = ajustarTabela(b);
       const n = b.cabecalho.length;
       const w = largurasDocxDe(fracoesPorConteudo(b));
-      const tamanho = n >= 7 ? 16 : 18;
+      const tamanho = n >= 4 ? 16 : 18;
       return [
         new Paragraph({ keepNext: true, keepLines: true, alignment: AlignmentType.LEFT, spacing: { before: 200, after: 80, line: LINHA }, children: [run(`Quadro ${quadro.n}. ${b.legenda}`, { negrito: true, tamanho: 22 })] }),
         new Table({

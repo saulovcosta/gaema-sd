@@ -79,9 +79,9 @@ describe("Fecho da memória", () => {
   it("A.18 traz a frase da independência das instâncias mesmo sem dedução", () => {
     expect(txt(gerarMemoria(d, calcularCaso(d), META))).toContain("A independência das instâncias separa as sanções e não multiplica a reparação; os critérios de medida são os mesmos em todas as esferas (CF, art. 225, § 3º; NT 026/2026, seção 7.1).");
   });
-  it("A.18 nunca fica vazio, e a fonte repetida remete ao quadro em que apareceu", () => {
+  it("A.16 nunca fica vazio, e a fonte repetida remete ao quadro em que apareceu", () => {
     const t = txt(gerarMemoria(d, calcularCaso(d), META));
-    const depois = t.slice(t.indexOf("A.18."));
+    const depois = t.slice(t.indexOf("A.16."));
     expect(depois).toMatch(/Demais números|Entradas ainda|Nenhuma entrada adicional/);
     expect(t).toMatch(/mesma fonte do Quadro \d+|premissas do Quadro A5 \(ver Quadro \d+\)/);
   });

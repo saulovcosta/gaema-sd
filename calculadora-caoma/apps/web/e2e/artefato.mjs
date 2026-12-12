@@ -102,7 +102,7 @@ try {
     conferir("fora do Claude: sem erro na página", erros.length === 0, erros.slice(0, 2).join(" | "));
     await ctx.close();
   }
-  // 1-b. Celular e notebook, na vertical e na horizontal: nada rola para o lado, e o texto corrido é justificado.
+  // 1-b. Celular e notebook, na vertical e na horizontal: nada rola para o lado; texto corrido justificado só a partir de 600 px, sem hifenização.
   for (const [nome, w, h] of [["celular na vertical", 390, 844], ["celular na horizontal", 844, 390], ["tablet na vertical", 768, 1024], ["tablet na horizontal", 1024, 768], ["notebook", 1366, 768], ["monitor", 1920, 1080]]) {
     const ctx = await navegador.newContext({ viewport: { width: w, height: h }, locale: "pt-BR" });
     const page = await ctx.newPage();
@@ -110,10 +110,12 @@ try {
     const r = await page.evaluate(() => ({
       sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       alinhamento: getComputedStyle(document.querySelector(".explicacao")).textAlign,
+      hifen: getComputedStyle(document.querySelector(".explicacao")).hyphens,
       topo: document.querySelector(".topo").getBoundingClientRect().height,
     }));
     conferir(`${nome}: sem rolagem lateral no Resultado`, r.sobra <= 1, String(r.sobra));
-    conferir(`${nome}: texto corrido justificado`, r.alinhamento === "justify", r.alinhamento);
+    conferir(`${nome}: texto corrido ${w >= 600 ? "justificado" : "à esquerda"}`, r.alinhamento === (w >= 600 ? "justify" : "left"), r.alinhamento);
+    conferir(`${nome}: sem hifenização`, r.hifen === "none" || r.hifen === "manual", r.hifen);
     conferir(`${nome}: topo ocupa no máximo um terço da altura`, r.topo <= h / 3, `${Math.round(r.topo)} px`);
     await ctx.close();
   }

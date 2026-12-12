@@ -1,4 +1,5 @@
 /** Passo 9: três cenários lado a lado, separando obrigações de fazer, pecúnia e esforço total; documentos de saída. */
+import { useCelular } from "./celular";
 import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, INDICADORES_DESMATAMENTO, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
@@ -30,6 +31,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
   const resumo = useMemo(() => resumoSimples(caso, calculo), [caso, calculo]);
   const hf = extras.hectaresFazer;
   const pk = extras.pacote;
+  const celular = useCelular();
 
   return (
     <>
@@ -84,9 +86,11 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
         </section>
       ) : null}
 
+      <details className="recolhivel" open={!celular}>
+      <summary>
+        <h2 className="titulo-secao" id="titulo-autos">Para os autos (memória de cálculo)</h2>
+      </summary>
       {cen ? <FiguraDaPerda caso={caso} calculo={calculo} /> : null}
-
-      <h2 className="titulo-secao" id="titulo-autos">Para os autos (memória de cálculo)</h2>
 
       {incompleto ? <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências indicadas nesta tela forem resolvidas.</p> : null}
       {cen ? (
@@ -219,8 +223,12 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
       <ListaProblemas problemas={problemasDoPasso(calculo, "resultado")} titulo="Avisos do resultado" />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "resultado" && !avisoDeMargem(x.codigo))} titulo="Avisos do resultado" />
 
-      <section className="so-promotor" aria-labelledby="titulo-ficha">
-        <h2 className="titulo-secao" id="titulo-ficha">Só para o promotor (ficha de negociação)</h2>
+      </details>
+
+      <details className="recolhivel so-promotor" open={!celular}>
+        <summary>
+          <h2 className="titulo-secao" id="titulo-ficha">Só para o promotor (ficha de negociação)</h2>
+        </summary>
         <p className="aviso-confidencial" role="note">{AVISO_FICHA}</p>
         <Razao titulo="Dano moral coletivo: referência de arbitramento (seção 5.9)">
           <LinhaNumero numero={pk.dmc.origem === "referencia" ? pk.dmc.valor : null} />
@@ -313,7 +321,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
         ) : null}
         <ListaAvisos avisos={extras.problemas.filter((x) => avisoDeMargem(x.codigo))} titulo="Avisos da ficha" />
         <QuadroSensibilidadeBloco calcularQuadro={quadro} />
-      </section>
+      </details>
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarCaso(caso)} />
     </>
   );

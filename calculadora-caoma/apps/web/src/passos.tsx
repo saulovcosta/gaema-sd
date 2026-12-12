@@ -2,6 +2,7 @@
  * Os passos do módulo de desmatamento, na linguagem do Anexo V da NT 026/2026.
  * Esta tela só coleta entradas e mostra o que o núcleo devolve: nenhuma conta é feita aqui.
  */
+import { useCelular } from "./celular";
 import { AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
 import { CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
@@ -1124,8 +1125,13 @@ function Marcos({ caso, calculo, mudar }: PropsPasso): ReactNode {
   );
 }
 
+const SUBPASSOS_RITO = ["Áreas e lugar", "Circunstâncias", "Pacote e atribuição"] as const;
+
 function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
   const r = caso.rito;
+  const celular = useCelular();
+  const [sub, setSub] = useState(0);
+  const ver = (n: number): boolean => !celular || sub === n;
   type ChaveC = "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
   const perguntas: [ChaveC, string][] = [
     ["veredaAreaUmida", "A supressão atingiu vereda ou área úmida?"],
@@ -1149,6 +1155,13 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
         {rt.faixa === 1 ? ": rito simplificado, pacote fechado pelos Quadros A5 e A7." : rt.faixa === 2 ? ": rito tabelado com diagnóstico; o parecer define a técnica e o horizonte." : ": protocolo completo, com modelagem por atributo e perícia quando necessária."}{" "}
         {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
       </p>
+      {celular ? (
+        <p className="subpasso-indice" aria-live="polite">
+          Parte {sub + 1} de {SUBPASSOS_RITO.length}: {SUBPASSOS_RITO[sub]}
+        </p>
+      ) : null}
+      {ver(0) ? (
+      <>
       <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define, por si, a atribuição (NT 026/2026, seção 8.7).">
         <CampoNumero rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudar((c) => void (c.rito.areaAppHa = v))} />
         <CampoNumero rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudar((c) => void (c.rito.areaReservaLegalHa = v))} />
@@ -1193,11 +1206,17 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
           opcoes={(Object.keys(NOME_APTIDAO) as (typeof caso.pacote.aptidao)[]).map((k) => ({ valor: k, rotulo: NOME_APTIDAO[k]!.charAt(0).toUpperCase() + NOME_APTIDAO[k]!.slice(1), ...(k === "pastagem_plantada" ? { detalhe: "Padrão." } : {}) }))}
         />
       </Grupo>
+      </>
+      ) : null}
+      {ver(1) ? (
       <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
         {perguntas.map(([k, rotulo]) => (
           <CampoResposta key={k} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
         ))}
       </Grupo>
+      ) : null}
+      {ver(2) ? (
+      <>
       <Grupo titulo={extras.pacote.faixa === 1 ? "Pacote da faixa 1" : "Pacote (faixa 2, se o termo pré-precificar a trajetória)"} ajuda="Na faixa 1 o cálculo é um pacote fechado: fator do Quadro A5, compensação mínima implantada desde logo e saldo garantido até a recuperação pactuada (NT 026/2026, seções 5.1 e 8.2).">
         {extras.pacote.faixa === 2 ? <Marcar rotulo="Pré-precificar a trajetória (faixa 2)" valor={caso.pacote.prePrecificar} onChange={(v) => mudar((c) => void (c.pacote.prePrecificar = v))} /> : null}
         <Escolha
@@ -1228,6 +1247,24 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
         <BlocoRito rito={extras.rito} />
         <BlocoAtribuicao atribuicao={extras.atribuicao} />
       </div>
+      </>
+      ) : null}
+      {celular ? (
+        <div className="subpasso-navegacao">
+          {sub > 0 ? (
+            <button type="button" className="botao secundario" onClick={() => setSub(sub - 1)}>
+              Parte anterior
+            </button>
+          ) : (
+            <span />
+          )}
+          {sub < SUBPASSOS_RITO.length - 1 ? (
+            <button type="button" className="botao" onClick={() => setSub(sub + 1)}>
+              Continuar: {SUBPASSOS_RITO[sub + 1]}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "rito")} />
     </>
   );

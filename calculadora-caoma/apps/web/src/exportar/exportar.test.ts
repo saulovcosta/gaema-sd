@@ -49,6 +49,8 @@ function lerDoZip(zip: Buffer, nome: string): string {
   throw new Error(`arquivo ${nome} não encontrado no zip`);
 }
 
+const texto0 = (x: unknown): string => JSON.stringify(x);
+
 describe("Exportação em Word e PDF", () => {
   it("o DOCX da memória leva os números do caso", async () => {
     const buffer = await Packer.toBuffer(montarDocx(gerarMemoria(caso, calculo, META)));
@@ -67,8 +69,9 @@ describe("Exportação em Word e PDF", () => {
   it("a definição do PDF leva todos os blocos, na ordem, com título e rodapé", () => {
     for (const doc of [gerarMemoria(caso, calculo, META), gerarFicha(caso, calculo, META), gerarClausulas(caso, calculo, META)]) {
       const def = definicaoPdf(doc) as { content: unknown[]; footer: (a: number, b: number) => unknown };
-      // título, subtítulo e filete, mais um item por bloco
-      expect(def.content).toHaveLength(doc.blocos.length + 3);
+      // título, subtítulo e filete, mais um item por bloco; o título e o texto do Encerramento formam um item só
+      expect(def.content).toHaveLength(doc.blocos.length + 3 - 1);
+      expect(texto0(def.content)).toContain("ENCERRAMENTO");
       const texto = JSON.stringify(def.content);
       expect(texto).toContain(doc.titulo.toLocaleUpperCase("pt-BR"));
       expect(JSON.stringify(def.footer(1, 3))).toContain("Página 1 de 3");

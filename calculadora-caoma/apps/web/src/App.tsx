@@ -203,14 +203,14 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
         <div className="navegacao">
           {anterior ? (
             <Ligacao className="botao secundario" casoId={casoId} passo={anterior.id}>
-              Voltar: {anterior.curto}
+              Voltar<span className="passo-nome">: {anterior.curto}</span>
             </Ligacao>
           ) : (
             <span />
           )}
           {proximo ? (
             <Ligacao className="botao" casoId={casoId} passo={proximo.id}>
-              Seguir: {proximo.curto}
+              Avançar<span className="passo-nome">: {proximo.curto}</span>
             </Ligacao>
           ) : null}
         </div>

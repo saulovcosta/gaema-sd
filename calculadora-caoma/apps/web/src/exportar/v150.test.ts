@@ -154,3 +154,17 @@ describe("1.5.0, parte A: a memória não traz margem de negociação", () => {
     for (const termo of ["Trava de 35%", "R1", "Limite de viabilidade", "Componentes de conduta"]) expect(t, termo).toContain(termo);
   });
 });
+
+describe("1.5.0, parte G: páginas das memórias e hífen no PDF", () => {
+  it.skipIf(!temPdftotext)("9.1 até 14 páginas, incêndio até 9, mineração até 10; sem 'data- base' partido; última página com texto além do Encerramento", async () => {
+    const limites: Record<string, number> = { "desmatamento 9.1": 14, "desmatamento 9.2": 14, "incêndio NT 027": 9, "incêndio com resíduo": 9, "mineração NT 028": 10, "mineração com proveito": 10 };
+    for (const { nome, doc } of memoriasDosExemplos()) {
+      const { paginas, porPagina, texto } = await pdfEmTexto(doc);
+      expect(paginas, nome).toBeLessThanOrEqual(limites[nome] ?? 0);
+      expect(texto, nome).not.toMatch(/data-\s*\n\s*base|data- base/);
+      const ultima = (porPagina[paginas - 1] ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !/Quadra 202 Norte|CEP: 77\.006|^Página \d+ de \d+$/.test(l));
+      const antes = ultima.findIndex((l) => l === "ENCERRAMENTO");
+      expect(antes, `${nome}: a última página não pode ter só o Encerramento`).toBeGreaterThan(0);
+    }
+  }, 180000);
+});
