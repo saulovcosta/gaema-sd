@@ -4,7 +4,7 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
-import { avaliarRestauracaoAtiva, conferirCorrecao } from "./apoio";
+import { avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
@@ -653,6 +653,12 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         : "Escolha a técnica do projeto de compensação. Na triagem, o custo por hectare vem da tabela de referência assim que a técnica é escolhida.",
     );
   }
+  for (const [nome, partes] of [["recuperação", caso.recuperacao.tecnicas], ["compensação", caso.compensacao.tecnicas]] as const) {
+    if ((partes ?? []).length >= 2) {
+      const soma = somaTecnicas(partes);
+      if (partes.some((x) => x.fracao === null) || Math.abs(soma - 1) > 1e-6) L.erro(nome === "recuperação" ? "recuperar" : "compensacao", `tecnicas.${nome}`, `Técnicas combinadas na ${nome}: as técnicas marcadas somam ${num(soma * 100, 1)}% da área; a soma precisa dar 100%.`, "NT 026/2026, seção 5.4");
+    }
+  }
   conferirCorrecao(L, "recuperar", "Seção 5.4", caso.correcaoCustos);
   const custoComp = L.parametro("compensacao", "custoComp", "custo do projeto de compensação por hectare", comp.custoPorHa, {
     // Na triagem, sem técnica escolhida, o custo ainda não pôde vir da tabela: a pendência é a técnica.
@@ -673,7 +679,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   }
   if (tp !== null && tp > HORIZONTE_SIMPLES_ANOS) {
     const texto = `A contabilidade simples conta o ganho do projeto por ${HORIZONTE_SIMPLES_ANOS} anos; um projeto que leva ${numCurto(tp, 2)} anos para atingir o ganho não cabe nessa conta.`;
-    if (comp.contabilidade === "simples") L.erro("compensacao", "tp.simples", `${texto} Use a contabilidade com desconto.`, SECOES.fatorSimples);
+    if (comp.permanencia !== "permanente") L.erro("compensacao", "tp.simples", `${texto} Use a contabilidade com desconto.`, SECOES.fatorSimples);
   }
 
   let compensacao: ResultadoCompensacao | null = null;
@@ -747,7 +753,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       );
     }
 
-    const adotada = comp.contabilidade;
+    // Convenção temporal sem escolha na tela (versão 1.4.0): projeto permanente → contabilidade com desconto de
+    // 3% ao ano; sem proteção permanente → regra simples (NT 026/2026, seção 5.5 e Quadro A5).
+    const adotada: typeof comp.contabilidade = comp.permanencia === "permanente" ? "desconto" : "simples";
     const escolhido = adotada === "desconto" ? desconto : simples;
     if (adotada === "desconto" && !permanente && r > 0) {
       L.aviso(

@@ -89,8 +89,9 @@ const grupo = (page, nome) => page.getByRole("group", { name: nome, exact: true 
 async function parametro(page, nome, valor, fonte, data) {
   const g = grupo(page, nome);
   await g.getByLabel("Valor", { exact: true }).fill(valor);
-  if (fonte) await g.getByLabel("Fonte do valor").fill(fonte);
-  if (data) await g.getByLabel("Data-base").fill(data);
+  // 1.4.0: valor igual ao padrão das notas mantém o padrão, com a fonte da tabela; só o valor trocado pede fonte.
+  if (fonte && (await g.getByLabel("Fonte do valor").count())) await g.getByLabel("Fonte do valor").fill(fonte);
+  if (data && (await g.getByLabel("Data-base").count())) await g.getByLabel("Data-base").fill(data);
 }
 
 async function lerCenarios(page) {
@@ -137,7 +138,8 @@ const HIP = "Valor hipotético de teste";
 const D = "2026-12-10";
 
 async function preencherCaso91(page) {
-  // Passo 1
+  // Passo 2 (o passo 1 é a faixa)
+  await irAoPasso(page, "Onde e quanto");
   await page.getByLabel("Número do procedimento").fill("TESTE 0001/2026");
   await page.getByLabel("Polígono", { exact: true }).fill("P-01");
   await page.getByRole("radio", { name: /^Completo/ }).check();
@@ -160,17 +162,17 @@ async function preencherCaso91(page) {
   await page.getByLabel("Fonte do déficit, do prazo e do resíduo").fill(HIP);
   // Passo 4
   await irAoPasso(page, "Como recuperar");
-  await page.getByRole("radio", { name: "Condução da regeneração natural" }).check();
+  await grupo(page, "Técnica indicada pelo diagnóstico").getByRole("checkbox", { name: /^Condução da regeneração natural/ }).check();
   await parametro(page, "Custo da recuperação por hectare", "1.900", HIP, D);
   // Passo 5
   await irAoPasso(page, "Restauração adicional");
   await page.getByRole("radio", { name: /^Projeto em área equivalente/ }).check();
-  await page.getByRole("radio", { name: /^Com desconto de 3% ao ano/ }).check();
+  // 1.4.0: a convenção temporal decorre da proteção permanente, sem pergunta na tela.
   await page.getByLabel("Até quanto o projeto recupera dos serviços da vegetação").fill("90");
   await page.getByLabel("Em quantos anos o projeto chega lá").fill("15");
-  await page.getByRole("radio", { name: /^Permanente/ }).check();
+  await page.getByRole("radio", { name: /^Sim, por servidão ambiental averbada/ }).check();
   await page.getByLabel("Área do projeto").fill("5,0");
-  await grupo(page, "Técnica do projeto").getByRole("radio", { name: "Condução da regeneração natural" }).check();
+  await grupo(page, "Técnica do projeto").getByRole("checkbox", { name: /^Condução da regeneração natural/ }).check();
   await parametro(page, "Custo do projeto por hectare", "1900", HIP, D);
   await page.getByLabel("Fonte do ganho e do prazo do projeto").fill(HIP);
   // Passo 6
@@ -233,7 +235,7 @@ try {
 
   console.log("2. Exemplo da nota (seções 9.1 e 9.2) pelo botão");
   await page.getByRole("button", { name: /O mesmo caso, com revisão no marco/ }).click();
-  await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   let cen = await lerCenarios(page);
@@ -272,7 +274,7 @@ try {
 
   console.log("2b. Rótulos do desmatamento: tE, tA e dA, nunca t0, t1 ou d1");
   let proibidos = [];
-  for (const passo of ["Onde e quanto", "Desde quando", "Quanto se perdeu", "Como recuperar", "Restauração adicional", "Clima e carbono", "Proveito e dano moral", "Rito e atribuição", "Conferência", "Resultado", "Acompanhar os marcos"]) {
+  for (const passo of ["Faixa e atribuição", "Onde e quanto", "Desde quando", "Quanto se perdeu", "Como recuperar", "Restauração adicional", "Clima e carbono", "Proveito e dano moral", "Conferência", "Resultado", "Acompanhar os marcos"]) {
     await irAoPasso(page, passo);
     await page.waitForTimeout(80);
     const texto = await page.locator("body").innerText();
@@ -328,13 +330,13 @@ try {
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 6 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 7 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
   await page.getByRole("link", { name: "Meus casos" }).click();
   await page.locator('.modulo-abrir[data-modulo="desmatamento"]').click();
-  await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
   await axe(page, "passo 1 em branco");
   await preencherCaso91(page);
   await axe(page, "conferência preenchida");
@@ -401,7 +403,7 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 6/).waitFor();
+  await page.getByText(/convertido para o esquema 7/).waitFor();
   conferir("aviso de migração do esquema 1 para o 4", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
@@ -416,18 +418,22 @@ try {
 
   console.log("10. Modo de triagem (padrões da tabela)");
   await page.locator('.modulo-abrir[data-modulo="desmatamento"]').click();
-  await page.getByRole("radio", { name: /^Triagem/ }).check();
+  await irAoPasso(page, "Onde e quanto");
+  await page.getByRole("radio", { name: /^Simples/ }).check();
   await page.getByLabel("Área atingida").fill("10");
   await page.getByLabel("Vegetação que havia (fitofisionomia)").selectOption({ label: "Cerrado denso, típico e ralo" });
   await irAoPasso(page, "Como recuperar");
-  await page.getByRole("radio", { name: "Condução da regeneração natural" }).check();
+  await grupo(page, "Técnica indicada pelo diagnóstico").getByRole("checkbox", { name: /^Condução da regeneração natural/ }).check();
   const custo = grupo(page, "Custo da recuperação por hectare");
   conferir("triagem: custo da condução vem da tabela (1.898,15, Portaria corrigida pelo IPCA)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1898,15"));
-  conferir("triagem: valor da tabela fica travado", (await custo.getByLabel("Valor", { exact: true }).getAttribute("readonly")) !== null);
+  conferir("simples: padrão marcado, sem campo de fonte (a fonte aparece em letra pequena)", (await custo.getByLabel("Fonte do valor").count()) === 0 && /Padrão das notas/.test(await custo.innerText()));
   conferir("triagem: mostra tabela e versão", /custos-portaria-118-ipca, versão 2026\.12-ipca-2026-09/.test(await custo.innerText()));
+  await custo.getByLabel("Valor", { exact: true }).fill("2000");
+  conferir("simples: trocar o padrão abre o campo de fonte", (await custo.getByLabel("Fonte do valor").count()) === 1);
+  await custo.getByLabel("Fonte do valor").fill("Orçamento do caso (teste)");
   await irAoPasso(page, "Clima e carbono");
   conferir("triagem: estoque de 39,92 tC/ha", await aguardarValor(grupo(page, "Estoque de carbono").getByLabel("Valor", { exact: true }), "39,92"));
-  conferir("triagem: câmbio sem padrão", (await grupo(page, "Câmbio").getByLabel("Valor", { exact: true }).inputValue()) === "");
+  conferir("simples: câmbio de referência divulgado com a calculadora (PTAX de 30/11/2026)", (await grupo(page, "Câmbio").getByLabel("Valor", { exact: true }).inputValue()) === "5,5501");
   await axe(page, "triagem, clima");
 
   console.log("11. Módulo de incêndio (NT 027/2026)");
@@ -504,10 +510,11 @@ try {
   conferir("primeiro Tab leva ao atalho para o conteúdo", (await page.evaluate(() => document.activeElement?.textContent?.trim())) === "Ir para o conteúdo");
   await page.locator('.modulo-abrir[data-modulo="desmatamento"]').focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
   await page.waitForTimeout(100);
   conferir("ao trocar de passo, o foco vai para o título", (await page.evaluate(() => document.activeElement?.tagName)) === "H1");
-  await page.getByRole("radio", { name: /^Triagem/ }).focus();
+  await irAoPasso(page, "Onde e quanto");
+  await page.getByRole("radio", { name: /^Simples/ }).focus();
   await page.keyboard.press("ArrowDown");
   conferir("opções mudam pelas setas", await page.getByRole("radio", { name: /^Completo/ }).isChecked());
   await page.getByRole("link", { name: /^Seguir:/ }).focus();
@@ -546,9 +553,9 @@ try {
   await m.getByRole("heading", { level: 1 }).waitFor();
   await semRolagemLateral(m, "início no celular");
   await m.getByRole("button", { name: /O mesmo caso, com revisão no marco/ }).click();
-  await m.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
+  await m.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
   await semRolagemLateral(m, "passo 1 no celular");
-  for (const passo of ["Quanto se perdeu", "Restauração adicional", "Clima e carbono", "Rito e atribuição", "Acompanhar os marcos", "Resultado"]) {
+  for (const passo of ["Quanto se perdeu", "Restauração adicional", "Clima e carbono", "Faixa e atribuição", "Acompanhar os marcos", "Resultado"]) {
     await irAoPasso(m, passo);
     await m.waitForTimeout(150);
     await semRolagemLateral(m, `${passo} no celular`);

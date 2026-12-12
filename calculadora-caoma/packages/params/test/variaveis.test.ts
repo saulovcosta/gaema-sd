@@ -54,7 +54,8 @@ const ATIVA = (areaLesadaHa: number, areaReceptoraHa: number): RestauracaoAtiva 
 });
 
 /** Só identificam o arquivo; não são entradas do cálculo. */
-const SEM_EFEITO_ESPERADO = new Set(["schemaVersion", "modulo", "nota", "id"]);
+/** compensacao.contabilidade: desde a versão 1.4.0 decorre da proteção permanente, sem escolha na tela. */
+const SEM_EFEITO_ESPERADO = new Set(["schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade"]);
 
 function saida(caso: Caso): string {
   const c = caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso;

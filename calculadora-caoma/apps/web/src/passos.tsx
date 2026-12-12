@@ -2,9 +2,9 @@
  * Os passos do módulo de desmatamento, na linguagem do Anexo V da NT 026/2026.
  * Esta tela só coleta entradas e mostra o que o núcleo devolve: nenhuma conta é feita aqui.
  */
-import { AJUDA_RESTAURACAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
+import { AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -72,7 +72,7 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           valor={caso.modo}
           onChange={(v) => mudar((c) => void (c.modo = v))}
           opcoes={[
-            { valor: "triagem", rotulo: "Triagem", detalhe: "Usa os fatores e os valores de referência do Anexo III da nota. Só para dano de pequena extensão, fora de área úmida e de preservação permanente. Não dispensa o diagnóstico mínimo." },
+            { valor: "triagem", rotulo: "Simples (padrões das notas)", detalhe: "Usa os fatores e os valores de referência do Anexo III da nota. Só para dano de pequena extensão, fora de área úmida e de preservação permanente. Não dispensa o diagnóstico mínimo." },
             { valor: "completo", rotulo: "Completo", detalhe: "Todos os valores podem ser editados, e cada um pede a fonte." },
           ]}
         />
@@ -174,6 +174,15 @@ function Quando({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         />
         <CampoData rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva." />
         <CampoTexto rotulo="Fonte desta data" valor={caso.marcos.fonteT1} onChange={(v) => mudar((c) => void (c.marcos.fonteT1 = v))} />
+      </Grupo>
+      <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o isolamento comprovado (NT 026/2026, seção 8.2). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
+        <Marcar rotulo="A área não foi isolada" valor={caso.pacote.isolamento.naoIsolada} onChange={(v) => mudar((c) => void (c.pacote.isolamento.naoIsolada = v))} />
+        {!caso.pacote.isolamento.naoIsolada ? (
+          <>
+            <CampoData rotulo="Data do isolamento comprovado" valor={caso.pacote.isolamento.data} onChange={(v) => mudar((c) => void (c.pacote.isolamento.data = v))} />
+            <CampoTexto rotulo="Prova do isolamento" valor={caso.pacote.isolamento.prova} onChange={(v) => mudar((c) => void (c.pacote.isolamento.prova = v))} exemplo="Fotografias georreferenciadas, vistoria ou imagem…" />
+          </>
+        ) : null}
       </Grupo>
       {calculo.perda ? (
         <Razao titulo="Tempo decorrido">
@@ -303,7 +312,18 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
   return (
     <>
       <Grupo titulo="Recuperação da própria área" ajuda="A recuperação da área atingida é obrigação de fazer. O custo dela não se soma ao que é pago em dinheiro.">
-        <Escolha rotulo="Técnica indicada pelo diagnóstico" valor={caso.recuperacao.tecnica} opcoes={TECNICAS} onChange={(v) => mudar((c) => void (c.recuperacao.tecnica = v))} />
+        <CamposTecnicas<Tecnica>
+          rotulo="Técnica indicada pelo diagnóstico"
+          tecnica={caso.recuperacao.tecnica}
+          partes={caso.recuperacao.tecnicas ?? []}
+          onChange={(t, partes) =>
+            mudar((c) => {
+              c.recuperacao.tecnica = t;
+              c.recuperacao.tecnicas = partes;
+              if (c.recuperacao.custoPorHa.tabela) c.recuperacao.custoPorHa = { valor: null, fonte: "", dataBase: null, tabela: null };
+            })
+          }
+        />
         <CampoParametro
           rotulo="Custo da recuperação por hectare"
           unidade="R$/ha"
@@ -351,26 +371,22 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
             { valor: "dinheiro", rotulo: "Custo do projeto, em dinheiro", detalhe: "Paga-se a área de compensação multiplicada pelo custo por hectare." },
           ]}
         />
-        <Escolha
-          rotulo="Como comparar a perda e o ganho ao longo do tempo"
-          valor={caso.compensacao.contabilidade}
-          onChange={(v) => mudar((c) => void (c.compensacao.contabilidade = v))}
-          opcoes={[
-            { valor: "desconto", rotulo: "Com desconto de 3% ao ano", detalhe: "Os anos mais distantes pesam menos. A conta parte da data do acordo." },
-            { valor: "simples", rotulo: "Simples, em 30 anos", detalhe: "Todos os anos pesam igual, e o ganho do projeto é contado por 30 anos." },
-          ]}
-        />
       </Grupo>
       <Grupo titulo="O projeto de compensação">
         <CampoNumero rotulo="Até quanto o projeto recupera dos serviços da vegetação" percentual valor={caso.compensacao.ganho} onChange={(v) => mudar((c) => void (c.compensacao.ganho = v))} ajuda="De 0% a 100% da função da vegetação de referência. Na nota, este número é o ganho (g)." />
         <CampoNumero rotulo="Em quantos anos o projeto chega lá" unidade="anos" valor={caso.compensacao.prazoAnos} onChange={(v) => mudar((c) => void (c.compensacao.prazoAnos = v))} ajuda="Na nota, este prazo é o tp." />
         <Escolha
-          rotulo="Duração do projeto"
+          rotulo="Proteção permanente da área compensatória"
           valor={caso.compensacao.permanencia}
-          onChange={(v) => mudar((c) => void (c.compensacao.permanencia = v))}
+          onChange={(v) =>
+            mudar((c) => {
+              c.compensacao.permanencia = v;
+              c.compensacao.contabilidade = v === "permanente" ? "desconto" : "simples";
+            })
+          }
           opcoes={[
-            { valor: "permanente", rotulo: "Permanente", detalhe: "Área protegida sem prazo final." },
-            { valor: "trinta_anos", rotulo: "30 anos", detalhe: "O ganho é contado só até o trigésimo ano." },
+            { valor: "permanente", rotulo: "Sim, por servidão ambiental averbada (padrão)", detalhe: "Contabilidade com desconto de 3% ao ano e projeto permanente (Quadro A5)." },
+            { valor: "trinta_anos", rotulo: "Não", detalhe: "Regra simples: 20,25 hectares-ano por hectare de projeto; resíduo ÷ 0,9." },
           ]}
         />
         <CampoNumero
@@ -394,7 +410,18 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
             Usar a mesma técnica da recuperação
           </button>
         ) : null}
-        <Escolha rotulo="Técnica do projeto" valor={caso.compensacao.tecnica} opcoes={TECNICAS} onChange={(v) => mudar((c) => void (c.compensacao.tecnica = v))} />
+        <CamposTecnicas<Tecnica>
+          rotulo="Técnica do projeto"
+          tecnica={caso.compensacao.tecnica}
+          partes={caso.compensacao.tecnicas ?? []}
+          onChange={(t, partes) =>
+            mudar((c) => {
+              c.compensacao.tecnica = t;
+              c.compensacao.tecnicas = partes;
+              if (partes.length >= 2 && c.compensacao.custoPorHa.tabela) c.compensacao.custoPorHa = { valor: null, fonte: "", dataBase: null, tabela: null };
+            })
+          }
+        />
         <CampoParametro
           rotulo="Custo do projeto por hectare"
           unidade="R$/ha"
@@ -733,8 +760,35 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           ]}
           onChange={(v) => mudar((c) => void (c.danoMoral.referencia.fv = v === "" ? null : Number(v)))}
         />
-        <CampoNumero rotulo="Integridade do imóvel na adesão (Fi, de 0,85 a 1,25)" valor={ref.fi} onChange={(v) => mudar((c) => void (c.danoMoral.referencia.fi = v))} ajuda="Na faixa 3, a referência não recebe Fi." />
-        <CampoNumero rotulo="Ajustes de conduta somados (r, até 0,25)" valor={ref.ajusteConduta} onChange={(v) => mudar((c) => void (c.danoMoral.referencia.ajusteConduta = v))} ajuda="Integridade e ajustes, somados, não reduzem a referência em mais de 35%. Na faixa 3, não se aplicam." />
+        <Selecao
+          rotulo="Integridade do imóvel na data da adesão (Fi)"
+          valor={ref.fi === null ? "" : [0.85, 1, 1.25].includes(ref.fi) ? String(ref.fi) : "outro"}
+          opcoes={[
+            { valor: "", rotulo: "Escolha" },
+            { valor: "0.85", rotulo: "0,85: imóvel íntegro" },
+            { valor: "1", rotulo: "1,0: fator neutro (exemplo da seção 9.1)" },
+            { valor: "1.25", rotulo: "1,25: alto risco" },
+            { valor: "outro", rotulo: "Outro valor entre 0,85 e 1,25" },
+          ]}
+          onChange={(v) => mudar((c) => void (c.danoMoral.referencia.fi = v === "" ? null : v === "outro" ? (c.danoMoral.referencia.fi ?? 1) : Number(v)))}
+          ajuda="A nota fixa os extremos: 0,85 para imóvel íntegro e 1,25 para alto risco (NT 026/2026, seção 5.9). Na faixa 3, a referência não recebe Fi."
+        />
+        {ref.fi !== null && ![0.85, 1, 1.25].includes(ref.fi) ? <CampoNumero rotulo="Fi (de 0,85 a 1,25)" valor={ref.fi} onChange={(v) => mudar((c) => void (c.danoMoral.referencia.fi = v))} /> : null}
+        <fieldset className="escolha">
+          <legend>Componentes de conduta (r)</legend>
+          <p className="ajuda">Marque os que se aplicam. A soma não passa de 0,25, e a trava de 35% continua a valer com Fi. Os provisórios tornam-se exigíveis no marco se não confirmados (NT 026/2026, seção 5.9). Na faixa 3, não se aplicam.</p>
+          <div className="opcoes">
+            {COMPONENTES_CONDUTA.map((k) => (
+              <label key={k.id} className="opcao">
+                <input type="checkbox" checked={ref.conduta?.[k.id] ?? false} onChange={(e) => mudar((c) => void (c.danoMoral.referencia.conduta[k.id] = e.target.checked))} />
+                <span>
+                  <span className="opcao-rotulo">{k.rotulo}</span>
+                  <span className="opcao-detalhe">{num(k.peso, 2)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <CampoParametro
           rotulo="Piso em reais (um salário mínimo convertido em valor fixo na data-base)"
           unidade="R$"
@@ -1088,8 +1142,17 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
     ["maisDeUmaComarca", "A supressão alcança mais de uma comarca?"],
     ["fogoAssociado", "Há fogo associado ao desmatamento nas mesmas poligonais?"],
   ];
+  const rt = extras.rito;
   return (
     <>
+      <p className={`nota-lateral faixa-topo${rt.faixa === 1 ? " ok" : ""}`} role="status" aria-live="polite" data-faixa={rt.faixa}>
+        <strong>
+          Faixa {rt.faixa}
+          {rt.definitiva ? "" : " (provisória)"}
+        </strong>
+        {rt.faixa === 1 ? ": rito simplificado, pacote fechado pelos Quadros A5 e A7." : rt.faixa === 2 ? ": rito tabelado com diagnóstico; o parecer define a técnica e o horizonte." : ": protocolo completo, com modelagem por atributo e perícia quando necessária."}{" "}
+        {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
+      </p>
       <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define, por si, a atribuição (NT 026/2026, seção 8.7).">
         <CampoNumero rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudar((c) => void (c.rito.areaAppHa = v))} />
         <CampoNumero rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudar((c) => void (c.rito.areaReservaLegalHa = v))} />
@@ -1097,10 +1160,62 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
         <CampoNumero rotulo="Soma das supressões irregulares no mesmo imóvel, incluída esta" unidade="ha" valor={r.areaIrregularImovelHa} onChange={(v) => mudar((c) => void (c.rito.areaIrregularImovelHa = v))} ajuda="Para o Gaema, que mede o limite de 100 ha pelo que o imóvel contém (Portaria GAEMA nº 001/2026, art. 4º, caput). Sem esse dado, a atribuição do Gaema fica pendente." />
         <CampoTexto rotulo="Fonte das áreas" valor={r.fonteAreas} onChange={(v) => mudar((c) => void (c.rito.fonteAreas = v))} exemplo="CAR, laudo, imagem e data" />
       </Grupo>
+      <Grupo titulo="Uso atual e lugar" ajuda="O uso atual entra na faixa (lavoura leva à faixa 2) e no grau de alteração do dano moral coletivo; o município busca o Valor da Terra Nua na tabela de 2026 da Receita Federal.">
+        <Escolha
+          rotulo="Uso atual da área"
+          valor={caso.pacote.usoAtual}
+          onChange={(v) => mudar((c) => void (c.pacote.usoAtual = v))}
+          opcoes={[
+            { valor: "pastagem", rotulo: "Pastagem" },
+            { valor: "lavoura", rotulo: "Lavoura", detalhe: "Leva à faixa 2: a técnica sai do parecer." },
+            { valor: "abandono", rotulo: "Abandono" },
+            { valor: "outro", rotulo: "Outro" },
+          ]}
+        />
+        <Selecao
+          rotulo="Município"
+          valor={caso.pacote.municipio ?? ""}
+          opcoes={[{ valor: "", rotulo: "Escolha" }, ...municipiosVtn(TABELAS).map((m) => ({ valor: m, rotulo: m }))]}
+          onChange={(v) => mudar((c) => void (c.pacote.municipio = v || null))}
+          ajuda={`${TABELAS.vtn.linhas.length} municípios do Tocantins na tabela de 2026 da Receita Federal. Fora dela, vale a média estadual citada na NT 026/2026, seção 7.2.`}
+        />
+        <Escolha
+          rotulo="Aptidão do Valor da Terra Nua"
+          valor={caso.pacote.aptidao}
+          onChange={(v) => mudar((c) => void (c.pacote.aptidao = v))}
+          opcoes={(Object.keys(NOME_APTIDAO) as (typeof caso.pacote.aptidao)[]).map((k) => ({ valor: k, rotulo: NOME_APTIDAO[k]!.charAt(0).toUpperCase() + NOME_APTIDAO[k]!.slice(1), ...(k === "pastagem_plantada" ? { detalhe: "Padrão." } : {}) }))}
+        />
+      </Grupo>
       <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
         {perguntas.map(([k, rotulo]) => (
           <CampoResposta key={k} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
         ))}
+      </Grupo>
+      <Grupo titulo={extras.pacote.faixa === 1 ? "Pacote da faixa 1" : "Pacote (faixa 2, se o termo pré-precificar a trajetória)"} ajuda="Na faixa 1 o cálculo é um pacote fechado: fator do Quadro A5, compensação mínima implantada desde logo e saldo garantido até a recuperação pactuada (NT 026/2026, seções 5.1 e 8.2).">
+        {extras.pacote.faixa === 2 ? <Marcar rotulo="Pré-precificar a trajetória (faixa 2)" valor={caso.pacote.prePrecificar} onChange={(v) => mudar((c) => void (c.pacote.prePrecificar = v))} /> : null}
+        <Escolha
+          rotulo="Recuperação pactuada"
+          valor={String(caso.pacote.recuperacaoPactuada) as "10" | "15" | "25"}
+          onChange={(v) => mudar((c) => void (c.pacote.recuperacaoPactuada = Number(v) as 10 | 15 | 25))}
+          opcoes={[
+            { valor: "10", rotulo: "10 anos" },
+            { valor: "15", rotulo: "15 anos", detalhe: "Padrão (Quadro A5)." },
+            { valor: "25", rotulo: "25 anos" },
+          ]}
+        />
+        <Escolha
+          rotulo="Resultado do marco de cobertura"
+          valor={caso.pacote.marcoCobertura}
+          onChange={(v) => mudar((c) => void (c.pacote.marcoCobertura = v))}
+          opcoes={[
+            { valor: "nao_verificado", rotulo: "Ainda não verificado" },
+            { valor: "atingido", rotulo: "Indicador atingido no prazo", detalhe: "O saldo garantido se extingue." },
+            { valor: "nao_atingido", rotulo: "Não atingido", detalhe: "Implanta-se a diferença." },
+            { valor: "lenta", rotulo: "Trajetória lenta", detalhe: "Implanta-se a diferença até a coluna de 25 anos." },
+          ]}
+        />
+        <Marcar rotulo="O responsável alega incapacidade de pagamento" valor={caso.pacote.alegaIncapacidade} onChange={(v) => mudar((c) => void (c.pacote.alegaIncapacidade = v))} ajuda="O limite passa a ser o caixa documentado no período do parcelamento, quando menor que o Valor da Terra Nua da área (seção 7.2)." />
+        {extras.pacote.faixa === 1 ? <Marcar rotulo="Pagar a parcela climática em dinheiro" valor={caso.pacote.climaEmDinheiro} onChange={(v) => mudar((c) => void (c.pacote.climaEmDinheiro = v))} ajuda="Padrão da faixa 1: em espécie, pela conta de carbono medida nos marcos." /> : null}
       </Grupo>
       <div className="rito-atribuicao">
         <BlocoRito rito={extras.rito} />
@@ -1113,6 +1228,7 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
 
 /** Passos 1 a 8. O passo 9 (resultado) e a página de marcos são montados em App.tsx. */
 export const PASSOS: DefinicaoPasso[] = [
+  { id: "rito", curto: "Faixa e atribuição", pergunta: "Qual a faixa do caso e quem atua?", explicacao: "Informe as áreas por regime e responda às circunstâncias por clique. A faixa e o motivo aparecem logo abaixo; as perguntas seguintes dependem dela.", Tela: Rito },
   { id: "onde", curto: "Onde e quanto", pergunta: "Onde e quanto?", explicacao: "Meça a área atingida e diga que vegetação havia.", Tela: Onde },
   { id: "quando", curto: "Desde quando", pergunta: "Desde quando?", explicacao: "Fixe a data do evento e a data do acordo ou do ajuizamento.", Tela: Quando },
   { id: "perda", curto: "Quanto se perdeu", pergunta: "Quanto se perdeu?", explicacao: "Diga, de 0% a 100%, quanto dos serviços da vegetação foi perdido, quanto tempo leva para recuperar e o que não volta.", Tela: Perda },
@@ -1120,7 +1236,6 @@ export const PASSOS: DefinicaoPasso[] = [
   { id: "compensacao", curto: "Restauração adicional", pergunta: "Como compensar esse tempo de perda?", explicacao: "Com área nova, recuperada em lugar equivalente. Se a compensação for paga em dinheiro, paga-se o custo do projeto.", Tela: Compensacao },
   { id: "clima", curto: "Clima e carbono", pergunta: "E o clima?", explicacao: "Informe o preço, o dólar e o carbono que havia. A forma de cumprir (dinheiro ou conta de carbono) aparece no Resultado, em três cenários.", Tela: Clima },
   { id: "proveito", curto: "Proveito e dano moral", pergunta: "O responsável lucrou? Há dano moral coletivo?", explicacao: "Some o ganho provado e, se for o caso, motive o dano moral coletivo.", Tela: Proveito },
-  { id: "rito", curto: "Rito e atribuição", pergunta: "Qual o rito e quem atua?", explicacao: "Responda às circunstâncias. A faixa do rito e a atribuição sugerida aparecem separadas, cada uma com a regra e a fonte.", Tela: Rito },
   { id: "conferencia", curto: "Conferência", pergunta: "Algo foi contado duas vezes? O resultado é plausível?", explicacao: "Passe a soma pela matriz de não duplicidade e compare com o valor da terra.", Tela: Conferencia },
 ];
 

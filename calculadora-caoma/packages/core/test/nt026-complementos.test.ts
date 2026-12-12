@@ -206,7 +206,13 @@ describe("Rito e atribuição do desmatamento (seções 5.1 e 8.7)", () => {
     expect(e.atribuicao.sugestoes.map((s) => s.orgao)).toEqual(["local"]);
   });
   it("área não informada: não apurado, nunca 'não'", () => {
-    const e = ex(com91(() => undefined));
+    const e = ex(
+      com91((c) => {
+        c.rito.areaAppHa = null;
+        c.rito.areaReservaLegalHa = null;
+        c.rito.areaSemAutorizacaoHa = null;
+      }),
+    );
     expect(e.rito.definitiva).toBe(false);
     expect(e.atribuicao.sugestoes[0]?.situacao).toBe("pendente");
   });

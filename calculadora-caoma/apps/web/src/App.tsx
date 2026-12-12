@@ -2,7 +2,7 @@
 import {
   aplicarReferenciasIncendio,
   aplicarReferenciasMineracao,
-  aplicarTriagem,
+  aplicarPadroesDasNotas,
   calcularCaso,
   calcularExtrasDesmatamento,
   calcularIncendio,
@@ -10,12 +10,13 @@ import {
   clonarCaso,
   importarQualquer,
   MODULOS,
+  parametroDaTabela,
   precoMinimoDaTabela,
   VERSAO_ESQUEMA,
   VERSAO_ESQUEMA_INCENDIO,
   VERSAO_ESQUEMA_MINERACAO,
 } from "@caoma/core";
-import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
+import type { Aviso, Calculo, Caso, Parametro, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gravarCaso, lerCaso, prepararSalvamento } from "./armazenamento";
@@ -45,6 +46,17 @@ interface Config<C, R> {
   calcular: (c: C) => R;
   avisos: (r: R) => Aviso[];
   rotuloModo: (c: C) => string;
+  /** Botão "Usar padrões das notas": preenche o que as notas tabelam, sem trocar valor digitado. */
+  padroes: (c: C) => C;
+}
+
+/** Câmbio de referência divulgado com a calculadora, só onde o campo está vazio. */
+function comCambio<C extends { clima: { cambio: Parametro } }>(c: C): C {
+  if (c.clima.cambio.valor === null) {
+    const ref = parametroDaTabela(TABELAS.preco, "cambio");
+    if (ref) c.clima.cambio = ref;
+  }
+  return c;
 }
 
 interface CalcDesmatamento {
@@ -67,19 +79,21 @@ const PASSO_RESULTADO: DefinicaoPasso = {
 const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   modulo: "desmatamento",
   passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
-  preparar: (c) => (c.modo === "triagem" ? aplicarTriagem(c, TABELAS) : c),
+  preparar: (c) => (c.modo === "triagem" ? aplicarPadroesDasNotas(c, TABELAS) : c),
+  padroes: (c) => aplicarPadroesDasNotas(c, TABELAS),
   calcular: (c) => {
     const calculo = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
     return { calculo, extras: calcularExtrasDesmatamento(c, calculo) };
   },
   avisos: (r) => [...r.calculo.problemas, ...r.extras.problemas],
-  rotuloModo: (c) => (c.modo === "triagem" ? "Modo de triagem" : "Modo completo"),
+  rotuloModo: (c) => (c.modo === "triagem" ? "Modo simples" : "Modo completo"),
 };
 
 const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>> = {
   modulo: "incendio",
   passos: PASSOS_INCENDIO,
   preparar: (c) => aplicarReferenciasIncendio(c, TABELAS),
+  padroes: (c) => comCambio(aplicarReferenciasIncendio(c, TABELAS)),
   calcular: calcularIncendio,
   avisos: (r) => r.problemas,
   rotuloModo: () => "Incêndio florestal",
@@ -89,6 +103,7 @@ const CONFIG_MINERACAO: Config<CasoMineracao, ReturnType<typeof calcularMineraca
   modulo: "mineracao",
   passos: PASSOS_MINERACAO,
   preparar: (c) => aplicarReferenciasMineracao(c, TABELAS),
+  padroes: (c) => comCambio(aplicarReferenciasMineracao(c, TABELAS)),
   calcular: calcularMineracao,
   avisos: (r) => r.problemas,
   rotuloModo: () => "Mineração ilegal",
@@ -151,6 +166,16 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
               {MODULOS[config.modulo].nota}. {config.rotuloModo(caso)}
             </span>
           </p>
+          <button
+            type="button"
+            className="botao secundario padroes"
+            onClick={() => {
+              setCaso((anterior) => config.preparar(config.padroes(JSON.parse(JSON.stringify(anterior)) as C)));
+              setGravado("Padrões das notas aplicados onde o campo estava vazio. Valores digitados foram mantidos.");
+            }}
+          >
+            Usar padrões das notas
+          </button>
           <ol>
             {passos.map((p, i) => {
               const s = situacao(avisos, p.id);

@@ -9,7 +9,7 @@
 import { deducaoVazia, TIPOS_DEDUCAO, type DeducaoOutraEsfera, type TipoDeducao } from "./apoio";
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
-import type { CompensacaoModulo, CorrecaoIpca, RestauracaoAtiva } from "./apoio";
+import type { CompensacaoModulo, CorrecaoIpca, ParteTecnica, RestauracaoAtiva } from "./apoio";
 import type { PacoteCaso } from "./pacote";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
@@ -173,6 +173,8 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.compensacao.snuc.areaCumpridaHa = numeroOuNulo(c.compensacao.snuc.areaCumpridaHa);
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
+  c.recuperacao.tecnicas = normalizarTecnicas((c.recuperacao as unknown as Objeto).tecnicas);
+  c.compensacao.tecnicas = normalizarTecnicas((c.compensacao as unknown as Objeto).tecnicas);
   c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
   c.recuperacao.custoPorHa = trocarTabelaAntiga(c.recuperacao.custoPorHa, avisos, "da recuperação");
   c.compensacao.custoPorHa = trocarTabelaAntiga(c.compensacao.custoPorHa, avisos, "da restauração adicional");
@@ -327,8 +329,10 @@ function migrar1para2(v1: Objeto): Objeto {
       tecnica: escolher(v1.tecnica, TECNICAS, null),
       custoPorHa: par(v1.custoRecuperacaoPorHa, v1.fonteCusto, true),
       monitoramento: { valor: null, fonte: "", dataBase: null, tabela: null },
+      tecnicas: [],
     },
     compensacao: {
+      tecnicas: [],
       forma: projeto.emDinheiro === true ? "dinheiro" : "especie",
       contabilidade: projeto.contabilidadeSimples === true ? "simples" : "desconto",
       areaProjetoHa: numeroOuNulo(projeto.areaHa),
@@ -580,6 +584,7 @@ function normalizarCompensacaoModulo(comp: CompensacaoModulo, avisos: string[]):
   if (at && typeof at.fator === "number" && at.fator !== 1) avisos.push("O arquivo trazia um fator de atualização livre do custo da compensação. A referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA: para outra data, informe o mês e o número-índice do IPCA.");
   delete bruto.atualizacao;
   comp.correcao = normalizarCorrecao(bruto.correcao);
+  comp.tecnicas = normalizarTecnicas(bruto.tecnicas);
   comp.custoPorHa = normalizarParametro(comp.custoPorHa);
   comp.custoPorHa = trocarTabelaAntiga(comp.custoPorHa, avisos, "da compensação");
 }
@@ -613,6 +618,12 @@ function normalizarRestauracao(r: RestauracaoAtiva): RestauracaoAtiva {
   numerosOuNulo(r, ["areaLesadaHa", "areaReceptoraHa", "ganhoRelativo"]);
   for (const k of ["diagnosticoReceptora", "marcos", "parecerGanho"] as const) r[k] = typeof r[k] === "string" ? r[k] : "";
   return r;
+}
+
+/** Técnicas combinadas (versão 1.4.0): só condução, semeadura ou plantio, cada uma com a fração da área. */
+function normalizarTecnicas(x: unknown): ParteTecnica[] {
+  if (!Array.isArray(x)) return [];
+  return x.filter(ehObjeto).map((t) => ({ tecnica: escolher(t.tecnica, ["conducao", "semeadura", "plantio"] as const, "conducao"), fracao: numeroOuNulo(t.fracao) }));
 }
 
 function normalizarCorrecao(x: unknown): CorrecaoIpca {

@@ -2,7 +2,7 @@
  * Modo de triagem: aplica ao caso os padrões das tabelas versionadas (packages/params).
  * O núcleo só conhece o FORMATO das tabelas; trocar a tabela não exige mexer no código.
  */
-import { custoPortariaCorrigido, type CorrecaoIpca, type TabelaCustosIpca } from "./apoio";
+import { custoCombinado, custoPortariaCorrigido, type CorrecaoIpca, type ParteTecnica, type TabelaCustosIpca } from "./apoio";
 import type { Caso, Formacao, Parametro, Tecnica } from "./tipos";
 
 export interface ItemTabela {
@@ -92,8 +92,10 @@ export function aplicarTriagem(caso: Caso, tabelas: TabelasTriagem): Caso {
   const formacao = c.fitofisionomia.formacao;
 
   const cr = c.correcaoCustos ?? null;
-  c.recuperacao.custoPorHa = aplicar(c.recuperacao.custoPorHa, custo(tabelas, formacao, c.recuperacao.tecnica, cr));
-  c.compensacao.custoPorHa = aplicar(c.compensacao.custoPorHa, custo(tabelas, formacao, c.compensacao.tecnica, cr));
+  const custoOuCombinado = (tecnica: Tecnica | null, partes: ParteTecnica[] | undefined): Parametro | null =>
+    (partes ?? []).length >= 2 ? custoCombinado(tabelas.custos as unknown as TabelaCustosIpca, formacao, partes ?? [], cr).param : custo(tabelas, formacao, tecnica, cr);
+  c.recuperacao.custoPorHa = aplicar(c.recuperacao.custoPorHa, custoOuCombinado(c.recuperacao.tecnica, c.recuperacao.tecnicas));
+  c.compensacao.custoPorHa = aplicar(c.compensacao.custoPorHa, custoOuCombinado(c.compensacao.tecnica, c.compensacao.tecnicas));
   c.conferencia.custoPlantioPorHa = aplicar(c.conferencia.custoPlantioPorHa, custo(tabelas, formacao, "plantio", cr));
 
   c.clima.preco = aplicar(c.clima.preco, parametroDaTabela(tabelas.preco, "preco_minimo_usd"));

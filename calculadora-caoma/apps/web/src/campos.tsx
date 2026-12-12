@@ -208,8 +208,9 @@ export function CampoParametro(
     percentual?: boolean;
   },
 ): ReactNode {
+  // Padrão das notas: aparece marcado, com a fonte em letra pequena. Trocar o valor abre o campo de fonte;
+  // quem não troca não precisa informar fonte (versão 1.4.0).
   const daTabela = p.parametro.tabela !== null;
-  const travado = p.modo === "triagem" && daTabela;
   return (
     <fieldset className="parametro">
       <legend>{p.rotulo}</legend>
@@ -219,27 +220,25 @@ export function CampoParametro(
           valor={p.parametro.valor}
           unidade={p.unidade}
           percentual={p.percentual}
-          somenteLeitura={travado}
           onChange={(v) => p.onChange(editarParametro(p.parametro, { valor: v }))}
           ajuda={p.ajuda}
         />
-        {travado ? null : (
+        {daTabela ? null : (
           <CampoTexto
             rotulo="Fonte do valor"
             valor={p.parametro.fonte}
             onChange={(v) => p.onChange(editarParametro(p.parametro, { fonte: v }))}
-            exemplo="Documento, laudo ou tabela, com a data"
+            exemplo="Documento, laudo ou tabela, com a data…"
           />
         )}
-        {p.comDataBase && !travado ? (
+        {p.comDataBase && !daTabela ? (
           <CampoData rotulo="Data-base" valor={p.parametro.dataBase} onChange={(v) => p.onChange(editarParametro(p.parametro, { dataBase: v }))} />
         ) : null}
       </div>
       {daTabela && p.parametro.tabela ? (
-        <p className="origem">
-          Padrão da tabela {p.parametro.tabela.id}, versão {p.parametro.tabela.versao}. Fonte: {p.parametro.fonte}
-          {p.parametro.dataBase ? ` Data-base: ${dataBR(p.parametro.dataBase)}.` : p.comDataBase ? " A fonte não informa a data-base: confirme antes de usar em peça." : ""}
-          {travado ? " Para trocar o valor, mude para o modo completo no primeiro passo." : " Se você alterar o valor, informe a nova fonte."}
+        <p className="origem padrao">
+          Padrão das notas: {p.parametro.fonte}
+          {p.parametro.dataBase ? `; data-base ${dataBR(p.parametro.dataBase)}` : ""} (tabela {p.parametro.tabela.id}, versão {p.parametro.tabela.versao}). Para trocar, digite outro valor e informe a fonte.
         </p>
       ) : null}
     </fieldset>

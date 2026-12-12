@@ -6,7 +6,7 @@
  * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
-import { areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
+import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
@@ -325,8 +325,7 @@ export function exemploMineracaoComProveito(): CasoMineracao {
 export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: TabelasTriagem): CasoMineracao {
   const c = JSON.parse(JSON.stringify(caso)) as CasoMineracao;
   {
-    const item = itemPortaria(c.compensacao);
-    const ref = item ? custoPortariaCorrigido(tabelas.custos as unknown as TabelaCustosIpca, item, c.compensacao.correcao ?? null) : null;
+    const ref = referenciaDaCompensacao(tabelas.custos as unknown as TabelaCustosIpca, c.compensacao);
     const atual = c.compensacao.custoPorHa.tabela;
     const outraReferencia = atual !== null && ref !== null && (atual.id !== ref.tabela?.id || atual.item !== ref.tabela?.item || atual.versao !== ref.tabela?.versao);
     if ((c.compensacao.custoPorHa.valor === null || outraReferencia) && ref) c.compensacao.custoPorHa = ref;

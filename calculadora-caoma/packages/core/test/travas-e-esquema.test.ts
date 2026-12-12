@@ -117,7 +117,9 @@ describe("Travas", () => {
     const c = calcularCaso(caso);
     expect(c.contaCarbono!.projeto.aceitoPrevisto.valor).toBe(0);
     expect(c.contaCarbono!.projeto.condicoesAtendidas).toBe(false);
-    expect(codigos(c, "aviso")).toContain("residuo.semSatisfacao");
+    // Sem proteção permanente, vale a regra simples (versão 1.4.0), com o aviso do resíduo sem permanência.
+    expect(c.compensacao?.adotada).toBe("simples");
+    expect(codigos(c, "aviso")).toContain("residuo.simplesSemPermanencia");
   });
 
   it("projeção nunca conta como cumprimento: marco sem medição não credita nada", () => {
@@ -207,7 +209,10 @@ describe("Travas", () => {
   });
 
   it("valor da terra só gera aviso e razão: não muda nenhum valor", () => {
-    const com = calcularCaso(exemploSupressao91());
+    // Valor de terra comparável de R$ 8.000/ha, como no texto da seção 9.1 (o exemplo usa o VTN de R$ 5.837/ha no pacote).
+    const c8000 = exemploSupressao91();
+    c8000.conferencia.valorTerra = { valor: 8000, fonte: "NT 026/2026, seção 9.1: valor de terra comparável", dataBase: null, tabela: null };
+    const com = calcularCaso(c8000);
     expect(codigos(com, "aviso")).toContain("terra.aviso");
     const viaServicos = com.conferencia!.razoesTerra.find((x) => x.rotulo.includes("valor dos serviços"))!;
     perto(viaServicos.razao, 3.43, 0.01); // R$ 274.370 ÷ 10 ha ÷ R$ 8.000

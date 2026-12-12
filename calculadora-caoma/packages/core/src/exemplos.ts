@@ -41,7 +41,7 @@ export function casoVazio(id: string): Caso {
       intervalosPassados: [],
       inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
     },
-    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio() },
+    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio(), tecnicas: [] },
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
     correcaoCustos: { mesFinal: null, indiceFinal: null },
@@ -57,7 +57,8 @@ export function casoVazio(id: string): Caso {
       tecnica: null,
       custoPorHa: parametroVazio(),
       fonte: "",
-      custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
+      tecnicas: [],
+    custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
       snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
     },
     clima: {
@@ -196,7 +197,7 @@ export function exemploSupressao91(): Caso {
     intervalosPassados: [],
     inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio() };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio(), tecnicas: [] };
   caso.compensacao = {
     forma: "especie",
     contabilidade: "desconto",
@@ -207,6 +208,7 @@ export function exemploSupressao91(): Caso {
     tecnica: "conducao",
     custoPorHa: p(1900, HIP_91, DATA_EXEMPLO),
     fonte: `${HIP_91}: projeto que eleva área degradada de 0% a 90% da função de referência em 15 anos (Quadro A10)`,
+    tecnicas: [],
     custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
     snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };
@@ -237,10 +239,23 @@ export function exemploSupressao91(): Caso {
   caso.conferencia = {
     valorServicos: p(2000, `${HIP_91}: valor dos serviços finais, que exclui a emissão do evento`, DATA_EXEMPLO),
     vExcluiEmissao: true,
-    valorTerra: p(8000, HIP_91, DATA_EXEMPLO),
+    valorTerra: p(5837, "NT 026/2026, seção 7.2 e Quadro A6: Valor da Terra Nua médio de pastagem plantada", null),
     custoPlantioPorHa: p(19000, HIP_91, DATA_EXEMPLO),
     multaInformada: null,
   };
+  // Pacote da faixa 1 (seções 5.1 e 9.1): 10 ha fora de área protegida, convertidos em pastagem, primeiro evento,
+  // isolamento na data do acordo e fatores neutros do dano moral coletivo.
+  caso.rito.areaAppHa = 0;
+  caso.rito.areaReservaLegalHa = 0;
+  caso.rito.areaSemAutorizacaoHa = 10;
+  caso.rito.fonteAreas = HIP_91;
+  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes", "maisDeUmaComarca"] as const) caso.rito[k] = { resposta: "nao", evidencia: HIP_91 };
+  caso.rito.potencialRegeneracao = { resposta: "sim", evidencia: HIP_91 };
+  caso.pacote.usoAtual = "pastagem";
+  caso.pacote.isolamento = { data: DATA_EXEMPLO, naoIsolada: false, prova: `${HIP_91}: recuperação com início imediato` };
+  caso.danoMoral.referencia.classes = [{ id: "fora", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];
+  caso.danoMoral.referencia.fv = 1;
+  caso.danoMoral.referencia.fi = 1;
   return caso;
 }
 
@@ -292,7 +307,7 @@ export function exemploIncendio93(): Caso {
     intervalosPassados: [{ anos: 3, deficitMedio: 0.3, fonte: `${HIP_93}: o déficit cai de 60% a zero em três anos (média de 30%)` }],
     inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio() };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio(), tecnicas: [] };
   caso.compensacao = {
     forma: "dinheiro",
     contabilidade: "desconto",
@@ -303,6 +318,7 @@ export function exemploIncendio93(): Caso {
     tecnica: "conducao",
     custoPorHa: p(1900, `${HIP_91}, reaproveitado aqui (a seção 9.3 não traz custo de projeto)`, "2026-08-10"),
     fonte: "Premissas do Quadro A5 da nota: projeto que alcança 90% da função de referência em 15 anos",
+    tecnicas: [],
     custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
     snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };

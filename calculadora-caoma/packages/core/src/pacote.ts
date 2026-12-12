@@ -236,10 +236,13 @@ export function calcularPacote(
       compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", "A × fator do Quadro A5", `${num(A, 2)} ha × ${num(f, 2)} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], S.a5);
     }
   } else if (calculo.compensacao) {
-    compensacaoHa = calculo.compensacao.areaExigida;
+    const informada = caso.compensacao.areaProjetoHa;
+    compensacaoHa = informada !== null ? numero("pacote.compHaInformada", "Área do projeto informada", informada, "ha", "informada no caso", hectares(informada), [ent("Área do projeto", hectares(informada), caso.compensacao.fonte)], S.a5) : calculo.compensacao.areaExigida;
   }
   const compensacaoReais =
-    compensacaoHa && custoUnitario !== null
+    !fator && calculo.compensacao?.custoProjeto && caso.compensacao.forma === "especie"
+      ? calculo.compensacao.custoProjeto
+      : compensacaoHa && custoUnitario !== null
       ? numero("pacote.compReais", "Custo da compensação", compensacaoHa.valor * custoUnitario, "R$", "hectares de projeto × custo por hectare", `${num(compensacaoHa.valor, 2)} ha × ${reaisUnitario(custoUnitario)} = ${reais(compensacaoHa.valor * custoUnitario)}`, [ent("Custo por hectare", reaisUnitario(custoUnitario), caso.compensacao.custoPorHa.fonte)], S.a5)
       : null;
 

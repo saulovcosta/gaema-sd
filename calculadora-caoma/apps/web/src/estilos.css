@@ -2303,3 +2303,58 @@ tbody th {
   font-size: 0.8em;
   color: var(--texto-3);
 }
+
+/* 1.4.0: padrões das notas, técnicas combinadas e pacote da faixa 1 */
+.trilho-fixo .padroes {
+  width: 100%;
+  margin: 0.4rem 0 0.6rem;
+}
+.origem.padrao {
+  font-size: 0.82rem;
+}
+.tecnicas .tecnica-linha {
+  display: grid;
+  gap: 0.35rem;
+}
+.tecnicas .tecnica-linha .campo {
+  margin: 0 0 0.4rem 2rem;
+  max-width: 14rem;
+}
+.aviso-campo {
+  color: var(--falta);
+  background: var(--falta-fundo);
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--raio);
+  font-weight: 600;
+}
+.pacote {
+  margin-top: 2rem;
+}
+.numeros-tabela {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.numeros-tabela th,
+.numeros-tabela td {
+  border: 1px solid var(--linha);
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+.numeros-tabela td .menor {
+  display: block;
+  color: var(--texto-2);
+  font-size: 0.85rem;
+}
+.numeros-tabela .celula-atual {
+  background: #e3efe5;
+  font-weight: 700;
+  outline: 2px solid var(--cerrado);
+  outline-offset: -2px;
+}
+.numeros-tabela tr.destaque th,
+.numeros-tabela tr.destaque td {
+  background: var(--nevoa);
+  font-weight: 700;
+}

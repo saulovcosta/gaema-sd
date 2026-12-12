@@ -72,7 +72,7 @@ describe("Documentos de saída", () => {
 
   it("ficha de negociação separa obrigações de fazer, pecúnia e esforço total", () => {
     const t = texto(gerarFicha(caso, calc, META));
-    for (const trecho of ["Totais que não se confundem", "Obrigações de fazer", "Pecúnia", "Esforço total", "Calendário de desembolsos", "Razão alta não autoriza desconto", "3,43"]) {
+    for (const trecho of ["Totais que não se confundem", "Obrigações de fazer", "Pecúnia", "Esforço total", "Calendário de desembolsos", "Razão alta não autoriza desconto", "4,70"]) {
       expect(t, trecho).toContain(trecho);
     }
   });

@@ -10,6 +10,7 @@
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
 import {
+  referenciaDaCompensacao,
   avaliarRestauracaoAtiva,
   restauracaoAtivaVazia,
   type RestauracaoAtiva,
@@ -403,8 +404,7 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
     }
   }
   {
-    const item = itemPortaria(c.compensacao);
-    const ref = item ? custoPortariaCorrigido(tabelas.custos as unknown as TabelaCustosIpca, item, c.compensacao.correcao ?? null) : null;
+    const ref = referenciaDaCompensacao(tabelas.custos as unknown as TabelaCustosIpca, c.compensacao);
     const atual = c.compensacao.custoPorHa.tabela;
     const outraReferencia = atual !== null && ref !== null && (atual.id !== ref.tabela?.id || atual.item !== ref.tabela?.item || atual.versao !== ref.tabela?.versao);
     if ((vazioP(c.compensacao.custoPorHa) || outraReferencia) && ref) c.compensacao.custoPorHa = ref;

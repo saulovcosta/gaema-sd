@@ -174,6 +174,8 @@ export interface CompensacaoModulo {
   formacao: "savanica" | "florestal" | null;
   custoPorHa: Parametro;
   correcao: CorrecaoIpca;
+  /** Técnicas combinadas, cada uma com a fração da área (versão 1.4.0); vazio = técnica única. */
+  tecnicas: ParteTecnica[];
 }
 
 export const ROTULO_PORTARIA_118 = "Portaria Ibama nº 118/2022, corrigida pelo IPCA; o orçamento do caso prevalece";
@@ -187,7 +189,7 @@ export const NOME_TECNICA_REF: Record<TecnicaRef, string> = {
 };
 
 export function compensacaoVazia(): CompensacaoModulo {
-  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, correcao: correcaoIpcaVazia() };
+  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, correcao: correcaoIpcaVazia(), tecnicas: [] };
 }
 
 /** Item da tabela da Portaria para a técnica e a formação escolhidas ("conducao.savanica"). */
@@ -252,7 +254,21 @@ export function conferirCorrecao(L: { erro(passo: never, codigo: string, mensage
 }
 
 /** Custo do projeto: área × custo por hectare. A correção monetária já vem no custo por hectare. */
+/** Referência de custo da compensação: técnicas combinadas, se marcadas, ou a técnica única. */
+export function referenciaDaCompensacao(tabela: TabelaCustosIpca, c: CompensacaoModulo): Parametro | null {
+  if ((c.tecnicas ?? []).length >= 2) return custoCombinado(tabela, c.formacao, c.tecnicas, c.correcao ?? null).param;
+  const item = itemPortaria(c);
+  return item ? custoPortariaCorrigido(tabela, item, c.correcao ?? null) : null;
+}
+
 export function custoDaCompensacao(L: Registro, passo: string, secao: string, area: number, c: CompensacaoModulo): Numero | null {
+  if ((c.tecnicas ?? []).length >= 2) {
+    const soma = somaTecnicas(c.tecnicas);
+    if (c.tecnicas.some((x) => x.fracao === null) || Math.abs(soma - 1) > 1e-6) {
+      L.erro(passo, "comp.tecnicas", `As técnicas marcadas somam ${num(soma * 100, 1)}% da área: a soma precisa dar 100%.`, secao);
+      return null;
+    }
+  }
   const cph = c.custoPorHa;
   if (cph.valor === null) {
     L.erro(passo, "comp.custo", "Informe o custo por hectare do projeto de compensação. Escolha a técnica e a formação para usar a referência da Portaria Ibama nº 118/2022, corrigida pelo IPCA, ou informe o orçamento do caso.", secao);
@@ -557,4 +573,54 @@ export function avaliarRestauracaoAtiva(
   }
   L.info(passo, "restauracao.naoAbate", "A restauração ativa cumpre em espécie, mas não reduz a medida do dano: nunca abate a perda passada, as sanções nem o dano moral coletivo.", secao);
   return { quitacao, fatorGanho, custo };
+}
+
+
+// ---------------------------------------------------------------------------
+// Técnicas combinadas (NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, parágrafo de custos)
+// ---------------------------------------------------------------------------
+
+export type TecnicaCusto = "conducao" | "semeadura" | "plantio";
+
+export const NOME_TECNICA_CUSTO: Record<TecnicaCusto, string> = { conducao: "condução da regeneração natural", semeadura: "semeadura direta", plantio: "plantio total de mudas" };
+
+/** Parte da área tratada por uma técnica (fração de 0 a 1). */
+export interface ParteTecnica {
+  tecnica: TecnicaCusto;
+  fracao: number | null;
+}
+
+/** Soma das frações marcadas; a conta exige 100%. */
+export function somaTecnicas(partes: ParteTecnica[]): number {
+  return partes.reduce((a, x) => a + (x.fracao ?? 0), 0);
+}
+
+/**
+ * Custo por hectare de técnicas combinadas: Σ fração × custo unitário da técnica, pela Portaria Ibama nº 118/2022
+ * corrigida pelo IPCA. Devolve erro se as frações não somarem 100%.
+ */
+export function custoCombinado(tabela: TabelaCustosIpca, formacao: string | null, partes: ParteTecnica[], correcao: CorrecaoIpca | null): { param: Parametro | null; erro: string | null } {
+  if (partes.length < 2) return { param: null, erro: null };
+  const soma = somaTecnicas(partes);
+  if (partes.some((x) => x.fracao === null || !(x.fracao > 0))) return { param: null, erro: "Informe o percentual da área de cada técnica marcada." };
+  if (Math.abs(soma - 1) > 1e-6) return { param: null, erro: `As técnicas marcadas somam ${num(soma * 100, 1)}% da área: a soma precisa dar 100%.` };
+  if (!formacao) return { param: null, erro: "Escolha a formação (savânica ou florestal) para buscar o custo de cada técnica." };
+  let valor = 0;
+  const partesTexto: string[] = [];
+  for (const x of partes) {
+    const c = custoPortariaCorrigido(tabela, `${x.tecnica}.${formacao}`, correcao);
+    if (!c || c.valor === null) return { param: null, erro: `Sem custo de referência para ${NOME_TECNICA_CUSTO[x.tecnica]}.` };
+    valor += (x.fracao as number) * c.valor;
+    partesTexto.push(`${num((x.fracao as number) * 100, 0)}% × ${reaisCentavos(c.valor)} (${NOME_TECNICA_CUSTO[x.tecnica]})`);
+  }
+  const base = custoPortariaCorrigido(tabela, `${partes[0]!.tecnica}.${formacao}`, correcao);
+  return {
+    param: {
+      valor: Math.round(valor * 100) / 100,
+      fonte: `Técnicas combinadas: ${partesTexto.join(" + ")} = ${reaisCentavos(valor)} por hectare (${ROTULO_PORTARIA_118})`,
+      dataBase: base?.dataBase ?? null,
+      tabela: { id: tabela.id, versao: base?.tabela?.versao ?? tabela.versao, item: `combinacao:${partes.map((x) => `${x.tecnica}=${num((x.fracao as number) * 100, 0)}`).join(",")}` },
+    },
+    erro: null,
+  };
 }

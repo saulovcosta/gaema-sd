@@ -2,8 +2,8 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
@@ -423,12 +423,88 @@ const TECNICAS_PORTARIA: { valor: TecnicaRef; rotulo: string; detalhe?: string }
   { valor: "outra", rotulo: "Outra técnica, com orçamento do caso" },
 ];
 
+/**
+ * Técnicas por caixas de seleção (versão 1.4.0): uma técnica, ou várias com o percentual da área de cada uma.
+ * O custo é a soma de área × percentual × custo unitário (NT 026/2026, seção 5.4). A soma precisa dar 100%.
+ */
+export function CamposTecnicas<T extends string>(p: {
+  rotulo: string;
+  tecnica: T | null;
+  partes: ParteTecnica[];
+  comOutra?: boolean;
+  onChange: (tecnica: T | null, partes: ParteTecnica[]) => void;
+}): ReactNode {
+  const marcadas: TecnicaCusto[] = p.partes.length ? p.partes.map((x) => x.tecnica) : p.tecnica && p.tecnica !== "outra" ? [p.tecnica as unknown as TecnicaCusto] : [];
+  const outra = p.tecnica === ("outra" as T) && p.partes.length === 0;
+  const opcoes: TecnicaCusto[] = ["conducao", "semeadura", "plantio"];
+  const fracao = (t: TecnicaCusto): number | null => (p.partes.length ? (p.partes.find((x) => x.tecnica === t)?.fracao ?? null) : marcadas.includes(t) ? 1 : null);
+  const alternar = (t: TecnicaCusto, ligar: boolean): void => {
+    const lista = ligar ? [...marcadas.filter((x) => x !== t), t] : marcadas.filter((x) => x !== t);
+    if (lista.length === 0) return p.onChange(null, []);
+    if (lista.length === 1) return p.onChange(lista[0] as unknown as T, []);
+    const antes = new Map(p.partes.map((x) => [x.tecnica, x.fracao]));
+    p.onChange(lista[0] as unknown as T, lista.map((x) => ({ tecnica: x, fracao: antes.get(x) ?? null })));
+  };
+  const soma = p.partes.reduce((a, x) => a + (x.fracao ?? 0), 0);
+  return (
+    <fieldset className="escolha tecnicas">
+      <legend>{p.rotulo}</legend>
+      <p className="ajuda">Marque uma técnica ou combine várias, com o percentual da área de cada uma. Custos de referência: {ROTULO_PORTARIA_118}.</p>
+      <div className="opcoes">
+        {opcoes.map((t) => (
+          <div key={t} className="tecnica-linha">
+            <label className="opcao">
+              <input type="checkbox" checked={marcadas.includes(t)} onChange={(e) => alternar(t, e.target.checked)} />
+              <span>
+                <span className="opcao-rotulo">{NOME_TECNICA_CUSTO[t].charAt(0).toUpperCase() + NOME_TECNICA_CUSTO[t].slice(1)}</span>
+                <span className="opcao-detalhe">{custoTabela(`${t}.savanica`)} (savânica) ou {custoTabela(`${t}.florestal`)} (florestal)</span>
+              </span>
+            </label>
+            {p.partes.length && marcadas.includes(t) ? (
+              <CampoNumero
+                rotulo={`Parte da área em ${NOME_TECNICA_CUSTO[t]}`}
+                percentual
+                valor={fracao(t)}
+                onChange={(v) => p.onChange(p.tecnica, p.partes.map((x) => (x.tecnica === t ? { ...x, fracao: v } : x)))}
+              />
+            ) : null}
+          </div>
+        ))}
+        {p.comOutra ? (
+          <label className="opcao">
+            <input type="checkbox" checked={outra} onChange={(e) => p.onChange(e.target.checked ? ("outra" as T) : null, [])} />
+            <span>
+              <span className="opcao-rotulo">Outra técnica, com orçamento do caso</span>
+            </span>
+          </label>
+        ) : null}
+      </div>
+      {p.partes.length ? (
+        <p className={Math.abs(soma - 1) > 1e-6 ? "aviso-campo" : "ajuda"} role="status" aria-live="polite">
+          Soma: {(soma * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%{Math.abs(soma - 1) > 1e-6 ? ". A soma precisa dar 100%; enquanto não der, o custo não é calculado." : "."}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
 export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar: (f: (c: CompensacaoModulo) => void) => void }): ReactNode {
   const c = p.valor;
   const comTabela = c.tecnica !== null && c.tecnica !== "outra";
   return (
     <>
-      <Escolha rotulo="Técnica do projeto" valor={c.tecnica} opcoes={TECNICAS_PORTARIA} onChange={(v) => p.alterar((x) => void (x.tecnica = v))} ajuda={`${ROTULO_PORTARIA_118}. Valores editáveis.`} />
+      <CamposTecnicas<TecnicaRef>
+        rotulo="Técnica do projeto"
+        tecnica={c.tecnica}
+        partes={c.tecnicas ?? []}
+        comOutra
+        onChange={(t, partes) =>
+          p.alterar((x) => {
+            x.tecnica = t;
+            x.tecnicas = partes;
+          })
+        }
+      />
       {comTabela ? (
         <Escolha
           rotulo="Formação da área de compensação"

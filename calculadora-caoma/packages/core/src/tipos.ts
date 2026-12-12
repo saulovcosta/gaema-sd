@@ -159,7 +159,7 @@ export interface Caso {
      */
     inicioAntecipado: { data: DataISO | null; deficitNoAcordo: number | null; prova: string };
   };
-  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro };
+  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[] };
   /**
    * Autorização válida posterior à supressão (NT 026/2026, seção 5.2): na parte coberta, a perda passada
    * conta-se até a autorização e a futura deixa de correr; o proveito abrange os custos evitados do
@@ -185,6 +185,8 @@ export interface Caso {
     permanencia: Permanencia;
     tecnica: Tecnica | null;
     custoPorHa: Parametro;
+    /** Técnicas combinadas, cada uma com a fração da área (versão 1.4.0); vazio = técnica única. */
+    tecnicas: import("./apoio").ParteTecnica[];
     fonte: string;
     /** Orçamento completo (NT 026/2026, Anexo III e seção 8.2): terra ou servidão, garantia e monitoramento. */
     custosAdicionais: { terraOuServidao: Parametro; garantia: Parametro; monitoramento: Parametro };
