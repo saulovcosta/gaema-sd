@@ -381,6 +381,8 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
   const semProv = referenciaDmc ? referenciaArbitramento(caso, rito.faixaMinima === 3, undefined, true) : null;
   const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L });
+  const pdm = parcelas.find((x) => x.id === "dano_moral");
+  if (pdm && dm.valorArbitrado === null && pacote.dmc.valor) pdm.motivo = `A arbitrar, com motivação; a referência da seção 5.9 (${reais(pacote.dmc.valor.valor)}) entra no desembolso e no R1.`;
   const deducoes = conciliarDeducoes(
     L,
     "conferencia",

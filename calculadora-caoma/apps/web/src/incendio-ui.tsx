@@ -39,6 +39,14 @@ export interface PropsIncendio {
   casoId: string;
 }
 
+/** Medidas de recuperação que a NT 027/2026 lista na seção 3.2. */
+const TECNICAS_INCENDIO = [
+  "proteção contra novo fogo e acompanhamento da regeneração natural, com aceiros, controle de material combustível e monitoramento",
+  "controle de gramíneas exóticas",
+  "enriquecimento",
+  "plantio",
+];
+
 export const NOMES_PASSOS_INCENDIO: Record<string, string> = {
   evento: "Onde e quando queimou",
   nexo: "Quem deu causa",
@@ -243,7 +251,42 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   return (
     <>
       <Grupo titulo="Recuperação da área queimada" ajuda="Proteger de novo fogo e acompanhar a regeneração, com aceiros e controle do material combustível; intervenção ativa só quando o diagnóstico mostrar regeneração insuficiente, invasão biológica ou vereda e mata de galeria atingidas.">
-        <CampoTexto rotulo="Técnica indicada pelo diagnóstico" valor={caso.recuperacao.tecnica} onChange={(v) => mudar((c) => void (c.recuperacao.tecnica = v))} linhas={2} />
+        <fieldset className="escolha">
+          <legend>Técnica indicada pelo diagnóstico</legend>
+          <p className="ajuda">Marque o que o diagnóstico indica (NT 027/2026, seção 3.2). Se for outra medida, descreva abaixo.</p>
+          <div className="opcoes">
+            {TECNICAS_INCENDIO.map((t) => {
+              const marcadas = caso.recuperacao.tecnica.split("; ").filter((x) => x);
+              return (
+                <label key={t} className="opcao">
+                  <input
+                    type="checkbox"
+                    checked={marcadas.includes(t)}
+                    onChange={(e) =>
+                      mudar((c) => {
+                        const atual = c.recuperacao.tecnica.split("; ").filter((x) => x && x !== t);
+                        c.recuperacao.tecnica = (e.target.checked ? [...atual, t] : atual).join("; ");
+                      })
+                    }
+                  />
+                  <span>
+                    <span className="opcao-rotulo">{t.charAt(0).toUpperCase() + t.slice(1)}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <CampoTexto
+          rotulo="Outra medida (descrever, se houver)"
+          valor={caso.recuperacao.tecnica.split("; ").filter((x) => x && !TECNICAS_INCENDIO.includes(x)).join("; ")}
+          onChange={(v) =>
+            mudar((c) => {
+              const fixas = c.recuperacao.tecnica.split("; ").filter((x) => TECNICAS_INCENDIO.includes(x));
+              c.recuperacao.tecnica = [...fixas, ...(v.trim() ? [v.trim()] : [])].join("; ");
+            })
+          }
+        />
         <CampoParametro rotulo="Orçamento do caso (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
         <CampoNumero rotulo="Ou: área que precisa de intervenção" unidade="ha" valor={caso.recuperacao.areaIntervencaoHa} onChange={(v) => mudar((c) => void (c.recuperacao.areaIntervencaoHa = v))} />
         <CampoParametro rotulo="Custo por hectare da intervenção" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.custoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.custoPorHa = n))} />

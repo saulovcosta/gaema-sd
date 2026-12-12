@@ -35,3 +35,31 @@ export function blocosLinguagemSimples(caso: Caso, c: Calculo, ex: ExtrasDesmata
   itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova; só a parte futura da perda pode ser revista, para mais ou para menos.");
   return [h("Em linguagem simples"), { tipo: "lista", itens }];
 }
+
+
+/** Incêndio e mineração: o caso em perguntas e respostas curtas, com os números já calculados. */
+export function blocosLinguagemSimplesModulo(o: {
+  modulo: "incendio" | "mineracao";
+  areaHa: number | null;
+  perdaHaAno: number | null;
+  compensacaoHa: number | null;
+  compensacaoReais: number | null;
+  recuperacao: number | null;
+  emissaoT: number | null;
+  climaReais: number | null;
+  esforco: number | null;
+  esforcoPorHa: number | null;
+  piso: boolean;
+}): Bloco[] {
+  if (o.areaHa === null) return [];
+  const oque = o.modulo === "incendio" ? "queimados" : "lavrados";
+  const itens: string[] = [`Onde e quanto? ${hectares(o.areaHa)} ${oque}.`];
+  if (o.perdaHaAno !== null) itens.push(`Quanto se perdeu? Enquanto a vegetação não volta, a perda se conta em hectares-ano (um hectare sem vegetação durante um ano): ${num(o.perdaHaAno, 1)} hectares-ano.`);
+  if (o.recuperacao !== null) itens.push(`Como recuperar? ${o.modulo === "incendio" ? "Protegendo a área de novo fogo e cuidando da regeneração" : "Pelo plano de recuperação aprovado"}, com custo estimado de ${reais(o.recuperacao)}. É obrigação de fazer, não pagamento.`);
+  if (o.compensacaoHa !== null) itens.push(`Como compensar o tempo de perda? Recuperando ${hectares(o.compensacaoHa)} de área nova${o.compensacaoReais !== null ? `, que custam cerca de ${reais(o.compensacaoReais)}` : ""}.`);
+  if (o.emissaoT !== null && o.climaReais !== null) itens.push(`E o clima? ${o.modulo === "incendio" ? "O fogo" : "A supressão para a lavra"} liberou ${num(o.emissaoT, 1)} toneladas de gás carbônico, que valem ${reais(o.climaReais)}.${o.modulo === "incendio" ? " A rebrota natural não apaga essa conta." : ""}`);
+  if (o.esforco !== null) itens.push(`Quanto é, ao todo? Cerca de ${reais(o.esforco)}${o.esforcoPorHa !== null ? `, ou ${reais(o.esforcoPorHa)} por hectare` : ""}, somando o que se executa e o que se paga. O dano moral coletivo é decidido à parte.`);
+  if (o.piso) itens.push("Há algo que ainda não foi medido? Sim: a contaminação depende de perícia; por isso o valor é piso.");
+  itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova.");
+  return [h("Em linguagem simples"), { tipo: "lista", itens }];
+}

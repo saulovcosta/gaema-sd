@@ -181,17 +181,7 @@ export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Cas
   c.compensacao.contabilidade = c.compensacao.permanencia === "permanente" ? "desconto" : "simples";
   c.compensacao.forma = c.compensacao.forma ?? "especie";
   c.clima.cambio = aplicar(c.clima.cambio, parametroDaTabela(tabelas.preco, "cambio"));
-  if (c.pacote && tabelas.quadroA5) {
-    const a5 = tabelas.quadroA5;
-    const linhas = ([1, 3, 5, 10] as const).map((l) => {
-      const v = (col: 10 | 15 | 25, simples: boolean): number => {
-        const it = itemDaTabela(a5, `t${l}.r${col}`) as (ItemTabela & { valorSimples?: number }) | null;
-        return (simples ? it?.valorSimples : it?.valor) ?? NaN;
-      };
-      return { linha: l, desconto: { 10: v(10, false), 15: v(15, false), 25: v(25, false) }, simples: { 10: v(10, true), 15: v(15, true), 25: v(25, true) } };
-    });
-    c.pacote.quadroA5 = { linhas, fonte: a5.fonte, versao: `${a5.id} ${a5.versao}` };
-  }
+  carregarQuadroA5(c, tabelas);
   if (c.pacote) {
     const vtn = valorTerraDoMunicipio(tabelas, c.pacote.municipio, c.pacote.aptidao);
     if (vtn) c.conferencia.valorTerra = aplicar(c.conferencia.valorTerra, vtn.param);
@@ -209,4 +199,19 @@ export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Cas
     ref.classes = [...(fora > 0 ? [k("fora", fora, "fora")] : []), ...(rl > 0 ? [k("rl", rl, "reserva_legal")] : []), ...(app > 0 ? [k("app", app, "app")] : [])];
   }
   return aplicarTriagem(c, tabelas);
+}
+
+/** Copia para o caso o Quadro A5 da NT 026/2026 (tabela fixa da nota, nos dois modos). */
+export function carregarQuadroA5<T extends Caso>(c: T, tabelas: TabelasTriagem): T {
+  if (!c.pacote || !tabelas.quadroA5) return c;
+  const a5 = tabelas.quadroA5;
+  const linhas = ([1, 3, 5, 10] as const).map((l) => {
+    const v = (col: 10 | 15 | 25, simples: boolean): number => {
+      const it = itemDaTabela(a5, `t${l}.r${col}`) as (ItemTabela & { valorSimples?: number }) | null;
+      return (simples ? it?.valorSimples : it?.valor) ?? NaN;
+    };
+    return { linha: l, desconto: { 10: v(10, false), 15: v(15, false), 25: v(25, false) }, simples: { 10: v(10, true), 15: v(15, true), 25: v(25, true) } };
+  });
+  c.pacote.quadroA5 = { linhas, fonte: a5.fonte, versao: `${a5.id} ${a5.versao}` };
+  return c;
 }

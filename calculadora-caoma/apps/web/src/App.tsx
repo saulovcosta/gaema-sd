@@ -3,6 +3,7 @@ import {
   aplicarReferenciasIncendio,
   aplicarReferenciasMineracao,
   aplicarPadroesDasNotas,
+  carregarQuadroA5,
   calcularCaso,
   calcularExtrasDesmatamento,
   calcularIncendio,
@@ -79,7 +80,7 @@ const PASSO_RESULTADO: DefinicaoPasso = {
 const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   modulo: "desmatamento",
   passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
-  preparar: (c) => (c.modo === "triagem" ? aplicarPadroesDasNotas(c, TABELAS) : c),
+  preparar: (c) => (c.modo === "triagem" ? aplicarPadroesDasNotas(c, TABELAS) : carregarQuadroA5(c, TABELAS)),
   padroes: (c) => aplicarPadroesDasNotas(c, TABELAS),
   calcular: (c) => {
     const calculo = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });

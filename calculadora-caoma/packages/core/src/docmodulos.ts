@@ -13,6 +13,7 @@ import { hectares, numCurto, porcento, reais } from "./formato";
 import { CIRCUNSTANCIAS_DM_INCENDIO, type CalculoIncendio, type CasoIncendio, type CircunstanciaDanoMoral, type DanoMoral } from "./incendio";
 import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mineracao";
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
+import { blocosLinguagemSimplesModulo } from "./simplesmemoria";
 import type { Numero } from "./tipos";
 
 /** Rótulo do grau de confiança; o valor interno continua sem acento. */
@@ -251,6 +252,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     atribuicao: c.atribuicao,
     alertas: c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo],
     aviso: avisoDoDocumento(rodape("NT 027/2026", meta)),
+    simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: false }),
   });
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Evento"));
@@ -395,6 +397,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     atribuicao: c.atribuicao,
     alertas: [AVISO_ESFERA_FEDERAL, ...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
     aviso: avisoDoDocumento(rodape("NT 028/2026", meta)),
+    simples: blocosLinguagemSimplesModulo({ modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: !!c.piso }),
   });
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Lavra"));

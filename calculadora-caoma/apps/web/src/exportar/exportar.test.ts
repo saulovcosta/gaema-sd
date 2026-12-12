@@ -122,7 +122,7 @@ describe("Alíneas", () => {
 // ---------------------------------------------------------------------------
 // Versão 1.3.0: PDF gerado de verdade e lido por extração de texto (pdftotext, do Poppler)
 // ---------------------------------------------------------------------------
-import { aplicarReferenciasIncendio, aplicarReferenciasMineracao, calcularIncendio, calcularMineracao, exemploIncendioNT027, exemploMineracaoNT028, exemploSupressao91, gerarMemoriaIncendio, gerarMemoriaMineracao, type Documento } from "@caoma/core";
+import { carregarQuadroA5, aplicarReferenciasIncendio, aplicarReferenciasMineracao, calcularIncendio, calcularMineracao, exemploIncendioNT027, exemploMineracaoNT028, exemploSupressao91, gerarMemoriaIncendio, gerarMemoriaMineracao, type Documento } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -156,7 +156,7 @@ async function pdfEmTexto(doc: Documento): Promise<{ texto: string; paginas: num
 }
 
 const memorias = (): { nome: string; doc: Documento }[] => {
-  const d = exemploSupressao91();
+  const d = carregarQuadroA5(exemploSupressao91(), TABELAS);
   const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
   const m = aplicarReferenciasMineracao(exemploMineracaoNT028(), TABELAS);
   return [
@@ -192,11 +192,11 @@ describe("Versão 1.3.0: texto extraído do Word e do PDF", () => {
     expect(textos[1]).toContain("R$ 1.898,15");
   }, 60000);
 
-  it.skipIf(!temPdftotext)("PDF da memória do exemplo 9.1: síntese antes do anexo e até 15 páginas (eram 25 na versão 1.2.2)", async () => {
-    const d = exemploSupressao91();
+  it.skipIf(!temPdftotext)("PDF da memória do exemplo 9.1: síntese antes do anexo e até 18 páginas, com o pacote, o Quadro A12 e a linguagem simples", async () => {
+    const d = carregarQuadroA5(exemploSupressao91(), TABELAS);
     const { texto, paginas } = await pdfEmTexto(gerarMemoria(d, calcularCaso(d), META));
     expect(texto.indexOf("EM RESUMO")).toBeLessThan(texto.indexOf("ANEXO: DETALHAMENTO DO CÁLCULO"));
-    expect(paginas).toBeLessThanOrEqual(15);
+    expect(paginas).toBeLessThanOrEqual(18);
   }, 60000);
 
   it.skipIf(!temPdftotext)("1.3.1: nenhuma página termina em título, a última traz o Encerramento, rodapé só com endereço e página", async () => {

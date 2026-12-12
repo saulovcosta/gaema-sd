@@ -238,7 +238,6 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
   if (!pk.desembolso) return [];
   const linhas: string[][] = [
     ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
-    ["Convenção temporal", pk.convencao],
     ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, 2)}, linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o isolamento, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
     ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
     ["Dano moral coletivo", pk.dmc.valor ? `${reais(pk.dmc.valor.valor)} (${pk.dmc.origem === "arbitrado" ? "arbitrado" : "referência de arbitramento da seção 5.9"})` : "a arbitrar"],
@@ -249,7 +248,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
     ...(pk.doisDesembolsos ? [["Dois desembolsos (seção 8.1)", `${reais(pk.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie em dinheiro, contra ${reais(pk.doisDesembolsos.especie.valor)} com elas em espécie`]] : []),
     ...(pk.saldoGarantido ? [["Compensação mínima e saldo garantido", `${hectares(pk.saldoGarantido.minimoHa.valor)} desde logo; saldo garantido de ${hectares(pk.saldoGarantido.saldoHa.valor)}${pk.saldoGarantido.saldoReais ? ` (${reais(pk.saldoGarantido.saldoReais.valor)})` : ""}`]] : []),
     ...(pk.excedente ? [["Excedente ao limite de viabilidade", pk.excedente.conta]] : []),
-    ...(pk.tabelado ? [["Garantia e monitoramento (faixa 1)", "Servidão ambiental averbada sobre a área de compensação e vencimento antecipado do saldo, sem garantia financeira (seção 8.4); monitoramento remoto, com vistoria amostral (seção 8.2)"]] : []),
+    ...(pk.tabelado ? [["Garantia e monitoramento", "Servidão ambiental averbada e vencimento antecipado do saldo, sem garantia financeira (seção 8.4); monitoramento remoto, com vistoria amostral (seção 8.2)"]] : []),
   ];
   return [tabela("Pacote, desembolso e viabilidade", ["Item", "Resultado"], linhas)];
 }
