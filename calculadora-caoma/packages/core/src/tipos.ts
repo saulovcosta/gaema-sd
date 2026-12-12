@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 6 as const;
+export const VERSAO_ESQUEMA = 7 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -172,6 +172,8 @@ export interface Caso {
   correcaoCustos: import("./apoio").CorrecaoIpca;
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 026/2026, seção 5.4). */
   restauracaoAtiva: import("./apoio").RestauracaoAtiva;
+  /** Passo 1 e pacote da faixa 1 (NT 026/2026, seções 5.1, 7.2 e 8.2). */
+  pacote: import("./pacote").PacoteCaso;
   compensacao: {
     forma: FormaCompensacao;
     contabilidade: Contabilidade;
@@ -279,8 +281,8 @@ export interface ReferenciaArbitramento {
   fv: number | null;
   /** Integridade do imóvel na adesão: de 0,85 a 1,25. */
   fi: number | null;
-  /** Ajustes de conduta somados, até 0,25. */
-  ajusteConduta: number | null;
+  /** Componentes de conduta (r), por caixas de seleção; soma até 0,25 (NT 026/2026, seção 5.9). */
+  conduta: import("./pacote").CondutaDmc;
   /** Piso convertido em valor fixo em reais na data-base, sem vínculo com o salário mínimo. */
   pisoReais: Parametro;
 }

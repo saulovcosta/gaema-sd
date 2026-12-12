@@ -10,6 +10,7 @@ import { deducaoVazia, TIPOS_DEDUCAO, type DeducaoOutraEsfera, type TipoDeducao 
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
 import type { CompensacaoModulo, CorrecaoIpca, RestauracaoAtiva } from "./apoio";
+import type { PacoteCaso } from "./pacote";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
 import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
@@ -148,7 +149,11 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   });
   ref.fv = numeroOuNulo(ref.fv);
   ref.fi = numeroOuNulo(ref.fi);
-  ref.ajusteConduta = numeroOuNulo(ref.ajusteConduta);
+  const brutoRef = (ehObjeto(dados.danoMoral) && ehObjeto((dados.danoMoral as Objeto).referencia) ? ((dados.danoMoral as Objeto).referencia as Objeto) : {}) as Objeto;
+  if (typeof brutoRef.ajusteConduta === "number" && brutoRef.ajusteConduta > 0) avisos.push("Os ajustes de conduta do dano moral coletivo passaram a ser marcados um a um (adesão, isolamento, CAR, compensação no primeiro ano): marque os componentes que se aplicam.");
+  delete (ref as unknown as Objeto).ajusteConduta;
+  for (const k of ["adesaoVoluntaria", "isolamento60dias", "carRetificado", "compensacaoPrimeiroAno"] as const) ref.conduta[k] = ref.conduta[k] === true;
+  c.pacote = normalizarPacote(c.pacote);
   ref.pisoReais = normalizarParametro(ref.pisoReais);
   for (const k of ["areaAppHa", "areaReservaLegalHa", "areaSemAutorizacaoHa", "areaIrregularImovelHa"] as const) c.rito[k] = numeroOuNulo(c.rito[k]);
   normalizarCircunstancias(c.rito);
@@ -419,6 +424,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   4: (v4: Objeto): Objeto => ({ ...v4 }),
   // 5 → 6 (versão 1.3.0): custos pela Portaria corrigida pelo IPCA; data-base dos custos.
   5: (v5: Objeto): Objeto => ({ ...v5 }),
+  // 6 → 7 (versão 1.4.0): passo 1 e pacote da faixa 1; componentes de conduta por caixas de seleção.
+  6: (v6: Objeto): Objeto => ({ ...v6 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -584,6 +591,20 @@ function trocarTabelaAntiga(p: Parametro, avisos: string[], onde: string): Param
   if (!p.tabela || !TABELAS_ANTIGAS.includes(p.tabela.id)) return p;
   avisos.push(`O custo por hectare ${onde} vinha de uma tabela anterior; a referência passou a ser a Portaria Ibama nº 118/2022 corrigida pelo IPCA. Confira a técnica e a formação.`);
   return { valor: null, fonte: "", dataBase: null, tabela: null };
+}
+
+/** Passo 1 e pacote da faixa 1 (versão 1.4.0). */
+function normalizarPacote(x: PacoteCaso): PacoteCaso {
+  x.usoAtual = escolher(x.usoAtual, ["pastagem", "lavoura", "abandono", "outro"] as const, null);
+  x.municipio = typeof x.municipio === "string" && x.municipio.trim() ? x.municipio : null;
+  x.aptidao = escolher(x.aptidao, ["pastagem_plantada", "lavoura_boa", "lavoura_regular", "lavoura_restrita", "silvicultura_pastagem_natural", "preservacao"] as const, "pastagem_plantada");
+  x.isolamento.data = textoOuNulo(x.isolamento.data);
+  x.isolamento.naoIsolada = x.isolamento.naoIsolada === true;
+  x.recuperacaoPactuada = ([10, 15, 25] as const).includes(x.recuperacaoPactuada) ? x.recuperacaoPactuada : 15;
+  x.marcoCobertura = escolher(x.marcoCobertura, ["nao_verificado", "atingido", "nao_atingido", "lenta"] as const, "nao_verificado");
+  for (const k of ["alegaIncapacidade", "prePrecificar", "climaEmDinheiro"] as const) x[k] = x[k] === true;
+  if (x.quadroA5 !== null && !(ehObjeto(x.quadroA5) && Array.isArray((x.quadroA5 as unknown as Objeto).linhas))) x.quadroA5 = null;
+  return x;
 }
 
 /** Restauração ativa (versão 1.3.0): arquivo sem o bloco recebe o bloco vazio pelo molde. */

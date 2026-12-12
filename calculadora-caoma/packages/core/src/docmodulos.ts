@@ -93,6 +93,7 @@ export function blocosRitoResumo(rito: ResultadoRito): Bloco[] {
       `${NOME_FAIXA[rito.faixa]}${rito.definitiva ? "." : `, provisória: pode ser a ${NOME_FAIXA[rito.faixaMinima].toLowerCase()} se as pendências se resolverem a favor da menor.`} A faixa indica a profundidade do diagnóstico e não altera a medida do dano.`,
       true,
     ),
+    ...(rito.motivos.length ? [p(`Motivo: ${rito.motivos.join("; ")}.`)] : []),
     p(`Regra aplicada: ${rito.regra} (${rito.fonte}).`),
   ];
 }
@@ -117,7 +118,7 @@ export function blocosRitoCriterios(rito: ResultadoRito): Bloco[] {
  * atribuição. Com pendência de entrada, as formas de cumprir dão lugar a "cálculo incompleto" e à lista
  * das pendências, sem colunas com R$ 0.
  */
-export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[]; erros: string[]; cenarios: Bloco[]; rito: ResultadoRito; atribuicao: ResultadoAtribuicao; alertas?: string[]; aviso?: string }): Bloco[] {
+export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[]; erros: string[]; cenarios: Bloco[]; rito: ResultadoRito; atribuicao: ResultadoAtribuicao; alertas?: string[]; aviso?: string; extraCumprir?: Bloco[]; simples?: Bloco[] }): Bloco[] {
   const n = o.erros.length;
   const b: Bloco[] = [
     h(2, "Em resumo"),
@@ -129,6 +130,7 @@ export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[
     ),
     ...(o.aviso ? [p(o.aviso)] : []),
     ...(o.alertas ?? []).map(aviso),
+    ...(o.simples ?? []),
     h(2, "1. Identificação"),
     tabela("Identificação", ["Campo", "Conteúdo"], o.identificacao),
     h(2, "2. Parcelas, estado e valor"),
@@ -139,6 +141,7 @@ export function blocosSintese(o: { identificacao: string[][]; parcelas: Parcela[
     b.push(aviso("Cálculo incompleto. As formas de cumprir aparecem quando as pendências abaixo forem resolvidas."));
     b.push({ tipo: "lista", itens: o.erros });
   } else b.push(...o.cenarios);
+  b.push(...(o.extraCumprir ?? []));
   b.push(h(2, "4. Faixa do rito e atribuição"));
   b.push(...blocosRitoResumo(o.rito));
   b.push(

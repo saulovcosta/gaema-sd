@@ -13,7 +13,10 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUn
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
 import { blocosAvisosAnexo, blocosEntradas, blocosRestauracao, blocosRitoCriterios, blocosSintese } from "./docmodulos";
-import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
+import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, NOME_USO, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "./desmatamento";
+import { COMPONENTES_CONDUTA } from "./pacote";
+import { blocosLinguagemSimples } from "./simplesmemoria";
+import { NOME_APTIDAO } from "./triagem";
 import { NOME_RESPOSTA } from "./comum";
 import { nomeDeducao } from "./apoio";
 
@@ -229,6 +232,28 @@ function tabelaCenarios(c: Calculo): Bloco[] {
   ];
 }
 
+/** Quadro do pacote na síntese (NT 026/2026, seções 5.1, 7.2, 8.1 e 8.2): desembolso com o dano moral coletivo, R1 e saldo. */
+function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDesmatamento>): Bloco[] {
+  const pk = ex.pacote;
+  if (!pk.desembolso) return [];
+  const linhas: string[][] = [
+    ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
+    ["Convenção temporal", pk.convencao],
+    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, 2)}, linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o isolamento, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
+    ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
+    ["Dano moral coletivo", pk.dmc.valor ? `${reais(pk.dmc.valor.valor)} (${pk.dmc.origem === "arbitrado" ? "arbitrado" : "referência de arbitramento da seção 5.9"})` : "a arbitrar"],
+    ["Desembolso em dinheiro, com o dano moral coletivo", reais(pk.desembolso.valor)],
+    ["Esforço total (executar + pagar)", pk.esforco ? reais(pk.esforco.valor) : "não calculado"],
+    ["R1 (desembolso ÷ VTN da área)", pk.r1 ? num(pk.r1.valor, 2) : "sem VTN"],
+    ...(pk.desembolsoClimaDinheiro && pk.clima.emEspecie ? [["Com o clima em dinheiro", `desembolso de ${reais(pk.desembolsoClimaDinheiro.valor)}${pk.esforcoClimaDinheiro ? `, esforço de ${reais(pk.esforcoClimaDinheiro.valor)}` : ""}${pk.r1ClimaDinheiro ? `, R1 de ${num(pk.r1ClimaDinheiro.valor, 2)}` : ""}`]] : []),
+    ...(pk.doisDesembolsos ? [["Dois desembolsos (seção 8.1)", `${reais(pk.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie em dinheiro, contra ${reais(pk.doisDesembolsos.especie.valor)} com elas em espécie`]] : []),
+    ...(pk.saldoGarantido ? [["Compensação mínima e saldo garantido", `${hectares(pk.saldoGarantido.minimoHa.valor)} desde logo; saldo garantido de ${hectares(pk.saldoGarantido.saldoHa.valor)}${pk.saldoGarantido.saldoReais ? ` (${reais(pk.saldoGarantido.saldoReais.valor)})` : ""}`]] : []),
+    ...(pk.excedente ? [["Excedente ao limite de viabilidade", pk.excedente.conta]] : []),
+    ...(pk.tabelado ? [["Garantia e monitoramento (faixa 1)", "Servidão ambiental averbada sobre a área de compensação e vencimento antecipado do saldo, sem garantia financeira (seção 8.4); monitoramento remoto, com vistoria amostral (seção 8.2)"]] : []),
+  ];
+  return [tabela("Pacote, desembolso e viabilidade", ["Item", "Resultado"], linhas)];
+}
+
 /** Notas dos cenários, no anexo, sem repetir o quadro da síntese. */
 function notasCenarios(c: Calculo): Bloco[] {
   if (!c.cenarios) return [];
@@ -247,6 +272,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   const b: Bloco[] = [];
   const usadas = tabelasUsadas(c);
   const ex = calcularExtrasDesmatamento(caso, c);
+  const pk = ex.pacote;
   const vs = caso.conferencia.valorServicos;
   const comp = c.compensacao;
   /** Números já mostrados com fórmula e conta no corpo; os demais vão ao quadro final, uma só vez. */
@@ -263,6 +289,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         ["Polígono e área", `${caso.identificacao.poligono || "não informado"}; ${caso.area.hectares !== null ? `${hectares(caso.area.hectares)} (fonte: ${caso.area.fonte || "não informada"})` : "área não informada"}`],
         ["Evento e fitofisionomia", `${caso.evento === "supressao" ? "Supressão de vegetação" : "Incêndio"}; ${caso.fitofisionomia.descricao || "fitofisionomia não informada"}`],
         ["Marcos", `tE (evento): ${dataBR(caso.marcos.t0)}; tA (${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"}): ${dataBR(caso.marcos.t1)}`],
+        ["Município, uso atual e Valor da Terra Nua", `${caso.pacote.municipio ?? "município não informado"}; uso atual: ${caso.pacote.usoAtual ? NOME_USO[caso.pacote.usoAtual] : "não informado"}; aptidão ${NOME_APTIDAO[caso.pacote.aptidao] ?? caso.pacote.aptidao}: ${caso.conferencia.valorTerra.valor !== null ? `${reais(caso.conferencia.valorTerra.valor)}/ha (${caso.conferencia.valorTerra.fonte || "fonte não informada"})` : "não informado"}`],
         ["Modo de cálculo", caso.modo === "triagem" ? "Triagem (padrões das tabelas de referência)" : "Completo (valores do caso, com fonte)"],
         ["Método", `${NOTA_DESMATAMENTO}, quantificação do dano ambiental por desmatamento ilegal`],
         ["Ferramenta", `${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}; documento emitido em ${dataBR(meta.dataEmissao)}; versão do cálculo ${caso.identificacao.versaoCalculo || "1"}`],
@@ -274,6 +301,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       rito: ex.rito,
       atribuicao: ex.atribuicao,
       aviso: avisoDoDocumento(rodape(meta)),
+      extraCumprir: blocosPacoteSintese(caso, ex),
+      simples: blocosLinguagemSimples(caso, c, ex),
     }),
   );
   b.push(...blocosAvisosAnexo(c.problemas));
@@ -363,7 +392,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     const adot = comp.adotada === "desconto" ? comp.desconto : comp.simples;
     const outra = comp.adotada === "desconto" ? comp.simples : comp.desconto;
     const linhasFator = (f: typeof comp.simples): Numero[] => [...f.memoria, f.fatorInterina, f.fatorResiduo, f.fatorTotal, f.areaInterina, f.areaResiduo, f.areaTotal];
-    b.push(p(`Convenção temporal adotada: ${comp.adotada === "desconto" ? `contabilidade com desconto de ${porcento(TAXA_DESCONTO)} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio, projeto ${caso.compensacao.permanencia === "permanente" ? "permanente" : "garantido por 30 anos"}` : "contabilidade simples, sem desconto, com o ganho do projeto contado por 30 anos"}.`));
+    b.push(p(ex.pacote.convencao));
+    b.push(p(`Detalhe da convenção: ${comp.adotada === "desconto" ? `contabilidade com desconto de ${porcento(TAXA_DESCONTO)} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio, projeto ${caso.compensacao.permanencia === "permanente" ? "permanente" : "garantido por 30 anos"}` : "contabilidade simples, sem desconto, com o ganho do projeto contado por 30 anos"}.`));
     b.push(tabela(comp.adotada === "desconto" ? "Fator de compensação com desconto (contabilidade adotada, como no Quadro A10)" : "Fator de compensação pela regra simples (contabilidade adotada)", ["Linha", "Fórmula", "Conta", "Resultado"], linhasConta(linhasFator(adot))));
     b.push(p(`Para comparação, ${comp.adotada === "desconto" ? "a regra simples, sem desconto," : "a contabilidade com desconto"} pediria ${valorFormatado(outra.areaTotal)} (fator ${num(outra.fatorTotal.valor, 3)}: ${outra.fatorTotal.formula}; ${outra.fatorTotal.conta}). Essa conta não é adotada e não entra em nenhuma parcela; suas linhas estão no item A.19.`));
     b.push(
@@ -478,6 +508,15 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   }
 
 
+  if (ex.referenciaDmc) {
+    const cd = caso.danoMoral.referencia.conduta;
+    b.push(
+      tabela("Componentes de conduta (r) e situação", ["Componente", "Peso", "Situação"], [
+        ...COMPONENTES_CONDUTA.map((k) => [k.rotulo, num(k.peso, 2), ex.rito.faixaMinima === 3 ? "faixa 3: não se aplica" : cd?.[k.id] ? (k.provisorio ? "marcado; exigível no marco se não confirmado" : "marcado") : "não marcado"]),
+        ...ex.pacote.dmc.provisorios.map((x) => [x.rotulo, "", `diferença de ${reais(x.diferenca)}`]),
+      ]),
+    );
+  }
   b.push(h(3, "A.12. Conciliação (Quadro 2)"));
   b.push(p("O Quadro 2 da nota tem 20 pares de parcelas. A calculadora confere os sete abaixo:"));
   b.push({
@@ -532,6 +571,24 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   }
 
 
+  if (pk.saldoGarantido) {
+    const sg = pk.saldoGarantido;
+    b.push(
+      tabela("Compensação mínima e saldo garantido da trajetória (seção 8.2)", ["Linha", "Conteúdo"], [
+        ["Quadro A5 usado", caso.pacote.quadroA5 ? `${caso.pacote.quadroA5.fonte} (${caso.pacote.quadroA5.versao}); ${pk.permanente ? "desconto de 3% ao ano e projeto permanente" : "contabilidade simples"}` : "não carregado"],
+        ["Linha do Quadro A5 (tempo até o isolamento)", pk.tempoIsolamento ? `${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} (${comConta(pk.tempoIsolamento)})` : "não calculada"],
+        ["Compensação mínima, implantada desde logo", comConta(sg.minimoHa)],
+        ["Saldo garantido", `${comConta(sg.saldoHa)}${sg.saldoReais ? `; ${comConta(sg.saldoReais)}` : ""}`],
+        ["Se a trajetória for lenta (coluna de 25 anos)", comConta(sg.lentaHa)],
+        ["Marco de cobertura", sg.leitura],
+      ]),
+    );
+  }
+  if (pk.quadroA12.length) {
+    const lin = (l: number): string[] => [`${l} ${l === 1 ? "ano" : "anos"}`, ...pk.quadroA12.filter((x) => x.linha === l).map((x) => `${num(x.hectares, 1)} ha${x.reais !== null ? `; ${reais(x.reais)}` : ""}`)];
+    b.push(tabela("Quadro A12 do caso: compensação por tempo até o isolamento (linhas) e recuperação pactuada (colunas)", ["Tempo até o isolamento", "10 anos", "15 anos", "25 anos"], [1, 3, 5, 10].map(lin)));
+  }
+  if (pk.comparacaoAcp) b.push(p(`Acordo e ação civil pública em horizonte comum (seções 5.2 e 9.1): ${comConta(pk.comparacaoAcp.diferencaHaAno)}${pk.comparacaoAcp.diferencaReais ? `; ${comConta(pk.comparacaoAcp.diferencaReais)}` : ""}. Só informa: não gera cobrança nem abatimento.`));
   b.push(h(3, "A.14. Critérios do rito (NT 026/2026, seção 5.1)"));
   b.push(...blocosRitoCriterios(ex.rito));
   b.push(h(3, "A.15. Atribuição (NT 026/2026, seção 8.7)"));
@@ -546,38 +603,43 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     ]),
   );
 
-  b.push(h(3, "A.16. Duas moedas"));
+  b.push(h(3, "A.16. Duas moedas e dois desembolsos (seção 8.1)"));
   b.push(p(`${ROTULO_RESTAURACAO}: ${AJUDA_RESTAURACAO}`));
   const hf = ex.hectaresFazer;
   b.push(
     tabela("Duas moedas: hectares de obrigação de fazer e reais de desembolso", ["Moeda", "Conteúdo"], [
       [`Hectares: ${ROTULO_RECOMPOSICAO.toLowerCase()}`, hf.recomposicao === null ? "não informado" : hectares(hf.recomposicao)],
-      [`Hectares: ${ROTULO_RESTAURACAO.toLowerCase()}`, hf.restauracao === null ? "não calculado" : caso.compensacao.forma === "dinheiro" ? "0 ha (convertida em dinheiro)" : hectares(hf.restauracao)],
-      ["Hectares de obrigação de fazer, total", hf.total === null ? "não calculado" : hectares(hf.total)],
-      ...ex.viabilidade.porCenario.map((x) => [`Reais de desembolso: ${x.titulo.toLowerCase()}`, reais(x.desembolso)]),
+      [`Hectares: ${ROTULO_RESTAURACAO.toLowerCase()}`, pk.compensacaoHa ? comConta(pk.compensacaoHa) : hf.restauracao === null ? "não calculado" : caso.compensacao.forma === "dinheiro" ? "0 ha (convertida em dinheiro)" : hectares(hf.restauracao)],
+      ["Parcelas que admitem espécie convertidas em dinheiro (com o dano moral coletivo)", pk.doisDesembolsos ? comConta(pk.doisDesembolsos.dinheiro) : "não calculado"],
+      ["As mesmas parcelas executadas em espécie (com o dano moral coletivo)", pk.doisDesembolsos ? comConta(pk.doisDesembolsos.especie) : "não calculado"],
     ]),
   );
-  b.push(h(3, "A.17. Limite de viabilidade e comparação com o Valor da Terra Nua (seção 7.2)"));
-  const vb = ex.viabilidade;
+  b.push(h(3, "A.17. Limite de viabilidade, R1 e comparação com outras referências (seção 7.2; Quadros A8 e A9)"));
   b.push(
-    tabela("Limite de viabilidade", ["Campo", "Conteúdo"], [
-      ["Valor da Terra Nua da área afetada", vb.valorTerraArea ? `${reais(vb.valorTerraArea.valor)} (${vb.valorTerraArea.conta})` : "não informado"],
-      ["Caixa documentado no período do parcelamento", vb.caixa ? reais(vb.caixa.valor) : "não informado"],
-      ["Referência padrão (o menor dos dois)", vb.limitePadrao ? reais(vb.limitePadrao.valor) : "não calculada"],
-      ["Limite adotado", vb.limite ? reais(vb.limite.valor) : "não calculado"],
-      ["Alteração", vb.alterado ? `alterado; valor original ${vb.limitePadrao ? reais(vb.limitePadrao.valor) : "não calculado"}; justificativa: ${vb.justificativa || "NÃO REGISTRADA"}` : "sem alteração"],
+    tabela("Limite de viabilidade e R1", ["Campo", "Conteúdo"], [
+      ["Valor da Terra Nua da área afetada", pk.valorTerraArea ? comConta(pk.valorTerraArea) : "não informado"],
+      ["Responsável alega incapacidade", caso.pacote.alegaIncapacidade ? `sim; caixa documentado: ${ex.viabilidade.caixa ? reais(ex.viabilidade.caixa.valor) : "não informado"}` : "não: o limite é o Valor da Terra Nua da área"],
+      ["Limite adotado", pk.limite ? reais(pk.limite.valor) : "não calculado"],
+      ["Alteração do limite", ex.viabilidade.alterado ? `alterado; valor original ${ex.viabilidade.limitePadrao ? reais(ex.viabilidade.limitePadrao.valor) : "não calculado"}; justificativa: ${ex.viabilidade.justificativa || "NÃO REGISTRADA"}` : "sem alteração"],
+      ["Desembolso em dinheiro, incluído o dano moral coletivo", pk.desembolso ? comConta(pk.desembolso) : "não calculado"],
+      ["R1 (desembolso ÷ VTN da área)", pk.r1 ? comConta(pk.r1) : "não calculado"],
+      ...(pk.r1ClimaDinheiro && pk.desembolsoClimaDinheiro && pk.desembolsoClimaDinheiro !== pk.desembolso ? [["R1 com o clima em dinheiro", `${comConta(pk.r1ClimaDinheiro)} (desembolso: ${comConta(pk.desembolsoClimaDinheiro)})`]] : []),
+      ["Excedente convertido em hectares de restauração", pk.excedente ? pk.excedente.conta : "não há: o desembolso cabe no limite"],
     ]),
   );
-  if (vb.porCenario.length)
-    b.push(
-      tabela(
-        "Desembolso, R1 e conversão do excedente",
-        ["Forma", "Desembolso em dinheiro", "R1 (desembolso ÷ VTN da área)", "Excedente ao limite", "Hectares adicionais de restauração"],
-        vb.porCenario.map((x) => [x.titulo, reais(x.desembolso), x.r1 === null ? "sem VTN" : num(x.r1, 2), reais(x.excedente), x.hectaresAdicionais === null ? "sem custo unitário" : hectares(x.hectaresAdicionais)]),
-      ),
-    );
-  b.push(p("A comparação com o Valor da Terra Nua usa só o desembolso e é controle das premissas, sem teto nem piso. O excedente acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, nunca em desconto ou renúncia de parcela."));
-
+  b.push(p("A comparação com o Valor da Terra Nua é controle das premissas, sem teto nem piso. O excedente acima do limite converte-se primeiro na parcela do dano moral coletivo e depois nas demais parcelas em dinheiro, em hectares de restauração pelo mesmo custo unitário, nunca em desconto ou renúncia de parcela."));
+  const ah = caso.area.hectares;
+  b.push(
+    tabela(
+      "Leitura ao lado de outras referências (base e composição diferentes; nada se soma)",
+      ["Ferramenta ou método", "Valor por hectare", "Quadro da NT 026/2026", "Leitura"],
+      [
+        ["Este caso: esforço total por hectare", pk.esforco && ah ? `${reais(pk.esforco.valor / ah)}/ha` : "não calculado", "seção 9.1", "base e composição diferentes"],
+        ["Este caso: desembolso por hectare", pk.desembolso && ah ? `${reais(pk.desembolso.valor / ah)}/ha` : "não calculado", "seção 7.2", "base e composição diferentes"],
+        ...pk.outrasReferencias.map((x) => [x.ferramenta, x.porHa, x.quadro, "base e composição diferentes"]),
+      ],
+    ),
+  );
 
   b.push(h(3, "A.18. Situações particulares e deduções"));
   const ia = caso.perda.inicioAntecipado;

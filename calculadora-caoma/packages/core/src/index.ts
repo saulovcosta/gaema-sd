@@ -20,3 +20,4 @@ export * from "./conflitos";
 export * from "./quesitos";
 export * from "./docmodulos";
 export * from "./sensibilidade";
+export * from "./pacote";

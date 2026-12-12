@@ -8,6 +8,8 @@ import estoques from "../tabelas/estoques-carbono.json";
 import fogo from "../tabelas/fatores-fogo.json";
 import preco from "../tabelas/preco-carbono.json";
 import premissas from "../tabelas/premissas-triagem.json";
+import quadroA5 from "../tabelas/quadro-a5.json";
+import vtn from "../tabelas/vtn-receita-2026-to.json";
 
 export interface ItemTabela {
   id: string;
@@ -20,6 +22,8 @@ export interface ItemTabela {
   formacaoSugerida?: "savanica" | "florestal" | null;
   /** Valor original da fonte, quando o item traz valor corrigido. */
   valorPortaria?: number;
+  /** Quadro A5: fator pela contabilidade simples (entre parênteses na nota). */
+  valorSimples?: number;
 }
 
 /** Correção monetária aplicada a uma tabela (custos da Portaria Ibama nº 118/2022 pelo IPCA). */
@@ -43,7 +47,24 @@ export interface Tabela {
   correcao?: CorrecaoTabela;
 }
 
+/** Aptidões da tabela de Valores de Terra Nua da Receita Federal. */
+export type AptidaoVtn = "lavoura_boa" | "lavoura_regular" | "lavoura_restrita" | "pastagem_plantada" | "silvicultura_pastagem_natural" | "preservacao";
+
+export interface TabelaVtn {
+  id: string;
+  titulo: string;
+  versao: string;
+  dataBase: string;
+  fonte: string;
+  sha256: string;
+  observacoes: string;
+  mediaEstadualNt026: { pastagem_plantada: number; preservacao: number; lavoura_boa: number; fonte: string };
+  linhas: ({ municipio: string } & Record<AptidaoVtn, number | null>)[];
+}
+
 export interface Tabelas {
+  quadroA5: Tabela;
+  vtn: TabelaVtn;
   custos: Tabela;
   estoques: Tabela;
   preco: Tabela;
@@ -52,6 +73,8 @@ export interface Tabelas {
 }
 
 export const TABELAS: Tabelas = {
+  quadroA5: quadroA5 as Tabela,
+  vtn: vtn as TabelaVtn,
   custos: custos as Tabela,
   estoques: estoques as Tabela,
   preco: preco as Tabela,
@@ -59,7 +82,7 @@ export const TABELAS: Tabelas = {
   premissas: premissas as Tabela,
 };
 
-export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas];
+export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.quadroA5, TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas];
 
 /** Confere a forma de uma tabela. Devolve a lista de defeitos (vazia = tabela válida). */
 export function validarTabela(t: unknown): string[] {

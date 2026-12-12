@@ -1,0 +1,416 @@
+/**
+ * Desmatamento: pacote da faixa 1 e quadros de negociação (NT 026/2026, seções 5.1, 5.9, 7.2, 8.1 e 8.2;
+ * Anexo III, Quadros A5, A8, A9 e A12). Só conta: nenhum percentual reduz parcela material. A redução vem
+ * de menos tempo de perda (linha e coluna do Quadro A5), do arbitramento do dano moral coletivo e da forma
+ * de cumprir.
+ */
+import { ent, numero, Registro, vazio } from "./apoio";
+import type { ResultadoRito } from "./comum";
+import { anosEntre, dataBR, dataValida } from "./datas";
+import { hectares, num, numCurto, reais, reaisUnitario } from "./formato";
+import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
+
+export const SECOES_PACOTE = {
+  faixa: "NT 026/2026, seção 5.1",
+  a5: "NT 026/2026, Anexo III, Quadro A5",
+  a12: "NT 026/2026, Anexo III, Quadro A12, e seção 8.2",
+  dmc: "NT 026/2026, seção 5.9",
+  r1: "NT 026/2026, seção 7.2",
+  desembolsos: "NT 026/2026, seção 8.1",
+  clima: "NT 026/2026, seção 5.7, e Quadro A11",
+  cenarios: "NT 026/2026, seções 5.2 e 9.1",
+  referencias: "NT 026/2026, Anexo III, Quadros A8 e A9",
+} as const;
+
+export type UsoAtual = "pastagem" | "lavoura" | "abandono" | "outro";
+export type LinhaA5 = 1 | 3 | 5 | 10;
+export type ColunaA5 = 10 | 15 | 25;
+export type ResultadoMarcoCobertura = "nao_verificado" | "atingido" | "nao_atingido" | "lenta";
+
+/** Linha do Quadro A5 copiada para o caso pelo botão "Usar padrões das notas" (fatores com desconto e simples). */
+export interface LinhaQuadroA5 {
+  linha: LinhaA5;
+  desconto: Record<ColunaA5, number>;
+  simples: Record<ColunaA5, number>;
+}
+
+export interface QuadroA5DoCaso {
+  linhas: LinhaQuadroA5[];
+  fonte: string;
+  versao: string;
+}
+
+export interface CondutaDmc {
+  /** Adesão voluntária antes de instaurado procedimento: 0,10. */
+  adesaoVoluntaria: boolean;
+  /** Isolamento comprovado da área em até 60 dias da adesão: 0,05. */
+  isolamento60dias: boolean;
+  /** CAR retificado com o passivo declarado: 0,05, provisório até a análise do cadastro. */
+  carRetificado: boolean;
+  /** Compensação implantada no primeiro ano, com o marco M1 cumprido: 0,05, provisório até M1. */
+  compensacaoPrimeiroAno: boolean;
+}
+
+export const COMPONENTES_CONDUTA: { id: keyof CondutaDmc; rotulo: string; peso: number; provisorio: boolean }[] = [
+  { id: "adesaoVoluntaria", rotulo: "Adesão voluntária antes de instaurado procedimento", peso: 0.1, provisorio: false },
+  { id: "isolamento60dias", rotulo: "Isolamento comprovado da área em até 60 dias da adesão", peso: 0.05, provisorio: false },
+  { id: "carRetificado", rotulo: "CAR retificado com o passivo declarado (provisório até a análise do cadastro)", peso: 0.05, provisorio: true },
+  { id: "compensacaoPrimeiroAno", rotulo: "Compensação implantada no primeiro ano, com o marco M1 cumprido (provisório até M1)", peso: 0.05, provisorio: true },
+];
+
+/** Dados do passo 1 e do pacote (versão 1.4.0 do esquema). */
+export interface PacoteCaso {
+  usoAtual: UsoAtual | null;
+  municipio: string | null;
+  /** Aptidão da tabela de Valores de Terra Nua usada para o município. */
+  aptidao: "pastagem_plantada" | "lavoura_boa" | "lavoura_regular" | "lavoura_restrita" | "silvicultura_pastagem_natural" | "preservacao";
+  isolamento: { data: DataISO | null; naoIsolada: boolean; prova: string };
+  recuperacaoPactuada: ColunaA5;
+  /** Responsável alega incapacidade: o limite passa a ser o caixa documentado, quando menor. */
+  alegaIncapacidade: boolean;
+  /** Faixa 2: pré-precificar a trajetória (seção 8.2). */
+  prePrecificar: boolean;
+  marcoCobertura: ResultadoMarcoCobertura;
+  /** Faixa 1: a parcela climática em dinheiro só por escolha. */
+  climaEmDinheiro: boolean;
+  quadroA5: QuadroA5DoCaso | null;
+}
+
+export function pacoteVazio(): PacoteCaso {
+  return {
+    usoAtual: null,
+    municipio: null,
+    aptidao: "pastagem_plantada",
+    isolamento: { data: null, naoIsolada: false, prova: "" },
+    recuperacaoPactuada: 15,
+    alegaIncapacidade: false,
+    prePrecificar: false,
+    marcoCobertura: "nao_verificado",
+    climaEmDinheiro: false,
+    quadroA5: null,
+  };
+}
+
+export function condutaVazia(): CondutaDmc {
+  return { adesaoVoluntaria: false, isolamento60dias: false, carRetificado: false, compensacaoPrimeiroAno: false };
+}
+
+export interface CelulaA12 {
+  linha: LinhaA5;
+  coluna: ColunaA5;
+  fator: number;
+  hectares: number;
+  reais: number | null;
+}
+
+export interface ResultadoPacote {
+  faixa: 1 | 2 | 3;
+  faixaDefinitiva: boolean;
+  /** O pacote fechado (Quadro A5 e saldo garantido) se aplica: faixa 1, ou faixa 2 pré-precificada. */
+  tabelado: boolean;
+  tempoIsolamento: Numero | null;
+  linha: LinhaA5 | null;
+  coluna: ColunaA5;
+  permanente: boolean;
+  convencao: string;
+  fator: Numero | null;
+  compensacaoHa: Numero | null;
+  compensacaoReais: Numero | null;
+  custoUnitario: number | null;
+  saldoGarantido: { minimoHa: Numero; saldoHa: Numero; saldoReais: Numero | null; lentaHa: Numero; aImplantarHa: number; leitura: string } | null;
+  quadroA12: CelulaA12[];
+  clima: { debito: Numero | null; creditaveis: Numero | null; emEspecie: boolean };
+  dmc: { valor: Numero | null; origem: "arbitrado" | "referencia" | "nenhum"; provisorios: { rotulo: string; diferenca: number }[] };
+  /** Desembolso da forma adotada (clima em espécie no pacote, salvo escolha). */
+  desembolso: Numero | null;
+  esforco: Numero | null;
+  /** Configuração com o clima em dinheiro, para comparação. */
+  desembolsoClimaDinheiro: Numero | null;
+  esforcoClimaDinheiro: Numero | null;
+  /** Dois desembolsos da seção 8.1: parcelas que admitem espécie convertidas em dinheiro × executadas em espécie. */
+  doisDesembolsos: { dinheiro: Numero; especie: Numero } | null;
+  valorTerraArea: Numero | null;
+  r1: Numero | null;
+  r1ClimaDinheiro: Numero | null;
+  limite: Numero | null;
+  excedente: { valor: number; haDmc: number | null; haDemais: number | null; conta: string } | null;
+  comparacaoAcp: { diferencaHaAno: Numero; diferencaReais: Numero | null } | null;
+  outrasReferencias: { ferramenta: string; porHa: string; quadro: string }[];
+}
+
+const S = SECOES_PACOTE;
+const LINHAS: LinhaA5[] = [1, 3, 5, 10];
+const COLUNAS: ColunaA5[] = [10, 15, 25];
+
+/** Linha do Quadro A5 pelo tempo até o isolamento: a linha igual ou seguinte (nunca a anterior). */
+export function linhaDoQuadroA5(anos: number): LinhaA5 | null {
+  for (const l of LINHAS) if (anos <= l + 0.01) return l;
+  return null;
+}
+
+/** Valores dos Quadros A8 e A9 por hectare, só para leitura (base e composição diferentes; nada se soma). */
+export const OUTRAS_REFERENCIAS: { ferramenta: string; porHa: string; quadro: string }[] = [
+  { ferramenta: "Damnum 7.1, área passível de autorização", porHa: "R$ 43.852/ha", quadro: "Quadro A8" },
+  { ferramenta: "Damnum 7.1, área protegida com reparação no local", porHa: "R$ 38.744/ha", quadro: "Quadro A8" },
+  { ferramenta: "Calculadora de Carbono do IPAM, convertida ao preço do Protocolo (conta do CAOMA)", porHa: "R$ 4.727/ha", quadro: "Quadro A8" },
+  { ferramenta: "Protocolo do CNJ (dano climático)", porHa: "R$ 4.037/ha", quadro: "Quadro A8" },
+  { ferramenta: "Valor de referência de acordo da orientação do CAOMA sobre desmatamento", porHa: "R$ 876/ha", quadro: "Quadro A8" },
+  { ferramenta: "SISCALC, do Ministério Público de Mato Grosso (dano interino)", porHa: "R$ 1.915/ha a R$ 9.986/ha", quadro: "Quadro A9" },
+  { ferramenta: "Valor de compensação do Ministério Público de Mato Grosso", porHa: "R$ 12.928/ha", quadro: "Quadro A9" },
+  { ferramenta: "Calculadora de Valoração Ambiental do Ministério Público de Goiás (área úmida)", porHa: "R$ 600.293/ha", quadro: "Quadro A9" },
+  { ferramenta: "Ministério Público de Mato Grosso do Sul", porHa: "R$ 12.384/ha a R$ 91.191/ha", quadro: "Quadro A9" },
+  { ferramenta: "Custo de reposição com fator de dano (Nota Técnica Ibama nº 40/2019)", porHa: "R$ 102.389/ha", quadro: "Quadro A9" },
+  { ferramenta: "Nota técnica do Ibama no projeto Amazônia Protege (outro bioma)", porHa: "R$ 10.742/ha", quadro: "Quadro A9" },
+  { ferramenta: "Portaria Ibama nº 118/2022, valor adotado pela Damnum", porHa: "R$ 11.539/ha", quadro: "Quadro A9" },
+];
+
+/** Soma dos componentes de conduta marcados, até 0,25 (seção 5.9). */
+export function somaConduta(c: CondutaDmc | null | undefined, semProvisorios = false): number {
+  if (!c) return 0;
+  const s = COMPONENTES_CONDUTA.filter((k) => c[k.id] && !(semProvisorios && k.provisorio)).reduce((a, k) => a + k.peso, 0);
+  return Math.min(0.25, s);
+}
+
+function valorParametro(p: Parametro | null | undefined): number | null {
+  return p && p.valor !== null && Number.isFinite(p.valor) ? p.valor : null;
+}
+
+export function calcularPacote(
+  caso: Caso,
+  calculo: Calculo,
+  e: { rito: ResultadoRito; dmcReferencia: Numero | null; dmcSemProvisorios: number | null; L: Registro },
+): ResultadoPacote {
+  const L = e.L;
+  const pc = caso.pacote ?? pacoteVazio();
+  const A = caso.area.hectares;
+  const faixa = e.rito.faixa;
+  const tabelado = faixa === 1 || (faixa === 2 && pc.prePrecificar);
+  const permanente = caso.compensacao.permanencia === "permanente";
+  const convencao = permanente
+    ? "Contabilidade com desconto de 3% ao ano e projeto permanente, com proteção permanente da área compensatória (NT 026/2026, seção 5.5 e Quadro A5)."
+    : "Regra simples, sem proteção permanente da área compensatória: 20,25 hectares-ano por hectare de projeto e resíduo ÷ 0,9 (NT 026/2026, seção 5.5 e Quadro A5, entre parênteses).";
+
+  // Tempo até o isolamento comprovado (ou até a data do cálculo, se não isolada).
+  const t0 = caso.marcos.t0;
+  const fim = pc.isolamento.naoIsolada ? caso.marcos.t1 : pc.isolamento.data ?? null;
+  let tempoIsolamento: Numero | null = null;
+  if (dataValida(t0) && dataValida(fim)) {
+    const anos = anosEntre(t0 as DataISO, fim as DataISO) ?? 0;
+    if (anos < 0) L.erro("quando", "pacote.isolamento", "A data do isolamento não pode ser anterior à do evento.", S.a12);
+    else
+      tempoIsolamento = numero(
+        "pacote.tIsolamento",
+        pc.isolamento.naoIsolada ? "Tempo do evento à data do cálculo (área não isolada)" : "Tempo do evento ao isolamento comprovado",
+        anos,
+        "anos",
+        pc.isolamento.naoIsolada ? "data do cálculo − tE" : "data do isolamento − tE",
+        `${dataBR(fim)} − ${dataBR(t0)} = ${numCurto(anos, 2)} anos`,
+        [ent("tE", dataBR(t0), caso.marcos.fonteT0), ent(pc.isolamento.naoIsolada ? "Data do cálculo (tA)" : "Isolamento", dataBR(fim), pc.isolamento.prova)],
+        S.a12,
+      );
+  } else if (tabelado) {
+    L.aviso("quando", "pacote.isolamento", "Informe a data do isolamento comprovado ou marque \"não isolada\": a linha do Quadro A5 sai desse tempo.", S.a12);
+  }
+  if (tabelado && !pc.isolamento.naoIsolada && pc.isolamento.data && vazio(pc.isolamento.prova)) L.aviso("quando", "pacote.isolamentoProva", "Isolamento sem prova registrada: a linha do Quadro A5 vale só com o isolamento comprovado.", S.a12);
+  const linha = tempoIsolamento ? linhaDoQuadroA5(tempoIsolamento.valor) : null;
+  if (tabelado && tempoIsolamento && linha === null) L.aviso("quando", "pacote.foraA5", "Mais de 10 anos até o isolamento: o Quadro A5 não cobre o caso; o fator sai da memória do cálculo (Quadro A10), com o parecer técnico.", S.a5);
+  if (tabelado && tempoIsolamento && linha !== null && Math.abs(linha - tempoIsolamento.valor) > 0.01) {
+    L.info("quando", "pacote.linha", `Tempo até o isolamento de ${numCurto(tempoIsolamento.valor, 2)} anos: usa-se a linha seguinte do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"}), nunca a anterior.`, S.a5);
+  }
+  const coluna = pc.recuperacaoPactuada ?? 15;
+  const tabela = pc.quadroA5;
+  const fatorEm = (l: LinhaA5, c: ColunaA5): number | null => {
+    const lin = tabela?.linhas.find((x) => x.linha === l);
+    return lin ? (permanente ? lin.desconto[c] : lin.simples[c]) : null;
+  };
+  if (tabelado && !tabela) L.aviso("compensacao", "pacote.semA5", "O Quadro A5 não foi carregado: use o botão \"Usar padrões das notas\".", S.a5);
+
+  const custoUnitario = valorParametro(caso.compensacao.custoPorHa);
+  const fonteA5 = tabela ? `${tabela.fonte} (${tabela.versao})` : "";
+  let fator: Numero | null = null;
+  let compensacaoHa: Numero | null = null;
+  if (tabelado && linha !== null && A !== null) {
+    const f = fatorEm(linha, coluna);
+    if (f !== null) {
+      fator = numero("pacote.fator", `Fator de compensação do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"} até o isolamento; recuperação em ${coluna} anos)`, f, "fator", "Quadro A5, linha do isolamento e coluna da recuperação pactuada", num(f, 2), [ent("Quadro A5", num(f, 2), fonteA5)], S.a5, permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente).");
+      compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", "A × fator do Quadro A5", `${num(A, 2)} ha × ${num(f, 2)} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], S.a5);
+    }
+  } else if (calculo.compensacao) {
+    compensacaoHa = calculo.compensacao.areaExigida;
+  }
+  const compensacaoReais =
+    compensacaoHa && custoUnitario !== null
+      ? numero("pacote.compReais", "Custo da compensação", compensacaoHa.valor * custoUnitario, "R$", "hectares de projeto × custo por hectare", `${num(compensacaoHa.valor, 2)} ha × ${reaisUnitario(custoUnitario)} = ${reais(compensacaoHa.valor * custoUnitario)}`, [ent("Custo por hectare", reaisUnitario(custoUnitario), caso.compensacao.custoPorHa.fonte)], S.a5)
+      : null;
+
+  // Saldo garantido da trajetória (seção 8.2): faixa 1 sempre; faixa 2 se pré-precificada; faixa 3 nunca.
+  let saldoGarantido: ResultadoPacote["saldoGarantido"] = null;
+  if (tabelado && linha !== null && A !== null) {
+    const f10 = fatorEm(linha, 10);
+    const fCol = fatorEm(linha, coluna);
+    const f25 = fatorEm(linha, 25);
+    if (f10 !== null && fCol !== null && f25 !== null) {
+      const minimoHa = numero("pacote.minimo", "Compensação mínima, implantada desde logo (coluna de 10 anos)", A * f10, "ha", "A × fator do Quadro A5 na coluna de 10 anos", `${num(A, 2)} × ${num(f10, 2)} = ${num(A * f10, 2)} ha`, [], S.a12);
+      const saldoHa = numero("pacote.saldoHa", "Saldo garantido (até a coluna pactuada)", Math.max(0, A * fCol - A * f10), "ha", "compensação pactuada − compensação mínima", `${num(A * fCol, 2)} − ${num(A * f10, 2)} = ${num(Math.max(0, A * fCol - A * f10), 2)} ha`, [], S.a12);
+      const lentaHa = numero("pacote.lentaHa", "Diferença se a trajetória for lenta (coluna de 25 anos)", Math.max(0, A * f25 - A * f10), "ha", "A × fator na coluna de 25 anos − compensação mínima", `${num(A * f25, 2)} − ${num(A * f10, 2)} = ${num(Math.max(0, A * f25 - A * f10), 2)} ha`, [], S.a12);
+      const saldoReais = custoUnitario !== null ? numero("pacote.saldoReais", "Saldo garantido em reais", saldoHa.valor * custoUnitario, "R$", "saldo em hectares × custo por hectare", `${num(saldoHa.valor, 2)} × ${reaisUnitario(custoUnitario)} = ${reais(saldoHa.valor * custoUnitario)}`, [], S.a12) : null;
+      const m = pc.marcoCobertura;
+      const aImplantarHa = m === "atingido" ? 0 : m === "nao_atingido" ? saldoHa.valor : m === "lenta" ? lentaHa.valor : saldoHa.valor;
+      const leitura =
+        m === "atingido"
+          ? "Marco de cobertura atingido no prazo: o saldo garantido se extingue."
+          : m === "nao_atingido"
+            ? `Marco de cobertura não atingido: o responsável implanta a diferença de ${hectares(saldoHa.valor)} no prazo fixado.`
+            : m === "lenta"
+              ? `Trajetória lenta no marco de cobertura: implanta-se a diferença até a coluna de 25 anos, ${hectares(lentaHa.valor)}.`
+              : `Marco de cobertura ainda não verificado: se o indicador for atingido no prazo, o saldo se extingue; se não, implanta-se a diferença (${hectares(saldoHa.valor)}), ou a da coluna de 25 anos (${hectares(lentaHa.valor)}) se a trajetória for lenta.`;
+      saldoGarantido = { minimoHa, saldoHa, saldoReais, lentaHa, aImplantarHa, leitura };
+    }
+  }
+
+  // Quadro A12 do caso (seção 8.2): linhas 1, 3, 5 e 10 anos; colunas 10, 15 e 25 anos.
+  const quadroA12: CelulaA12[] = [];
+  if (tabela && A !== null) {
+    for (const l of LINHAS)
+      for (const c of COLUNAS) {
+        const f = fatorEm(l, c);
+        if (f !== null) quadroA12.push({ linha: l, coluna: c, fator: f, hectares: A * f, reais: custoUnitario !== null ? A * f * custoUnitario : null });
+      }
+  }
+
+  // Clima: em espécie pela conta de carbono no pacote; em dinheiro só por escolha.
+  const debito = calculo.clima?.emissaoTotal ?? calculo.clima?.emissaoCO2 ?? null;
+  const fix = valorParametro(caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa);
+  const frac = valorParametro(caso.contaCarbono.areaRecuperada.fracaoEstoqueRecomposta);
+  const estoque = valorParametro(caso.clima.supressao.estoqueCarbono);
+  let creditaveis: Numero | null = null;
+  if (compensacaoHa && fix !== null && frac !== null && estoque !== null && A !== null && caso.evento === "supressao") {
+    const proj = compensacaoHa.valor * fix;
+    const rec = A * estoque * 3.67 * frac;
+    creditaveis = numero("pacote.creditaveis", "Toneladas creditáveis previstas (projeto e área recuperada)", proj + rec, "tCO2", "hectares de projeto × fixação por hectare + A × C × 3,67 × fração recomposta", `${num(compensacaoHa.valor, 2)} × ${num(fix, 0)} + ${num(A, 2)} × ${num(estoque, 2)} × 3,67 × ${num(frac, 2)} = ${num(proj + rec, 0)} tCO₂`, [ent("Fixação por hectare de projeto", `${num(fix, 0)} tCO₂/ha`, caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa.fonte), ent("Fração do estoque recomposta", num(frac, 2), caso.contaCarbono.areaRecuperada.fracaoEstoqueRecomposta.fonte)], S.clima, "Previsão: o crédito só se confirma pela medição nos marcos, com proteção permanente; a garantia cobre a emissão ainda não creditada.");
+  }
+  const climaEmEspecie = !pc.climaEmDinheiro && (tabelado || caso.compensacao.forma === "especie");
+  const climaReais = calculo.clima?.valorIntegral ?? null;
+  if (climaEmEspecie && debito && creditaveis && creditaveis.valor < debito.valor) {
+    L.aviso("clima", "pacote.climaSaldo", `As toneladas creditáveis previstas (${num(creditaveis.valor, 0)} tCO₂) não cobrem o débito (${num(debito.valor, 0)} tCO₂): o saldo é medido nos marcos e pago em dinheiro.`, S.clima);
+  }
+
+  // Dano moral coletivo: o arbitrado prevalece; sem ele, a referência da seção 5.9.
+  const dmArb = caso.danoMoral.valorArbitrado;
+  const dmcValor = dmArb !== null ? numero("pacote.dmc", "Dano moral coletivo arbitrado", dmArb, "R$", "Arbitramento motivado", reais(dmArb), [], S.dmc) : e.dmcReferencia;
+  const origem = dmArb !== null ? "arbitrado" : e.dmcReferencia ? "referencia" : "nenhum";
+  const provisorios: { rotulo: string; diferenca: number }[] = [];
+  if (origem === "referencia" && e.dmcReferencia && e.dmcSemProvisorios !== null) {
+    const dif = e.dmcSemProvisorios - e.dmcReferencia.valor;
+    const conduta = caso.danoMoral.referencia.conduta;
+    const marcados = COMPONENTES_CONDUTA.filter((k) => k.provisorio && conduta?.[k.id]);
+    if (marcados.length && dif > 0.005) provisorios.push({ rotulo: `${marcados.map((k) => k.rotulo).join("; ")}: exigível no marco se não confirmado`, diferenca: dif });
+  }
+
+  // Desembolsos (seções 7.2 e 8.1): o dano moral coletivo entra no desembolso.
+  const proveito = calculo.proveito?.valor ?? 0;
+  const dmc = dmcValor?.valor ?? 0;
+  const rec = calculo.cenarios?.fazerParcelas[0]?.valor ?? null;
+  const comp = compensacaoReais?.valor ?? null;
+  const fazer = rec !== null && comp !== null ? rec + (caso.compensacao.forma === "especie" || tabelado ? comp : 0) : null;
+  const partes = (comClima: boolean): { v: number; conta: string } => {
+    const itens: [string, number][] = [];
+    if (comClima && climaReais) itens.push(["clima", climaReais.valor]);
+    if (!tabelado && caso.compensacao.forma === "dinheiro" && comp !== null) itens.push(["compensação", comp]);
+    itens.push(["proveito", proveito], ["dano moral coletivo", dmc]);
+    return { v: itens.reduce((a, [, x]) => a + x, 0), conta: itens.map(([n, x]) => `${reais(x)} (${n})`).join(" + ") };
+  };
+  const mkDes = (id: string, rotulo: string, comClima: boolean): Numero => {
+    const p = partes(comClima);
+    return numero(id, rotulo, p.v, "R$", "Parcelas pagas em dinheiro, incluído o dano moral coletivo", `${p.conta} = ${reais(p.v)}`, [], S.desembolsos);
+  };
+  const temClima = !!climaReais;
+  const desembolso = mkDes("pacote.desembolso", climaEmEspecie ? "Desembolso em dinheiro (clima em espécie)" : "Desembolso em dinheiro (clima em dinheiro)", !climaEmEspecie && temClima);
+  const desembolsoClimaDinheiro = temClima ? mkDes("pacote.desembolsoClima", "Desembolso em dinheiro com o clima em dinheiro", true) : null;
+  const mkEsf = (id: string, d: Numero | null): Numero | null =>
+    d && fazer !== null ? numero(id, "Esforço total (executar + pagar)", fazer + d.valor, "R$", "obrigações de fazer + desembolso", `${reais(fazer)} + ${reais(d.valor)} = ${reais(fazer + d.valor)}`, [], S.desembolsos) : null;
+  const esforco = mkEsf("pacote.esforco", desembolso);
+  const esforcoClimaDinheiro = mkEsf("pacote.esforcoClima", desembolsoClimaDinheiro);
+  const doisDesembolsos =
+    comp !== null && climaReais
+      ? {
+          dinheiro: numero("pacote.dDinheiro", "Parcelas que admitem espécie convertidas em dinheiro", comp + climaReais.valor + proveito + dmc, "R$", "compensação + clima + proveito + dano moral coletivo", `${reais(comp)} + ${reais(climaReais.valor)} + ${reais(proveito)} + ${reais(dmc)} = ${reais(comp + climaReais.valor + proveito + dmc)}`, [], S.desembolsos),
+          especie: numero("pacote.dEspecie", "As mesmas parcelas executadas em espécie", proveito + dmc, "R$", "proveito + dano moral coletivo", `${reais(proveito)} + ${reais(dmc)} = ${reais(proveito + dmc)}`, [], S.desembolsos, "A recuperação da própria área é sempre obrigação de fazer."),
+        }
+      : null;
+
+  // R1 e limite de viabilidade (seção 7.2).
+  const vtn = valorParametro(caso.conferencia.valorTerra);
+  const valorTerraArea = vtn !== null && A !== null && A > 0 ? numero("pacote.vtnArea", "Valor da Terra Nua da área afetada", vtn * A, "R$", "VTN por hectare × área", `${reais(vtn)} × ${num(A, 2)} ha = ${reais(vtn * A)}`, [ent("VTN por hectare", reais(vtn), caso.conferencia.valorTerra.fonte)], S.r1) : null;
+  const mkR1 = (id: string, d: Numero | null): Numero | null =>
+    d && valorTerraArea ? numero(id, "R1 (desembolso em dinheiro, incluído o dano moral coletivo, ÷ VTN da área)", d.valor / valorTerraArea.valor, "razão", "desembolso ÷ VTN da área", `${reais(d.valor)} ÷ ${reais(valorTerraArea.valor)} = ${num(d.valor / valorTerraArea.valor, 2)}`, [], S.r1) : null;
+  const r1 = mkR1("pacote.r1", desembolso);
+  const r1ClimaDinheiro = mkR1("pacote.r1Clima", desembolsoClimaDinheiro);
+  const caixa = valorParametro(caso.viabilidade.caixaDocumentado);
+  let limite: Numero | null = valorTerraArea;
+  if (pc.alegaIncapacidade) {
+    if (caixa === null) L.aviso("conferencia", "pacote.caixa", "O responsável alega incapacidade: informe o caixa documentado no período do parcelamento.", S.r1);
+    else if (!valorTerraArea || caixa < valorTerraArea.valor) limite = numero("pacote.limite", "Limite de viabilidade (caixa documentado, menor que o VTN da área)", caixa, "R$", "caixa documentado", reais(caixa), [], S.r1);
+  }
+  const alt = caso.viabilidade.limiteAlterado;
+  if (alt !== null && Number.isFinite(alt)) limite = numero("pacote.limiteAlterado", "Limite de viabilidade adotado (alterado, com justificativa)", alt, "R$", "informado, com justificativa", reais(alt), [ent("Justificativa", caso.viabilidade.justificativa || "não registrada")], S.r1, `Referência padrão: ${limite ? reais(limite.valor) : "não calculada"}.`);
+  let excedente: ResultadoPacote["excedente"] = null;
+  if (limite && desembolso.valor > limite.valor + 0.005) {
+    const ex = desembolso.valor - limite.valor;
+    const parteDmc = Math.min(ex, dmc);
+    const demais = ex - parteDmc;
+    const haDmc = custoUnitario ? parteDmc / custoUnitario : null;
+    const haDemais = custoUnitario ? demais / custoUnitario : null;
+    excedente = {
+      valor: ex,
+      haDmc,
+      haDemais,
+      conta: `${reais(desembolso.valor)} − ${reais(limite.valor)} = ${reais(ex)}: primeiro ${reais(parteDmc)} do dano moral coletivo${haDmc !== null ? ` (${num(haDmc, 2)} ha)` : ""}, depois ${reais(demais)} das demais parcelas${haDemais !== null ? ` (${num(haDemais, 2)} ha)` : ""}${custoUnitario ? `, a ${reaisUnitario(custoUnitario)} por hectare` : ""}`,
+    };
+    L.info("resultado", "pacote.excedente", "O desembolso acima do limite converte-se em hectares de restauração, primeiro na parcela do dano moral coletivo e depois nas demais, pelo custo unitário da memória; descumprida a obrigação, o valor volta a ser exigível em dinheiro (NT 026/2026, seção 7.2).", S.r1);
+  }
+
+  // Acordo × ação civil pública (seções 5.2 e 9.1): horizonte comum.
+  let comparacaoAcp: ResultadoPacote["comparacaoAcp"] = null;
+  const dif = calculo.perda?.diferencaReferencia ?? null;
+  if (dif) {
+    const ganhoSimples = calculo.compensacao?.simples.memoria.find((m) => m.id === "simples.ganhoPorHa")?.valor ?? 20.25;
+    const reaisDif = custoUnitario !== null ? numero("pacote.acpReais", "Diferença em reais (convenção simples e custo da compensação)", (dif.valor / ganhoSimples) * custoUnitario, "R$", "diferença em ha-ano ÷ ganho por hectare de projeto × custo por hectare", `${num(dif.valor, 1)} ÷ ${num(ganhoSimples, 2)} × ${reaisUnitario(custoUnitario)} = ${reais((dif.valor / ganhoSimples) * custoUnitario)}`, [], S.cenarios) : null;
+    comparacaoAcp = { diferencaHaAno: dif, diferencaReais: reaisDif };
+  }
+
+  if (tabelado && !vazio(caso.compensacao.fonte) && caso.compensacao.areaProjetoHa !== null && compensacaoHa && Math.abs(caso.compensacao.areaProjetoHa - compensacaoHa.valor) > 0.05) {
+    L.info("compensacao", "pacote.area", `Área de projeto informada (${hectares(caso.compensacao.areaProjetoHa)}) diferente da do Quadro A5 (${hectares(compensacaoHa.valor)}).`, S.a5);
+  }
+
+  return {
+    faixa: e.rito.faixa,
+    faixaDefinitiva: e.rito.definitiva,
+    tabelado,
+    tempoIsolamento,
+    linha,
+    coluna,
+    permanente,
+    convencao,
+    fator,
+    compensacaoHa,
+    compensacaoReais,
+    custoUnitario,
+    saldoGarantido,
+    quadroA12,
+    clima: { debito, creditaveis, emEspecie: climaEmEspecie },
+    dmc: { valor: dmcValor, origem, provisorios },
+    desembolso,
+    esforco,
+    desembolsoClimaDinheiro,
+    esforcoClimaDinheiro,
+    doisDesembolsos,
+    valorTerraArea,
+    r1,
+    r1ClimaDinheiro,
+    limite,
+    excedente,
+    comparacaoAcp,
+    outrasReferencias: OUTRAS_REFERENCIAS,
+  };
+}

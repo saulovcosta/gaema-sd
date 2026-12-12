@@ -20,6 +20,7 @@ import {
   gerarPropostaIncendio,
   type CasoIncendio,
   type CasoMineracao,
+  aplicarPadroesDasNotas,
   aplicarTriagem,
   calcularCaso,
   clonarCaso,
@@ -143,7 +144,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
   for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "potencialRegeneracao", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado", "fogoLimpeza", "fogoEscapou"] as const) nt026.rito[k] = { resposta: "nao", evidencia: "evidência hipotética" };
   nt026.conferencia.valorTerra = { valor: 5837, fonte: "VTN hipotético", dataBase: "2026-12-10", tabela: null };
   nt026.viabilidade = { caixaDocumentado: { valor: 20000, fonte: "extratos hipotéticos", dataBase: "2026-12-10", tabela: null }, limiteAlterado: 25000, justificativa: "justificativa hipotética" };
-  nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, ajusteConduta: 0.1, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null } };
+  nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, conduta: { adesaoVoluntaria: true, isolamento60dias: false, carRetificado: true, compensacaoPrimeiroAno: false }, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null } };
 
   // Versão 1.2.0: situações particulares (NT 026/2026, seções 3.7, 4, 5.1, 5.2, 5.4, 7.1, 8.2 e Anexo III).
   const particulares = exemploSupressao91();
@@ -164,9 +165,25 @@ function situacoes(): { nome: string; caso: Caso }[] {
   const troca = exemploRevisao92();
   for (const rv of troca.revisoes) rv.trocaTecnica = { nova: "plantio", custoPorHa: 16000, motivo: "indicadores hipotéticos não atingidos" };
 
+  const pacote = exemploSupressao91();
+  pacote.conferencia.valorTerra = { valor: 5837, fonte: "NT 026/2026, seção 7.2", dataBase: null, tabela: null };
+  pacote.rito.areaSemAutorizacaoHa = 10;
+  pacote.rito.areaAppHa = 0;
+  pacote.rito.areaReservaLegalHa = 0;
+  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) pacote.rito[k] = { resposta: "nao", evidencia: "exemplo" };
+  pacote.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo" };
+  pacote.pacote.usoAtual = "pastagem";
+  pacote.pacote.municipio = "ARAGUAINA";
+  pacote.pacote.isolamento = { data: "2026-06-10", naoIsolada: false, prova: "fotografias georreferenciadas (exemplo)" };
+  pacote.pacote.marcoCobertura = "nao_atingido";
+  const pacoteFaixa1 = aplicarPadroesDasNotas(pacote, TABELAS);
+  const pacoteSimples = clonarCaso(pacoteFaixa1);
+  pacoteSimples.compensacao.permanencia = "trinta_anos";
   const restauracao = exemploSupressao91();
   restauracao.restauracaoAtiva = ATIVA(10, 3);
   return [
+    { nome: "1.4.0: pacote da faixa 1", caso: pacoteFaixa1 },
+    { nome: "1.4.0: pacote sem proteção permanente", caso: pacoteSimples },
     { nome: "1.3.0: restauração ativa", caso: restauracao },
     { nome: "1.2.0: situações particulares", caso: particulares },
     { nome: "1.2.0: autorização posterior", caso: autorizada },

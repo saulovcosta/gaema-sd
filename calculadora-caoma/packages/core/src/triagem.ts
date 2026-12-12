@@ -27,7 +27,19 @@ export interface Tabela {
   itens: ItemTabela[];
 }
 
+/** Tabela de Valores de Terra Nua (Receita Federal), na forma usada pelo núcleo. */
+export interface TabelaVtnTriagem {
+  id: string;
+  versao: string;
+  dataBase: string;
+  fonte: string;
+  mediaEstadualNt026: { pastagem_plantada: number; preservacao: number; lavoura_boa: number; fonte: string };
+  linhas: ({ municipio: string } & Record<string, number | null | string>)[];
+}
+
 export interface TabelasTriagem {
+  quadroA5?: Tabela;
+  vtn?: TabelaVtnTriagem;
   custos: Tabela;
   estoques: Tabela;
   preco: Tabela;
@@ -122,4 +134,77 @@ export function editarParametro(atual: Parametro, mudanca: Partial<Pick<Parametr
     return { valor: mudanca.valor ?? null, fonte: mudanca.fonte ?? "", dataBase: mudanca.dataBase ?? atual.dataBase, tabela: null };
   }
   return { ...atual, ...mudanca };
+}
+
+/** Municípios da tabela de Valores de Terra Nua, na ordem alfabética. */
+export function municipiosVtn(tabelas: TabelasTriagem): string[] {
+  return (tabelas.vtn?.linhas ?? []).map((l) => l.municipio).sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** Valor da Terra Nua do município na aptidão escolhida; fora da tabela, a média estadual da NT 026/2026 (seção 7.2). */
+export function valorTerraDoMunicipio(tabelas: TabelasTriagem, municipio: string | null, aptidao: string): { param: Parametro; foraDaTabela: boolean } | null {
+  const t = tabelas.vtn;
+  if (!t) return null;
+  const linha = municipio ? t.linhas.find((l) => l.municipio === municipio) : undefined;
+  const v = linha ? linha[aptidao] : undefined;
+  if (typeof v === "number") return { param: { valor: v, fonte: `${t.fonte}; ${municipio}, aptidão ${NOME_APTIDAO[aptidao] ?? aptidao}`, dataBase: t.dataBase, tabela: { id: t.id, versao: t.versao, item: `${municipio}.${aptidao}` } }, foraDaTabela: false };
+  const media = (t.mediaEstadualNt026 as Record<string, number | string>)[aptidao];
+  const m = typeof media === "number" ? media : t.mediaEstadualNt026.pastagem_plantada;
+  return {
+    param: { valor: m, fonte: `Média estadual citada pela NT 026/2026, seção 7.2 (${typeof media === "number" ? NOME_APTIDAO[aptidao] : "pastagem plantada, por falta da aptidão escolhida"}), porque o município ${municipio ? "não consta" : "não foi informado"} da tabela de 2026 da Receita Federal`, dataBase: null, tabela: { id: t.id, versao: t.versao, item: `media-nt026.${aptidao}` } },
+    foraDaTabela: true,
+  };
+}
+
+export const NOME_APTIDAO: Record<string, string> = {
+  pastagem_plantada: "pastagem plantada",
+  lavoura_boa: "lavoura de aptidão boa",
+  lavoura_regular: "lavoura de aptidão regular",
+  lavoura_restrita: "lavoura de aptidão restrita",
+  silvicultura_pastagem_natural: "silvicultura ou pastagem natural",
+  preservacao: "preservação da fauna e da flora",
+};
+
+/**
+ * Botão "Usar padrões das notas" (desmatamento): aplica os padrões de triagem e preenche o que a NT 026/2026
+ * tabela para o pacote da faixa 1: Quadro A5, Valor da Terra Nua do município, câmbio de referência, condução
+ * da regeneração (salvo lavoura), projeto permanente e fatores neutros do dano moral coletivo. Não troca valor
+ * digitado pelo usuário.
+ */
+export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Caso {
+  const c = clonarCaso(caso);
+  if (c.recuperacao.tecnica === null) c.recuperacao.tecnica = c.pacote?.usoAtual === "lavoura" ? null : "conducao";
+  if (c.compensacao.tecnica === null) c.compensacao.tecnica = "conducao";
+  c.compensacao.permanencia = c.compensacao.permanencia ?? "permanente";
+  c.compensacao.contabilidade = c.compensacao.permanencia === "permanente" ? "desconto" : "simples";
+  c.compensacao.forma = c.compensacao.forma ?? "especie";
+  c.clima.cambio = aplicar(c.clima.cambio, parametroDaTabela(tabelas.preco, "cambio"));
+  if (c.pacote && tabelas.quadroA5) {
+    const a5 = tabelas.quadroA5;
+    const linhas = ([1, 3, 5, 10] as const).map((l) => {
+      const v = (col: 10 | 15 | 25, simples: boolean): number => {
+        const it = itemDaTabela(a5, `t${l}.r${col}`) as (ItemTabela & { valorSimples?: number }) | null;
+        return (simples ? it?.valorSimples : it?.valor) ?? NaN;
+      };
+      return { linha: l, desconto: { 10: v(10, false), 15: v(15, false), 25: v(25, false) }, simples: { 10: v(10, true), 15: v(15, true), 25: v(25, true) } };
+    });
+    c.pacote.quadroA5 = { linhas, fonte: a5.fonte, versao: `${a5.id} ${a5.versao}` };
+  }
+  if (c.pacote) {
+    const vtn = valorTerraDoMunicipio(tabelas, c.pacote.municipio, c.pacote.aptidao);
+    if (vtn) c.conferencia.valorTerra = aplicar(c.conferencia.valorTerra, vtn.param);
+  }
+  const ref = c.danoMoral.referencia;
+  if (ref.fv === null) ref.fv = 1;
+  if (ref.fi === null) ref.fi = 1;
+  if (ref.classes.length === 0 && c.area.hectares !== null) {
+    const fg = c.pacote?.usoAtual === "pastagem" || c.pacote?.usoAtual === "lavoura" ? 1 : null;
+    const ff = c.fitofisionomia.formacao === "savanica" ? 1 : c.fitofisionomia.formacao === "florestal" ? 1.5 : null;
+    const app = c.rito.areaAppHa ?? 0;
+    const rl = c.rito.areaReservaLegalHa ?? 0;
+    const fora = Math.max(0, c.area.hectares - app - rl);
+    const k = (id: string, areaHa: number, regime: "fora" | "reserva_legal" | "app") => ({ id, areaHa, regime, fg, ff });
+    ref.classes = [...(fora > 0 ? [k("fora", fora, "fora")] : []), ...(rl > 0 ? [k("rl", rl, "reserva_legal")] : []), ...(app > 0 ? [k("app", app, "app")] : [])];
+  }
+  return aplicarTriagem(c, tabelas);
 }

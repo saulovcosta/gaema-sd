@@ -1,0 +1,118 @@
+{
+  "id": "quadro-a5-nt026",
+  "titulo": "Fator de compensação: hectares de projeto por hectare degradado (Quadro A5)",
+  "versao": "2026.12-nt026-v4",
+  "dataBase": null,
+  "fonte": "NT 026/2026, Anexo III, Quadro A5",
+  "observacoes": "Premissas do quadro: déficit inicial de 100%, residual de 10%, projeto que alcança 90% da função de referência em 15 anos. Linha: tempo até o isolamento comprovado; coluna: recuperação pactuada.",
+  "itens": [
+    {
+      "id": "t1.r10",
+      "rotulo": "1 ano até o isolamento; recuperação em 10 anos",
+      "valor": 0.35,
+      "valorSimples": 0.43,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t1.r15",
+      "rotulo": "1 ano até o isolamento; recuperação em 15 anos",
+      "valor": 0.42,
+      "valorSimples": 0.57,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t1.r25",
+      "rotulo": "1 ano até o isolamento; recuperação em 25 anos",
+      "valor": 0.54,
+      "valorSimples": 0.84,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t3.r10",
+      "rotulo": "3 anos até o isolamento; recuperação em 10 anos",
+      "valor": 0.43,
+      "valorSimples": 0.53,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t3.r15",
+      "rotulo": "3 anos até o isolamento; recuperação em 15 anos",
+      "valor": 0.5,
+      "valorSimples": 0.67,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t3.r25",
+      "rotulo": "3 anos até o isolamento; recuperação em 25 anos",
+      "valor": 0.63,
+      "valorSimples": 0.94,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t5.r10",
+      "rotulo": "5 anos até o isolamento; recuperação em 10 anos",
+      "valor": 0.52,
+      "valorSimples": 0.63,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t5.r15",
+      "rotulo": "5 anos até o isolamento; recuperação em 15 anos",
+      "valor": 0.59,
+      "valorSimples": 0.77,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t5.r25",
+      "rotulo": "5 anos até o isolamento; recuperação em 25 anos",
+      "valor": 0.72,
+      "valorSimples": 1.04,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t10.r10",
+      "rotulo": "10 anos até o isolamento; recuperação em 10 anos",
+      "valor": 0.78,
+      "valorSimples": 0.88,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t10.r15",
+      "rotulo": "10 anos até o isolamento; recuperação em 15 anos",
+      "valor": 0.85,
+      "valorSimples": 1.01,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    },
+    {
+      "id": "t10.r25",
+      "rotulo": "10 anos até o isolamento; recuperação em 25 anos",
+      "valor": 0.97,
+      "valorSimples": 1.28,
+      "unidade": "ha de projeto por ha degradado",
+      "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",
+      "dataBase": null
+    }
+  ]
+}

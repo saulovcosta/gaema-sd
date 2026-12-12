@@ -4,6 +4,7 @@
  * a mecânica do método. Nenhum deles é parâmetro de referência.
  */
 import { restauracaoAtivaVazia } from "./apoio";
+import { condutaVazia, pacoteVazio } from "./pacote";
 import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { circunstancia } from "./comum";
@@ -45,6 +46,7 @@ export function casoVazio(id: string): Caso {
     deducoes: [],
     correcaoCustos: { mesFinal: null, indiceFinal: null },
     restauracaoAtiva: restauracaoAtivaVazia(),
+    pacote: pacoteVazio(),
     compensacao: {
       forma: "especie",
       contabilidade: "desconto",
@@ -97,7 +99,7 @@ export function casoVazio(id: string): Caso {
       proveitoObtido: "",
       valorArbitrado: null,
       dataBase: null,
-      referencia: { classes: [], fv: null, fi: null, ajusteConduta: null, pisoReais: parametroVazio() },
+      referencia: { classes: [], fv: null, fi: null, conduta: condutaVazia(), pisoReais: parametroVazio() },
     },
     conferencia: {
       valorServicos: parametroVazio(),

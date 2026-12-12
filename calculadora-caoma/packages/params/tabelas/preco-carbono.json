@@ -1,7 +1,7 @@
 {
   "id": "preco-carbono",
   "titulo": "Preço do carbono e câmbio",
-  "versao": "2026.12-nt026-027-028",
+  "versao": "2026.12-ptax-2026-11",
   "dataBase": null,
   "fonte": "NT 026/2026, seção 3.5 e Quadro A7; NT 027/2026 e NT 028/2026, seções 3.5 e 3.6: Protocolo para Julgamento de Ações Ambientais do CNJ (Recomendação CNJ nº 145/2023, Anexo II, incluído pela Recomendação CNJ nº 156/2024)",
   "observacoes": "O preço é referência mínima recomendada pelo CNJ (contratos do Fundo Amazônia), com adoção do valor revisto quando houver revisão; preço superior pode ser adotado com motivação técnica. O câmbio NÃO tem valor padrão: é o da data-base do caso (o CAOMA sugere a cotação da data do evento, com correção e juros a partir do ilícito; seção 3.5), informado com fonte e data.",
@@ -18,10 +18,10 @@
     {
       "id": "cambio",
       "rotulo": "Câmbio (R$ por US$)",
-      "valor": null,
+      "valor": 5.5501,
       "unidade": "R$/US$",
-      "fonte": "Sem valor padrão: informar a cotação da data-base do caso, com fonte e data",
-      "dataBase": null
+      "fonte": "Banco Central do Brasil, PTAX de venda de 30/11/2026, último dia útil de novembro (API Olinda/PTAX). Câmbio de referência divulgado com a calculadora (NT 026/2026, seção 5.1); a periodicidade de atualização está pendente de decisão do CAOMA.",
+      "dataBase": "2026-11-30"
     }
   ]
 }

@@ -12,9 +12,12 @@ import { conciliarDeducoes, ent, entP, numero, Registro, vazio, type Aviso, type
 import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
+import { calcularPacote, COMPONENTES_CONDUTA, somaConduta, type ResultadoPacote } from "./pacote";
 import type { Calculo, Caso, Numero } from "./tipos";
 
 export const DATA_MARCO_2008 = "2008-07-22";
+
+export const NOME_USO: Record<"pastagem" | "lavoura" | "abandono" | "outro", string> = { pastagem: "pastagem", lavoura: "lavoura", abandono: "abandono", outro: "outro uso" };
 
 export const ROTULO_RESTAURACAO = "Restauração adicional (compensação do tempo de perda)";
 export const AJUDA_RESTAURACAO =
@@ -82,7 +85,15 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
       crit("reincidencia", "Há reincidência (não é o primeiro evento no imóvel)?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
       crit("fraude", "Há fraude documental?", r.fraudeDocumental.resposta, r.fraudeDocumental.evidencia, 3, 1, "Conferir autorizações, CAR e documentos apresentados."),
       crit("embargo", "Houve quebra de embargo ou de compromisso?", r.quebraEmbargo.resposta, r.quebraEmbargo.evidencia, 3, 1, "Consultar embargos e compromissos anteriores."),
-      crit("lavoura", "A área foi convertida em lavoura ou está sem regenerantes?", r.lavouraSemRegenerantes.resposta, r.lavouraSemRegenerantes.evidencia, 2, 1, "Verificar o uso atual e a presença de regenerantes."),
+      crit(
+        "lavoura",
+        "A área foi convertida em lavoura ou está sem regenerantes?",
+        caso.pacote?.usoAtual === "lavoura" ? "sim" : r.lavouraSemRegenerantes.resposta === "sim" ? "sim" : caso.pacote?.usoAtual ? (r.lavouraSemRegenerantes.resposta === "nao_apurado" ? "nao" : r.lavouraSemRegenerantes.resposta) : r.lavouraSemRegenerantes.resposta,
+        [caso.pacote?.usoAtual ? `Uso atual: ${NOME_USO[caso.pacote.usoAtual]}` : "", r.lavouraSemRegenerantes.evidencia].filter((x) => x).join("; "),
+        2,
+        1,
+        "Verificar o uso atual e a presença de regenerantes.",
+      ),
       crit("potencial", "O diagnóstico mínimo indica potencial de regeneração?", r.potencialRegeneracao.resposta, r.potencialRegeneracao.evidencia, 1, 2, "Registrar o potencial de regeneração no diagnóstico mínimo."),
     ],
     "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. Os limites de 20 e 100 ha acompanham, por convenção de triagem, os pisos de atribuição e contam toda a supressão irregular do evento, cada hectare uma vez (NT 026/2026, seção 8.7); a faixa não define, por si, a atribuição.",
@@ -177,12 +188,14 @@ export interface ExtrasDesmatamento {
   referenciaDmc: ResultadoReferenciaDmc | null;
   /** Pagamentos ou execuções pelo mesmo objeto em outra esfera (NT 026/2026, seção 7.1). */
   deducoes: ResultadoDeducoes;
+  /** Pacote da faixa 1 e quadros de negociação (NT 026/2026, seções 5.1, 7.2, 8.1 e 8.2). */
+  pacote: ResultadoPacote;
 }
 
 const P_REGIME = { fora: 0.15, reserva_legal: 0.225, app: 0.2625 } as const;
 
 /** Referência de arbitramento do dano moral coletivo: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65). */
-export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro): ResultadoReferenciaDmc | null {
+export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro, semProvisorios = false): ResultadoReferenciaDmc | null {
   const ref = caso.danoMoral.referencia;
   const vtn = caso.conferencia.valorTerra.valor;
   if (ref.classes.length === 0) return null;
@@ -192,7 +205,7 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
   }
   const fv = ref.fv;
   const fi = faixa3 ? 1 : ref.fi ?? 1;
-  const rr = faixa3 ? 0 : ref.ajusteConduta ?? 0;
+  const rr = faixa3 ? 0 : somaConduta(ref.conduta, semProvisorios);
   if (fv === null) {
     L?.aviso("proveito", "dmc.fv", "Informe a vulnerabilidade socioeconômica (Fv: 0,3, 0,5 ou 1,0).", S.dmc);
     return null;
@@ -224,7 +237,7 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
     "R$",
     "Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65)" + (piso !== null ? ", com o piso em reais" : ""),
     classes.map((c) => c.conta).join("; ") + (piso !== null ? `; piso de ${reais(piso)} (valor fixo em reais em ${dataBR(ref.pisoReais.dataBase)})` : ""),
-    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2)), ent("Ajustes de conduta (r)", numCurto(rr, 2)), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
+    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2)), ent("Componentes de conduta (r)", `${numCurto(rr, 2)}${faixa3 ? " (faixa 3: sem r)" : COMPONENTES_CONDUTA.filter((k) => ref.conduta?.[k.id]).map((k) => `; ${k.rotulo}, ${numCurto(k.peso, 2)}`).join("")}`), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
     S.dmc,
     "Referência que orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste se aplica a parcela material." + (faixa3 ? " Faixa 3: a referência não recebe Fi nem os ajustes de conduta." : ""),
   );
@@ -366,6 +379,8 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   }
 
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
+  const semProv = referenciaDmc ? referenciaArbitramento(caso, rito.faixaMinima === 3, undefined, true) : null;
+  const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L });
   const deducoes = conciliarDeducoes(
     L,
     "conferencia",
@@ -385,6 +400,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     viabilidade: { valorTerraArea, caixa, limitePadrao, limite, alterado, justificativa: caso.viabilidade.justificativa, custoUnitario: custoUnit, porCenario },
     referenciaDmc,
     deducoes,
+    pacote,
   };
 }
 

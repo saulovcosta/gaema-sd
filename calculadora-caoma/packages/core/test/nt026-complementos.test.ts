@@ -61,7 +61,7 @@ describe("Os valores do desmatamento não mudam", () => {
     const sem = calc(exemploSupressao91());
     const comRef = com91((c) => {
       c.conferencia.valorTerra = { valor: 5837, fonte: "VTN hipotético", dataBase: "2026-12-10", tabela: null };
-      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.85, ajusteConduta: 0.25, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null } };
+      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.85, conduta: { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true }, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null } };
     });
     const r = calc(comRef);
     expect(r.cenarios?.lista.map((x) => x.pecunia.valor)).toEqual(sem.cenarios?.lista.map((x) => x.pecunia.valor));
@@ -75,7 +75,7 @@ describe("Referência de arbitramento do dano moral coletivo (seção 5.9)", () 
   const caso = (fi: number, r: number): Caso =>
     com91((c) => {
       c.conferencia.valorTerra = { valor: 5837, fonte: "VTN de pastagem plantada (seção 7.2)", dataBase: "2026-12-10", tabela: null };
-      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi, ajusteConduta: r, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null } };
+      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi, conduta: r >= 0.25 ? { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true } : { adesaoVoluntaria: false, isolamento60dias: false, carRetificado: false, compensacaoPrimeiroAno: false }, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null } };
       c.rito.areaAppHa = 0;
       c.rito.areaReservaLegalHa = 0;
       c.rito.areaSemAutorizacaoHa = 10;

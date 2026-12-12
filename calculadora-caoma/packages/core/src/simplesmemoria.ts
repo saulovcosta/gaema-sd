@@ -1,0 +1,37 @@
+/**
+ * Explicação em linguagem simples, para quem não trabalha com cálculos, com os números do próprio caso.
+ * Segue as perguntas do roteiro do Anexo V da NT 026/2026 (onde e quanto, desde quando, quanto se perdeu,
+ * quanto tempo para recuperar, como compensar, clima, lucro, dano moral coletivo, plausibilidade e
+ * acompanhamento), em redação da calculadora. Só lê o que o núcleo já calculou.
+ */
+import type { Bloco } from "./documentos";
+import { dataBR } from "./datas";
+import type { ExtrasDesmatamento } from "./desmatamento";
+import { hectares, num, porcento, reais } from "./formato";
+import type { Calculo, Caso } from "./tipos";
+
+const h = (texto: string): Bloco => ({ tipo: "titulo", nivel: 3, texto });
+const p = (texto: string): Bloco => ({ tipo: "paragrafo", texto });
+
+/** Desmatamento: o caso em perguntas e respostas curtas. */
+export function blocosLinguagemSimples(caso: Caso, c: Calculo, ex: ExtrasDesmatamento): Bloco[] {
+  const A = caso.area.hectares;
+  if (A === null || !c.perda) return [];
+  const itens: string[] = [];
+  const d = caso.perda.deficitInicial;
+  const r = caso.perda.deficitResidual;
+  const T = caso.perda.prazoRecuperacaoAnos;
+  itens.push(`Onde e quanto? ${hectares(A)} de ${caso.fitofisionomia.descricao || "vegetação nativa"}${caso.pacote.municipio ? `, em ${caso.pacote.municipio}` : ""}.`);
+  itens.push(`Desde quando? O dano ocorreu em ${dataBR(caso.marcos.t0)}, e a conta vai até ${dataBR(caso.marcos.t1)} (${caso.marcos.tipoT1 === "acordo" ? "data do acordo" : "data do ajuizamento"}): ${num(c.perda.td.valor, 1)} anos.`);
+  if (d !== null) itens.push(`Quanto se perdeu? ${porcento(d)} dos serviços da vegetação. Enquanto a área fica sem esses serviços, a perda se conta em hectares-ano (um hectare sem vegetação durante um ano): até aqui, ${num(c.perda.passada.valor, 1)} hectares-ano.`);
+  if (T !== null && r !== null) itens.push(`Quanto tempo para recuperar, e o que não volta? ${num(T, 0)} anos de recuperação; ao fim, ainda faltarão ${porcento(r)}. Até lá, a perda soma mais ${num(c.perda.futura.valor, 1)} hectares-ano, e o total fica em ${num(c.perda.total.valor, 1)} hectares-ano.`);
+  const pk = ex.pacote;
+  if (pk.compensacaoHa) itens.push(`Como compensar esse tempo de perda? Recuperando área nova, em lugar equivalente: ${hectares(pk.compensacaoHa.valor)}${pk.compensacaoReais ? `, que custam cerca de ${reais(pk.compensacaoReais.valor)}` : ""}. A área a recuperar é menor quando a área é isolada cedo e se recupera depressa, porque a perda dura menos.`);
+  if (c.clima) itens.push(`E o clima? A vegetação suprimida liberou ${num(c.clima.emissaoTotal.valor, 0)} toneladas de gás carbônico, que valem ${reais(c.clima.valorIntegral.valor)}. ${pk.clima.emEspecie ? "Essa conta pode ser cumprida com o carbono que a vegetação recuperada voltar a guardar, medido nos marcos; só o que faltar é pago em dinheiro." : "Essa parcela é paga em dinheiro."}`);
+  itens.push(c.proveito ? `O responsável lucrou com a área? Sim, ${reais(c.proveito.valor)} provados, que são devolvidos.` : "O responsável lucrou com a área? Sem prova, o lucro não se presume.");
+  if (pk.dmc.valor) itens.push(`Há dano moral coletivo? Ele é decidido com motivação própria; como referência, ${reais(pk.dmc.valor.valor)}.`);
+  if (pk.desembolso) itens.push(`Quanto sai em dinheiro? ${reais(pk.desembolso.valor)}${pk.esforco ? `; somado ao que o responsável executa na área, o esforço total é de ${reais(pk.esforco.valor)}` : ""}. Nada disso é desconto: o que muda é a forma de cumprir.`);
+  if (pk.r1) itens.push(`O resultado é razoável? O dinheiro a pagar equivale a ${num(pk.r1.valor, 2)} vez o valor da terra da área. A comparação serve só para revisar as premissas, não é teto nem piso.`);
+  itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova; só a parte futura da perda pode ser revista, para mais ou para menos.");
+  return [h("Em linguagem simples"), { tipo: "lista", itens }];
+}

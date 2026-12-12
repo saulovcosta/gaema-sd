@@ -1,0 +1,683 @@
+{
+ "id": "vtn-receita-2026-to",
+ "titulo": "Valores de Terra Nua 2026, Tocantins (R$/ha)",
+ "versao": "2026-publicacao-6",
+ "dataBase": "2026-09-25",
+ "fonte": "Receita Federal do Brasil, Valores de Terra Nua, exercício 2026 (tabela-vtn-2026-para-publicacao-6.pdf, publicada em 25/09/2026; fonte dos dados: municípios); https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/documentos-tecnicos/vtn",
+ "sha256": "a0f0c05976008d98bf78e2b29c269afb47d6f47a1848020aa4865271f176aae0",
+ "observacoes": "74 municípios do Tocantins listados. Fortaleza do Tabocão sem informação para lavoura de aptidão restrita. Município fora da tabela: média estadual citada pela NT 026/2026, seção 7.2.",
+ "mediaEstadualNt026": {
+  "pastagem_plantada": 5837,
+  "preservacao": 3980,
+  "lavoura_boa": 7970,
+  "fonte": "NT 026/2026, seção 7.2 e Quadro A6 (pastagem plantada R$ 5.837/ha; preservação cerca de R$ 3.980/ha; lavoura de aptidão boa cerca de R$ 7.970/ha)"
+ },
+ "linhas": [
+  {
+   "municipio": "ABREULANDIA",
+   "lavoura_boa": 9000.0,
+   "lavoura_regular": 7000.0,
+   "lavoura_restrita": 6400.0,
+   "pastagem_plantada": 5100.0,
+   "silvicultura_pastagem_natural": 4291.27,
+   "preservacao": 4291.27
+  },
+  {
+   "municipio": "ALIANCA DO TOCANTINS",
+   "lavoura_boa": 8206.25,
+   "lavoura_regular": 8124.73,
+   "lavoura_restrita": 6939.08,
+   "pastagem_plantada": 6451.53,
+   "silvicultura_pastagem_natural": 5874.1,
+   "preservacao": 5801.98
+  },
+  {
+   "municipio": "ALVORADA",
+   "lavoura_boa": 7569.33,
+   "lavoura_regular": 7501.74,
+   "lavoura_restrita": 6887.54,
+   "pastagem_plantada": 6833.56,
+   "silvicultura_pastagem_natural": 7534.24,
+   "preservacao": 4692.21
+  },
+  {
+   "municipio": "ANGICO",
+   "lavoura_boa": 8524.5,
+   "lavoura_regular": 7425.3,
+   "lavoura_restrita": 6250.24,
+   "pastagem_plantada": 5780.32,
+   "silvicultura_pastagem_natural": 4950.15,
+   "preservacao": 4950.15
+  },
+  {
+   "municipio": "APARECIDA DO RIO NEGRO",
+   "lavoura_boa": 8400.0,
+   "lavoura_regular": 7200.0,
+   "lavoura_restrita": 6900.0,
+   "pastagem_plantada": 5750.0,
+   "silvicultura_pastagem_natural": 5000.0,
+   "preservacao": 5000.0
+  },
+  {
+   "municipio": "ARAGUACEMA",
+   "lavoura_boa": 11700.0,
+   "lavoura_regular": 11450.0,
+   "lavoura_restrita": 8930.0,
+   "pastagem_plantada": 8220.0,
+   "silvicultura_pastagem_natural": 7130.0,
+   "preservacao": 7060.0
+  },
+  {
+   "municipio": "ARAGUACU",
+   "lavoura_boa": 6424.85,
+   "lavoura_regular": 5197.96,
+   "lavoura_restrita": 4402.1,
+   "pastagem_plantada": 4724.22,
+   "silvicultura_pastagem_natural": 4458.76,
+   "preservacao": 2785.96
+  },
+  {
+   "municipio": "ARAGUAINA",
+   "lavoura_boa": 21785.04,
+   "lavoura_regular": 20695.79,
+   "lavoura_restrita": 14590.03,
+   "pastagem_plantada": 10892.52,
+   "silvicultura_pastagem_natural": 6535.51,
+   "preservacao": 5446.26
+  },
+  {
+   "municipio": "ARAPOEMA",
+   "lavoura_boa": 7500.0,
+   "lavoura_regular": 7000.0,
+   "lavoura_restrita": 6200.0,
+   "pastagem_plantada": 5500.0,
+   "silvicultura_pastagem_natural": 4700.0,
+   "preservacao": 4300.0
+  },
+  {
+   "municipio": "ARRAIAS",
+   "lavoura_boa": 9812.0,
+   "lavoura_regular": 7907.0,
+   "lavoura_restrita": 7269.0,
+   "pastagem_plantada": 2767.0,
+   "silvicultura_pastagem_natural": 2258.0,
+   "preservacao": 2216.0
+  },
+  {
+   "municipio": "BANDEIRANTES DO TOCANTINS",
+   "lavoura_boa": 10334.76,
+   "lavoura_regular": 10334.76,
+   "lavoura_restrita": 8965.88,
+   "pastagem_plantada": 8086.42,
+   "silvicultura_pastagem_natural": 8038.43,
+   "preservacao": 7617.56
+  },
+  {
+   "municipio": "BERNARDO SAYAO",
+   "lavoura_boa": 5373.32,
+   "lavoura_regular": 4987.99,
+   "lavoura_restrita": 4876.66,
+   "pastagem_plantada": 4513.59,
+   "silvicultura_pastagem_natural": 3610.87,
+   "preservacao": 1805.44
+  },
+  {
+   "municipio": "BRASILANDIA DO TOCANTINS",
+   "lavoura_boa": 7124.39,
+   "lavoura_regular": 7124.39,
+   "lavoura_restrita": 6659.92,
+   "pastagem_plantada": 5704.97,
+   "silvicultura_pastagem_natural": 2772.18,
+   "preservacao": 2762.18
+  },
+  {
+   "municipio": "BREJINHO DE NAZARE",
+   "lavoura_boa": 8654.89,
+   "lavoura_regular": 8106.24,
+   "lavoura_restrita": 6952.73,
+   "pastagem_plantada": 6593.22,
+   "silvicultura_pastagem_natural": 5478.4,
+   "preservacao": 5351.39
+  },
+  {
+   "municipio": "CARIRI DO TOCANTINS",
+   "lavoura_boa": 6079.26,
+   "lavoura_regular": 5696.27,
+   "lavoura_restrita": 5474.86,
+   "pastagem_plantada": 5727.81,
+   "silvicultura_pastagem_natural": 4662.56,
+   "preservacao": 4499.0
+  },
+  {
+   "municipio": "CARMOLANDIA",
+   "lavoura_boa": 24736.0,
+   "lavoura_regular": 21825.88,
+   "lavoura_restrita": 17824.47,
+   "pastagem_plantada": 14186.82,
+   "silvicultura_pastagem_natural": 11276.71,
+   "preservacao": 5456.47
+  },
+  {
+   "municipio": "CASEARA",
+   "lavoura_boa": 13982.14,
+   "lavoura_regular": 13498.96,
+   "lavoura_restrita": 10720.05,
+   "pastagem_plantada": 10308.93,
+   "silvicultura_pastagem_natural": 8823.43,
+   "preservacao": 8503.53
+  },
+  {
+   "municipio": "COLINAS DO TOCANTINS",
+   "lavoura_boa": 8545.58,
+   "lavoura_regular": 7947.38,
+   "lavoura_restrita": 6834.74,
+   "pastagem_plantada": 6697.99,
+   "silvicultura_pastagem_natural": 5023.54,
+   "preservacao": 4772.36
+  },
+  {
+   "municipio": "CONCEICAO DO TOCANTINS",
+   "lavoura_boa": 5120.25,
+   "lavoura_regular": 4870.35,
+   "lavoura_restrita": 3950.45,
+   "pastagem_plantada": 3660.95,
+   "silvicultura_pastagem_natural": 3200.5,
+   "preservacao": 3000.25
+  },
+  {
+   "municipio": "CRISTALANDIA",
+   "lavoura_boa": 7200.0,
+   "lavoura_regular": 7000.0,
+   "lavoura_restrita": 6100.0,
+   "pastagem_plantada": 5500.0,
+   "silvicultura_pastagem_natural": 4550.0,
+   "preservacao": 4350.0
+  },
+  {
+   "municipio": "CRIXAS DO TOCANTINS",
+   "lavoura_boa": 4676.75,
+   "lavoura_regular": 3887.53,
+   "lavoura_restrita": 3489.12,
+   "pastagem_plantada": 3092.32,
+   "silvicultura_pastagem_natural": 2635.46,
+   "preservacao": 1844.35
+  },
+  {
+   "municipio": "DIANOPOLIS",
+   "lavoura_boa": 8111.34,
+   "lavoura_regular": 5677.94,
+   "lavoura_restrita": 4055.67,
+   "pastagem_plantada": 2862.83,
+   "silvicultura_pastagem_natural": 1908.55,
+   "preservacao": 1097.42
+  },
+  {
+   "municipio": "DOIS IRMAOS DO TOCANTINS",
+   "lavoura_boa": 5881.44,
+   "lavoura_regular": 5032.22,
+   "lavoura_restrita": 4859.48,
+   "pastagem_plantada": 5877.4,
+   "silvicultura_pastagem_natural": 2082.3,
+   "preservacao": 1713.7
+  },
+  {
+   "municipio": "DUERE",
+   "lavoura_boa": 3618.6,
+   "lavoura_regular": 3374.82,
+   "lavoura_restrita": 3188.37,
+   "pastagem_plantada": 3024.6,
+   "silvicultura_pastagem_natural": 2335.44,
+   "preservacao": 1926.38
+  },
+  {
+   "municipio": "FIGUEIROPOLIS",
+   "lavoura_boa": 7845.09,
+   "lavoura_regular": 6668.33,
+   "lavoura_restrita": 5634.74,
+   "pastagem_plantada": 5578.39,
+   "silvicultura_pastagem_natural": 3904.87,
+   "preservacao": 3514.38
+  },
+  {
+   "municipio": "FORMOSO DO ARAGUAIA",
+   "lavoura_boa": 7950.0,
+   "lavoura_regular": 7400.0,
+   "lavoura_restrita": 6700.0,
+   "pastagem_plantada": 6500.0,
+   "silvicultura_pastagem_natural": 5900.0,
+   "preservacao": 5900.0
+  },
+  {
+   "municipio": "FORTALEZA DO TABOCAO",
+   "lavoura_boa": 12870.45,
+   "lavoura_regular": 9750.2,
+   "lavoura_restrita": null,
+   "pastagem_plantada": 12870.45,
+   "silvicultura_pastagem_natural": 3420.1,
+   "preservacao": 3420.1
+  },
+  {
+   "municipio": "GOIANORTE",
+   "lavoura_boa": 5575.1,
+   "lavoura_regular": 5240.1,
+   "lavoura_restrita": 4896.1,
+   "pastagem_plantada": 4634.8,
+   "silvicultura_pastagem_natural": 3683.6,
+   "preservacao": 3683.6
+  },
+  {
+   "municipio": "GOIATINS",
+   "lavoura_boa": 5572.84,
+   "lavoura_regular": 4950.47,
+   "lavoura_restrita": 4594.74,
+   "pastagem_plantada": 4922.81,
+   "silvicultura_pastagem_natural": 3681.82,
+   "preservacao": 3244.9
+  },
+  {
+   "municipio": "GUARAI",
+   "lavoura_boa": 8800.0,
+   "lavoura_regular": 7400.0,
+   "lavoura_restrita": 5900.0,
+   "pastagem_plantada": 8050.0,
+   "silvicultura_pastagem_natural": 6400.0,
+   "preservacao": 4900.0
+  },
+  {
+   "municipio": "GURUPI",
+   "lavoura_boa": 5145.04,
+   "lavoura_regular": 3520.3,
+   "lavoura_restrita": 2707.92,
+   "pastagem_plantada": 2166.33,
+   "silvicultura_pastagem_natural": 1624.74,
+   "preservacao": 1083.15
+  },
+  {
+   "municipio": "IPUEIRAS",
+   "lavoura_boa": 6310.39,
+   "lavoura_regular": 5814.52,
+   "lavoura_restrita": 4941.82,
+   "pastagem_plantada": 4719.33,
+   "silvicultura_pastagem_natural": 3639.06,
+   "preservacao": 3431.07
+  },
+  {
+   "municipio": "ITACAJA",
+   "lavoura_boa": 5300.0,
+   "lavoura_regular": 5000.0,
+   "lavoura_restrita": 4400.0,
+   "pastagem_plantada": 4200.0,
+   "silvicultura_pastagem_natural": 3500.0,
+   "preservacao": 3000.0
+  },
+  {
+   "municipio": "ITAPIRATINS",
+   "lavoura_boa": 4197.85,
+   "lavoura_regular": 3799.37,
+   "lavoura_restrita": 3374.98,
+   "pastagem_plantada": 3374.98,
+   "silvicultura_pastagem_natural": 2444.6,
+   "preservacao": 1870.94
+  },
+  {
+   "municipio": "ITAPORA DO TOCANTINS",
+   "lavoura_boa": 7525.85,
+   "lavoura_regular": 7003.33,
+   "lavoura_restrita": 6377.61,
+   "pastagem_plantada": 6183.45,
+   "silvicultura_pastagem_natural": 4950.52,
+   "preservacao": 3973.68
+  },
+  {
+   "municipio": "JAU DO TOCANTINS",
+   "lavoura_boa": 3984.59,
+   "lavoura_regular": 3443.74,
+   "lavoura_restrita": 3300.47,
+   "pastagem_plantada": 3489.45,
+   "silvicultura_pastagem_natural": 2900.56,
+   "preservacao": 2483.02
+  },
+  {
+   "municipio": "LAGOA DA CONFUSAO",
+   "lavoura_boa": 9932.51,
+   "lavoura_regular": 9462.36,
+   "lavoura_restrita": 9141.57,
+   "pastagem_plantada": 6670.86,
+   "silvicultura_pastagem_natural": 5710.36,
+   "preservacao": 5598.64
+  },
+  {
+   "municipio": "LAVANDEIRA",
+   "lavoura_boa": 7400.0,
+   "lavoura_regular": 7000.0,
+   "lavoura_restrita": 6200.0,
+   "pastagem_plantada": 6000.0,
+   "silvicultura_pastagem_natural": 4800.0,
+   "preservacao": 4200.0
+  },
+  {
+   "municipio": "MARIANOPOLIS DO TOCANTINS",
+   "lavoura_boa": 10761.78,
+   "lavoura_regular": 10190.69,
+   "lavoura_restrita": 10142.19,
+   "pastagem_plantada": 7494.78,
+   "silvicultura_pastagem_natural": 5543.71,
+   "preservacao": 5409.65
+  },
+  {
+   "municipio": "MIRACEMA DO TOCANTINS",
+   "lavoura_boa": 11570.42,
+   "lavoura_regular": 9975.55,
+   "lavoura_restrita": 8959.71,
+   "pastagem_plantada": 8245.42,
+   "silvicultura_pastagem_natural": 6682.15,
+   "preservacao": 4546.01
+  },
+  {
+   "municipio": "MIRANORTE",
+   "lavoura_boa": 13500.0,
+   "lavoura_regular": 8900.0,
+   "lavoura_restrita": 7500.0,
+   "pastagem_plantada": 6750.0,
+   "silvicultura_pastagem_natural": 6000.0,
+   "preservacao": 3000.0
+  },
+  {
+   "municipio": "MONTE DO CARMO",
+   "lavoura_boa": 8200.0,
+   "lavoura_regular": 7800.0,
+   "lavoura_restrita": 6900.0,
+   "pastagem_plantada": 5850.0,
+   "silvicultura_pastagem_natural": 4800.0,
+   "preservacao": 4700.0
+  },
+  {
+   "municipio": "NOVA OLINDA",
+   "lavoura_boa": 8551.33,
+   "lavoura_regular": 8399.43,
+   "lavoura_restrita": 8308.56,
+   "pastagem_plantada": 8374.21,
+   "silvicultura_pastagem_natural": 6414.37,
+   "preservacao": 4405.09
+  },
+  {
+   "municipio": "NOVO JARDIM",
+   "lavoura_boa": 7200.0,
+   "lavoura_regular": 6500.0,
+   "lavoura_restrita": 5800.0,
+   "pastagem_plantada": 5200.0,
+   "silvicultura_pastagem_natural": 4500.0,
+   "preservacao": 4000.0
+  },
+  {
+   "municipio": "PALMAS",
+   "lavoura_boa": 19651.39,
+   "lavoura_regular": 11906.89,
+   "lavoura_restrita": 8665.05,
+   "pastagem_plantada": 8117.95,
+   "silvicultura_pastagem_natural": 7075.93,
+   "preservacao": 3059.38
+  },
+  {
+   "municipio": "PALMEIRANTE",
+   "lavoura_boa": 7208.09,
+   "lavoura_regular": 5840.77,
+   "lavoura_restrita": 5818.33,
+   "pastagem_plantada": 6912.12,
+   "silvicultura_pastagem_natural": 4138.09,
+   "preservacao": 4138.55
+  },
+  {
+   "municipio": "PALMEIRAS DO TOCANTINS",
+   "lavoura_boa": 8948.7,
+   "lavoura_regular": 8313.2,
+   "lavoura_restrita": 7119.39,
+   "pastagem_plantada": 8419.31,
+   "silvicultura_pastagem_natural": 6778.63,
+   "preservacao": 3901.28
+  },
+  {
+   "municipio": "PALMEIROPOLIS",
+   "lavoura_boa": 5230.88,
+   "lavoura_regular": 4622.62,
+   "lavoura_restrita": 3341.07,
+   "pastagem_plantada": 4576.13,
+   "silvicultura_pastagem_natural": 3268.67,
+   "preservacao": 3084.36
+  },
+  {
+   "municipio": "PEDRO AFONSO",
+   "lavoura_boa": 8914.58,
+   "lavoura_regular": 8914.58,
+   "lavoura_restrita": 7205.43,
+   "pastagem_plantada": 7205.43,
+   "silvicultura_pastagem_natural": 5539.45,
+   "preservacao": 3771.15
+  },
+  {
+   "municipio": "PEIXE",
+   "lavoura_boa": 8320.6,
+   "lavoura_regular": 7683.0,
+   "lavoura_restrita": 7332.4,
+   "pastagem_plantada": 7010.64,
+   "silvicultura_pastagem_natural": 5518.14,
+   "preservacao": 5219.64
+  },
+  {
+   "municipio": "PEQUIZEIRO",
+   "lavoura_boa": 9780.18,
+   "lavoura_regular": 9633.16,
+   "lavoura_restrita": 9352.27,
+   "pastagem_plantada": 8377.84,
+   "silvicultura_pastagem_natural": 7599.49,
+   "preservacao": 7268.55
+  },
+  {
+   "municipio": "PINDORAMA DO TOCANTINS",
+   "lavoura_boa": 6361.72,
+   "lavoura_regular": 4836.02,
+   "lavoura_restrita": 4331.55,
+   "pastagem_plantada": 3801.32,
+   "silvicultura_pastagem_natural": 3595.48,
+   "preservacao": 2271.9
+  },
+  {
+   "municipio": "PIRAQUE",
+   "lavoura_boa": 8050.62,
+   "lavoura_regular": 7550.59,
+   "lavoura_restrita": 7350.46,
+   "pastagem_plantada": 7150.6,
+   "silvicultura_pastagem_natural": 6580.53,
+   "preservacao": 6100.17
+  },
+  {
+   "municipio": "PIUM",
+   "lavoura_boa": 6951.02,
+   "lavoura_regular": 5837.18,
+   "lavoura_restrita": 5476.36,
+   "pastagem_plantada": 4934.11,
+   "silvicultura_pastagem_natural": 4652.56,
+   "preservacao": 4604.19
+  },
+  {
+   "municipio": "PONTE ALTA DO BOM JESUS",
+   "lavoura_boa": 7200.0,
+   "lavoura_regular": 6500.0,
+   "lavoura_restrita": 5800.0,
+   "pastagem_plantada": 5200.0,
+   "silvicultura_pastagem_natural": 4500.0,
+   "preservacao": 4000.0
+  },
+  {
+   "municipio": "PONTE ALTA DO TOCANTINS",
+   "lavoura_boa": 7200.0,
+   "lavoura_regular": 6400.0,
+   "lavoura_restrita": 5200.0,
+   "pastagem_plantada": 4500.0,
+   "silvicultura_pastagem_natural": 3200.0,
+   "preservacao": 2600.0
+  },
+  {
+   "municipio": "PORTO ALEGRE DO TOCANTINS",
+   "lavoura_boa": 4200.0,
+   "lavoura_regular": 3500.0,
+   "lavoura_restrita": 3000.0,
+   "pastagem_plantada": 2800.0,
+   "silvicultura_pastagem_natural": 2400.0,
+   "preservacao": 2100.0
+  },
+  {
+   "municipio": "PORTO NACIONAL",
+   "lavoura_boa": 6034.24,
+   "lavoura_regular": 5073.88,
+   "lavoura_restrita": 3158.49,
+   "pastagem_plantada": 5016.89,
+   "silvicultura_pastagem_natural": 3129.31,
+   "preservacao": 2299.37
+  },
+  {
+   "municipio": "RIACHINHO",
+   "lavoura_boa": 7491.8,
+   "lavoura_regular": 7346.94,
+   "lavoura_restrita": 7181.2,
+   "pastagem_plantada": 7484.91,
+   "silvicultura_pastagem_natural": 6729.89,
+   "preservacao": 5900.28
+  },
+  {
+   "municipio": "RIO DA CONCEICAO",
+   "lavoura_boa": 4200.0,
+   "lavoura_regular": 3800.0,
+   "lavoura_restrita": 3300.0,
+   "pastagem_plantada": 3000.0,
+   "silvicultura_pastagem_natural": 2600.0,
+   "preservacao": 2300.0
+  },
+  {
+   "municipio": "RIO DOS BOIS",
+   "lavoura_boa": 8643.09,
+   "lavoura_regular": 7951.52,
+   "lavoura_restrita": 6505.13,
+   "pastagem_plantada": 7249.69,
+   "silvicultura_pastagem_natural": 5301.14,
+   "preservacao": 3398.83
+  },
+  {
+   "municipio": "SANDOLANDIA",
+   "lavoura_boa": 4096.0,
+   "lavoura_regular": 3980.0,
+   "lavoura_restrita": 3632.0,
+   "pastagem_plantada": 4560.0,
+   "silvicultura_pastagem_natural": 3855.0,
+   "preservacao": 2400.0
+  },
+  {
+   "municipio": "SANTA FE DO ARAGUAIA",
+   "lavoura_boa": 11250.0,
+   "lavoura_regular": 10800.0,
+   "lavoura_restrita": 9650.0,
+   "pastagem_plantada": 6950.0,
+   "silvicultura_pastagem_natural": 6400.0,
+   "preservacao": 5750.0
+  },
+  {
+   "municipio": "SANTA MARIA DO TOCANTINS",
+   "lavoura_boa": 3896.0,
+   "lavoura_regular": 3780.0,
+   "lavoura_restrita": 3532.0,
+   "pastagem_plantada": 3896.0,
+   "silvicultura_pastagem_natural": 2855.0,
+   "preservacao": 2400.0
+  },
+  {
+   "municipio": "SANTA RITA DO TOCANTINS",
+   "lavoura_boa": 4325.0,
+   "lavoura_regular": 4130.0,
+   "lavoura_restrita": 3900.0,
+   "pastagem_plantada": 4300.0,
+   "silvicultura_pastagem_natural": 3850.0,
+   "preservacao": 3800.0
+  },
+  {
+   "municipio": "SANTA ROSA DO TOCANTINS",
+   "lavoura_boa": 7500.0,
+   "lavoura_regular": 6800.0,
+   "lavoura_restrita": 6000.0,
+   "pastagem_plantada": 6300.0,
+   "silvicultura_pastagem_natural": 5300.0,
+   "preservacao": 5000.0
+  },
+  {
+   "municipio": "SAO BENTO DO TOCANTINS",
+   "lavoura_boa": 6800.0,
+   "lavoura_regular": 6200.0,
+   "lavoura_restrita": 5500.0,
+   "pastagem_plantada": 5000.0,
+   "silvicultura_pastagem_natural": 4500.0,
+   "preservacao": 4000.0
+  },
+  {
+   "municipio": "SAO MIGUEL DO TOCANTINS",
+   "lavoura_boa": 8500.0,
+   "lavoura_regular": 7000.0,
+   "lavoura_restrita": 5500.0,
+   "pastagem_plantada": 5000.0,
+   "silvicultura_pastagem_natural": 3600.0,
+   "preservacao": 3000.0
+  },
+  {
+   "municipio": "SAO SALVADOR DO TOCANTINS",
+   "lavoura_boa": 4126.0,
+   "lavoura_regular": 3974.0,
+   "lavoura_restrita": 3617.0,
+   "pastagem_plantada": 3974.0,
+   "silvicultura_pastagem_natural": 3617.0,
+   "preservacao": 3327.0
+  },
+  {
+   "municipio": "SUCUPIRA",
+   "lavoura_boa": 5878.1,
+   "lavoura_regular": 4623.11,
+   "lavoura_restrita": 4293.68,
+   "pastagem_plantada": 4640.9,
+   "silvicultura_pastagem_natural": 3202.73,
+   "preservacao": 2520.6
+  },
+  {
+   "municipio": "TAIPAS DO TOCANTINS",
+   "lavoura_boa": 5400.0,
+   "lavoura_regular": 3750.0,
+   "lavoura_restrita": 3050.0,
+   "pastagem_plantada": 2350.0,
+   "silvicultura_pastagem_natural": 1880.0,
+   "preservacao": 1770.0
+  },
+  {
+   "municipio": "TALISMA",
+   "lavoura_boa": 7764.07,
+   "lavoura_regular": 7420.09,
+   "lavoura_restrita": 6952.69,
+   "pastagem_plantada": 6580.81,
+   "silvicultura_pastagem_natural": 5499.37,
+   "preservacao": 5489.5
+  },
+  {
+   "municipio": "TOCANTINOPOLIS",
+   "lavoura_boa": 14993.08,
+   "lavoura_regular": 13838.03,
+   "lavoura_restrita": 12285.33,
+   "pastagem_plantada": 9545.52,
+   "silvicultura_pastagem_natural": 9018.41,
+   "preservacao": 8468.08
+  },
+  {
+   "municipio": "TUPIRATINS",
+   "lavoura_boa": 2660.0,
+   "lavoura_regular": 2304.0,
+   "lavoura_restrita": 2100.0,
+   "pastagem_plantada": 2100.0,
+   "silvicultura_pastagem_natural": 1560.0,
+   "preservacao": 900.0
+  }
+ ]
+}
