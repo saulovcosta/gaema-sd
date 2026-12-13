@@ -174,9 +174,9 @@ Fonte: NT 026/2026, seção 9.1 e Quadro A13; NT 027/2026, Quadro 3; NT 028/2026
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-O corte é 30/08/2024. Até 29/08/2024 conta a Selic acumulada em soma simples, sem IPCA à parte. Desde 30/08/2024 contam o IPCA e a taxa legal. No intervalo anterior ao corte em que só correm juros, vale a Selic menos o IPCA do mês, com resultado negativo igual a zero.
+O corte é 30/08/2024. Até 29/08/2024 conta a Selic em soma simples, sem IPCA à parte. Desde então contam o IPCA e a taxa legal. Se só correm juros antes do corte, vale a Selic menos o IPCA do mês, mesmo para obrigações anteriores à Lei nº 14.905/2024. Com cumulação de encargos, vale só a Selic. Negativo vale zero.
 
-Leitura do CAOMA, não texto expresso da nota. Fonte: Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, arts. 6º a 8º; Código Civil, arts. 389, parágrafo único, e 406; STJ, Tema Repetitivo 1.368 (REsp 2.199.164/PR) e REsp 1.795.982/SP; para a Selic menos o IPCA do mês, regra da calculadora: STJ, AgInt no AREsp 2.059.743, Quarta Turma, relator Min. Antonio Carlos Ferreira, julgado em 11/02/2025, DJEN de 20/02/2025, e Código Civil, art. 406, § 3º, por analogia.
+Leitura do CAOMA, não texto expresso da nota. Fonte: Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, arts. 6º a 8º; Código Civil, arts. 389, parágrafo único, e 406; STJ, Tema Repetitivo 1.368 (REsp 2.199.164/PR) e REsp 1.795.982/SP; para a Selic menos o IPCA do mês, regra da calculadora: STJ, AgInt no AREsp 2.059.743/RJ, Quarta Turma, relator Min. Antonio Carlos Ferreira, julgado em 11/02/2025, unânime, DJEN de 20/02/2025, e Código Civil, art. 406, § 3º, que fixa em zero o resultado negativo.
 
 ## Termos iniciais
 

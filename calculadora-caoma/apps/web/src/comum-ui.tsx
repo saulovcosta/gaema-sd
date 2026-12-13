@@ -455,7 +455,7 @@ export function CamposTecnicas<T extends string>(p: {
   return (
     <fieldset className="escolha tecnicas">
       <legend>{p.rotulo}</legend>
-      <p className="ajuda">Marque uma técnica ou combine várias, com o percentual da área de cada uma. Custos de referência: {ROTULO_PORTARIA_118}.</p>
+      <p className="ajuda">Marque uma técnica ou combine várias, com o percentual da área de cada uma; os percentuais somam 100% e o custo é a soma de área × percentual × custo unitário. Custos de referência: {ROTULO_PORTARIA_118}.</p>
       <div className="opcoes">
         {opcoes.map((t) => (
           <div key={t} className="tecnica-linha">

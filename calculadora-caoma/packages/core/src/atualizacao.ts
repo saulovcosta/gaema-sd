@@ -253,7 +253,7 @@ export function regimesDasSeries(s: SeriesEmbutidas, evento: DataISO, mesMoeda: 
   if (!fatorP) return null;
   if (inicioIpca === "2024-09" && fatorP.valor !== 1) fatorP.fonte = `${fatorP.fonte}; de set/2024 em diante, porque até 29/08/2024 a Selic já abrange a correção`;
   const partes: string[] = [];
-  if (mesesConv) partes.push(`${num(conv, 4)}% de ${dataBR(evento)} até ${M <= MES_CORTE ? `o fim de ${mesCurtoBR(mesAnterior(M))}` : "29/08/2024"}, só juros, por regra da calculadora (leitura do CAOMA; STJ, AgInt no AREsp 2.059.743, Quarta Turma, julgado em 11/02/2025): Selic menos IPCA do mês (SGS, séries 4390 e 433), negativo igual a zero, por analogia ao art. 406, § 3º, do Código Civil`);
+  if (mesesConv) partes.push(`${num(conv, 4)}% de ${dataBR(evento)} até ${M <= MES_CORTE ? `o fim de ${mesCurtoBR(mesAnterior(M))}` : "29/08/2024"}, só juros, por regra da calculadora (leitura do CAOMA; STJ, AgInt no AREsp 2.059.743/RJ, Quarta Turma, rel. Min. Antonio Carlos Ferreira, julgado em 11/02/2025, unânime, DJEN de 20/02/2025): Selic menos IPCA do mês (SGS, séries 4390 e 433), negativo igual a zero, conforme o art. 406, § 3º, do Código Civil`);
   if (mesesTl) partes.push(`${num(tl, 4)}% pela taxa legal desde ${me > MES_CORTE ? dataBR(evento) : "30/08/2024"} (SGS, série 29543)${me <= MES_CORTE ? ", a de ago/2024 só em 30 e 31" : ""}`);
   const juros = conv + tl;
   const jurosP: Parametro = {

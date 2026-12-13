@@ -49,3 +49,10 @@ Revisão por agente de IA não equivale a revisão humana.
 6. **Recuperação em dinheiro**: nova opção "Pagar em dinheiro no lugar de recuperar a área atingida", nos três módulos. Marcada, o cálculo para com erro (`recuperacao.dinheiro`), em todas as faixas. Dinheiro só na compensação e no clima (`packages/core/test/recuperacao-dinheiro.test.ts`). O texto da memória que admitia a substituição "se a recuperação for inviável" foi corrigido.
 7. **"Sobre"**: as regras marcadas como "Leitura do CAOMA, não texto expresso da nota" são: contagem dos pisos de 20 e 100 ha, aviso sem bloqueio para d = 1 fora da cava, regra de juros do item 1 e recuperação em espécie. A regra de soma por percentual nas técnicas combinadas não consta mais do "Sobre" desde a redação da 1.5.2, que a retirou por ter mais de 60 palavras e repetir a tela; fica a pergunta se volta, já marcada como leitura do CAOMA. As demais regras citam o texto expresso da nota.
 8. Nomes internos com "trava" mantidos.
+
+### Ajustes finais (13/12/2026)
+
+- Regra de juros e memória citam o AgInt no AREsp 2.059.743/RJ (STJ, Quarta Turma, rel. Min. Antonio Carlos Ferreira, julgado em 11/02/2025, unânime, DJEN de 20/02/2025), conferido no inteiro teor oficial pelo coordenador do CAOMA (a sessão leu só o Jusratio).
+- A soma por percentual nas técnicas combinadas não volta ao Sobre: está na ajuda do campo das técnicas.
+- Versão anterior publicada (1.5.1, artefato 1797179536-9367) guardada para republicação, se a auditoria apontar defeito.
+- Totais: 507 testes aprovados (501 mais 6 de variáveis); e2e 116 de 116; e2e:artefato aprovado.
