@@ -49,7 +49,7 @@ export function casoVazio(id: string): Caso {
       intervalosPassados: [],
       inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
     },
-    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() },
+    recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio(), emDinheiro: false },
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
     orcamentos: { recuperacao: orcamentoFonteVazio(), compensacao: orcamentoFonteVazio() },
@@ -211,7 +211,7 @@ export function exemploSupressao91(): Caso {
     intervalosPassados: [],
     inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(1900, HIP_91, DATA_EXEMPLO), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio(), emDinheiro: false };
   caso.compensacao = {
     forma: "especie",
     contabilidade: "desconto",
@@ -325,7 +325,7 @@ export function exemploIncendio93(): Caso {
     intervalosPassados: [{ anos: 3, deficitMedio: 0.3, fonte: `${HIP_93}: o déficit cai de 60% a zero em três anos (média de 30%)` }],
     inicioAntecipado: { data: null, deficitNoAcordo: null, prova: "" },
   };
-  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() };
+  caso.recuperacao = { tecnica: "conducao", custoPorHa: p(0, `${HIP_93}: regeneração por rebrota, sem custo de intervenção no exemplo`, "2026-08-10"), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio(), emDinheiro: false };
   caso.compensacao = {
     forma: "dinheiro",
     contabilidade: "desconto",

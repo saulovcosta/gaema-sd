@@ -30,7 +30,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -252,6 +252,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   return (
     <>
       <CamposProjetoAprovado valor={caso.recuperacao.projetoAprovado} fonte="NT 027/2026, seção 3.2" alterar={(f) => mudar((c) => f(c.recuperacao.projetoAprovado))} />
+      <CampoRecuperacaoEmDinheiro valor={caso.recuperacao.emDinheiro} onChange={(v) => mudar((c) => void (c.recuperacao.emDinheiro = v))} />
       <Grupo titulo="Recuperação da área queimada" ajuda="Proteger de novo fogo e acompanhar a regeneração, com aceiros e controle do material combustível; intervenção ativa só quando o diagnóstico mostrar regeneração insuficiente, invasão biológica ou vereda e mata de galeria atingidas.">
         <fieldset className="escolha">
           <legend>Técnica indicada pelo diagnóstico</legend>

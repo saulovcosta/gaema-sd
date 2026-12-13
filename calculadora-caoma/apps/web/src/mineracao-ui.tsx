@@ -26,7 +26,7 @@ import {
   FRASE_CORRECAO_DMC,
 } from "@caoma/core";
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
-import { CamposAfastamentoDmc } from "./comum-ui";
+import { CamposAfastamentoDmc, CampoRecuperacaoEmDinheiro } from "./comum-ui";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
@@ -254,6 +254,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoResposta campo="recuperacao.planoAprovado" rotulo="Há plano aprovado pelo órgão ambiental?" valor={caso.recuperacao.planoAprovado} onChange={(v) => mudar((c) => void (c.recuperacao.planoAprovado = v))} />
         <CampoParametro campo="recuperacao.orcamentoTotal" rotulo="Orçamento total do plano (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
         <CampoParametro campo="recuperacao.orcamentoPorHa" rotulo="Ou: orçamento por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
+        <CampoRecuperacaoEmDinheiro valor={caso.recuperacao.emDinheiro} onChange={(v) => mudar((c) => void (c.recuperacao.emDinheiro = v))} />
       </Grupo>
       {caso.componentes.some((k) => k.tipo === "cava_alagada") ? (
         <Grupo titulo="Cava alagada mantida pelo plano" ajuda="A cava convertida em lago não equivale automaticamente ao ecossistema anterior, e a perda integral e perpétua exige demonstração. Se o plano admitir a permanência, exige-se demonstração técnica destes três pontos, e o déficit residual dos serviços terrestres suprimidos continua apurado (NT 028/2026, seção 3.4).">

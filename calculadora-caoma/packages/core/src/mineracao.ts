@@ -116,7 +116,7 @@ export interface CasoMineracao {
   /** Regra de agregação quando um componente tem mais de um atributo. */
   agregacao: { regra: "maior_por_componente" | "pesos"; justificativa: string };
   volumes: { movimentadoM3: number | null; aproveitavelM3: number | null; vendidoM3: number | null; metodo: string; conversoes: string; incerteza: string };
-  recuperacao: { plano: string; planoAprovado: Circunstancia; orcamentoPorHa: Parametro; orcamentoTotal: Parametro };
+  recuperacao: { plano: string; planoAprovado: Circunstancia; orcamentoPorHa: Parametro; orcamentoTotal: Parametro; emDinheiro: boolean };
   compensacao: CompensacaoModulo;
   agua: { atingida: Circunstancia; fichas: FichaHidrica[]; toxico: Circunstancia; rejeitos: Circunstancia; contaminacao: Circunstancia };
   /**
@@ -222,7 +222,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     linhas: [linhaVazia("l1", "c1", "cava")],
     agregacao: { regra: "maior_por_componente", justificativa: "" },
     volumes: { movimentadoM3: null, aproveitavelM3: null, vendidoM3: null, metodo: "", conversoes: "", incerteza: "" },
-    recuperacao: { plano: "", planoAprovado: c(), orcamentoPorHa: par(), orcamentoTotal: par() },
+    recuperacao: { plano: "", planoAprovado: c(), orcamentoPorHa: par(), orcamentoTotal: par(), emDinheiro: false },
     compensacao: compensacaoVazia(),
     agua: { atingida: c(), fichas: [], toxico: c(), rejeitos: c(), contaminacao: c() },
     cavaAlagada: { estabilidadeMargens: c(), seguranca: c(), semContaminacaoLencol: c() },
@@ -279,7 +279,7 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.componentes = [{ id: "c1", tipo: "cava", nome: "Cava da cascalheira", areaHa: 2, vegetacaoSuprimidaHa: 2, fonte: HIP }];
   caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, peso: null, inicioLavra: null, confianca: "media", fonte: HIP }];
   caso.volumes = { movimentadoM3: null, aproveitavelM3: null, vendidoM3: 30000, metodo: "Exemplo: 30.000 m³ extraídos", conversoes: "", incerteza: "" };
-  caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha", "2026-09-30"), orcamentoTotal: par() };
+  caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha", "2026-09-30"), orcamentoTotal: par(), emDinheiro: false };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   // O exemplo reproduz os números da nota, que corrige os custos da Portaria até setembro de 2026 (fator 1,201). Em caso novo, a correção vai ao último IPCA divulgado.
   caso.compensacao.correcao = { mesFinal: "2026-09", indiceFinal: 7695.82 };
@@ -683,6 +683,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   }
 
   // Recuperação pelo plano
+  if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", "A recuperação da área atingida não se cumpre em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Desmarque a opção e informe a recuperação em espécie.");
   let recuperacao: Numero | null = null;
   const orc = caso.recuperacao.orcamentoTotal;
   const orcHa = caso.recuperacao.orcamentoPorHa;

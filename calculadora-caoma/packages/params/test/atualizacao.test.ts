@@ -88,7 +88,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     const r = regimesDasSeries(S, "2023-12-10", "2026-12", "2026-11")!;
     expect(r.selic.valor).toBe(0);
     expect(r.fator.valor).toBe(1);
-    expect(r.juros.fonte).toContain("só juros, pela convenção do CAOMA (NT 026/2026, seção 3.5)");
+    expect(r.juros.fonte).toContain("só juros, por regra da calculadora (leitura do CAOMA; STJ, AgInt no AREsp 2.059.743");
     expect(r.juros.valor).toBeGreaterThan(18);
   });
 

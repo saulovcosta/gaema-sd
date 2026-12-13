@@ -187,7 +187,7 @@ export interface CasoIncendio {
   mortandadeFauna: Circunstancia;
   nexo: { origem: OrigemIgnicao | null; fundamentacao: string; propagacao: string; deverDeAgir: string; provasPrevencao: string };
   estratos: EstratoIncendio[];
-  recuperacao: { tecnica: string; areaIntervencaoHa: number | null; custoPorHa: Parametro; orcamentoTotal: Parametro; projetoAprovado: import("./apoio").ProjetoAprovado };
+  recuperacao: { tecnica: string; areaIntervencaoHa: number | null; custoPorHa: Parametro; orcamentoTotal: Parametro; emDinheiro: boolean; projetoAprovado: import("./apoio").ProjetoAprovado };
   compensacao: CompensacaoModulo;
   clima: {
     preco: Parametro;
@@ -268,7 +268,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     mortandadeFauna: c(),
     nexo: { origem: null, fundamentacao: "", propagacao: "", deverDeAgir: "", provasPrevencao: "" },
     estratos: [estratoVazio("e1")],
-    recuperacao: { tecnica: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), projetoAprovado: projetoAprovadoVazio() },
+    recuperacao: { tecnica: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), emDinheiro: false, projetoAprovado: projetoAprovadoVazio() },
     compensacao: compensacaoVazia(),
     clima: {
       preco: par(),
@@ -355,7 +355,7 @@ export function exemploIncendioNT027(): CasoIncendio {
       unidadeMaterial: "materia_seca",
     },
   ];
-  caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), projetoAprovado: projetoAprovadoVazio() };
+  caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), emDinheiro: false, projetoAprovado: projetoAprovadoVazio() };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 027/2026, seção 3.5");
   caso.clima.cambio = par(5.5, "NT 027/2026, Quadro 3: câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros", "2026-09-30");
@@ -421,7 +421,7 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (vazioP(c.clima.preco) && preco) c.clima.preco = preco;
-  carregarAtualizacao(c, c.datas.fogo, tabelas.series, c.proveito.valor.dataBase);
+  carregarAtualizacao(c, c.datas.fogo, tabelas.series, c.proveito.valor.dataBase, c.combate.itens.filter((i) => i.natureza === "combate").map((i) => ({ id: i.id, data: i.data })));
   return c;
 }
 
@@ -783,6 +783,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     const area = caso.recuperacao.areaIntervencaoHa;
     const cph = caso.recuperacao.custoPorHa;
     if (vazio(caso.recuperacao.tecnica)) L.aviso("recuperar", "rec.tecnica", "Descreva a técnica de recuperação indicada pelo diagnóstico (proteção e regeneração natural, condução ou intervenção ativa).", S.recuperacao);
+    if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", "A recuperação da área atingida não se cumpre em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Desmarque a opção e informe a recuperação em espécie.");
     const proj = caso.recuperacao.projetoAprovado;
     if (proj?.existe === "sim" && !usaProjetoAprovado(proj)) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 027/2026, seção 3.2).", S.recuperacao);
     if (usaProjetoAprovado(proj)) {
@@ -984,7 +985,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   }
 
   // Cenários
-  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva });
+  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva });
 
   if (caso.multaInformada !== null) {
     L.info("resultado", "multa", `Multa administrativa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não mede o dano, não abate a reparação nem serve de teto ou de piso.`, S.multa);
@@ -1035,12 +1036,13 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
 function montarCenarios(
   caso: CasoIncendio,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null },
 ): CenarioIncendio[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro");
   const parcial = abertas.length > 0;
   const notaParcial = parcial ? [`Memória parcial: não incluem ${abertas.map((p) => `${p.nome.toLowerCase()} (${p.estado === "exige_pericia" ? "exige perícia" : "pendente de prova"})`).join("; ")}.`] : [];
   const comum = (x.combate?.valor ?? 0) + (x.proveito?.valor ?? 0);
+  const combateAtual = x.combateItens.map((i) => ({ id: i.id, nome: i.item || "item", valor: (i.valor ?? 0) - (i.jaRessarcido ?? 0) })).filter((k) => k.valor > 0);
   const rec = x.recuperacao?.valor ?? 0;
   const comp = x.compensacao?.valor ?? 0;
   const climaInt = x.clima?.valorIntegral.valor ?? null;
@@ -1063,7 +1065,7 @@ function montarCenarios(
           : null,
       parcial,
       notas: [...notas, ...notaParcial],
-      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) }, caso.atualizacao, "NT 027/2026, seção 3.5"),
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5"),
     };
   };
   const semParecer = x.clima?.creditoAdicional ? [] : ["Sem parecer de ganho adicional produzido pelo termo: igual à coluna anterior."];

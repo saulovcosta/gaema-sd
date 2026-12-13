@@ -24,7 +24,7 @@ function ListaRegras({ regras }: { regras: RegraAplicacao[] }): ReactNode {
             {r.tema} <span className="ajuda">{r.modulos.map((m) => NOME_MODULO[m]).join(", ")}</span>
           </summary>
           <p>{r.regra}</p>
-          <p className="ajuda">Fonte: {r.fonte}.</p>
+          <p className="ajuda">{r.leituraCaoma ? "Leitura do CAOMA, não texto expresso da nota. " : ""}Fonte: {r.fonte}.</p>
         </details>
       ))}
     </div>

@@ -436,6 +436,8 @@ export function CamposTecnicas<T extends string>(p: {
   tecnica: T | null;
   partes: ParteTecnica[];
   comOutra?: boolean;
+  /** Área total da intervenção; com ela, cada trecho mostra os hectares ao lado do percentual. */
+  areaHa?: number | null;
   onChange: (tecnica: T | null, partes: ParteTecnica[]) => void;
 }): ReactNode {
   const marcadas: TecnicaCusto[] = p.partes.length ? p.partes.map((x) => x.tecnica) : p.tecnica && p.tecnica !== "outra" ? [p.tecnica as unknown as TecnicaCusto] : [];
@@ -471,6 +473,11 @@ export function CamposTecnicas<T extends string>(p: {
                 valor={fracao(t)}
                 onChange={(v) => p.onChange(p.tecnica, p.partes.map((x) => (x.tecnica === t ? { ...x, fracao: v } : x)))}
               />
+            ) : null}
+            {p.partes.length && marcadas.includes(t) && p.areaHa != null && fracao(t) !== null ? (
+              <p className="ajuda" data-campo={`trecho-ha-${t}`}>
+                Trecho em {NOME_TECNICA_CUSTO[t]}: {((fracao(t) as number) * p.areaHa).toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ha, de {p.areaHa.toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ha.
+              </p>
             ) : null}
           </div>
         ))}
@@ -883,6 +890,14 @@ export function CamposAtualizacao(p: {
         </details>
       ) : null}
     </Grupo>
+  );
+}
+
+/** A recuperação da área atingida se cumpre em espécie; marcar o dinheiro bloqueia o cálculo com mensagem. */
+export function CampoRecuperacaoEmDinheiro(p: { valor: boolean; onChange: (v: boolean) => void }): ReactNode {
+  return (
+    <Marcar campo="recuperacao.emDinheiro" rotulo="Pagar em dinheiro no lugar de recuperar a área atingida" valor={p.valor} onChange={p.onChange}
+      ajuda="A recuperação da área atingida não se paga em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Se marcar, o cálculo para e mostra o motivo." />
   );
 }
 

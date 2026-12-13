@@ -13,7 +13,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo } from "./tabela";
+import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo, trechosComItalico } from "./tabela";
 import {
   AlignmentType,
   BorderStyle,
@@ -89,7 +89,7 @@ function celula(texto: string, cabecalho: boolean, largura: number, tamanho: num
       new Paragraph({
         alignment: cabecalho ? AlignmentType.CENTER : largura >= LARGURA_JUSTIFICA ? AlignmentType.JUSTIFIED : AlignmentType.LEFT,
         spacing: { before: 0, after: 0, line: 240 },
-        children: [run(texto, { negrito: cabecalho, tamanho })],
+        children: trechosComItalico(texto).map((t) => run(t.texto, { negrito: cabecalho, tamanho, italico: t.italico })),
       }),
     ],
   });

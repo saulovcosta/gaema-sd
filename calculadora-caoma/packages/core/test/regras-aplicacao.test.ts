@@ -19,7 +19,7 @@ function markdown(): string {
     "",
   ];
   for (const r of REGRAS_DE_APLICACAO) {
-    linhas.push(`## ${r.tema}`, "", `Módulos: ${r.modulos.map((m) => NOME[m] ?? m).join("; ")}.`, "", r.regra, "", `Fonte: ${r.fonte}.`, "");
+    linhas.push(`## ${r.tema}`, "", `Módulos: ${r.modulos.map((m) => NOME[m] ?? m).join("; ")}.`, "", r.regra, "", `${r.leituraCaoma ? "Leitura do CAOMA, não texto expresso da nota. " : ""}Fonte: ${r.fonte}.`, "");
   }
   return linhas.join("\n");
 }

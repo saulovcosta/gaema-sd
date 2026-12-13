@@ -4,7 +4,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-207 campos.
+208 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -41,6 +41,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | correcaoCustos.indiceFinal | Como recuperar |  |  |  | ocultar no modo completo (substituição das séries) |
 | correcaoCustos.mesFinal | Como recuperar |  | sim |  | ocultar no modo completo (substituição das séries) |
 | recuperacao.custoPorHa | Como recuperar | sim |  |  | manter |
+| recuperacao.emDinheiro | Como recuperar |  | sim |  | manter |
 | recuperacao.monitoramento | Como recuperar | sim |  |  | manter |
 | recuperacao.projetoAprovado.existe | Como recuperar |  | sim |  | manter |
 | recuperacao.projetoAprovado.orcamento | Como recuperar |  |  |  | manter |
@@ -218,7 +219,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-120 campos.
+121 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -326,6 +327,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | compensacao.tecnica | Recuperar e compensar | sim |  |  | manter |
 | recuperacao.areaIntervencaoHa | Recuperar e compensar |  |  |  | manter |
 | recuperacao.custoPorHa | Recuperar e compensar |  |  |  | manter |
+| recuperacao.emDinheiro | Recuperar e compensar |  | sim |  | manter |
 | recuperacao.orcamentoTotal | Recuperar e compensar | sim |  |  | manter |
 | recuperacao.projetoAprovado.existe | Recuperar e compensar |  | sim |  | manter |
 | recuperacao.projetoAprovado.orcamento | Recuperar e compensar |  |  |  | manter |
@@ -345,7 +347,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-142 campos.
+143 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -475,6 +477,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | compensacao.forma | Recuperar e compensar |  |  | sim | manter (só descreve) |
 | compensacao.formacao | Recuperar e compensar | sim |  |  | manter |
 | compensacao.tecnica | Recuperar e compensar | sim |  |  | manter |
+| recuperacao.emDinheiro | Recuperar e compensar |  | sim |  | manter |
 | recuperacao.orcamentoPorHa | Recuperar e compensar | sim |  |  | manter |
 | recuperacao.orcamentoTotal | Recuperar e compensar | sim |  |  | manter |
 | recuperacao.plano | Recuperar e compensar |  |  | sim | manter (só descreve) |

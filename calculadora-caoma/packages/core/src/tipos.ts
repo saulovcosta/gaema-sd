@@ -159,7 +159,7 @@ export interface Caso {
      */
     inicioAntecipado: { data: DataISO | null; deficitNoAcordo: number | null; prova: string };
   };
-  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[]; projetoAprovado: import("./apoio").ProjetoAprovado };
+  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[]; projetoAprovado: import("./apoio").ProjetoAprovado; /** Marcar isto bloqueia o cálculo: a recuperação da área atingida não se paga em dinheiro. */ emDinheiro: boolean };
   /**
    * Autorização válida posterior à supressão (NT 026/2026, seção 5.2): na parte coberta, a perda passada
    * conta-se até a autorização e a futura deixa de correr; o proveito abrange os custos evitados do

@@ -10,8 +10,8 @@
  * - Até 29/08/2024: Selic acumulada no mês (SGS, série 4390), em soma simples, que já abrange correção e juros, sem
  *   cumulação com o IPCA (STJ, Tema Repetitivo 1.368, REsp 2.199.164/PR, Corte Especial, julgado em 15/10/2025;
  *   antes, REsp 1.795.982/SP, julgado em 21/08/2024). Se o valor estiver em moeda de mês posterior ao evento, o
- *   intervalo entre o evento e esse mês recebe só juros: Selic do mês menos IPCA do mês, com piso zero (convenção do
- *   CAOMA, NT 026/2026, seção 3.5; no mesmo sentido, STJ, AgInt no AREsp 2.995.256/BA, Quarta Turma, julgado em 01/06/2026).
+ *   intervalo entre o evento e esse mês recebe só juros: Selic do mês menos IPCA do mês, com piso zero (
+ *   regra da calculadora, leitura do CAOMA; STJ, AgInt no AREsp 2.059.743, Quarta Turma, julgado em 11/02/2025).
  * - A partir de 30/08/2024: correção pelo IPCA (Código Civil, art. 389, parágrafo único), de set/2024 (ou do mês da
  *   moeda do valor, se posterior) até a data-base, e juros pela taxa legal (art. 406), simples (Resolução, art. 6º),
  *   sobre o valor corrigido (art. 7º). O mês do evento entra pela fração de dias corridos.
@@ -56,6 +56,19 @@ export interface AtualizacaoClima {
   selicPreCorteProveito: Parametro;
   /** Juros acumulados (%) do proveito, quando a moeda do proveito difere da do clima. */
   jurosProveito: Parametro;
+  /**
+   * Custos de combate ao fogo pagos em dinheiro (NT 027/2026, seção 3.5): um conjunto por item. A correção corre da
+   * data do desembolso (Súmula 43 do STJ) e os juros, do evento (Súmula 54 do STJ).
+   */
+  combate?: AtualizacaoCombate[];
+}
+
+export interface AtualizacaoCombate {
+  /** Identificador do item de combate no caso. */
+  id: string;
+  selic: Parametro;
+  fator: Parametro;
+  juros: Parametro;
 }
 
 /**
@@ -78,7 +91,7 @@ const DIA_CORTE = 30;
 const vazio = (): Parametro => ({ valor: null, fonte: "", dataBase: null, tabela: null });
 
 export function atualizacaoVazia(): AtualizacaoClima {
-  return { mesBase: null, fatorIpca: vazio(), jurosPercentual: vazio(), fatorIpcaProveito: vazio(), selicPreCorte: vazio(), selicPreCorteProveito: vazio(), jurosProveito: vazio() };
+  return { mesBase: null, fatorIpca: vazio(), jurosPercentual: vazio(), fatorIpcaProveito: vazio(), selicPreCorte: vazio(), selicPreCorteProveito: vazio(), jurosProveito: vazio(), combate: [] };
 }
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -240,7 +253,7 @@ export function regimesDasSeries(s: SeriesEmbutidas, evento: DataISO, mesMoeda: 
   if (!fatorP) return null;
   if (inicioIpca === "2024-09" && fatorP.valor !== 1) fatorP.fonte = `${fatorP.fonte}; de set/2024 em diante, porque até 29/08/2024 a Selic já abrange a correção`;
   const partes: string[] = [];
-  if (mesesConv) partes.push(`${num(conv, 4)}% de ${dataBR(evento)} até ${M <= MES_CORTE ? `o fim de ${mesCurtoBR(mesAnterior(M))}` : "29/08/2024"}, só juros, pela convenção do CAOMA (NT 026/2026, seção 3.5): Selic menos IPCA do mês (SGS, séries 4390 e 433), negativo igual a zero`);
+  if (mesesConv) partes.push(`${num(conv, 4)}% de ${dataBR(evento)} até ${M <= MES_CORTE ? `o fim de ${mesCurtoBR(mesAnterior(M))}` : "29/08/2024"}, só juros, por regra da calculadora (leitura do CAOMA; STJ, AgInt no AREsp 2.059.743, Quarta Turma, julgado em 11/02/2025): Selic menos IPCA do mês (SGS, séries 4390 e 433), negativo igual a zero, por analogia ao art. 406, § 3º, do Código Civil`);
   if (mesesTl) partes.push(`${num(tl, 4)}% pela taxa legal desde ${me > MES_CORTE ? dataBR(evento) : "30/08/2024"} (SGS, série 29543)${me <= MES_CORTE ? ", a de ago/2024 só em 30 e 31" : ""}`);
   const juros = conv + tl;
   const jurosP: Parametro = {
@@ -269,6 +282,7 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   evento: DataISO | null | undefined,
   s: SeriesEmbutidas | undefined,
   inicioProveito?: DataISO | null,
+  itensCombate?: { id: string; data: DataISO | null }[],
 ): C {
   if (!s) return c;
   const a = c.atualizacao ?? atualizacaoVazia();
@@ -288,6 +302,21 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   a.selicPreCorteProveito = trocar(a.selicPreCorteProveito ?? vazio(), rp?.selic ?? null);
   a.fatorIpcaProveito = trocar(a.fatorIpcaProveito ?? vazio(), rp?.fator ?? null);
   a.jurosProveito = trocar(a.jurosProveito ?? vazio(), rp?.juros ?? null);
+  // Combate: correção desde o mês de cada desembolso, juros desde o evento.
+  if (itensCombate) {
+    const antes = new Map((a.combate ?? []).map((x) => [x.id, x]));
+    a.combate = itensCombate.map((it) => {
+      const moeda = dataValida(it.data) ? it.data.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
+      const r = dataValida(evento) && moeda ? regimesDasSeries(s, evento, moeda, fim) : null;
+      const x = antes.get(it.id);
+      return {
+        id: it.id,
+        selic: trocar(x?.selic ?? vazio(), r?.selic ?? null),
+        fator: trocar(x?.fator ?? vazio(), r?.fator ?? null),
+        juros: trocar(x?.juros ?? vazio(), r?.juros ?? null),
+      };
+    });
+  }
   return c;
 }
 
@@ -335,7 +364,7 @@ function linha(parcela: string, valor: number, selic: Parametro, fator: Parametr
 
 /**
  * Correção e juros só sobre o que for pago em dinheiro (NT 026/2026, seção 3.5 e Quadro A13; NT 027/2026, seção 3.5;
- * NT 028/2026, seção 3.6): o saldo climático pago em dinheiro e o proveito. A parcela cumprida em espécie e as
+ * NT 028/2026, seção 3.6): o saldo climático pago em dinheiro, o proveito e, no incêndio, os custos de combate pagos em dinheiro. A parcela cumprida em espécie e as
  * obrigações de fazer (recuperação, compensação), orçadas na data-base, não os recebem. Cada parcela: valor ×
  * (1 + Selic até 29/08/2024) × fator do IPCA desde set/2024 × (1 + juros pela taxa legal). A pecúnia atualizada fica
  * fora dos totais, que seguem sem atualização. Devolve null quando falta o fator ou os juros.
@@ -343,7 +372,7 @@ function linha(parcela: string, valor: number, selic: Parametro, fator: Parametr
 export function numerosAtualizacao(
   id: string,
   forma: string,
-  partes: { clima: number; proveito: number; semAtualizacao: number },
+  partes: { clima: number; proveito: number; semAtualizacao: number; combate?: { id: string; nome: string; valor: number }[] },
   a: AtualizacaoClima | undefined,
   secao: string,
 ): NumerosAtualizacao | null {
@@ -352,10 +381,15 @@ export function numerosAtualizacao(
   const lc = partes.clima > 0 ? linha("Parcela climática paga em dinheiro", partes.clima, sel(a.selicPreCorte), a.fatorIpca, a.jurosPercentual) : null;
   const jP = a.jurosProveito && a.jurosProveito.valor !== null ? a.jurosProveito : a.jurosPercentual;
   const lp = partes.proveito > 0 ? linha("Proveito econômico", partes.proveito, sel(a.selicPreCorteProveito), a.fatorIpcaProveito ?? vazio(), jP) : null;
-  if ((partes.clima > 0 && !lc) || (partes.proveito > 0 && !lp)) return null;
-  if (partes.clima <= 0 && partes.proveito <= 0 && a.jurosPercentual.valor === null) return null;
-  const linhas = [lc, lp].filter((x): x is LinhaAtualizacao => x !== null);
-  const base = partes.clima + partes.proveito;
+  const itensCombate = (partes.combate ?? []).filter((x) => x.valor > 0);
+  const lcs = itensCombate.map((x) => {
+    const c = (a.combate ?? []).find((y) => y.id === x.id);
+    return { x, c, l: c ? linha(`Custo de combate: ${x.nome}`, x.valor, c.selic, c.fator, c.juros) : null };
+  });
+  if ((partes.clima > 0 && !lc) || (partes.proveito > 0 && !lp) || lcs.some((k) => !k.l)) return null;
+  if (partes.clima <= 0 && partes.proveito <= 0 && itensCombate.length === 0 && a.jurosPercentual.valor === null) return null;
+  const linhas = [lc, lp, ...lcs.map((k) => k.l)].filter((x): x is LinhaAtualizacao => x !== null);
+  const base = partes.clima + partes.proveito + itensCombate.reduce((s, x) => s + x.valor, 0);
   const corr = (l: LinhaAtualizacao) => l.valor * (1 + l.selicPercentual / 100) * l.fatorIpca;
   const correcao = linhas.reduce((s, l) => s + corr(l) - l.valor, 0);
   const juros = linhas.reduce((s, l) => s + l.total - corr(l), 0);
@@ -368,13 +402,14 @@ export function numerosAtualizacao(
   const entradas = [
     ...(lc ? entradasDe("Clima", sel(a.selicPreCorte), a.fatorIpca, a.jurosPercentual) : []),
     ...(lp ? entradasDe("Proveito", sel(a.selicPreCorteProveito), a.fatorIpcaProveito ?? vazio(), jP) : []),
+    ...lcs.flatMap((k) => (k.c ? entradasDe(`Combate, ${k.x.nome}`, k.c.selic, k.c.fator, k.c.juros) : [])),
   ];
   const regra = `Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}).`;
   const contaBase = linhas.map((l) => `${reaisCentavos(l.valor)} (${l.parcela.toLowerCase()})`).join(" + ") || "R$ 0,00";
   const contaCorr = linhas.map((l) => `${reaisCentavos(l.valor)} × (1 + ${num(l.selicPercentual, 4)}%) × ${numCurto(l.fatorIpca, 6)} − ${reaisCentavos(l.valor)}`).join(" + ") || "R$ 0,00";
   const contaJur = linhas.map((l) => `${reaisCentavos(corr(l))} × ${num(l.jurosPercentual, 4)}%`).join(" + ") || "R$ 0,00";
   return {
-    base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito", contaBase, [], secao, regra),
+    base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito + custos de combate pagos em dinheiro", contaBase, [], secao, regra),
     correcao: numero(`${id}.atualizacao.correcao`, `Correção até ${ate} (${forma})`, correcao, "R$", "valor × (1 + Selic até 29/08/2024) × fator do IPCA desde set/2024 − valor", contaCorr, entradas, secao, "Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA; depois, o IPCA (Código Civil, arts. 389 e 406)."),
     juros: numero(`${id}.atualizacao.juros`, `Juros de mora pela taxa legal até ${ate} (${forma})`, juros, "R$", "valor corrigido × juros acumulados", contaJur, entradas, secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
     atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + partes.semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + partes.semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, entradas, secao, "Fora dos totais, que seguem sem atualização."),

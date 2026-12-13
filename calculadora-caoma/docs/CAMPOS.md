@@ -37,6 +37,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | correcaoCustos.indiceFinal | Como recuperar | Desmatamento (NT 026/2026) | sem efeito nos exemplos | ocultar no modo completo (substituição das séries) |
 | correcaoCustos.mesFinal | Como recuperar | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
 | recuperacao.custoPorHa | Como recuperar | Desmatamento (NT 026/2026) | entra na conta | manter |
+| recuperacao.emDinheiro | Como recuperar | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | manter |
 | recuperacao.monitoramento | Como recuperar | Desmatamento (NT 026/2026) | entra na conta | manter |
 | recuperacao.projetoAprovado.existe | Como recuperar | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | manter |
 | recuperacao.projetoAprovado.orcamento | Como recuperar | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
@@ -315,6 +316,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | compensacao.tecnica | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | recuperacao.areaIntervencaoHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | recuperacao.custoPorHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| recuperacao.emDinheiro | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | recuperacao.orcamentoTotal | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | recuperacao.projetoAprovado.existe | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | recuperacao.projetoAprovado.orcamento | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
@@ -457,6 +459,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | compensacao.forma | Recuperar e compensar | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | compensacao.formacao | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | compensacao.tecnica | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
+| recuperacao.emDinheiro | Recuperar e compensar | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | manter |
 | recuperacao.orcamentoPorHa | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | recuperacao.orcamentoTotal | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | recuperacao.plano | Recuperar e compensar | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |

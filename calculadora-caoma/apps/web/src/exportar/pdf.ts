@@ -11,7 +11,7 @@
  * Nenhum texto ou número nasce aqui.
  */
 import type { Bloco, Documento } from "@caoma/core";
-import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo } from "./tabela";
+import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo, trechosComItalico } from "./tabela";
 import { CABECALHO_CAOMA, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
 type Conteudo = Record<string, unknown>;
@@ -42,6 +42,14 @@ export function largurasPdf(n: number): number[] {
   const resto = (LARGURA_UTIL - primeira) / (n - 1);
   // 2 × 4 pt de margem interna por célula e 0,5 pt de borda.
   return [primeira, ...Array.from({ length: n - 1 }, () => resto)].map((w) => w - 8.5);
+}
+
+/** Texto de célula: expressões latinas em itálico (trecho com `italics`) e hífen sem quebra nos outros trechos. */
+type Trecho = string | { text: string; noWrap?: true; italics?: true };
+export function textoDaCelula(t: string): string | Trecho[] {
+  const trechos = trechosComItalico(t);
+  if (!trechos.some((x) => x.italico)) return semQuebraNoHifen(t);
+  return trechos.flatMap((x): Trecho[] => (x.italico ? [{ text: x.texto, italics: true }] : [semQuebraNoHifen(x.texto)].flat()));
 }
 
 /**
@@ -131,7 +139,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
               widths,
               body: [
                 b.cabecalho.map((c) => ({ text: semQuebraNoHifen(c), style: "cabecalho", fontSize: tam, fillColor: "#D9D9D9" })),
-                ...b.linhas.map((l) => l.map((c, i) => ({ text: semQuebraNoHifen(c), style: "celula", fontSize: tam, alignment: alinhar(i), ...(corEstado(c) ? { fillColor: corEstado(c) } : {}) }))),
+                ...b.linhas.map((l) => l.map((c, i) => ({ text: textoDaCelula(c), style: "celula", fontSize: tam, alignment: alinhar(i), ...(corEstado(c) ? { fillColor: corEstado(c) } : {}) }))),
               ],
             },
             layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5, hLineColor: () => "#000000", vLineColor: () => "#000000", paddingTop: () => 1.5, paddingBottom: () => 1.5, paddingLeft: () => 4, paddingRight: () => 4 },

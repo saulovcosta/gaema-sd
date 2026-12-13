@@ -4,7 +4,7 @@ O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esq
 
 ## 1.5.2 (2026-12-13)
 
-Dano moral coletivo com piso e redução motivada, Quadro A13 de 10 linhas, fonte do orçamento, faixa 1 com APP até 2 ha, excedente convertido só por decisão motivada, clima pendente em reais, "Palavras usadas" e "Sobre" reescritos. Detalhes em [`docs/Nota_de_versao_1.5.2.md`](docs/Nota_de_versao_1.5.2.md).
+Dano moral coletivo com piso e redução motivada, Quadro A13 de 10 linhas, fonte do orçamento, faixa 1 com APP até 2 ha, excedente convertido só por decisão motivada, clima pendente em reais, "Palavras usadas" e "Sobre" reescritos. Complemento: recuperação em dinheiro bloqueada, combate do incêndio na atualização, hectares por trecho, itálico de propter rem, "leitura do CAOMA" no Sobre. Detalhes em [`docs/Nota_de_versao_1.5.2.md`](docs/Nota_de_versao_1.5.2.md).
 
 - Esquemas: desmatamento 11, incêndio 9, mineração 8 (campos `orcamentos`, `viabilidade.conversao`, `rito.appEmNascente`).
 - Custos de referência regerados com o IPCA até nov/2026.

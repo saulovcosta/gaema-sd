@@ -27,7 +27,7 @@ Calculadora CAOMA de Dano Ambiental, versão 1.5.2, conforme as NT 026, 027 e 02
 | M: textos próprios, frases literais, Sobre, Palavras usadas | `packages/core/test/redacao-152.test.ts` (65 testes) | UNITÁRIO, aprovado |
 | Todo campo tem efeito | `packages/params/test/variaveis.test.ts` | UNITÁRIO, aprovado (6 de 6, cerca de 5 min) |
 
-Totais: `npm test`, 486 testes aprovados mais os 6 do teste de variáveis, rodado à parte; `npm run typecheck`, sem erros; `npm run e2e`, 116 de 116 conferências; `npm run e2e:artefato`, todas aprovadas; Python, aprovados, 1 pulado. Todos NAVEGADOR AUTOMATIZADO ou UNITÁRIO.
+Totais: `npm test`, 501 testes aprovados mais os 6 do teste de variáveis, rodado à parte; `npm run typecheck`, sem erros; `npm run e2e`, 116 de 116 conferências; `npm run e2e:artefato`, todas aprovadas; Python, aprovados, 1 pulado. Todos NAVEGADOR AUTOMATIZADO ou UNITÁRIO.
 
 ## Divergências e limites
 
@@ -38,3 +38,14 @@ Totais: `npm test`, 486 testes aprovados mais os 6 do teste de variáveis, rodad
 5. NÃO EXECUTADOS: tabela 1737 do SIDRA em navegador comum; roteiro do celular (`docs/TESTE_CELULAR.md`); download dentro do Claude real.
 
 Revisão por agente de IA não equivale a revisão humana.
+
+## Complemento: decisões do CAOMA de 13/12/2026 sobre as dúvidas
+
+1. **Regra de juros "Selic menos IPCA do mês, negativo igual a zero"**: deixou de ser atribuída à NT 026/2026, seção 3.5. Passa a regra da calculadora, marcada como leitura do CAOMA, com fonte no AgInt no AREsp 2.059.743 (STJ, Quarta Turma, relator Min. Antonio Carlos Ferreira, julgado em 11/02/2025, DJEN de 20/02/2025) e, para o "negativo igual a zero", no art. 406, § 3º, do Código Civil, por analogia. Conferência: existência, relator, datas e tese lidos no Jusratio (inteiro teor); o SCON do STJ recusou o acesso direto ("Request Rejected"), de modo que o acórdão NÃO foi aberto no site do STJ. A UF "/RJ" não consta da base e não é usada. O AgInt no AREsp 2.995.256/BA foi retirado da calculadora, por não ter sido aberto no site do STJ.
+2. **Itálico de "propter rem"** nas células dos quadros, no PDF e no Word (`apps/web/src/exportar/italico152.test.ts`: o PDF recebe o trecho com `italics` e o Word, a execução com `<w:i/>`).
+3. **Memória do 9.1 com 13 páginas**: aceita.
+4. **Custos de combate do incêndio pagos em dinheiro** entram na base de atualização: correção a partir da data de cada desembolso (Súmula 43 do STJ) e juros a partir do evento (Súmula 54 do STJ), uma linha por item no quadro por parcela (`packages/params/test/incendio-combate.test.ts`). Item sem data usa o mês do evento. Valor líquido do que já foi ressarcido.
+5. **Técnica por trecho**: a fração da área fica, e a tela e a memória mostram os hectares de cada trecho (`apps/web/src/exportar/trechos152.test.ts`). Na compensação, a tela usa a área do projeto ou a área que a conta pede.
+6. **Recuperação em dinheiro**: nova opção "Pagar em dinheiro no lugar de recuperar a área atingida", nos três módulos. Marcada, o cálculo para com erro (`recuperacao.dinheiro`), em todas as faixas. Dinheiro só na compensação e no clima (`packages/core/test/recuperacao-dinheiro.test.ts`). O texto da memória que admitia a substituição "se a recuperação for inviável" foi corrigido.
+7. **"Sobre"**: as regras marcadas como "Leitura do CAOMA, não texto expresso da nota" são: contagem dos pisos de 20 e 100 ha, aviso sem bloqueio para d = 1 fora da cava, regra de juros do item 1 e recuperação em espécie. A regra de soma por percentual nas técnicas combinadas não consta mais do "Sobre" desde a redação da 1.5.2, que a retirou por ter mais de 60 palavras e repetir a tela; fica a pergunta se volta, já marcada como leitura do CAOMA. As demais regras citam o texto expresso da nota.
+8. Nomes internos com "trava" mantidos.

@@ -11,6 +11,8 @@ export interface RegraAplicacao {
   tema: string;
   regra: string;
   fonte: string;
+  /** Escolha de leitura do CAOMA, e não texto expresso da nota. */
+  leituraCaoma?: boolean;
 }
 
 export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
@@ -104,6 +106,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     tema: "Pisos de 20 e 100 ha no desmatamento",
     regra: "Atribuição: para os pisos de 20 e 100 ha conta-se toda a supressão irregular do evento, em área de preservação permanente, reserva legal e fora delas, cada hectare uma vez. O limite da área de preservação permanente, de 5 ha na Regional e de 20 ha no Gaema, é hipótese adicional. Na Regional conta a área da supressão. No Gaema conta a soma das supressões irregulares do mesmo imóvel. Os 2 ha de área de preservação permanente da faixa 1 tratam do rito.",
     fonte: "NT 026/2026, seções 5.1 e 8.7; Resolução CPJ nº 003/2026, art. 3º, I, \"b\"; Portaria GAEMA nº 001/2026, art. 4º, caput",
+    leituraCaoma: true,
   },
   {
     id: "datas-exemplos",
@@ -118,6 +121,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     tema: "Déficit de 100% fora da cava",
     regra: "O valor de d pode ser 1 na cava. Fora dela, d = 1 gera aviso para justificar no parecer, e o cálculo segue.",
     fonte: "NT 028/2026, seção 3.3",
+    leituraCaoma: true,
   },
   {
     id: "mineracao-agregacao",
@@ -125,6 +129,14 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     tema: "Atributos com prazos diferentes no mesmo componente",
     regra: "Na falta de regra própria no parecer, entra em cada componente a linha do atributo de maior perda. A agregação, quando justificada, usa pesos declarados que somam 1. O cálculo para se os pesos não somarem 1 ou se faltar justificativa.",
     fonte: "NT 028/2026, seção 3.3",
+  },
+  {
+    id: "recuperacao-especie",
+    modulos: ["desmatamento", "incendio", "mineracao"],
+    tema: "Recuperação da área atingida",
+    regra: "A recuperação da área atingida se cumpre em espécie, em todas as faixas. A calculadora bloqueia qualquer forma em dinheiro no lugar dela. Só a compensação e a parcela climática podem ser pagas em dinheiro.",
+    fonte: "orientação do CAOMA para a calculadora; a recuperação é obrigação de fazer (NT 026/2026, seção 5.4; NT 027/2026, seção 3.2; NT 028/2026, seção 3.2)",
+    leituraCaoma: true,
   },
   {
     id: "restauracao-ativa",
@@ -151,15 +163,16 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "pecunia-atualizada",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Atualização só da pecúnia",
-    regra: "Só o que é pago em dinheiro recebe correção e juros, em cada forma de cumprir. A parcela cumprida em espécie e as obrigações de fazer orçadas na data-base não recebem. A pecúnia atualizada fica fora dos totais.",
-    fonte: "NT 026/2026, seção 9.1 e Quadro A13; NT 027/2026, Quadro 3; NT 028/2026, Quadro 3",
+    regra: "Só o que é pago em dinheiro recebe correção e juros, em cada forma de cumprir. A parcela cumprida em espécie e as obrigações de fazer orçadas na data-base não recebem. A pecúnia atualizada fica fora dos totais. No incêndio, os custos de combate pagos em dinheiro entram na base: a correção corre da data de cada desembolso, conforme a Súmula 43 do STJ, e os juros, do evento, conforme a Súmula 54 do STJ. Cada item tem a sua linha.",
+    fonte: "NT 026/2026, seção 9.1 e Quadro A13; NT 027/2026, Quadro 3; NT 028/2026, Quadro 3; STJ, Súmulas 43 e 54",
   },
   {
     id: "corte-regimes",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Corte entre regimes",
     regra: "O corte é 30/08/2024. Até 29/08/2024 conta a Selic acumulada em soma simples, sem IPCA à parte. Desde 30/08/2024 contam o IPCA e a taxa legal. No intervalo anterior ao corte em que só correm juros, vale a Selic menos o IPCA do mês, com resultado negativo igual a zero.",
-    fonte: "Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, arts. 6º a 8º; Código Civil, arts. 389, parágrafo único, e 406; STJ, Tema Repetitivo 1.368 (REsp 2.199.164/PR) e REsp 1.795.982/SP; para a Selic menos o IPCA do mês, AgInt no AREsp 2.995.256/BA, Quarta Turma, julgado em 01/06/2026",
+    fonte: "Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, arts. 6º a 8º; Código Civil, arts. 389, parágrafo único, e 406; STJ, Tema Repetitivo 1.368 (REsp 2.199.164/PR) e REsp 1.795.982/SP; para a Selic menos o IPCA do mês, regra da calculadora: STJ, AgInt no AREsp 2.059.743, Quarta Turma, relator Min. Antonio Carlos Ferreira, julgado em 11/02/2025, DJEN de 20/02/2025, e Código Civil, art. 406, § 3º, por analogia",
+    leituraCaoma: true,
   },
   {
     id: "termos-iniciais",

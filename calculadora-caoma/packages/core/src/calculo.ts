@@ -635,6 +635,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 4: como recuperar
   if (!caso.recuperacao.tecnica) L.erro("recuperar", "tecnica.falta", "Escolha a técnica de recuperação indicada pelo diagnóstico.");
+  if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", "A recuperação da área atingida não se cumpre em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Desmarque a opção e informe a recuperação em espécie.");
   const proj = caso.recuperacao.projetoAprovado;
   const comProjeto = usaProjetoAprovado(proj);
   if (proj?.existe === "sim" && !comProjeto) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 026/2026, seção 2).");

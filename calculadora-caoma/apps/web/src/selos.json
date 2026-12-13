@@ -132,6 +132,10 @@
    "entra na conta",
    ""
   ],
+  "recuperacao.emDinheiro": [
+   "condiciona parcela",
+   "avisos"
+  ],
   "recuperacao.monitoramento": [
    "entra na conta",
    ""
@@ -1246,6 +1250,10 @@
    "sem efeito nos exemplos",
    ""
   ],
+  "recuperacao.emDinheiro": [
+   "condiciona parcela",
+   "avisos"
+  ],
   "recuperacao.orcamentoTotal": [
    "entra na conta",
    ""
@@ -1815,6 +1823,10 @@
   "compensacao.tecnica": [
    "entra na conta",
    ""
+  ],
+  "recuperacao.emDinheiro": [
+   "condiciona parcela",
+   "avisos"
   ],
   "recuperacao.orcamentoPorHa": [
    "entra na conta",

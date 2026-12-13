@@ -19,6 +19,15 @@ export function ajustarTabela(b: Tabela): Tabela {
   return { ...b, cabecalho, linhas };
 }
 
+/** Expressões latinas das notas que vão em itálico dentro das células dos quadros. */
+export const EXPRESSOES_EM_ITALICO = ["propter rem"];
+
+/** Divide o texto da célula em trechos, marcando o que vai em itálico. Sem expressão, devolve um trecho só. */
+export function trechosComItalico(texto: string): { texto: string; italico: boolean }[] {
+  const re = new RegExp(`(${EXPRESSOES_EM_ITALICO.join("|")})`, "gi");
+  return texto.split(re).filter((x) => x !== "").map((x) => ({ texto: x, italico: EXPRESSOES_EM_ITALICO.includes(x.toLowerCase()) }));
+}
+
 const ALINEA = /^\s*([a-z]{1,2})\)\s+/;
 
 /**

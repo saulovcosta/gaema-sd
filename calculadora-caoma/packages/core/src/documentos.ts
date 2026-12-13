@@ -23,7 +23,7 @@ import { COMPONENTES_CONDUTA } from "./pacote";
 import { blocosLinguagemSimples } from "./simplesmemoria";
 import { NOME_APTIDAO } from "./triagem";
 import { NOME_RESPOSTA } from "./comum";
-import { nomeDeducao, usaProjetoAprovado } from "./apoio";
+import { nomeDeducao, usaProjetoAprovado, NOME_TECNICA_CUSTO } from "./apoio";
 
 /** Origem dos custos de referência do desmatamento (versão 1.0.0). */
 function textoFonteOrcamento(o: OrcamentoFonte): string {
@@ -429,6 +429,9 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(
     tabela("Recuperação em espécie", ["Campo", "Conteúdo"], [
       ["Técnica", nomeTecnica(caso.recuperacao.tecnica)],
+      ...((caso.recuperacao.tecnicas ?? []).length >= 2 && caso.area.hectares !== null
+        ? [["Trechos por técnica", caso.recuperacao.tecnicas.map((x) => `${NOME_TECNICA_CUSTO[x.tecnica]}: ${numCurto((x.fracao ?? 0) * (caso.area.hectares as number), 4)} ha (${numCurto((x.fracao ?? 0) * 100, 2)}% de ${numCurto(caso.area.hectares as number, 4)} ha)`).join("; ")]]
+        : []),
       usaProjetoAprovado(caso.recuperacao.projetoAprovado)
         ? ["Projeto de recuperação aprovado", `processo ${caso.recuperacao.projetoAprovado.processo || "não informado"}, ${caso.recuperacao.projetoAprovado.orgao || "órgão não informado"}${caso.recuperacao.projetoAprovado.prazoAnos !== null ? `, prazo de ${numCurto(caso.recuperacao.projetoAprovado.prazoAnos, 2)} anos` : ""}; orçamento de ${reais(caso.recuperacao.projetoAprovado.orcamento.valor)} (${fonteDe(caso.recuperacao.projetoAprovado.orcamento)}), no lugar do custo de referência (NT 026/2026, seção 2)`]
         : ["Custo por hectare", caso.recuperacao.custoPorHa.valor !== null ? `${reaisUnitario(caso.recuperacao.custoPorHa.valor)} (${fonteDe(caso.recuperacao.custoPorHa)})` : "não informado"],
@@ -438,7 +441,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Cronograma, indicadores e marcos", usaProjetoAprovado(caso.recuperacao.projetoAprovado) ? "Os indicadores do projeto aprovado servem de marcos de verificação (NT 026/2026, seção 2)." : "Fixados no plano aprovado no marco M0 (seção 8.2). A calculadora registra os marcos de carbono e as revisões de trajetória lançados no caso."],
     ]),
   );
-  b.push(p("O orçamento da recuperação dimensiona a execução e a garantia. Não é cobrado em dinheiro: a substituição por dinheiro só cabe se a recuperação for inviável."));
+  b.push(p("O orçamento da recuperação dimensiona a execução e a garantia. Não é cobrado em dinheiro: a recuperação da área atingida não se substitui por dinheiro."));
   b.push(p(NOTA_CUSTOS_DESMATAMENTO));
 
 

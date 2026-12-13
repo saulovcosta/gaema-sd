@@ -189,6 +189,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
   normalizarAtualizacao(c);
   c.recuperacao.projetoAprovado = normalizarProjeto(c.recuperacao.projetoAprovado);
+  c.recuperacao.emDinheiro = c.recuperacao.emDinheiro === true;
   const orc = ehObjeto((dados as Objeto).orcamentos) ? ((dados as Objeto).orcamentos as Objeto) : {};
   c.orcamentos = { recuperacao: normalizarOrcamentoFonte(orc.recuperacao), compensacao: normalizarOrcamentoFonte(orc.compensacao) };
   c.dissuasao.arrendamentoPorHaAno = normalizarParametro(c.dissuasao.arrendamentoPorHaAno);
@@ -351,6 +352,7 @@ function migrar1para2(v1: Objeto): Objeto {
       monitoramento: { valor: null, fonte: "", dataBase: null, tabela: null },
       projetoAprovado: { existe: "nao_apurado", processo: "", orgao: "", orcamento: { valor: null, fonte: "", dataBase: null, tabela: null }, prazoAnos: null },
       tecnicas: [],
+      emDinheiro: false,
     },
     compensacao: {
       tecnicas: [],
@@ -495,6 +497,14 @@ function normalizarAtualizacao(c: { atualizacao: import("./atualizacao").Atualiz
     selicPreCorte: normalizarParametro((ehObjeto(a.selicPreCorte) ? a.selicPreCorte : {}) as unknown as Parametro),
     selicPreCorteProveito: normalizarParametro((ehObjeto(a.selicPreCorteProveito) ? a.selicPreCorteProveito : {}) as unknown as Parametro),
     jurosProveito: normalizarParametro((ehObjeto(a.jurosProveito) ? a.jurosProveito : {}) as unknown as Parametro),
+    combate: (Array.isArray(a.combate) ? a.combate : [])
+      .filter((x): x is Objeto => ehObjeto(x) && typeof x.id === "string")
+      .map((x) => ({
+        id: x.id as string,
+        selic: normalizarParametro((ehObjeto(x.selic) ? x.selic : {}) as unknown as Parametro),
+        fator: normalizarParametro((ehObjeto(x.fator) ? x.fator : {}) as unknown as Parametro),
+        juros: normalizarParametro((ehObjeto(x.juros) ? x.juros : {}) as unknown as Parametro),
+      })),
   };
 }
 
@@ -575,6 +585,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   normalizarParametros(c);
   normalizarAtualizacao(c);
   c.recuperacao.projetoAprovado = normalizarProjeto(c.recuperacao.projetoAprovado);
+  c.recuperacao.emDinheiro = c.recuperacao.emDinheiro === true;
   return c;
 }
 
@@ -594,6 +605,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
     l.inicioLavra = textoOuNulo(l.inicioLavra);
     l.confianca = escolher(l.confianca, ["alta", "media", "baixa"] as const, null);
   }
+  c.recuperacao.emDinheiro = c.recuperacao.emDinheiro === true;
   c.agua.fichas = lista(ehObjeto(dados.agua) ? dados.agua.fichas : [], fichaHidricaVazia, "agua.fichas", avisos);
   for (const f of c.agua.fichas) f.fonteCessada = escolher(f.fonteCessada, ["sim", "nao", "nao_apurado"] as const, "nao_apurado");
   c.proveito.pagamentosFederais = lista(ehObjeto(dados.proveito) ? dados.proveito.pagamentosFederais : [], pagamentoVazio, "proveito.pagamentosFederais", avisos);

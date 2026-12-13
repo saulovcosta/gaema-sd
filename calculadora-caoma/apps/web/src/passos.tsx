@@ -6,7 +6,7 @@ import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
 import { FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { MudancaFicha, AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { CamposAfastamentoDmc, CamposReducaoMotivada, CamposOrcamentoFonte, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { CampoRecuperacaoEmDinheiro, CamposAfastamentoDmc, CamposReducaoMotivada, CamposOrcamentoFonte, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useRef, useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -308,10 +308,12 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
   return (
     <>
       <CamposProjetoAprovado valor={caso.recuperacao.projetoAprovado} fonte="NT 026/2026, seção 2" alterar={(f) => mudar((c) => f(c.recuperacao.projetoAprovado))} />
+      <CampoRecuperacaoEmDinheiro valor={caso.recuperacao.emDinheiro} onChange={(v) => mudar((c) => void (c.recuperacao.emDinheiro = v))} />
       <CamposOrcamentoFonte campo="orcamentos.recuperacao" titulo="Fonte do orçamento da recuperação" valor={caso.orcamentos.recuperacao} alterar={(f) => mudar((c) => f(c.orcamentos.recuperacao))} />
       <Grupo titulo="Recuperação da própria área" ajuda="A recuperação da área atingida é obrigação de fazer. O custo dela não se soma ao que é pago em dinheiro.">
         <CamposTecnicas<Tecnica>
           rotulo="Técnica indicada pelo diagnóstico"
+          areaHa={caso.area.hectares}
           tecnica={caso.recuperacao.tecnica}
           partes={caso.recuperacao.tecnicas ?? []}
           onChange={(t, partes) =>
@@ -411,6 +413,7 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
         ) : null}
         <CamposTecnicas<Tecnica>
           rotulo="Técnica do projeto"
+          areaHa={caso.compensacao.areaProjetoHa ?? comp?.areaExigida.valor ?? null}
           tecnica={caso.compensacao.tecnica}
           partes={caso.compensacao.tecnicas ?? []}
           onChange={(t, partes) =>
