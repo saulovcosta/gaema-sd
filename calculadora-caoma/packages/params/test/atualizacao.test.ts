@@ -54,7 +54,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     let selic = (S.selic.valores["2020-03"] as number) * (17 / 31) + (S.selic.valores["2024-08"] as number) * (29 / 31);
     for (const [m, v] of Object.entries(S.selic.valores)) if (m >= "2020-04" && m <= "2024-07") selic += v;
     expect(r.selic.valor).toBeCloseTo(selic, 5);
-    expect(r.selic.fonte).toContain("REsp 1.795.982/SP");
+    expect(r.selic.fonte).toContain("Tema Repetitivo 1.368");
     expect(r.selic.fonte).toContain("sem cumulação com o IPCA");
     // IPCA só de set/2024 a nov/2026
     expect(r.fator.valor).toBeCloseTo(7734.33 / (S.ipcaIndice.valores["2024-08"] as number), 6);

@@ -8,9 +8,10 @@
  *   art. 8º, § 1º), o prazo se consuma em 29/08/2024. A taxa legal de agosto de 2024 vale nos dias 30 e 31
  *   (Resolução CMN nº 5.171/2024, art. 8º, parágrafo único).
  * - Até 29/08/2024: Selic acumulada no mês (SGS, série 4390), em soma simples, que já abrange correção e juros, sem
- *   cumulação com o IPCA (STJ, Corte Especial, REsp 1.795.982/SP, julgado em 21/08/2024). Se o valor estiver em
- *   moeda de mês posterior ao evento, o intervalo entre o evento e esse mês recebe só juros, pela convenção do CAOMA
- *   (NT 026/2026, seção 3.5): Selic do mês menos IPCA do mês, com piso zero.
+ *   cumulação com o IPCA (STJ, Tema Repetitivo 1.368, REsp 2.199.164/PR, Corte Especial, julgado em 15/10/2025;
+ *   antes, REsp 1.795.982/SP, julgado em 21/08/2024). Se o valor estiver em moeda de mês posterior ao evento, o
+ *   intervalo entre o evento e esse mês recebe só juros: Selic do mês menos IPCA do mês, com piso zero (convenção do
+ *   CAOMA, NT 026/2026, seção 3.5; no mesmo sentido, STJ, AgInt no AREsp 2.995.256/BA, Quarta Turma, julgado em 01/06/2026).
  * - A partir de 30/08/2024: correção pelo IPCA (Código Civil, art. 389, parágrafo único), de set/2024 (ou do mês da
  *   moeda do valor, se posterior) até a data-base, e juros pela taxa legal (art. 406), simples (Resolução, art. 6º),
  *   sobre o valor corrigido (art. 7º). O mês do evento entra pela fração de dias corridos.
@@ -226,7 +227,7 @@ export function regimesDasSeries(s: SeriesEmbutidas, evento: DataISO, mesMoeda: 
   const selicP: Parametro = {
     valor: Math.round(selic * 1e6) / 1e6,
     fonte: mesesSelic
-      ? `Selic acumulada no mês (SGS, série 4390), soma simples de ${M > me ? mesCurtoBR(M) : dataBR(evento)} a 29/08/2024: ${num(selic, 4)}%, que abrange correção e juros, sem cumulação com o IPCA (REsp 1.795.982/SP); ${extracao(s)}`
+      ? `Selic acumulada no mês (SGS, série 4390), soma simples de ${M > me ? mesCurtoBR(M) : dataBR(evento)} a 29/08/2024: ${num(selic, 4)}%, que abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); ${extracao(s)}`
       : "Sem Selic: o valor está em moeda posterior a 29/08/2024, ou o evento é posterior ao corte em 30/08/2024 (Lei nº 14.905/2024, art. 5º, II)",
     dataBase: mesesSelic ? "2024-08-29" : dataFim,
     tabela: tab(`selic.${evento}.${M}`),
