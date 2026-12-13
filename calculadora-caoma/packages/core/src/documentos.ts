@@ -40,7 +40,7 @@ function textoFonteOrcamento(o: OrcamentoFonte): string {
 }
 
 export const NOTA_CUSTOS_DESMATAMENTO =
-  "Custos de referência: Portaria Ibama nº 118/2022 (Tabela 3, Cerrado), corrigida pelo IPCA de outubro de 2022, mês da publicação, até o último IPCA divulgado antes do cálculo (IBGE, SIDRA, tabela 1737). O mês, o número-índice e o fator constam da fonte de cada custo. A NT 026/2026 arredonda o resultado ao real (Quadro A7), e a calculadora usa centavos. Para outra data-base, informa-se o número-índice do IPCA do mês. O orçamento do caso prevalece.";
+  "Custos de referência: Portaria Ibama nº 118/2022 (Tabela 3, Cerrado), corrigida pelo IPCA de outubro de 2022, mês da publicação, até o último IPCA divulgado antes do cálculo (IBGE, SIDRA, tabela 1737). O mês, o número-índice e o fator constam da fonte de cada custo. Para outra data-base, informa-se o número-índice do IPCA do mês. O orçamento do caso prevalece.";
 
 export type Bloco =
   | { tipo: "titulo"; nivel: 1 | 2 | 3; texto: string }
@@ -145,7 +145,7 @@ export function fechar(doc: Documento, meta: MetaDocumento): Documento {
     ...doc,
     subtitulo: linhas[0] ? `${linhas[0]} · ${doc.subtitulo}` : doc.subtitulo,
     rodapeLinhas: linhas.length ? linhas : [`${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}`],
-    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
+    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
   };
 }
 
@@ -460,7 +460,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         [comp.custoProjeto?.rotulo ?? "Custo do projeto", comp.custoProjeto ? comConta(comp.custoProjeto) : "não calculado"],
       ]),
     );
-    b.push(p("Ordem de conversão da perda (seção 5.5): primeiro, projeto em área equivalente; segundo, custo desse projeto, quando a obrigação for convertida em dinheiro; por último, valor dos serviços, que a nota trata como via subsidiária e de conferência. A calculadora mostra esse valor só como conferência: não converte a perda por ele."));
+    b.push(p("Ordem de conversão da perda (seção 5.5): primeiro, projeto em área equivalente; segundo, custo desse projeto, quando a obrigação for convertida em dinheiro; por último, valor dos serviços, que a nota trata como via subsidiária e de conferência."));
   } else {
     b.push(p("Não calculado: há entradas pendentes."));
   }
@@ -478,7 +478,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   } else {
     b.push(p("Valor dos serviços (via subsidiária e de conferência): não usado. A memória conserva a medida física e usa a compensação ou o seu custo."));
   }
-  b.push(p("Na via do valor dos serviços, o CAOMA não aplica ponderação temporal, por convenção declarada (seção 5.5). Correção e juros: só sobre o que for pago em dinheiro (proveito e clima em dinheiro), pelo IPCA e pela taxa legal, simples e sobre o valor corrigido, desde o evento; a parcela cumprida em espécie e as obrigações de fazer não os recebem (NT 026/2026, seção 3.5). Formas de cumprir: no item 3 da síntese; outras variações pedem novo cálculo, com versão própria."));
+  b.push(p("Na via do valor dos serviços, o CAOMA não aplica ponderação temporal, por convenção declarada (seção 5.5). Formas de cumprir: no item 3 da síntese; outras variações pedem novo cálculo, com versão própria."));
 
   b.push(h(3, "A.9. Dano climático"));
   if (c.clima) {
