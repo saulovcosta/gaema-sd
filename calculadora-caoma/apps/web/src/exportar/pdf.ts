@@ -148,7 +148,9 @@ export function definicaoPdf(doc: Documento): Conteudo {
   doc = documentoComHifenComum(doc);
   const quadro = { n: 0 };
   // Margem de baixo acompanha o rodapé: com o órgão de execução em três linhas, a mesma de antes (2,4 cm); só com o nome da calculadora, menor.
-  const margemBaixo = Math.max(1.6 * CM, 2.4 * CM - (3 - Math.min(3, (doc.rodapeLinhas ?? ENDERECO_CAOMA).length)) * 10.5);
+  // Linhas reais do rodapé: cada linha longa quebra a cerca de 115 caracteres no corpo 8 (largura útil de 16 cm).
+  const linhasRodape = (doc.rodapeLinhas ?? ENDERECO_CAOMA).reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 115)), 0);
+  const margemBaixo = Math.max(1.6 * CM, 2.4 * CM + (linhasRodape - 3) * 10.5);
   // Limites de posição dos títulos e das legendas: mesmos 114 e 74 pontos acima do fim da área útil de antes.
   const fimUtil = 841.89 - margemBaixo;
   return {

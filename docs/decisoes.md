@@ -480,3 +480,14 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Incêndio: alerta de coerência na memória (NT 027/2026, seção 1), não na ficha.
 - Esquemas: desmatamento 8, incêndio 6, mineração 6.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
+
+## DEC-050 — Calculadora CAOMA, versão 1.5.1: juros só na pecúnia, projeto aprovado e celular (13/12/2026)
+
+- Proveniência: auditoria do usuário sobre a 1.5.0 e pedido de 12/12/2026 (partes 0 a K), com as NT 026, 027 e 028/2026 entregues às 19h30; as notas prevalecem. Renomear o módulo de incêndio: pedido do usuário de 13/12/2026, com o título da NT 027/2026.
+- Correção e juros só sobre o que é pago em dinheiro, por forma de cumprir e fora dos totais (NT 026/2026, seção 3.5 e Quadro A13; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6). Exemplos com câmbio hipotético de R$ 5,50 na data-base, sem correção nem juros.
+- Projeto de recuperação aprovado substitui o custo de referência da recuperação (NT 026/2026, seção 2; NT 027/2026, seção 3.2), sem mudar as demais parcelas. Esquemas: desmatamento 9, incêndio 7.
+- Rodapé dos documentos: órgão de execução informado em "Meus casos", ou só nome e versão da calculadora; a margem do PDF cresce com as linhas do rodapé. Fonte genérica dos quadros vai uma vez ao Encerramento.
+- Selos de efeito e `docs/CAMPOS.md` gerados pelo teste do inventário; ficha remota em formato próprio da calculadora (a nota não descreve o formato do Radar Ambiental).
+- Erro da 1.5.0 corrigido: a convenção das NT 027 e 028 volta ao texto literal e fica travada por teste.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
+

@@ -2,6 +2,14 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.1 (2026-12-13)
+
+Correção e juros só sobre o que é pago em dinheiro, projeto de recuperação aprovado, órgão de execução nos documentos, passos no celular, selos de efeito nos campos e ficha remota da faixa 1. Detalhes em [`docs/Nota_de_versao_1.5.1.md`](docs/Nota_de_versao_1.5.1.md).
+
+- Esquemas: desmatamento 9, incêndio 7, mineração 6 (campo `recuperacao.projetoAprovado`).
+- Documentos novos: `docs/CAMPOS.md`, `docs/FICHA_REMOTA.md`, `docs/TESTE_CELULAR.md`.
+- Corrige a convenção de compensação das NT 027 e 028, que a 1.5.0 alterou ("sem desconto." volta a ser o texto literal).
+
 ## 1.5.0 (2026-12-12)
 
 Memória sem margens de negociação, ficha confidencial, câmbio do evento com correção e juros, incêndio comparado à supressão, campos enxutos e tela de celular. Detalhes em [`docs/Nota_de_versao_1.5.0.md`](docs/Nota_de_versao_1.5.0.md).

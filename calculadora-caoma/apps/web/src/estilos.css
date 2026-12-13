@@ -2801,7 +2801,7 @@ summary {
     padding: 0.35rem;
     background: var(--papel);
     border: 1px solid var(--linha);
-    border-radius: var(--raio);
+    border-radius: calc(var(--raio) + 0.35rem);
     box-shadow: 0 6px 18px rgb(18 53 42 / 18%);
   }
 
@@ -2855,6 +2855,15 @@ summary {
   font-size: 0.9rem;
 }
 
+.tabela-ficha td {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tabela-ficha th[scope="row"] {
+  width: 42%;
+}
+
 .tabela-ficha th,
 .tabela-ficha td {
   text-align: left;
@@ -2876,4 +2885,26 @@ summary {
 
 .rotulo-linha > label {
   margin-bottom: 0;
+}
+
+/* Menu "Mais": sinal de que abre, girando quando aberto */
+.menu-topo > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.12rem) rotate(45deg);
+  transition: transform 0.15s ease-out;
+}
+
+.menu-topo[open] > summary::after {
+  transform: translateY(0.1rem) rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-topo > summary::after {
+    transition: none;
+  }
 }

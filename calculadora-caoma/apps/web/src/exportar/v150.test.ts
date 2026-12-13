@@ -94,7 +94,7 @@ function textoDoDocx(buf: Buffer): string {
   throw new Error("document.xml não encontrado");
 }
 
-const temPdftotext = ((): boolean => {
+export const temPdftotext = ((): boolean => {
   try {
     execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
     return true;

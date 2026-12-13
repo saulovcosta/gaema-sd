@@ -8,6 +8,8 @@
  * para este formato. Sem rede, sem relógio: só lê o texto recebido e devolve o que muda no caso.
  */
 import type { Caso, DataISO } from "./tipos";
+import { dataBR } from "./datas";
+import { numCurto } from "./formato";
 import type { TabelasTriagem } from "./triagem";
 import type { UsoAtual } from "./pacote";
 
@@ -170,7 +172,13 @@ export function lerFichaRemota(texto: string, tabelas: TabelasTriagem): LeituraF
   };
 }
 
-const texto = (v: unknown): string => (v === null || v === undefined || v === "" ? "vazio" : String(v));
+/** Valor para a tela: número com vírgula decimal, data no formato brasileiro. */
+const texto = (v: unknown): string => {
+  if (v === null || v === undefined || v === "") return "vazio";
+  if (typeof v === "number") return numCurto(v, 4);
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return dataBR(v);
+  return String(v);
+};
 
 /**
  * Aplica a ficha a uma cópia do caso: só os dados presentes na ficha mudam, e cada mudança é listada para a tela

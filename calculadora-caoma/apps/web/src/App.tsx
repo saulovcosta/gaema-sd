@@ -315,6 +315,29 @@ export function App(): ReactNode {
   const [palavras, setPalavras] = useState(false);
   const [sobre, setSobre] = useState(false);
 
+  // Menus recolhidos (Mais, no topo; Ver todos os passos): fecham ao tocar fora ou com Esc.
+  useEffect(() => {
+    const fechar = (alvo: EventTarget | null): void => {
+      for (const d of document.querySelectorAll<HTMLDetailsElement>("details.menu-topo[open], details.trilho-menu[open]")) {
+        if (!(alvo instanceof Node) || !d.contains(alvo)) d.removeAttribute("open");
+      }
+    };
+    const clique = (e: PointerEvent): void => fechar(e.target);
+    const tecla = (e: KeyboardEvent): void => {
+      if (e.key !== "Escape") return;
+      const aberto = document.querySelector<HTMLDetailsElement>("details.menu-topo[open], details.trilho-menu[open]");
+      if (!aberto) return;
+      aberto.removeAttribute("open");
+      aberto.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", clique);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("pointerdown", clique);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, []);
+
   useEffect(() => {
     prepararSalvamento();
     const rede = (): void => setSemRede(!navigator.onLine);

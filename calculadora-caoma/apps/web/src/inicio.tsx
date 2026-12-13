@@ -97,7 +97,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       <section aria-labelledby="titulo-orgao" className="orgao">
         <h2 id="titulo-orgao">Órgão de execução e endereço</h2>
         <label className="campo">
-          <span className="rotulo">Vai ao cabeçalho e ao rodapé da memória e da ficha. Uma linha por item.</span>
+          <span className="rotulo">Vai ao cabeçalho e ao rodapé da memória e da ficha. Uma linha por item, de preferência até três linhas: nome do órgão, endereço e contato.</span>
           <textarea
             data-campo="orgao"
             rows={3}
