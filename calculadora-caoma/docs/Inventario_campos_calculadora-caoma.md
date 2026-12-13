@@ -4,14 +4,17 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-170 campos.
+173 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
 | atualizacao.fatorIpca | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.fatorIpcaProveito | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
+| atualizacao.jurosProveito | Clima e carbono | sim |  |  | manter |
 | atualizacao.mesBase | Clima e carbono | sim |  |  | manter (data-base editável; padrão: fim das séries) |
+| atualizacao.selicPreCorte | Clima e carbono | sim |  |  | manter |
+| atualizacao.selicPreCorteProveito | Clima e carbono | sim |  |  | manter |
 | clima.cambio | Clima e carbono | sim |  |  | ocultar no modo completo (substituição das séries) |
 | clima.incendio.acrescimoDemaisGases | Clima e carbono |  |  |  | ocultar (legado: o incêndio tem módulo próprio; lido em arquivo antigo) |
 | clima.incendio.fatorCombustao | Clima e carbono |  |  |  | ocultar (legado: o incêndio tem módulo próprio; lido em arquivo antigo) |
@@ -181,7 +184,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-110 campos.
+113 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -204,7 +207,10 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | atualizacao.fatorIpca | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.fatorIpcaProveito | Clima |  |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
+| atualizacao.jurosProveito | Clima |  |  |  | manter |
 | atualizacao.mesBase | Clima | sim |  |  | manter (data-base editável; padrão: fim das séries) |
+| atualizacao.selicPreCorte | Clima | sim |  |  | manter |
+| atualizacao.selicPreCorteProveito | Clima |  |  |  | manter |
 | clima.acrescimoDemaisGases | Clima | sim |  |  | ocultar no modo completo |
 | clima.cambio | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | clima.demaisGasesEmSeparado | Clima | sim |  |  | ocultar no modo completo |
@@ -298,7 +304,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-132 campos.
+135 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -339,7 +345,10 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | atualizacao.fatorIpca | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.fatorIpcaProveito | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
+| atualizacao.jurosProveito | Clima | sim |  |  | manter |
 | atualizacao.mesBase | Clima | sim |  |  | manter (data-base editável; padrão: fim das séries) |
+| atualizacao.selicPreCorte | Clima | sim |  |  | manter |
+| atualizacao.selicPreCorteProveito | Clima | sim |  |  | manter |
 | clima.cambio | Clima | sim |  |  | ocultar no modo completo (substituição das séries) |
 | clima.contaCarbono.declaracaoNaoDuplaImputacao | Clima |  |  |  | manter |
 | clima.contaCarbono.fixacaoPrevistaTCO2 | Clima |  | sim |  | manter |

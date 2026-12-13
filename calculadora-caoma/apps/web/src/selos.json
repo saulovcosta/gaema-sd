@@ -12,7 +12,19 @@
    "entra na conta",
    ""
   ],
+  "atualizacao.jurosProveito": [
+   "entra na conta",
+   ""
+  ],
   "atualizacao.mesBase": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.selicPreCorte": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.selicPreCorteProveito": [
    "entra na conta",
    ""
   ],
@@ -758,8 +770,20 @@
    "entra na conta",
    ""
   ],
+  "atualizacao.jurosProveito": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "atualizacao.mesBase": [
    "entra na conta",
+   ""
+  ],
+  "atualizacao.selicPreCorte": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.selicPreCorteProveito": [
+   "sem efeito nos exemplos",
    ""
   ],
   "clima.acrescimoDemaisGases": [
@@ -1272,7 +1296,19 @@
    "entra na conta",
    ""
   ],
+  "atualizacao.jurosProveito": [
+   "entra na conta",
+   ""
+  ],
   "atualizacao.mesBase": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.selicPreCorte": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.selicPreCorteProveito": [
    "entra na conta",
    ""
   ],

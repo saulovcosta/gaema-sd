@@ -7,7 +7,10 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | atualizacao.fatorIpca | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | atualizacao.fatorIpcaProveito | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
+| atualizacao.jurosProveito | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | manter |
 | atualizacao.mesBase | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | manter (data-base editável; padrão: fim das séries) |
+| atualizacao.selicPreCorte | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | manter |
+| atualizacao.selicPreCorteProveito | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | manter |
 | clima.cambio | Clima e carbono | Desmatamento (NT 026/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | clima.incendio.acrescimoDemaisGases | Clima e carbono | Desmatamento (NT 026/2026) | sem efeito nos exemplos | ocultar (legado: o incêndio tem módulo próprio; lido em arquivo antigo) |
 | clima.incendio.fatorCombustao | Clima e carbono | Desmatamento (NT 026/2026) | sem efeito nos exemplos | ocultar (legado: o incêndio tem módulo próprio; lido em arquivo antigo) |
@@ -193,7 +196,10 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | atualizacao.fatorIpca | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | atualizacao.fatorIpcaProveito | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
+| atualizacao.jurosProveito | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | atualizacao.mesBase | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter (data-base editável; padrão: fim das séries) |
+| atualizacao.selicPreCorte | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
+| atualizacao.selicPreCorteProveito | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | clima.acrescimoDemaisGases | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | ocultar no modo completo |
 | clima.cambio | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | clima.demaisGasesEmSeparado | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | ocultar no modo completo |
@@ -321,7 +327,10 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | atualizacao.fatorIpca | Clima | Mineração ilegal (NT 028/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | atualizacao.fatorIpcaProveito | Clima | Mineração ilegal (NT 028/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | atualizacao.jurosPercentual | Clima | Mineração ilegal (NT 028/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
+| atualizacao.jurosProveito | Clima | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | atualizacao.mesBase | Clima | Mineração ilegal (NT 028/2026) | entra na conta | manter (data-base editável; padrão: fim das séries) |
+| atualizacao.selicPreCorte | Clima | Mineração ilegal (NT 028/2026) | entra na conta | manter |
+| atualizacao.selicPreCorteProveito | Clima | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | clima.cambio | Clima | Mineração ilegal (NT 028/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | clima.contaCarbono.declaracaoNaoDuplaImputacao | Clima | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | clima.contaCarbono.fixacaoPrevistaTCO2 | Clima | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | manter |

@@ -2908,3 +2908,49 @@ summary {
     transition: none;
   }
 }
+
+/* Complemento da 1.5.1, parte A: botões discretos para as fontes oficiais, em linha própria, com a instrução embaixo */
+.botao-fonte {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  margin: 0.25rem 0 0.9rem;
+  text-align: left;
+}
+
+.botao-fonte .botao.discreto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--papel);
+  color: var(--mata);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+  text-align: left;
+}
+
+.botao-fonte .botao.discreto::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.5rem;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .botao-fonte .botao.discreto:hover {
+    border-color: var(--mata);
+  }
+}
+
+.botao-fonte .ajuda {
+  margin: 0;
+  text-align: left;
+  hyphens: none;
+}

@@ -6,7 +6,8 @@ O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esq
 
 Correção e juros só sobre o que é pago em dinheiro, projeto de recuperação aprovado, órgão de execução nos documentos, passos no celular, selos de efeito nos campos e ficha remota da faixa 1. Detalhes em [`docs/Nota_de_versao_1.5.1.md`](docs/Nota_de_versao_1.5.1.md).
 
-- Esquemas: desmatamento 9, incêndio 7, mineração 6 (campo `recuperacao.projetoAprovado`).
+- Esquemas: desmatamento 10, incêndio 8, mineração 7 (campos `recuperacao.projetoAprovado`, `atualizacao.selicPreCorte`, `atualizacao.selicPreCorteProveito` e `atualizacao.jurosProveito`).
+- Correção e juros com corte em 30/08/2024: até 29/08/2024, a Selic sem cumulação com o IPCA (REsp 1.795.982/SP); depois, IPCA e taxa legal. Botões para as fontes oficiais e quadro por parcela na memória.
 - Documentos novos: `docs/CAMPOS.md`, `docs/FICHA_REMOTA.md`, `docs/TESTE_CELULAR.md`.
 - Corrige a convenção de compensação das NT 027 e 028, que a 1.5.0 alterou ("sem desconto." volta a ser o texto literal).
 

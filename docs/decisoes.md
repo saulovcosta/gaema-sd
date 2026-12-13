@@ -489,5 +489,6 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Rodapé dos documentos: órgão de execução informado em "Meus casos", ou só nome e versão da calculadora; a margem do PDF cresce com as linhas do rodapé. Fonte genérica dos quadros vai uma vez ao Encerramento.
 - Selos de efeito e `docs/CAMPOS.md` gerados pelo teste do inventário; ficha remota em formato próprio da calculadora (a nota não descreve o formato do Radar Ambiental).
 - Erro da 1.5.0 corrigido: a convenção das NT 027 e 028 volta ao texto literal e fica travada por teste.
+- Complemento (13/12/2026): corte entre regimes em 30/08/2024 (Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, art. 8º, parágrafo único). Até 29/08/2024, Selic sem cumulação com o IPCA (REsp 1.795.982/SP, conferido no site do STJ), porque a convenção anterior superava a Selic em 10,24% num evento de 2020. Esquemas: desmatamento 10, incêndio 8, mineração 7. Botões só para endereços conferidos; o SGS ficou como caminho escrito.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 

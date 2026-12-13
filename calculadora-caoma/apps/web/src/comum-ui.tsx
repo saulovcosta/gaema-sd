@@ -2,7 +2,7 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import { ENDERECOS_FONTES, dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
 import type { ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
@@ -755,9 +755,11 @@ export function CamposRestauracaoAtiva(p: {
  * Câmbio da data do evento, data-base e atualização (NT 026/2026, seção 3.5). No fluxo comum, o câmbio, o fator
  * do IPCA e os juros vêm das séries embutidas; no modo completo, podem ser substituídos, com fonte.
  */
-const LINK_PTAX = "https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes";
-const LINK_SIDRA = "https://sidra.ibge.gov.br/tabela/1737";
-const LINK_CALC_CIDADAO = "https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores";
+const LINK_PTAX = ENDERECOS_FONTES.ptax;
+const LINK_SIDRA = ENDERECOS_FONTES.sidraIpca;
+const LINK_CALC_CIDADAO = ENDERECOS_FONTES.calculadoraCidadaoIpca;
+const LINK_TAXA_LEGAL = ENDERECOS_FONTES.taxaLegal;
+const LINK_SELIC = ENDERECOS_FONTES.selic;
 
 /** Número digitado com vírgula decimal e ponto de milhar ("7.734,33"). */
 function lerNumero(x: string): number | null {
@@ -770,6 +772,19 @@ function lerNumero(x: string): number | null {
  * do IPCA e os juros vêm das séries embutidas; no modo completo, podem ser substituídos, com fonte e caminho.
  * Correção e juros só sobre o que for pago em dinheiro, por forma de cumprir.
  */
+/** Botão discreto para a fonte oficial, em nova aba, com a instrução do que copiar (complemento da 1.5.1, parte A). */
+function BotaoFonte({ href, rotulo, instrucao }: { href: string; rotulo: string; instrucao: string }): ReactNode {
+  return (
+    <p className="botao-fonte">
+      <a className="botao discreto" href={href} target="_blank" rel="noreferrer">
+        {rotulo}
+        <span className="so-leitor"> (abre em nova aba)</span>
+      </a>
+      <span className="ajuda">{instrucao}</span>
+    </p>
+  );
+}
+
 export function CamposAtualizacao(p: {
   cambio: Parametro;
   atualizacao: AtualizacaoClima;
@@ -786,6 +801,9 @@ export function CamposAtualizacao(p: {
   const [niBase, setNiBase] = useState("");
   const [niAnterior, setNiAnterior] = useState("");
   const [taxas, setTaxas] = useState("");
+  const [selicColada, setSelicColada] = useState("");
+  const listaSelic = selicColada.split(/[\n;]+/).map(lerNumero).filter((x): x is number => x !== null);
+  const somaSelic = listaSelic.reduce((x, y) => x + y, 0);
   const a = lerNumero(niBase);
   const b = lerNumero(niAnterior);
   const fator = a !== null && b !== null && b > 0 ? a / b : null;
@@ -827,33 +845,40 @@ export function CamposAtualizacao(p: {
         <details className="saiba-mais">
           <summary>Substituir câmbio, fator do IPCA ou juros</summary>
           <p className="origem padrao">
-            Valores automáticos: PTAX de {c.tabela && c.dataBase ? dataBR(c.dataBase) : "não buscada"} (Banco Central), IPCA e taxa legal até {mesCurtoBR(fim)} (séries extraídas em {dataBR(s.extraidoEm)}). Substitua só se tiver valor oficial mais recente ou diferente.
+            Valores automáticos: {c.tabela && c.dataBase ? `PTAX de ${dataBR(c.dataBase)} (Banco Central)` : "câmbio informado no caso, sem PTAX automática"}; Selic, IPCA e taxa legal até {mesCurtoBR(fim)} (séries extraídas em {dataBR(s.extraidoEm)}). Substitua só se tiver valor oficial mais recente ou diferente.
           </p>
-          <CampoParametro rotulo="Câmbio" unidade="R$ por US$" comDataBase modo="completo" parametro={c} onChange={p.mudarCambio} ajuda="Caminho: Banco Central, Cotações e boletins, PTAX de venda do dólar na data do evento (ou no último dia útil anterior). Informe a cotação, a data e a fonte." />
-          <p className="ajuda">
-            <a href={LINK_PTAX} target="_blank" rel="noreferrer">Histórico de cotações do Banco Central</a>
-          </p>
-          <CampoParametro campo="atualizacao.fatorIpca" rotulo="Fator de correção pelo IPCA" unidade="fator" comDataBase modo="completo" parametro={p.atualizacao.fatorIpca} onChange={(n) => p.mudar((x) => void (x.fatorIpca = n))} ajuda="Caminho: divida o número-índice do IPCA do mês da data-base pelo do mês anterior ao evento (IBGE, SIDRA, tabela 1737), ou use a Calculadora do Cidadão do Banco Central, correção pelo IPCA." />
-          <p className="ajuda">
-            <a href={LINK_SIDRA} target="_blank" rel="noreferrer">IBGE, SIDRA, tabela 1737</a> · <a href={LINK_CALC_CIDADAO} target="_blank" rel="noreferrer">Calculadora do Cidadão</a>
-          </p>
+          <CampoParametro rotulo="Câmbio" unidade="R$ por US$" comDataBase modo="completo" parametro={c} onChange={p.mudarCambio} ajuda="Cotação de venda (PTAX) do dólar na data do evento, ou no último dia útil anterior. Informe a cotação, a data e a fonte." />
+          <BotaoFonte href={LINK_PTAX} rotulo="Cotação do dólar (PTAX) no Banco Central" instrucao="Copie a cotação de venda do dia do evento." />
+          <CampoParametro campo="atualizacao.selicPreCorte" rotulo="Selic acumulada até 29/08/2024" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.selicPreCorte} onChange={(n) => p.mudar((x) => void (x.selicPreCorte = n))} ajuda="Só para evento anterior a 30/08/2024: soma simples da Selic acumulada no mês, do evento a 29/08/2024 (o mês do evento pela fração de dias; agosto de 2024 até o dia 29). A Selic já abrange correção e juros: não some o IPCA desse período." />
+          <BotaoFonte href={LINK_SELIC} rotulo="Selic mensal no Banco Central (SGS, série 4390)" instrucao="Copie as taxas mensais do evento a agosto de 2024 e cole abaixo." />
+          <CampoTexto rotulo="Selic mensal (%), uma por linha" valor={selicColada} onChange={setSelicColada} linhas={3} exemplo={"0,87\n0,83"} />
+          {listaSelic.length ? (
+            <button type="button" className="botao secundario" onClick={() => p.mudar((x) => void (x.selicPreCorte = { valor: Math.round(somaSelic * 1e6) / 1e6, fonte: `Soma simples de ${listaSelic.length} taxas mensais da Selic = ${somaSelic.toFixed(4).replace(".", ",")}%; informado à mão, ${consulta}; endereço: ${LINK_SELIC}`, dataBase: "2024-08-29", tabela: null }))}>
+              Usar a soma de {listaSelic.length} {listaSelic.length === 1 ? "taxa" : "taxas"}: {somaSelic.toFixed(4).replace(".", ",")}%
+            </button>
+          ) : null}
+          <CampoParametro campo="atualizacao.fatorIpca" rotulo="Fator de correção pelo IPCA" unidade="fator" comDataBase modo="completo" parametro={p.atualizacao.fatorIpca} onChange={(n) => p.mudar((x) => void (x.fatorIpca = n))} ajuda="Do mês da moeda do valor (para evento anterior ao corte, setembro de 2024) até o mês da data-base, inclusive o mês inicial." />
+          <BotaoFonte href={LINK_CALC_CIDADAO} rotulo="Calculadora do Cidadão (Banco Central)" instrucao="Escolha IPCA, informe a data inicial (setembro de 2024, se o evento for anterior a 30/08/2024; senão, o mês do evento) e a data-base, e copie o índice de correção no período." />
+          <BotaoFonte href={LINK_SIDRA} rotulo="IPCA no IBGE (SIDRA, tabela 1737)" instrucao="Copie o número-índice do mês da data-base e o do mês anterior ao inicial; a calculadora divide." />
           <div className="parametro-grade">
             <CampoTexto rotulo="Número-índice do mês da data-base" valor={niBase} onChange={setNiBase} exemplo="7.734,33" />
-            <CampoTexto rotulo="Número-índice do mês anterior ao evento" valor={niAnterior} onChange={setNiAnterior} exemplo="6.388,87" />
+            <CampoTexto rotulo="Número-índice do mês anterior ao inicial" valor={niAnterior} onChange={setNiAnterior} exemplo="6.966,50" />
           </div>
           {fator !== null ? (
-            <button type="button" className="botao secundario" onClick={() => p.mudar((x) => void (x.fatorIpca = { valor: Math.round(fator * 1e6) / 1e6, fonte: `IPCA, IBGE, SIDRA, tabela 1737: ${niBase} ÷ ${niAnterior} = ${fator.toFixed(6).replace(".", ",")}; informado à mão, ${consulta}; caminho: SIDRA, tabela 1737, número-índice`, dataBase: ultimaData(p.atualizacao.mesBase ?? fim), tabela: null }))}>
+            <button type="button" className="botao secundario" onClick={() => p.mudar((x) => void (x.fatorIpca = { valor: Math.round(fator * 1e6) / 1e6, fonte: `IPCA, IBGE, SIDRA, tabela 1737: ${niBase} ÷ ${niAnterior} = ${fator.toFixed(6).replace(".", ",")}; informado à mão, ${consulta}; endereço: ${LINK_SIDRA}`, dataBase: ultimaData(p.atualizacao.mesBase ?? fim), tabela: null }))}>
               Usar o fator {fator.toFixed(6).replace(".", ",")}
             </button>
           ) : null}
-          <CampoParametro campo="atualizacao.jurosPercentual" rotulo="Juros acumulados pela taxa legal" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.jurosPercentual} onChange={(n) => p.mudar((x) => void (x.jurosPercentual = n))} ajuda="Caminho: some as taxas legais mensais do Banco Central (SGS, série 29543), em juros simples, do evento à data-base; para meses anteriores a agosto de 2024, Selic do mês menos IPCA, com piso zero (convenção do CAOMA, NT 026/2026, seção 3.5)." />
-          <p className="ajuda">Onde achar: Banco Central, Sistema Gerenciador de Séries Temporais (SGS), série 29543, no portal do Banco Central.</p>
+          <CampoParametro campo="atualizacao.jurosPercentual" rotulo="Juros acumulados" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.jurosPercentual} onChange={(n) => p.mudar((x) => void (x.jurosPercentual = n))} ajuda="Taxa legal desde 30/08/2024 (a de agosto de 2024 só nos dias 30 e 31), em juros simples, até a data-base. Se o valor estiver em moeda posterior ao evento e o evento for anterior ao corte, some antes a convenção do CAOMA (Selic menos IPCA do mês, negativo igual a zero; NT 026/2026, seção 3.5)." />
+          <BotaoFonte href={LINK_TAXA_LEGAL} rotulo="Taxa legal no Banco Central (Calculadora do Cidadão)" instrucao="Informe a data inicial (30/08/2024 ou o evento, se posterior) e a data-base, e copie o percentual do período; ou copie as taxas mensais e cole abaixo." />
+          <p className="ajuda">As taxas mensais também estão no Sistema Gerenciador de Séries Temporais (SGS) do Banco Central, série 29543.</p>
           <CampoTexto rotulo="Taxas mensais (%), uma por linha" valor={taxas} onChange={setTaxas} linhas={3} exemplo={"0,605306\n0,676227"} />
           {lista.length ? (
-            <button type="button" className="botao secundario" onClick={() => p.mudar((x) => void (x.jurosPercentual = { valor: Math.round(soma * 1e6) / 1e6, fonte: `Soma simples de ${lista.length} taxas mensais (negativas como zero) = ${soma.toFixed(4).replace(".", ",")}%; informado à mão, ${consulta}; caminho: Banco Central, SGS, série 29543, e convenção do CAOMA (NT 026/2026, seção 3.5)`, dataBase: ultimaData(p.atualizacao.mesBase ?? fim), tabela: null }))}>
+            <button type="button" className="botao secundario" onClick={() => p.mudar((x) => void (x.jurosPercentual = { valor: Math.round(soma * 1e6) / 1e6, fonte: `Soma simples de ${lista.length} taxas mensais (negativas como zero) = ${soma.toFixed(4).replace(".", ",")}%; informado à mão, ${consulta}; endereço: ${LINK_TAXA_LEGAL}`, dataBase: ultimaData(p.atualizacao.mesBase ?? fim), tabela: null }))}>
               Usar a soma de {lista.length} {lista.length === 1 ? "taxa" : "taxas"}: {soma.toFixed(4).replace(".", ",")}%
             </button>
           ) : null}
+          <p className="ajuda">Os botões não substituem as séries embutidas: servem para conferir e para datas além do fim das séries. O valor copiado entra no campo correspondente, e a memória registra a fonte, a data da consulta e o endereço.</p>
         </details>
       ) : null}
     </Grupo>

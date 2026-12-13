@@ -438,6 +438,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   6: (v6: Objeto): Objeto => ({ ...v6 }),
   7: (v7: Objeto): Objeto => ({ ...v7 }),
   8: (v8: Objeto): Objeto => ({ ...v8 }),
+  // 9 → 10 (versão 1.5.1): Selic até 29/08/2024 e juros do proveito na atualização; o molde os preenche.
+  9: (v9: Objeto): Objeto => ({ ...v9 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -473,6 +475,9 @@ function normalizarAtualizacao(c: { atualizacao: import("./atualizacao").Atualiz
     fatorIpca: normalizarParametro((ehObjeto(a.fatorIpca) ? a.fatorIpca : {}) as unknown as Parametro),
     jurosPercentual: normalizarParametro((ehObjeto(a.jurosPercentual) ? a.jurosPercentual : {}) as unknown as Parametro),
     fatorIpcaProveito: normalizarParametro((ehObjeto(a.fatorIpcaProveito) ? a.fatorIpcaProveito : {}) as unknown as Parametro),
+    selicPreCorte: normalizarParametro((ehObjeto(a.selicPreCorte) ? a.selicPreCorte : {}) as unknown as Parametro),
+    selicPreCorteProveito: normalizarParametro((ehObjeto(a.selicPreCorteProveito) ? a.selicPreCorteProveito : {}) as unknown as Parametro),
+    jurosProveito: normalizarParametro((ehObjeto(a.jurosProveito) ? a.jurosProveito : {}) as unknown as Parametro),
   };
 }
 

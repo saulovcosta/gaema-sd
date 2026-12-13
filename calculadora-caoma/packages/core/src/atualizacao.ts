@@ -3,10 +3,17 @@
  *
  * - Câmbio: PTAX de venda do Banco Central na data do evento; sem cotação no dia, a do último dia útil anterior.
  * - Correção: IPCA (número-índice, SIDRA 1737) do mês do câmbio até o mês da data-base, inclusive o mês inicial.
- * - Juros: taxa legal mensal (Código Civil, art. 406, §§ 1º e 3º; Resolução CMN nº 5.171/2024) em regime simples
- *   (Resolução, art. 6º), sobre o valor corrigido (art. 7º), do evento até o fim do mês da data-base; o mês do
- *   evento entra pela fração de dias corridos (art. 6º, parágrafo único). Antes de agosto de 2024 não há taxa
- *   legal divulgada: usa-se a Selic do mês menos o IPCA do mês, com resultado negativo igual a zero (art. 406, § 3º).
+ * - Corte entre regimes: 30/08/2024. A Lei nº 14.905/2024 (DOU de 1º/7/2024) produz efeitos, quanto ao art. 406,
+ *   60 dias após a publicação (art. 5º, II); contados com a data da publicação (Lei Complementar nº 95/1998,
+ *   art. 8º, § 1º), o prazo se consuma em 29/08/2024. A taxa legal de agosto de 2024 vale nos dias 30 e 31
+ *   (Resolução CMN nº 5.171/2024, art. 8º, parágrafo único).
+ * - Até 29/08/2024: Selic acumulada no mês (SGS, série 4390), em soma simples, que já abrange correção e juros, sem
+ *   cumulação com o IPCA (STJ, Corte Especial, REsp 1.795.982/SP, julgado em 21/08/2024). Se o valor estiver em
+ *   moeda de mês posterior ao evento, o intervalo entre o evento e esse mês recebe só juros, pela convenção do CAOMA
+ *   (NT 026/2026, seção 3.5): Selic do mês menos IPCA do mês, com piso zero.
+ * - A partir de 30/08/2024: correção pelo IPCA (Código Civil, art. 389, parágrafo único), de set/2024 (ou do mês da
+ *   moeda do valor, se posterior) até a data-base, e juros pela taxa legal (art. 406), simples (Resolução, art. 6º),
+ *   sobre o valor corrigido (art. 7º). O mês do evento entra pela fração de dias corridos.
  *
  * As séries entram como dado (packages/params/tabelas/series.json): o núcleo não consulta rede nem relógio.
  */
@@ -42,12 +49,35 @@ export interface AtualizacaoClima {
   jurosPercentual: Parametro;
   /** Fator do IPCA do proveito, da data-base do valor provado à data-base do cálculo (1,0 = já em moeda atual). */
   fatorIpcaProveito: Parametro;
+  /** Selic acumulada (%) até 29/08/2024 sobre o clima, que já abrange correção e juros (0 = não se aplica). */
+  selicPreCorte: Parametro;
+  /** Selic acumulada (%) até 29/08/2024 sobre o proveito. */
+  selicPreCorteProveito: Parametro;
+  /** Juros acumulados (%) do proveito, quando a moeda do proveito difere da do clima. */
+  jurosProveito: Parametro;
 }
+
+/**
+ * Endereços oficiais para conferir ou substituir os valores automáticos, abertos e conferidos em 13/12/2026
+ * (complemento da 1.5.1, parte A). O SGS do Banco Central recusou o acesso na conferência e não entra como endereço.
+ */
+export const ENDERECOS_FONTES = {
+  ptax: "https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes",
+  calculadoraCidadaoIpca: "https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores&aba=1",
+  sidraIpca: "https://sidra.ibge.gov.br/tabela/1737",
+  taxaLegal: "https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores&aba=6",
+  selic: "https://dadosabertos.bcb.gov.br/dataset/4390-taxa-de-juros---selic-acumulada-no-mes",
+} as const;
+
+/** Primeiro dia da taxa legal (Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º). */
+export const CORTE_TAXA_LEGAL = "2024-08-30";
+const MES_CORTE = "2024-08";
+const DIA_CORTE = 30;
 
 const vazio = (): Parametro => ({ valor: null, fonte: "", dataBase: null, tabela: null });
 
 export function atualizacaoVazia(): AtualizacaoClima {
-  return { mesBase: null, fatorIpca: vazio(), jurosPercentual: vazio(), fatorIpcaProveito: vazio() };
+  return { mesBase: null, fatorIpca: vazio(), jurosPercentual: vazio(), fatorIpcaProveito: vazio(), selicPreCorte: vazio(), selicPreCorteProveito: vazio(), jurosProveito: vazio() };
 }
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -134,57 +164,91 @@ export function fatorIpcaDasSeries(s: SeriesEmbutidas, mesInicial: string, mesFi
   };
 }
 
-/** Taxa de juros do mês (%), pela taxa legal ou, antes dela, pela Selic menos o IPCA do mês, com piso zero. */
-export function taxaJurosDoMes(s: SeriesEmbutidas, mes: string): { taxa: number; origem: "taxa_legal" | "selic_menos_ipca" } | null {
-  const tl = s.taxaLegal.valores[mes];
-  if (tl !== undefined) return { taxa: tl, origem: "taxa_legal" };
-  const selic = s.selic.valores[mes];
-  const ipca = s.ipcaVariacao.valores[mes];
-  if (selic === undefined || ipca === undefined) return null;
-  return { taxa: Math.max(0, Math.round((selic - ipca) * 1e6) / 1e6), origem: "selic_menos_ipca" };
+/** Partes do mês dentro de cada regime: dias até 29/08/2024 e dias a partir de 30/08/2024, do dia inicial ao fim do mês. */
+function partesDoMes(m: string, diaInicial: number): { antes: number; depois: number } {
+  const dias = diasNoMes(m);
+  if (m < MES_CORTE) return { antes: (dias - diaInicial + 1) / dias, depois: 0 };
+  if (m > MES_CORTE) return { antes: 0, depois: (dias - diaInicial + 1) / dias };
+  const antes = Math.max(0, DIA_CORTE - 1 - diaInicial + 1) / dias;
+  const depois = (dias - Math.max(DIA_CORTE, diaInicial) + 1) / dias;
+  return { antes, depois };
 }
 
-/** Juros simples acumulados do evento ao fim do mês final, em %. */
-export function jurosDasSeries(s: SeriesEmbutidas, evento: DataISO, mesFinal: string): Parametro | null {
+export interface RegimesAtualizacao {
+  /** Selic acumulada até 29/08/2024 (%), que já abrange correção e juros. */
+  selic: Parametro;
+  /** Fator do IPCA a partir de set/2024 (ou do mês da moeda do valor). */
+  fator: Parametro;
+  /** Juros (%): taxa legal desde 30/08/2024 e, antes, só a convenção do CAOMA no intervalo em que o valor já estava em moeda posterior ao evento. */
+  juros: Parametro;
+}
+
+/**
+ * Atualização de um valor em moeda do mês `mesMoeda` (inclusive a inflação desse mês, como no fator do IPCA), devido
+ * desde o `evento`, até o fim do mês `fim`, pelos dois regimes do art. 406 do Código Civil (corte em 30/08/2024).
+ */
+export function regimesDasSeries(s: SeriesEmbutidas, evento: DataISO, mesMoeda: string, fim: string): RegimesAtualizacao | null {
   const p = partesDaData(evento);
   if (!p) return null;
-  const mesEvento = evento.slice(0, 7);
-  if (mesFinal < mesEvento) return null;
-  let total = 0;
-  let mesesTL = 0;
+  const me = evento.slice(0, 7);
+  if (fim < me) return null;
+  const M = mesMoeda > me ? mesMoeda : me;
+  let selic = 0;
+  let conv = 0;
+  let tl = 0;
   let mesesSelic = 0;
-  let zerados = 0;
-  let somaTL = 0;
-  let somaSelic = 0;
-  for (let m = mesEvento; m <= mesFinal; m = mesSeguinte(m)) {
-    const t = taxaJurosDoMes(s, m);
-    if (!t) return null;
-    const dias = diasNoMes(m);
-    const fracao = m === mesEvento ? (dias - p.dia + 1) / dias : 1;
-    const parcela = t.taxa * fracao;
-    total += parcela;
-    if (t.origem === "taxa_legal") {
-      mesesTL += 1;
-      somaTL += parcela;
-    } else {
-      mesesSelic += 1;
-      somaSelic += parcela;
-      if (t.taxa === 0) zerados += 1;
+  let mesesConv = 0;
+  let mesesTl = 0;
+  for (let m = me; m <= fim; m = mesSeguinte(m)) {
+    const { antes, depois } = partesDoMes(m, m === me ? p.dia : 1);
+    if (antes > 0) {
+      const sm = s.selic.valores[m];
+      if (sm === undefined) return null;
+      if (m >= M) {
+        selic += sm * antes;
+        mesesSelic += 1;
+      } else {
+        const im = s.ipcaVariacao.valores[m];
+        if (im === undefined) return null;
+        conv += Math.max(0, sm - im) * antes;
+        mesesConv += 1;
+      }
+    }
+    if (depois > 0) {
+      const tm = s.taxaLegal.valores[m];
+      if (tm === undefined) return null;
+      tl += tm * depois;
+      mesesTl += 1;
     }
   }
-  const dias = diasNoMes(mesEvento);
-  const partes: string[] = [];
-  if (mesesSelic > 0)
-    partes.push(
-      `${mesesSelic} ${mesesSelic === 1 ? "mês" : "meses"} antes de ago/2024 pela convenção do CAOMA (NT 026/2026, seção 3.5): Selic do mês (SGS, série 4390) menos o IPCA do mês (SGS, série 433), com resultado negativo igual a zero${zerados ? `, ${zerados} ${zerados === 1 ? "mês zerado" : "meses zerados"}` : ""}: ${num(somaSelic, 4)}%`,
-    );
-  if (mesesTL > 0) partes.push(`${mesesTL} ${mesesTL === 1 ? "mês" : "meses"} pela taxa legal (SGS, série 29543; Resolução CMN nº 5.171/2024): ${num(somaTL, 4)}%`);
-  return {
-    valor: Math.round(total * 1e6) / 1e6,
-    fonte: `Juros simples de ${dataBR(evento)} ao fim de ${mesCurtoBR(mesFinal)} (Resolução CMN nº 5.171/2024, art. 6º); mês do evento pela fração de ${dias - p.dia + 1}/${dias} dias; ${partes.join("; ")}; total ${num(total, 4)}%; ${extracao(s)}`,
-    dataBase: `${mesFinal}-${String(diasNoMes(mesFinal)).padStart(2, "0")}`,
-    tabela: { id: s.id, versao: s.versao, item: `juros.${evento}.${mesFinal}` },
+  const dataFim = `${fim}-${String(diasNoMes(fim)).padStart(2, "0")}`;
+  const tab = (item: string) => ({ id: s.id, versao: s.versao, item });
+  const selicP: Parametro = {
+    valor: Math.round(selic * 1e6) / 1e6,
+    fonte: mesesSelic
+      ? `Selic acumulada no mês (SGS, série 4390), soma simples de ${M > me ? mesCurtoBR(M) : dataBR(evento)} a 29/08/2024: ${num(selic, 4)}%, que abrange correção e juros, sem cumulação com o IPCA (REsp 1.795.982/SP); ${extracao(s)}`
+      : "Sem Selic: o valor está em moeda posterior a 29/08/2024, ou o evento é posterior ao corte em 30/08/2024 (Lei nº 14.905/2024, art. 5º, II)",
+    dataBase: mesesSelic ? "2024-08-29" : dataFim,
+    tabela: tab(`selic.${evento}.${M}`),
   };
+  const inicioIpca = M > MES_CORTE ? M : "2024-09";
+  const fatorP: Parametro | null =
+    inicioIpca > fim || (M > MES_CORTE && M >= fim)
+      ? { valor: 1, fonte: `Sem correção pelo IPCA: o valor está em moeda de ${mesCurtoBR(M)}, no mês da data-base (${mesCurtoBR(fim)}) ou depois${M <= MES_CORTE ? ", e a Selic cobre o período até 29/08/2024" : ""}`, dataBase: dataFim, tabela: tab(`ipca.${inicioIpca}.${fim}`) }
+      : fatorIpcaDasSeries(s, inicioIpca, fim);
+  if (!fatorP) return null;
+  if (inicioIpca === "2024-09" && fatorP.valor !== 1) fatorP.fonte = `${fatorP.fonte}; de set/2024 em diante, porque até 29/08/2024 a Selic já abrange a correção`;
+  const partes: string[] = [];
+  if (mesesConv) partes.push(`${num(conv, 4)}% de ${dataBR(evento)} até ${M <= MES_CORTE ? `o fim de ${mesCurtoBR(mesAnterior(M))}` : "29/08/2024"}, só juros, pela convenção do CAOMA (NT 026/2026, seção 3.5): Selic menos IPCA do mês (SGS, séries 4390 e 433), negativo igual a zero`);
+  if (mesesTl) partes.push(`${num(tl, 4)}% pela taxa legal desde ${me > MES_CORTE ? dataBR(evento) : "30/08/2024"} (SGS, série 29543)${me <= MES_CORTE ? ", a de ago/2024 só em 30 e 31" : ""}`);
+  const juros = conv + tl;
+  const jurosP: Parametro = {
+    valor: Math.round(juros * 1e6) / 1e6,
+    fonte: `Juros simples desde o evento até o fim de ${mesCurtoBR(fim)} (mês do evento pela fração de dias): ${partes.join("; ") || "nenhum período"}; total ${num(juros, 4)}%; ${extracao(s)}`,
+    dataBase: dataFim,
+    tabela: tab(`juros.${evento}.${M}.${fim}`),
+  };
+  return { selic: selicP, fator: fatorP, juros: jurosP };
 }
 
 /** Valor vindo das séries é trocado quando o item muda (outra data); valor digitado à mão nunca é trocado. */
@@ -210,21 +274,19 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   c.atualizacao = a;
   c.clima.cambio = trocar(c.clima.cambio, cambioPtax(s, evento));
   const base = mesBaseEfetivo(a, s);
-  const inicioCorrecao = dataValida(c.clima.cambio.dataBase) ? c.clima.cambio.dataBase.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
   const fim = base > mesFinalDasSeries(s) ? mesFinalDasSeries(s) : base;
-  const semCorrecao: Parametro | null =
-    inicioCorrecao && inicioCorrecao >= fim
-      ? { valor: 1, fonte: `Sem correção: o câmbio é de ${mesCurtoBR(inicioCorrecao)}, no mês da data-base (${mesCurtoBR(fim)}) ou depois, e já está em moeda atual (NT 026/2026, seção 3.5)`, dataBase: `${fim}-${String(diasNoMes(fim)).padStart(2, "0")}`, tabela: { id: s.id, versao: s.versao, item: `ipca.${inicioCorrecao}.${fim}` } }
-      : null;
-  a.fatorIpca = trocar(a.fatorIpca, semCorrecao ?? ((inicioCorrecao && fatorIpcaDasSeries(s, inicioCorrecao, fim)) || null));
-  a.jurosPercentual = trocar(a.jurosPercentual, (dataValida(evento) && jurosDasSeries(s, evento, fim)) || null);
-  // Proveito: corrige-se da data-base do valor provado (ou do evento, na falta dela) até a data-base do cálculo.
-  const inicioP = dataValida(inicioProveito) ? inicioProveito.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
-  const semCorrecaoP: Parametro | null =
-    inicioP && inicioP >= fim
-      ? { valor: 1, fonte: `Sem correção: o proveito está em moeda de ${mesCurtoBR(inicioP)}, no mês da data-base (${mesCurtoBR(fim)}) ou depois`, dataBase: `${fim}-${String(diasNoMes(fim)).padStart(2, "0")}`, tabela: { id: s.id, versao: s.versao, item: `ipca.proveito.${inicioP}.${fim}` } }
-      : null;
-  a.fatorIpcaProveito = trocar(a.fatorIpcaProveito ?? vazio(), semCorrecaoP ?? ((inicioP && fatorIpcaDasSeries(s, inicioP, fim)) || null));
+  // Clima: moeda do mês do câmbio (o valor convertido está em moeda dessa data); juros desde o evento.
+  const moedaClima = dataValida(c.clima.cambio.dataBase) ? c.clima.cambio.dataBase.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
+  const rc = dataValida(evento) && moedaClima ? regimesDasSeries(s, evento, moedaClima, fim) : null;
+  a.selicPreCorte = trocar(a.selicPreCorte ?? vazio(), rc?.selic ?? null);
+  a.fatorIpca = trocar(a.fatorIpca, rc?.fator ?? null);
+  a.jurosPercentual = trocar(a.jurosPercentual, rc?.juros ?? null);
+  // Proveito: moeda da data-base do valor provado (ou do evento, na falta dela).
+  const moedaP = dataValida(inicioProveito) ? inicioProveito.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
+  const rp = dataValida(evento) && moedaP ? regimesDasSeries(s, evento, moedaP, fim) : null;
+  a.selicPreCorteProveito = trocar(a.selicPreCorteProveito ?? vazio(), rp?.selic ?? null);
+  a.fatorIpcaProveito = trocar(a.fatorIpcaProveito ?? vazio(), rp?.fator ?? null);
+  a.jurosProveito = trocar(a.jurosProveito ?? vazio(), rp?.juros ?? null);
   return c;
 }
 
@@ -241,19 +303,41 @@ export function entS(nome: string, p: Parametro, valor: string) {
   return ent(nome, valor, p.fonte, p.dataBase, p.tabela ? `${p.tabela.id} ${p.tabela.versao} (${p.tabela.item})` : null);
 }
 
+/** Uma parcela paga em dinheiro, atualizada (item B.6 do complemento da 1.5.1). */
+export interface LinhaAtualizacao {
+  parcela: string;
+  valor: number;
+  selicPercentual: number;
+  fatorIpca: number;
+  jurosPercentual: number;
+  total: number;
+  fontes: string;
+}
+
 /** Atualização da pecúnia de uma forma de cumprir: só o que é pago em dinheiro (proveito e saldo climático). */
 export interface NumerosAtualizacao {
   base: Numero;
   correcao: Numero;
   juros: Numero;
   atualizada: Numero;
+  linhas: LinhaAtualizacao[];
+}
+
+function linha(parcela: string, valor: number, selic: Parametro, fator: Parametro, juros: Parametro): LinhaAtualizacao | null {
+  if (fator.valor === null || juros.valor === null) return null;
+  const sP = selic.valor ?? 0;
+  const corrigido = valor * (1 + sP / 100) * fator.valor;
+  const total = corrigido * (1 + juros.valor / 100);
+  const fontes = [sP > 0 ? `Selic: ${selic.fonte}` : "", `IPCA: ${fator.fonte}`, `Juros: ${juros.fonte}`].filter(Boolean).join(" | ");
+  return { parcela, valor, selicPercentual: sP, fatorIpca: fator.valor, jurosPercentual: juros.valor, total, fontes };
 }
 
 /**
  * Correção e juros só sobre o que for pago em dinheiro (NT 026/2026, seção 3.5 e Quadro A13; NT 027/2026, seção 3.5;
  * NT 028/2026, seção 3.6): o saldo climático pago em dinheiro e o proveito. A parcela cumprida em espécie e as
- * obrigações de fazer (recuperação, compensação), orçadas na data-base, não os recebem. A pecúnia atualizada fica fora
- * dos totais, que seguem sem atualização. Devolve null quando falta o fator ou os juros.
+ * obrigações de fazer (recuperação, compensação), orçadas na data-base, não os recebem. Cada parcela: valor ×
+ * (1 + Selic até 29/08/2024) × fator do IPCA desde set/2024 × (1 + juros pela taxa legal). A pecúnia atualizada fica
+ * fora dos totais, que seguem sem atualização. Devolve null quando falta o fator ou os juros.
  */
 export function numerosAtualizacao(
   id: string,
@@ -262,24 +346,37 @@ export function numerosAtualizacao(
   a: AtualizacaoClima | undefined,
   secao: string,
 ): NumerosAtualizacao | null {
-  if (!a || a.jurosPercentual.valor === null) return null;
-  const fC = partes.clima > 0 ? a.fatorIpca.valor : 1;
-  const fP = partes.proveito > 0 ? (a.fatorIpcaProveito?.valor ?? null) : 1;
-  if (fC === null || fP === null) return null;
-  const j = a.jurosPercentual.valor;
+  if (!a) return null;
+  const sel = (p: Parametro | undefined) => p ?? vazio();
+  const lc = partes.clima > 0 ? linha("Parcela climática paga em dinheiro", partes.clima, sel(a.selicPreCorte), a.fatorIpca, a.jurosPercentual) : null;
+  const jP = a.jurosProveito && a.jurosProveito.valor !== null ? a.jurosProveito : a.jurosPercentual;
+  const lp = partes.proveito > 0 ? linha("Proveito econômico", partes.proveito, sel(a.selicPreCorteProveito), a.fatorIpcaProveito ?? vazio(), jP) : null;
+  if ((partes.clima > 0 && !lc) || (partes.proveito > 0 && !lp)) return null;
+  if (partes.clima <= 0 && partes.proveito <= 0 && a.jurosPercentual.valor === null) return null;
+  const linhas = [lc, lp].filter((x): x is LinhaAtualizacao => x !== null);
   const base = partes.clima + partes.proveito;
-  const correcao = partes.clima * (fC - 1) + partes.proveito * (fP - 1);
-  const corrigido = base + correcao;
-  const juros = (corrigido * j) / 100;
+  const corr = (l: LinhaAtualizacao) => l.valor * (1 + l.selicPercentual / 100) * l.fatorIpca;
+  const correcao = linhas.reduce((s, l) => s + corr(l) - l.valor, 0);
+  const juros = linhas.reduce((s, l) => s + l.total - corr(l), 0);
   const ate = a.jurosPercentual.dataBase ? mesCurtoBR(a.jurosPercentual.dataBase.slice(0, 7)) : "a data-base";
-  const entF = [...(partes.clima > 0 ? [entS("Fator do IPCA do clima", a.fatorIpca, numCurto(fC, 6))] : []), ...(partes.proveito > 0 && a.fatorIpcaProveito ? [entS("Fator do IPCA do proveito", a.fatorIpcaProveito, numCurto(fP, 6))] : [])];
-  const entJ = entS("Juros acumulados", a.jurosPercentual, `${num(j, 4)}%`);
+  const entradasDe = (nome: string, s: Parametro, f: Parametro, j: Parametro) => [
+    ...((s.valor ?? 0) > 0 ? [entS(`${nome}: Selic até 29/08/2024`, s, `${num(s.valor ?? 0, 4)}%`)] : []),
+    entS(`${nome}: fator do IPCA`, f, numCurto(f.valor ?? 1, 6)),
+    entS(`${nome}: juros`, j, `${num(j.valor ?? 0, 4)}%`),
+  ];
+  const entradas = [
+    ...(lc ? entradasDe("Clima", sel(a.selicPreCorte), a.fatorIpca, a.jurosPercentual) : []),
+    ...(lp ? entradasDe("Proveito", sel(a.selicPreCorteProveito), a.fatorIpcaProveito ?? vazio(), jP) : []),
+  ];
   const regra = `Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}).`;
-  const contaBase = [partes.clima > 0 ? `${reaisCentavos(partes.clima)} (clima em dinheiro)` : "", partes.proveito > 0 ? `${reaisCentavos(partes.proveito)} (proveito)` : ""].filter(Boolean).join(" + ") || "R$ 0,00";
+  const contaBase = linhas.map((l) => `${reaisCentavos(l.valor)} (${l.parcela.toLowerCase()})`).join(" + ") || "R$ 0,00";
+  const contaCorr = linhas.map((l) => `${reaisCentavos(l.valor)} × (1 + ${num(l.selicPercentual, 4)}%) × ${numCurto(l.fatorIpca, 6)} − ${reaisCentavos(l.valor)}`).join(" + ") || "R$ 0,00";
+  const contaJur = linhas.map((l) => `${reaisCentavos(corr(l))} × ${num(l.jurosPercentual, 4)}%`).join(" + ") || "R$ 0,00";
   return {
     base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito", contaBase, [], secao, regra),
-    correcao: numero(`${id}.atualizacao.correcao`, `Correção monetária pelo IPCA até ${ate} (${forma})`, correcao, "R$", "clima × (fator do IPCA − 1) + proveito × (fator do proveito − 1)", `${reaisCentavos(partes.clima)} × (${numCurto(fC, 6)} − 1) + ${reaisCentavos(partes.proveito)} × (${numCurto(fP, 6)} − 1)`, entF, secao),
-    juros: numero(`${id}.atualizacao.juros`, `Juros de mora pela taxa legal até ${ate} (${forma})`, juros, "R$", "pecúnia corrigida × juros acumulados", `${reaisCentavos(corrigido)} × ${num(j, 4)}%`, [entJ], secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
-    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + partes.semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + partes.semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, [...entF, entJ], secao, "Fora dos totais, que seguem sem atualização."),
+    correcao: numero(`${id}.atualizacao.correcao`, `Correção até ${ate} (${forma})`, correcao, "R$", "valor × (1 + Selic até 29/08/2024) × fator do IPCA desde set/2024 − valor", contaCorr, entradas, secao, "Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA; depois, o IPCA (Código Civil, arts. 389 e 406)."),
+    juros: numero(`${id}.atualizacao.juros`, `Juros de mora pela taxa legal até ${ate} (${forma})`, juros, "R$", "valor corrigido × juros acumulados", contaJur, entradas, secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
+    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + partes.semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + partes.semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, entradas, secao, "Fora dos totais, que seguem sem atualização."),
+    linhas,
   };
 }

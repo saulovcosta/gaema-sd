@@ -6,6 +6,7 @@
  * A interface só o desenha na tela, em PDF e em DOCX: nenhum texto ou número nasce lá.
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
+import { ENDERECOS_FONTES } from "./atualizacao";
 import { AVISO_SUBTOTAL, calcularCaso, nomeRegime, nomeTecnica } from "./calculo";
 import { INDICADORES_DESMATAMENTO, quadroSensibilidade, VARIACAO_TESTE_PADRAO, VARIAVEIS_DESMATAMENTO } from "./sensibilidade";
 import { clonarCaso } from "./triagem";
@@ -543,18 +544,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(h(3, "A.13. Forma de reparação e hipóteses de revisão"));
   b.push(...notasCenarios(c));
   if (c.cenarios?.lista.some((x) => x.atualizacao)) {
-    const ls = c.cenarios.lista.filter((x) => x.atualizacao);
-    b.push(
-      tabela(
-        "Pecúnia atualizada por forma de cumprir (fora dos totais)",
-        ["Linha e fórmula", ...ls.map((x) => x.titulo)],
-        (["base", "correcao", "juros", "atualizada"] as const).map((k) => {
-          const n0 = ls[0]!.atualizacao![k];
-          return [`${n0.rotulo.replace(/ \([^)]*\)$/, "")}: ${n0.formula}`, ...ls.map((x) => (mostrados.add(x.atualizacao![k]), `${x.atualizacao![k].conta} = ${valorFormatado(x.atualizacao![k])}`))];
-        }),
-      ),
-    );
-    b.push(p("Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie, medida em hectares e toneladas, e as obrigações de fazer não os recebem (NT 026/2026, seção 3.5 e Quadro A13). Juros simples sobre o valor corrigido, desde o evento (Resolução CMN nº 5.171/2024, arts. 6º e 7º; Súmula 54 do STJ)."));
+    for (const x of c.cenarios.lista) if (x.atualizacao) for (const k of ["base", "correcao", "juros", "atualizada"] as const) mostrados.add(x.atualizacao[k]);
+    b.push(...blocosAtualizacaoPorParcela(c.cenarios.lista, "NT 026/2026, seção 3.5 e Quadro A13"));
   }
   b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 026/2026, seção 5.4"));
   if (c.revisoes.length) {
@@ -950,3 +941,32 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
   b.push({ tipo: "aviso", texto: "Os valores do termo ficam em reais, com data-base e índice de atualização definidos, sem referência ao salário mínimo. Multa administrativa não abate a reparação nem lhe serve de teto." });
   return fechar({ id: "clausulas", titulo: "Cláusulas de referência (Anexo IV), com os números do caso", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b }, meta);
 }
+
+/**
+ * Correção e juros, uma linha por parcela paga em dinheiro em cada forma de cumprir (complemento da 1.5.1, item B.6):
+ * valor na data-base, Selic até 29/08/2024, fator do IPCA desde set/2024, juros e total, com as fontes abaixo.
+ */
+export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao: import("./atualizacao").NumerosAtualizacao | null }[], secao: string): Bloco[] {
+  const ls = lista.filter((x) => x.atualizacao);
+  if (!ls.length) return [];
+  const linhas: string[][] = [];
+  const celulas = (l: import("./atualizacao").LinhaAtualizacao) => [l.parcela, reaisCentavos(l.valor), l.selicPercentual > 0 ? `${num(l.selicPercentual, 4)}%` : "não se aplica", numCurto(l.fatorIpca, 6), `${num(l.jurosPercentual, 4)}%`, reaisCentavos(l.total)];
+  // Parcela igual em todas as formas (o proveito, em geral) vai numa linha só.
+  const chave = (l: import("./atualizacao").LinhaAtualizacao) => celulas(l).join("|");
+  const comuns = new Set((ls[0]!.atualizacao!.linhas ?? []).map(chave).filter((k) => ls.every((x) => x.atualizacao!.linhas.some((l) => chave(l) === k))));
+  if (ls.length > 1) for (const l of ls[0]!.atualizacao!.linhas) if (comuns.has(chave(l))) linhas.push(["Todas as formas", ...celulas(l)]);
+  for (const x of ls) {
+    const a = x.atualizacao!;
+    for (const l of a.linhas) {
+      if (ls.length > 1 && comuns.has(chave(l))) continue;
+      linhas.push([x.titulo, ...celulas(l)]);
+    }
+    linhas.push([x.titulo, "Total da forma", reaisCentavos(a.atualizada.valor - a.correcao.valor - a.juros.valor), "", "", "", reaisCentavos(a.atualizada.valor)]);
+  }
+  return [
+    tabela("Correção e juros por parcela paga em dinheiro (fora dos totais)", ["Forma de cumprir", "Parcela", "Valor sem atualização", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros", "Total atualizado"], linhas),
+    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA; desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ). As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
+  ];
+}
+
+

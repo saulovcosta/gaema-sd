@@ -29,7 +29,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 6 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 7 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";

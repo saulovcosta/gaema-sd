@@ -157,8 +157,8 @@ describe("1.5.0, parte A: a memória não traz margem de negociação", () => {
 });
 
 describe("1.5.0, parte G: páginas das memórias e hífen no PDF", () => {
-  it.skipIf(!temPdftotext)("1.5.1, J7: 9.1 até 12 páginas, incêndio até 9, mineração até 9; sem 'data- base' partido; última página com texto além do Encerramento", async () => {
-    const limites: Record<string, number> = { "desmatamento 9.1": 12, "desmatamento 9.2": 12, "incêndio NT 027": 9, "incêndio com resíduo": 9, "mineração NT 028": 9, "mineração com proveito": 9 };
+  it.skipIf(!temPdftotext)("1.5.1, J7: 9.1 até 12 páginas (9.2 até 13), incêndio até 9, mineração até 9; sem 'data- base' partido; última página com texto além do Encerramento", async () => {
+    const limites: Record<string, number> = { "desmatamento 9.1": 12, "desmatamento 9.2": 13, "incêndio NT 027": 9, "incêndio com resíduo": 9, "mineração NT 028": 9, "mineração com proveito": 9 };
     for (const { nome, doc } of memoriasDosExemplos()) {
       const { paginas, porPagina, texto } = await pdfEmTexto(doc);
       expect(paginas, nome).toBeLessThanOrEqual(limites[nome] ?? 0);

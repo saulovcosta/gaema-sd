@@ -213,3 +213,20 @@ Correção de erro da versão 1.5.0. Os itens 13 e 14 (convenção de compensaç
 
 Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.
 
+
+## 9. Complemento da versão 1.5.1: correção, juros e precedente (conferência de 13/12/2026)
+
+| Item | O que foi lido | Fonte aberta | Uso na calculadora |
+|---|---|---|---|
+| Lei nº 14.905/2024, art. 5º | "Esta Lei entra em vigor na data de sua publicação e produzirá efeitos: I - na data de sua publicação, quanto à parte do art. 2º que inclui o § 2º no art. 406 [...]; e II - 60 (sessenta) dias após a data de sua publicação, quanto aos demais dispositivos." Publicação: DOU de 1º/7/2024. | planalto.gov.br, l14905.htm (navegador automatizado) | Corte entre regimes |
+| Lei Complementar nº 95/1998, art. 8º, § 1º | Contagem do prazo de vigência com a inclusão da data da publicação e do último dia do prazo, entrando em vigor no dia subsequente à sua consumação integral | planalto.gov.br, lcp95.htm | Dia 60 = 29/08/2024; efeitos em 30/08/2024 |
+| Resolução CMN nº 5.171/2024, arts. 2º, 6º, 7º e 8º | Fórmula da taxa legal; juros simples e pro rata; incidência sobre o valor atualizado; "A taxa legal aplicável nos dias 30 e 31 de agosto de 2024 será aquela divulgada pelo Banco Central do Brasil para o mês de agosto de 2024" (art. 8º, parágrafo único). Publicada no DOU de 30/8/2024. | bcb.gov.br, exibenormativo (Resolução CMN 5171) | Taxa de agosto de 2024 só nos dias 30 e 31 |
+| REsp 1.795.982/SP | Recurso Especial 2019/0032658-0; Corte Especial; relator Min. Luis Felipe Salomão; relator para o acórdão Min. Raul Araújo; julgado em 21/08/2024; DJe 23/10/2024. Ementa: a Selic é a taxa de juros de mora do art. 406 do Código Civil (redação anterior à Lei nº 14.905/2024), incidente "na correção monetária e na mora, conjuntamente". | scon.stj.jus.br (pesquisa de jurisprudência, número do processo) | Selic até 29/08/2024, sem cumulação com o IPCA |
+| Súmula 43 do STJ | "Incide correção monetária sobre dívida por ato ilícito a partir da data do efetivo prejuízo." Corte Especial, julgado em 14/05/1992, DJ 20/05/1992. | scon.stj.jus.br (súmulas) | Termo inicial da correção |
+| Súmula 54 do STJ | "Os juros moratórios fluem a partir do evento danoso, em caso de responsabilidade extracontratual." Corte Especial, julgado em 24/09/1992, DJ 01/10/1992. | scon.stj.jus.br (súmulas) | Termo inicial dos juros |
+
+Endereços dos botões (abertos em 13/12/2026 por navegador automatizado): cotações e boletins do Banco Central (título "Cotações e boletins"); Calculadora do Cidadão, aba Índices de preços (`aba=1`) e aba Taxa Legal (`aba=6`, com o aviso "Para a correção pela Taxa Legal informe períodos a partir de 30/08/2024"); SIDRA, tabela 1737 (título conferido; os dados da página não carregaram no navegador automatizado porque o site recusou uma chamada interna, 403); Portal de Dados Abertos do Banco Central, série 4390 (título "Taxa de juros - Selic acumulada no mês"). O Sistema Gerenciador de Séries Temporais (SGS) respondeu 403 e ficou só como caminho escrito. Não foi encontrada página do Banco Central só de divulgação mensal da taxa legal.
+
+Fator do IPCA conferido na Calculadora do Cidadão: set/2024 a nov/2026, 1,11022020 (calculadora: 1,110217); set/2022 a nov/2026, 1,21059620 (1,210594); mar/2020 a nov/2026, 1,44708670 (1,447089). Diferença só de arredondamento.
+
+Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.

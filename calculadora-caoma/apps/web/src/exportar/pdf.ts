@@ -130,7 +130,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
               dontBreakRows: false,
               widths,
               body: [
-                b.cabecalho.map((c) => ({ text: c, style: "cabecalho", fontSize: tam, fillColor: "#D9D9D9" })),
+                b.cabecalho.map((c) => ({ text: semQuebraNoHifen(c), style: "cabecalho", fontSize: tam, fillColor: "#D9D9D9" })),
                 ...b.linhas.map((l) => l.map((c, i) => ({ text: semQuebraNoHifen(c), style: "celula", fontSize: tam, alignment: alinhar(i), ...(corEstado(c) ? { fillColor: corEstado(c) } : {}) }))),
               ],
             },

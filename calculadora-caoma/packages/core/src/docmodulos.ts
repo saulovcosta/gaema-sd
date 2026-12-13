@@ -5,6 +5,7 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
+import { blocosAtualizacaoPorParcela } from "./documentos";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
@@ -60,13 +61,14 @@ export function blocosParcelas(parcelas: Parcela[]): Bloco[] {
  * Números em quadro compacto (versão 1.3.0): uma linha por número, com valor, fórmula, conta e seção, e um
  * quadro único das entradas, sem repetir a mesma entrada. Nada se perde: só não se repete.
  */
-export function blocosNumerosCompactos(numeros: (Numero | null | undefined)[], legenda = "Fórmula e conta de cada número"): Bloco[] {
+export function blocosNumerosCompactos(numeros: (Numero | null | undefined)[], legenda = "Fórmula e conta de cada número", soEntradas: Numero[] = []): Bloco[] {
   const vistos = new Set<Numero>();
   const lista = numeros.filter((n): n is Numero => !!n && Number.isFinite(n.valor) && !vistos.has(n) && (vistos.add(n), true));
   if (lista.length === 0) return [p("Ainda não há números calculados: faltam as entradas indicadas nas pendências.")];
   return [
     tabela(legenda, ["Número", "Valor", "Fórmula e conta", "Na nota"], lista.map((n) => [n.rotulo, valorFormatado(n), `${n.formula}\n${n.conta}${n.observacao ? `\n${n.observacao}` : ""}`, n.secao])),
-    ...blocosEntradas(lista),
+    // soEntradas: números mostrados em quadro próprio (correção e juros por parcela), cujas fontes vêm só aqui.
+    ...blocosEntradas([...lista, ...soEntradas]),
   ];
 }
 
@@ -326,11 +328,11 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       c.clima?.valorIntegral,
       c.clima?.creditoAdicional,
       c.clima?.remocoes,
-      ...c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.base, x.atualizacao.correcao, x.atualizacao.juros, x.atualizacao.atualizada] : [])),
       c.combate.total,
       ...c.parcelas.map((x) => x.valor),
-    ]),
+    ], undefined, c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.atualizada] : []))),
   );
+  b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 027/2026, seção 3.5"));
   if (c.combate.recusados.length) b.push(tabela("Itens de combate fora da soma", ["Item", "Valor", "Motivo"], c.combate.recusados.map((r) => [r.item.item || "item", reais(r.item.valor ?? 0), r.motivo])));
   if (c.combate.aceitos.length)
     b.push(tabela("Custos de combate", ["Item", "Data", "Valor", "Já ressarcido", "Quem suportou", "Tipo", "Fonte"], c.combate.aceitos.map((i) => [i.item, dataBR(i.data), reais(i.valor ?? 0), reais(i.jaRessarcido ?? 0), i.quemSuportou || "não informado", i.tipo === "direto" ? "direto" : `rateio (${i.metodoRateio})`, i.fonte])));
@@ -452,12 +454,12 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       c.clima?.precoReaisPorT,
       c.clima?.valorIntegral,
       c.clima?.creditoPrevisto,
-      ...c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.base, x.atualizacao.correcao, x.atualizacao.juros, x.atualizacao.atualizada] : [])),
       c.proveito.bruto,
       c.proveito.deducao,
       c.proveito.exigivel,
-    ]),
+    ], undefined, c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.atualizada] : []))),
   );
+  b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 028/2026, seção 3.6"));
   if (caso.proveito.pagamentosFederais.length)
     b.push(tabela("Pagamentos na esfera federal (guardados à parte)", ["Tipo", "Objeto", "Período", "Quantidade", "Valor", "Documento", "Abatido?"], caso.proveito.pagamentosFederais.map((pg) => {
       const fora = c.proveito.naoAbatidos.find((x) => x.pagamento.id === pg.id);
