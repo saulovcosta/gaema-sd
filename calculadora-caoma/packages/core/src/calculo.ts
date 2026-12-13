@@ -6,6 +6,7 @@
  */
 import { entS, avisoDataBase, numerosAtualizacao } from "./atualizacao";
 import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
+import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
@@ -678,6 +679,16 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     obrigatorio: completo || Boolean(comp.tecnica),
     monetario: true,
   });
+  // Fonte do orçamento (NT 026/2026, seção 5.4): projeto aprovado, orçamento local com ART, referência regional ou Quadro A7.
+  const orcRec = caso.orcamentos?.recuperacao ?? orcamentoFonteVazio();
+  const orcComp = caso.orcamentos?.compensacao ?? orcamentoFonteVazio();
+  for (const [etapa, id, nomeEtapa, o, valorHa, projOk, prazoProj] of [
+    ["recuperar", "orcamento.recuperacao", "Recuperação", orcRec, caso.recuperacao.custoPorHa, comProjeto, proj?.prazoAnos ?? null],
+    ["compensacao", "orcamento.compensacao", "Compensação", orcComp, comp.custoPorHa, false, null],
+  ] as const) {
+    const efetivo = o.fonte === "projeto_aprovado" && o.prazoAnos === null ? { ...o, prazoAnos: prazoProj } : o;
+    for (const m of faltasDoOrcamento(efetivo, nomeEtapa, valorHa, projOk)) L.erro(etapa, id, m, "Seção 5.4");
+  }
   let areaProjeto: number | null = null;
   let areaProjetoPelaConta = false;
   if (comp.forma === "especie") {
@@ -849,16 +860,24 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           "Executado pelo responsável: é obrigação de fazer e base da garantia. Não se soma à pecúnia.",
         );
       } else if (comp.forma === "dinheiro") {
+        const cd = custoEmDinheiro(orcComp, custoComp);
+        if (cd.falta) L.erro("compensacao", "orcamento.terceiro", cd.falta, "Seção 5.4");
+        const custoDin = cd.custo ?? { porHa: custoComp, origem: "custo informado", substituiu: false };
+        const emEspecie = areaEx.valor * custoComp;
+        const emDinheiro = areaEx.valor * custoDin.porHa;
+        if (emDinheiro + 0.005 < emEspecie) {
+          L.erro("compensacao", "esforco.dinheiro", `O esforço em dinheiro (${reais(emDinheiro)} = ${num(areaEx.valor, 2)} × ${reaisUnitario(custoDin.porHa)}) fica abaixo do esforço em espécie (${reais(emEspecie)} = ${num(areaEx.valor, 2)} × ${reaisUnitario(custoComp)}). Quem paga não paga menos do que custaria executar (NT 026/2026, seção 5.4).`, "Seção 5.4");
+        }
         custoProjeto = numero(
           "compensacao.custo",
           "Restauração adicional (compensação do tempo de perda) convertida em dinheiro (custo do projeto equivalente)",
-          custoDoProjeto(areaEx.valor, custoComp),
+          custoDoProjeto(areaEx.valor, custoDin.porHa),
           "R$",
-          "área de projeto exigida × custo por hectare",
-          `${num(areaEx.valor, 2)} × ${reaisUnitario(custoComp)}`,
-          [entCusto],
+          "área de projeto exigida × custo por hectare da execução por terceiro",
+          `${num(areaEx.valor, 2)} × ${reaisUnitario(custoDin.porHa)}`,
+          [entCusto, ...(custoDin.substituiu ? [ent("Custo por hectare da execução por terceiro", reaisUnitario(custoDin.porHa), custoDin.origem)] : [])],
           SECOES.conversao,
-          "Conversão pelo custo da compensação, e não pelo valor dos serviços. O orçamento completo inclui terra ou servidão, implantação, manutenção, monitoramento e margem de risco.",
+          "Quem não executa não paga menos: em dinheiro vale o custo da execução por terceiro, sem abatimento de insumos próprios (NT 026/2026, seção 5.4). Conversão pelo custo da compensação, e não pelo valor dos serviços. O orçamento completo inclui terra ou servidão, implantação, manutenção, monitoramento e margem de risco.",
         );
       }
     }

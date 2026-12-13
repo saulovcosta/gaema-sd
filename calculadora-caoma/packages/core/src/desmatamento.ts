@@ -10,9 +10,10 @@
  */
 import { conciliarDeducoes, ent, entP, numero, Registro, vazio, type Aviso, type Parcela, type ResultadoDeducoes } from "./apoio";
 import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
+import { avaliarAfastamento, avaliarReducao, LIMITE_CONDUTA, PISO_DA_REFERENCIA } from "./danoMoral";
 import { dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
-import { calcularPacote, COMPONENTES_CONDUTA, somaConduta, type ResultadoPacote } from "./pacote";
+import { TEXTO_EXCEDENTE, calcularPacote, COMPONENTES_CONDUTA, somaConduta, type ResultadoPacote } from "./pacote";
 import type { Calculo, Caso, Numero } from "./tipos";
 
 export const DATA_MARCO_2008 = "2008-07-22";
@@ -80,7 +81,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
   const areas = textoAreas(caso);
   return enquadrar(
     [
-      crit("app", "Houve supressão em área de preservação permanente?", limiteTres(app, 0, ">"), areas, 2, 1, "Medir a área suprimida em área de preservação permanente."),
+      crit("app", "A área de preservação permanente suprimida passa de 2 ha ou está em nascente ou no seu entorno?", ouTres(limiteTres(app, 2, ">"), eTres(limiteTres(app, 0, ">"), r.appEmNascente.resposta)), `${areas}${r.appEmNascente.evidencia ? `; ${r.appEmNascente.evidencia}` : ""}`, 2, 1, "Medir a área suprimida em área de preservação permanente e verificar, em imagem ou em campo, se há nascente ou entorno de nascente."),
       crit("app20", "A área de preservação permanente suprimida soma 20 ha ou mais?", limiteTres(app, 20, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente."),
       crit("total20", "A supressão irregular do evento (área de preservação permanente, reserva legal e fora delas, cada hectare uma vez) soma 20 ha ou mais?", limiteTres(evento, 20, ">="), areas, 2, 1, "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas."),
       crit("total100", "A supressão irregular do evento soma 100 ha ou mais?", limiteTres(evento, 100, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas."),
@@ -100,7 +101,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
       ),
       crit("potencial", "O diagnóstico mínimo indica potencial de regeneração?", r.potencialRegeneracao.resposta, r.potencialRegeneracao.evidencia, 1, 2, "Registrar o potencial de regeneração no diagnóstico mínimo."),
     ],
-    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. Os limites de 20 e 100 ha acompanham, por convenção de triagem, os pisos de atribuição e contam toda a supressão irregular do evento, cada hectare uma vez (NT 026/2026, seção 8.7); a faixa não define, por si, a atribuição.",
+    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa trata do rito e deixa a atribuição como estava.",
     S.rito,
   );
 }
@@ -141,7 +142,6 @@ export function atribuicaoDesmatamento(caso: Caso): ResultadoAtribuicao {
     [
       REGRA_SOMA_RITO,
       "A Regional também atua na adequação ambiental de imóveis acima de quatro módulos fiscais quanto à reserva legal a partir de 20 ha e às áreas de preservação permanente a partir de 5 ha (Resolução CPJ nº 003/2026, art. 3º, II); a calculadora não colhe esse dado.",
-      "A Promotoria local, a Regional e o Gaema podem atuar em conjunto, com ciência e anuência recíprocas.",
     ],
   );
 }
@@ -176,9 +176,19 @@ export interface ResultadoReferenciaDmc {
   valor: Numero;
   semTravaNemPiso: number;
   classes: ClasseResultado[];
+  /** O piso de metade da referência foi alcançado (Fi × (1 − r) ficaria abaixo de 0,50). */
   trava: boolean;
   piso: number | null;
   semAjustesDeConduta: boolean;
+  /** Metade da referência sem fatores de ajuste, em reais (o piso de metade). */
+  pisoMetade: number;
+  /** Referência sem Fi nem r (valor neutro). */
+  semAjusteConduta: number;
+  /** Referência com Fi e r, antes do piso de metade e do piso em reais. */
+  comConduta: number;
+  reducaoMotivada: number;
+  fiAplicado: number;
+  rAplicado: number;
 }
 
 export interface ExtrasDesmatamento {
@@ -198,7 +208,7 @@ export interface ExtrasDesmatamento {
 
 const P_REGIME = { fora: 0.15, reserva_legal: 0.225, app: 0.2625 } as const;
 
-/** Referência de arbitramento do dano moral coletivo: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65). */
+/** Referência de arbitramento do dano moral coletivo: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,50). */
 export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro, semProvisorios = false): ResultadoReferenciaDmc | null {
   const ref = caso.danoMoral.referencia;
   const vtn = caso.conferencia.valorTerra.valor;
@@ -209,15 +219,20 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
   }
   const fv = ref.fv;
   const fi = faixa3 ? 1 : ref.fi ?? 1;
-  const rr = faixa3 ? 0 : somaConduta(ref.conduta, semProvisorios);
+  const condutaSoma = faixa3 ? 0 : somaConduta(ref.conduta, semProvisorios);
+  const reducao = avaliarReducao(ref.reducao, faixa3);
+  for (const f of reducao.estado === "recusada" ? reducao.faltas : []) L?.erro("proveito", "dmc.reducao", `Redução motivada recusada: ${f}`, S.dmc);
+  const rr = condutaSoma + reducao.valor;
   if (fv === null) {
     L?.aviso("proveito", "dmc.fv", "Informe a vulnerabilidade socioeconômica (Fv: 0,3, 0,5 ou 1,0).", S.dmc);
     return null;
   }
-  if (rr < 0 || rr > 0.25) L?.erro("proveito", "dmc.r", "Os ajustes de conduta somados vão de 0 a 0,25.", S.dmc);
+  if (condutaSoma < 0 || condutaSoma > LIMITE_CONDUTA) L?.erro("proveito", "dmc.r", "Os componentes de conduta somados vão de 0 a 0,25.", S.dmc);
   if (fi < 0.85 || fi > 1.25) L?.erro("proveito", "dmc.fi", "A integridade do imóvel (Fi) vai de 0,85 a 1,25.", S.dmc);
   const classes: ClasseResultado[] = [];
   let total = 0;
+  let semAjuste = 0;
+  let comAjuste = 0;
   let travou = false;
   for (const k of ref.classes) {
     if (k.areaHa === null || k.fg === null || k.ff === null) {
@@ -226,9 +241,12 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
     }
     const p = P_REGIME[k.regime];
     const ajuste = fi * (1 - rr);
-    if (ajuste < 0.65) travou = true;
-    const v = k.areaHa * vtn * p * Math.min(k.fg * k.ff, 2) * fv * Math.max(ajuste, 0.65);
-    classes.push({ id: k.id, valor: v, conta: `${num(k.areaHa, 2)} × ${reais(vtn)} × ${porcento(p, 2)} × mín(${numCurto(k.fg, 2)} × ${numCurto(k.ff, 2)}; 2) × ${numCurto(fv, 2)} × máx(${numCurto(fi, 2)} × (1 − ${numCurto(rr, 2)}); 0,65) = ${reais(v)}` });
+    if (ajuste < PISO_DA_REFERENCIA) travou = true;
+    const v = k.areaHa * vtn * p * Math.min(k.fg * k.ff, 2) * fv * Math.max(ajuste, PISO_DA_REFERENCIA);
+    const base = k.areaHa * vtn * p * Math.min(k.fg * k.ff, 2) * fv;
+    semAjuste += base;
+    comAjuste += base * ajuste;
+    classes.push({ id: k.id, valor: v, conta: `${num(k.areaHa, 2)} × ${reais(vtn)} × ${porcento(p, 2)} × mín(${numCurto(k.fg, 2)} × ${numCurto(k.ff, 2)}; 2) × ${numCurto(fv, 2)} × máx(${numCurto(fi, 2)} × (1 − ${numCurto(rr, 2)}); 0,50) = ${reais(v)}` });
     total += v;
   }
   const piso = ref.pisoReais.valor;
@@ -239,13 +257,13 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
     "Referência de arbitramento do dano moral coletivo (não é tarifa)",
     final,
     "R$",
-    "Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65)" + (piso !== null ? ", com o piso em reais" : ""),
+    "Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,50)" + (piso !== null ? ", com o piso em reais" : ""),
     classes.map((c) => c.conta).join("; ") + (piso !== null ? `; piso de ${reais(piso)} (valor fixo em reais em ${dataBR(ref.pisoReais.dataBase)})` : ""),
-    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2)), ent("Componentes de conduta (r)", `${numCurto(rr, 2)}${faixa3 ? " (faixa 3: sem r)" : COMPONENTES_CONDUTA.filter((k) => ref.conduta?.[k.id]).map((k) => `; ${k.rotulo}, ${numCurto(k.peso, 2)}`).join("")}`), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
+    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2)), ent("Descontos de conduta e redução motivada (r)", `${numCurto(rr, 2)}${faixa3 ? " (faixa 3: sem r)" : `${COMPONENTES_CONDUTA.filter((k) => ref.conduta?.[k.id]).map((k) => `; ${k.rotulo}, ${numCurto(k.peso, 2)}`).join("")}${reducao.valor > 0 ? `; redução motivada, ${numCurto(reducao.valor, 2)}` : ""}`}`), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
     S.dmc,
     "Referência que orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste se aplica a parcela material." + (faixa3 ? " Faixa 3: a referência não recebe Fi nem os ajustes de conduta." : ""),
   );
-  return { valor, semTravaNemPiso: total, classes, trava: travou, piso, semAjustesDeConduta: faixa3 };
+  return { valor, semTravaNemPiso: total, classes, trava: travou, piso, semAjustesDeConduta: faixa3, pisoMetade: semAjuste * PISO_DA_REFERENCIA, semAjusteConduta: semAjuste, comConduta: comAjuste, reducaoMotivada: reducao.valor, fiAplicado: fi, rAplicado: rr };
 }
 
 export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): ExtrasDesmatamento {
@@ -338,15 +356,17 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     secao: "NT 026/2026, seção 5.8",
   });
   const dm = caso.danoMoral;
+  const afast = avaliarAfastamento(dm.afastamento, rito.faixaMinima === 3);
+  for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("proveito", "dmc.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.dmc);
   parcelas.push({
     id: "dano_moral",
     nome: "Dano moral coletivo (fora dos subtotais)",
-    estado: dm.valorArbitrado !== null ? "quantificada" : "pendente_prova",
-    valor: dm.valorArbitrado !== null ? numero("dmc", "Dano moral coletivo arbitrado", dm.valorArbitrado, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado), [], S.dmc) : null,
+    estado: afast.estado === "afastado" ? "nao_aplicavel" : dm.valorArbitrado !== null ? "quantificada" : "pendente_prova",
+    valor: afast.estado === "afastado" ? null : dm.valorArbitrado !== null ? numero("dmc", "Dano moral coletivo arbitrado", dm.valorArbitrado, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado), [], S.dmc) : null,
     fisico: [],
     natureza: "registro",
-    motivo: dm.valorArbitrado !== null ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.",
-    diligencia: dm.valorArbitrado !== null ? "" : "Arbitrar pelos critérios do REsp 2.200.069/MT.",
+    motivo: afast.estado === "afastado" ? `Afastada motivadamente: ${afast.fundamento}.` : dm.valorArbitrado !== null ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.",
+    diligencia: afast.estado === "afastado" || dm.valorArbitrado !== null ? "" : "Arbitrar pelos critérios do REsp 2.200.069/MT.",
     secao: S.dmc,
   });
 
@@ -379,7 +399,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     };
   });
   if (porCenario.some((p) => p.excedente > 0)) {
-    L.info("resultado", "viab.excedente", "O desembolso acima do limite de viabilidade converte-se em hectares adicionais de restauração, pelo mesmo custo unitário, sem redução nem renúncia de parcela. Descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro.", S.viabilidade);
+    L.info("resultado", "viab.excedente", TEXTO_EXCEDENTE, S.viabilidade);
   }
 
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);

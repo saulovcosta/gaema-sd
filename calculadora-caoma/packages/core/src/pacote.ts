@@ -4,6 +4,7 @@
  * de menos tempo de perda (linha e coluna do Quadro A5), do arbitramento do dano moral coletivo e da forma
  * de cumprir.
  */
+import { avaliarAfastamento } from "./danoMoral";
 import { ent, numero, Registro, vazio } from "./apoio";
 import type { ResultadoRito } from "./comum";
 import { anosEntre, dataBR, dataValida } from "./datas";
@@ -119,8 +120,8 @@ export interface ResultadoPacote {
   custoUnitario: number | null;
   saldoGarantido: { minimoHa: Numero; saldoHa: Numero; saldoReais: Numero | null; lentaHa: Numero; aImplantarHa: number; leitura: string } | null;
   quadroA12: CelulaA12[];
-  clima: { debito: Numero | null; creditaveis: Numero | null; emEspecie: boolean };
-  dmc: { valor: Numero | null; origem: "arbitrado" | "referencia" | "nenhum"; provisorios: { rotulo: string; diferenca: number }[] };
+  clima: { debito: Numero | null; creditaveis: Numero | null; emEspecie: boolean; pendente: Numero | null };
+  dmc: { valor: Numero | null; origem: "arbitrado" | "referencia" | "afastado" | "nenhum"; provisorios: { rotulo: string; diferenca: number }[] };
   /** Os mesmos totais sem o dano moral coletivo: são os que vão à memória (o dano moral coletivo é arbitrado à parte). */
   semDmc: { desembolso: Numero; esforco: Numero | null; desembolsoClimaDinheiro: Numero | null; esforcoClimaDinheiro: Numero | null; doisDesembolsos: { dinheiro: Numero; especie: Numero } | null };
   /** Desembolso da forma adotada, com o dano moral coletivo (arbitrado ou referência da ficha). */
@@ -135,10 +136,14 @@ export interface ResultadoPacote {
   r1: Numero | null;
   r1ClimaDinheiro: Numero | null;
   limite: Numero | null;
-  excedente: { valor: number; haDmc: number | null; haDemais: number | null; conta: string } | null;
+  excedente: { valor: number; haDmc: number | null; haDemais: number | null; conta: string; convertido: number; semDecisao: number } | null;
   comparacaoAcp: { diferencaHaAno: Numero; diferencaReais: Numero | null } | null;
   outrasReferencias: { ferramenta: string; porHa: string; quadro: string }[];
 }
+
+/** Aviso do excedente (NT 026/2026, seção 7.2). */
+export const TEXTO_EXCEDENTE =
+  "O desembolso acima do limite de viabilidade pode converter-se em hectares adicionais de restauração, por decisão motivada para cada parcela, começando pelo dano moral coletivo; o proveito provado não se converte; descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro (NT 026/2026, seção 7.2).";
 
 const S = SECOES_PACOTE;
 const LINHAS: LinhaA5[] = [1, 3, 5, 10];
@@ -301,9 +306,10 @@ export function calcularPacote(
   }
 
   // Dano moral coletivo: o arbitrado prevalece; sem ele, a referência da seção 5.9.
+  const afastado = avaliarAfastamento(caso.danoMoral.afastamento, e.rito.faixaMinima === 3);
   const dmArb = caso.danoMoral.valorArbitrado;
-  const dmcValor = dmArb !== null ? numero("pacote.dmc", "Dano moral coletivo arbitrado", dmArb, "R$", "Arbitramento motivado", reais(dmArb), [], S.dmc) : e.dmcReferencia;
-  const origem = dmArb !== null ? "arbitrado" : e.dmcReferencia ? "referencia" : "nenhum";
+  const dmcValor = afastado.estado === "afastado" ? numero("pacote.dmc", "Dano moral coletivo afastado motivadamente", 0, "R$", "Afastamento motivado (REsp 2.200.069/MT)", reais(0), [], S.dmc, afastado.fundamento) : dmArb !== null ? numero("pacote.dmc", "Dano moral coletivo arbitrado", dmArb, "R$", "Arbitramento motivado", reais(dmArb), [], S.dmc) : e.dmcReferencia;
+  const origem = afastado.estado === "afastado" ? "afastado" : dmArb !== null ? "arbitrado" : e.dmcReferencia ? "referencia" : "nenhum";
   const provisorios: { rotulo: string; diferenca: number }[] = [];
   if (origem === "referencia" && e.dmcReferencia && e.dmcSemProvisorios !== null) {
     const dif = e.dmcSemProvisorios - e.dmcReferencia.valor;
@@ -378,17 +384,37 @@ export function calcularPacote(
   let excedente: ResultadoPacote["excedente"] = null;
   if (limite && desembolso.valor > limite.valor + 0.005) {
     const ex = desembolso.valor - limite.valor;
-    const parteDmc = Math.min(ex, dmc);
-    const demais = ex - parteDmc;
-    const haDmc = custoUnitario ? parteDmc / custoUnitario : null;
-    const haDemais = custoUnitario ? demais / custoUnitario : null;
+    const conv = caso.viabilidade.conversao;
+    const marcada = (k: "dano_moral" | "compensacao" | "clima"): boolean => !!conv && conv[k].converter && conv[k].motivacao.trim() !== "";
+    const convertiveis: { id: "dano_moral" | "compensacao" | "clima"; nome: string; valor: number }[] = [
+      { id: "dano_moral", nome: "dano moral coletivo", valor: dmc },
+      { id: "compensacao", nome: "compensação", valor: !tabelado && caso.compensacao.forma === "dinheiro" && comp !== null ? comp : 0 },
+      { id: "clima", nome: "clima", valor: !climaEmEspecie && climaReais ? climaReais.valor : 0 },
+    ];
+    let resto = ex;
+    const feitas: { id: string; nome: string; valor: number }[] = [];
+    for (const c of convertiveis) {
+      if (!marcada(c.id) || c.valor <= 0 || resto <= 0) continue;
+      const parte = Math.min(resto, c.valor);
+      feitas.push({ id: c.id, nome: c.nome, valor: parte });
+      resto -= parte;
+    }
+    const parteDmc = feitas.find((x) => x.id === "dano_moral")?.valor ?? 0;
+    const demais = feitas.filter((x) => x.id !== "dano_moral").reduce((t, x) => t + x.valor, 0);
+    const haDmc = custoUnitario && parteDmc > 0 ? parteDmc / custoUnitario : null;
+    const haDemais = custoUnitario && demais > 0 ? demais / custoUnitario : null;
     excedente = {
       valor: ex,
       haDmc,
       haDemais,
-      conta: `${reais(desembolso.valor)} − ${reais(limite.valor)} = ${reais(ex)}: primeiro ${reais(parteDmc)} do dano moral coletivo${haDmc !== null ? ` (${num(haDmc, 2)} ha)` : ""}, depois ${reais(demais)} das demais parcelas${haDemais !== null ? ` (${num(haDemais, 2)} ha)` : ""}${custoUnitario ? `, a ${reaisUnitario(custoUnitario)} por hectare` : ""}`,
+      convertido: ex - resto,
+      semDecisao: resto,
+      conta:
+        feitas.length === 0
+          ? `${reais(desembolso.valor)} − ${reais(limite.valor)} = ${reais(ex)}: nenhuma parcela marcada para conversão com motivação; o valor segue em dinheiro`
+          : `${reais(desembolso.valor)} − ${reais(limite.valor)} = ${reais(ex)}: ${feitas.map((x) => `${reais(x.valor)} do ${x.nome}${custoUnitario ? ` (${num(x.valor / custoUnitario, 2)} ha)` : ""}`).join(", ")}${resto > 0.005 ? `; ${reais(resto)} sem decisão motivada de conversão` : ""}${custoUnitario ? `, a ${reaisUnitario(custoUnitario)} por hectare` : ""}`,
     };
-    L.info("resultado", "pacote.excedente", "O desembolso acima do limite converte-se em hectares de restauração, primeiro na parcela do dano moral coletivo e depois nas demais, pelo custo unitário da memória; descumprida a obrigação, o valor volta a ser exigível em dinheiro (NT 026/2026, seção 7.2).", S.r1);
+    L.info("resultado", "pacote.excedente", TEXTO_EXCEDENTE, S.r1);
   }
 
   // Acordo × ação civil pública (seções 5.2 e 9.1): horizonte comum.
@@ -419,7 +445,25 @@ export function calcularPacote(
     custoUnitario,
     saldoGarantido,
     quadroA12,
-    clima: { debito, creditaveis, emEspecie: climaEmEspecie },
+    clima: {
+      debito,
+      creditaveis,
+      emEspecie: climaEmEspecie,
+      pendente:
+        climaEmEspecie && climaReais
+          ? numero(
+              "pacote.climaPendente",
+              `Saldo climático pendente de satisfação em espécie: ${reais(climaReais.valor)} se o marco falhar`,
+              climaReais.valor,
+              "R$",
+              "valor integral da parcela climática",
+              reais(climaReais.valor),
+              [],
+              S.clima,
+              "Enquanto as toneladas não forem verificadas, o saldo fica pendente: não vale R$ 0 nem está quitado. Se o marco falhar, o valor é exigível em dinheiro (NT 026/2026, seção 8.1).",
+            )
+          : null,
+    },
     dmc: { valor: dmcValor, origem, provisorios },
     desembolso,
     esforco,

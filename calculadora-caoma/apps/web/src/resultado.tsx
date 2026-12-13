@@ -183,6 +183,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
         <Razao titulo="Clima e dois desembolsos, sem o dano moral coletivo">
           <LinhaNumero numero={pk.clima.debito} />
           <LinhaNumero numero={pk.clima.creditaveis} />
+          {pk.clima.pendente ? <p className="ajuda" data-campo="clima-pendente">{pk.clima.pendente.rotulo}.</p> : null}
           {pk.semDmc.doisDesembolsos ? (
             <>
               <LinhaNumero numero={pk.semDmc.doisDesembolsos.dinheiro} />

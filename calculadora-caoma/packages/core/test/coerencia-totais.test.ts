@@ -83,7 +83,7 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
     expect(m).not.toContain(reais(37500 + 12000));
   });
 
-  it("adesão e recuperação rápidas: R$ 6.567 e R$ 5.691 de referência e R$ 14.691 de desembolso só na ficha", () => {
+  it("adesão e recuperação rápidas: R$ 6.567 e R$ 5.582 de referência e R$ 14.582 de desembolso só na ficha", () => {
     const rap = caso91((x) => {
       x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1" };
       x.pacote.recuperacaoPactuada = 10;
@@ -93,10 +93,10 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
     const cr = calcularCaso(rap);
     const p = calcularExtrasDesmatamento(rap, cr).pacote;
     expect(Math.round((p.compensacaoHa?.valor ?? NaN) * 10) / 10).toBe(3.5);
-    expect(r(p.desembolso?.valor)).toBe(14691);
+    expect(r(p.desembolso?.valor)).toBe(14582);
     const m = txt(gerarMemoria(rap, cr, META));
     const f = txt(gerarFicha(rap, cr, META));
-    for (const v of [5691, 14691]) {
+    for (const v of [5582, 14582]) {
       expect(f).toContain(reais(v));
       expect(m).not.toContain(reais(v));
     }

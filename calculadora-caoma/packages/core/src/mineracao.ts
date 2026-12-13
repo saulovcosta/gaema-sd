@@ -6,6 +6,7 @@
  * Dano residual: A × r ÷ 0,9 (seção 3.4). Dano climático: DC = A_suprimida × C × 3,67 × P (seção 3.6).
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
+import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
@@ -29,7 +30,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 7 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 8 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -227,7 +228,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     cavaAlagada: { estabilidadeMargens: c(), seguranca: c(), semContaminacaoLencol: c() },
     clima: { estoqueC: par(), preco: par(), cambio: par(), contaCarbono: { fixacaoPrevistaTCO2: null, protecaoPermanente: c(), declaracaoNaoDuplaImputacao: false, metodo: "" } },
     proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
-    danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null, circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_MINERACAO) },
+    danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null, circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_MINERACAO), afastamento: afastamentoVazio() },
     uniao: { rioFederal: c(), terraIndigena: c(), ucFederal: c() },
     rito: {
       agregadosCeuAberto: c(),
@@ -280,6 +281,8 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.volumes = { movimentadoM3: null, aproveitavelM3: null, vendidoM3: 30000, metodo: "Exemplo: 30.000 m³ extraídos", conversoes: "", incerteza: "" };
   caso.recuperacao = { plano: "Reconformação, estabilização, recomposição do solo e revegetação (exemplo)", planoAprovado: c("nao_apurado"), orcamentoPorHa: par(30000, "NT 028/2026, Quadro 3: orçamento hipotético de R$ 30.000/ha", "2026-09-30"), orcamentoTotal: par() };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
+  // O exemplo reproduz os números da nota, que corrige os custos da Portaria até setembro de 2026 (fator 1,201). Em caso novo, a correção vai ao último IPCA divulgado.
+  caso.compensacao.correcao = { mesFinal: "2026-09", indiceFinal: 7695.82 };
   caso.agua = { atingida: nao("Exemplo hipotético"), fichas: [], toxico: nao("Exemplo hipotético"), rejeitos: nao("Exemplo hipotético"), contaminacao: nao("Exemplo hipotético") };
   caso.clima.estoqueC = par(40, "NT 028/2026, Quadro 3: 40 tC/ha (hipotético)");
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 028/2026, seção 3.6");
@@ -565,7 +568,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     if (l.d !== null && l.r !== null && (l.r < 0 || l.r > l.d)) L.erro("perda", `linha.${l.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`);
     if (comp.tipo === "cava_alagada" && l.r !== null && l.d !== null) {
       if (l.r === 0) L.aviso("perda", `linha.${l.id}.lago0`, `${nomeComp}: a cava convertida em lago não equivale automaticamente ao ecossistema anterior (NT 028/2026, seção 3.4); r = 0 pede demonstração no parecer, e o déficit residual dos serviços terrestres suprimidos continua apurado.`, S.residuo);
-      else if (l.r === l.d && l.d === 1) L.aviso("perda", `linha.${l.id}.lagoIntegral`, `${nomeComp}: a cava convertida em lago não constitui, por si, perda integral e perpétua de todos os atributos (NT 028/2026, seção 3.4); r = d = 100% pede justificativa no parecer.`, S.residuo);
+      else if (l.r === l.d && l.d === 1) L.aviso("perda", `linha.${l.id}.lagoIntegral`, `${nomeComp}: a cava convertida em lago pode manter parte dos atributos, e a perda integral e perpétua de todos eles exige justificativa no parecer (NT 028/2026, seção 3.4).`, S.residuo);
     }
     if (l.d === 1 && comp.tipo !== "cava" && comp.tipo !== "cava_alagada") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d não é 1 por regra: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
     if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0) continue;
@@ -829,8 +832,10 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const dm = caso.danoMoral;
   const crit = [dm.contribuicaoCausal, dm.situacaoSocioeconomica, dm.extensaoPerenidade, dm.gravidadeCulpa, dm.proveitoObtido];
   if (dm.valorArbitrado !== null && crit.some(vazio)) L.aviso("dano_moral", "dm.criterios", "Explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
-  const dmOk = dm.valorArbitrado !== null && !crit.some(vazio);
-  P({ id: "dano_moral", nome: "Dano moral coletivo (fora dos subtotais)", estado: dmOk ? "quantificada" : "pendente_prova", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "registro", motivo: dmOk ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.", diligencia: dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
+  const afast = avaliarAfastamento(dm.afastamento, false);
+  for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("dano_moral", "dm.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.danoMoral);
+  const dmOk = afast.estado !== "afastado" && dm.valorArbitrado !== null && !crit.some(vazio);
+  P({ id: "dano_moral", nome: "Dano moral coletivo (fora dos subtotais)", estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "pendente_prova", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "registro", motivo: afast.estado === "afastado" ? `Afastada motivadamente: ${afast.fundamento}.` : dmOk ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.", diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
 
   if (caso.multaInformada !== null) L.info("resultado", "multa", `Multa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não abate a reparação nem serve de teto ou de piso.`, S.multa);
 

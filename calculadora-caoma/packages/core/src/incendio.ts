@@ -9,6 +9,7 @@
  *
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
+import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import { projetoAprovadoVazio, usaProjetoAprovado,
   referenciaDaCompensacao,
@@ -62,7 +63,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 8 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 9 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -130,6 +131,8 @@ export interface DanoMoral {
    * fundamentação.
    */
   circunstancias: Record<string, Circunstancia>;
+  /** Afastamento motivado da parcela, com prova técnica (REsp 2.200.069/MT; NT 027/2026 e NT 028/2026, seção da margem). */
+  afastamento: import("./danoMoral").AfastamentoDmc;
 }
 
 export interface CircunstanciaDanoMoral {
@@ -285,7 +288,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
       gravidadeCulpa: "",
       proveitoObtido: "",
       valorArbitrado: null,
-      circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_INCENDIO),
+      circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_INCENDIO), afastamento: afastamentoVazio(),
       dataBase: null,
       poluicaoAtmosferica: c(),
     },
@@ -377,6 +380,8 @@ export function exemploIncendioNT027(): CasoIncendio {
     fonteAreaCumulativa: "Exemplo hipotético",
     sobrepostoDesmatamento: nao("Sem conversão posterior do uso do solo (exemplo)"),
   };
+  // O exemplo reproduz os números da nota, que corrige os custos da Portaria até setembro de 2026 (fator 1,201). Em caso novo, a correção vai ao último IPCA divulgado.
+  caso.compensacao.correcao = { mesFinal: "2026-09", indiceFinal: 7695.82 };
   return caso;
 }
 
@@ -952,15 +957,17 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   if (dm.circunstancias.fumaca?.resposta === "sim") {
     L.aviso("dano_moral", "dm.fumaca", "A fumaça exige delimitação, para não confundir o dano extrapatrimonial com o dano material de terceiros ou com efeitos sanitários que pedem avaliação própria (NT 027/2026, seção 3.7).", S.danoMoral);
   }
-  const dmOk = dm.valorArbitrado !== null && !criteriosDm.some(vazio) && (!restrita || dm.poluicaoAtmosferica.resposta === "sim");
+  const afast = avaliarAfastamento(dm.afastamento, false);
+  for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("dano_moral", "dm.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.danoMoral);
+  const dmOk = afast.estado !== "afastado" && dm.valorArbitrado !== null && !criteriosDm.some(vazio) && (!restrita || dm.poluicaoAtmosferica.resposta === "sim");
   P({
     id: "dano_moral",
     nome: "Dano moral coletivo (fora dos subtotais)",
-    estado: dmOk ? "quantificada" : "pendente_prova",
+    estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "pendente_prova",
     valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado as number), [ent("Data-base", dataBR(dm.dataBase))], S.danoMoral) : null,
     natureza: "registro",
-    motivo: dmOk ? "Arbitrado com motivação própria; não entra nos subtotais." : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "Exige demonstração de poluição atmosférica relevante." : "A arbitrar, com motivação.",
-    diligencia: dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT, explicando cada um.",
+    motivo: afast.estado === "afastado" ? `Afastada motivadamente: ${afast.fundamento}.` : dmOk ? "Arbitrado com motivação própria; não entra nos subtotais." : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "Exige demonstração de poluição atmosférica relevante." : "A arbitrar, com motivação.",
+    diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT, explicando cada um.",
     secao: S.danoMoral,
   });
   if (caso.mortandadeFauna.resposta !== "nao") {

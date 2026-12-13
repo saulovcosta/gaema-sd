@@ -23,8 +23,10 @@ import {
   pagamentoVazio,
   trajetoriaSimples,
   valorFormatado,
+  FRASE_CORRECAO_DMC,
 } from "@caoma/core";
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
+import { CamposAfastamentoDmc } from "./comum-ui";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
@@ -254,7 +256,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoParametro campo="recuperacao.orcamentoPorHa" rotulo="Ou: orçamento por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
       </Grupo>
       {caso.componentes.some((k) => k.tipo === "cava_alagada") ? (
-        <Grupo titulo="Cava alagada mantida pelo plano" ajuda="A cava convertida em lago não equivale automaticamente ao ecossistema anterior, nem é, por si, perda integral e perpétua. Se o plano admitir a permanência, exige-se demonstração técnica destes três pontos, e o déficit residual dos serviços terrestres suprimidos continua apurado (NT 028/2026, seção 3.4).">
+        <Grupo titulo="Cava alagada mantida pelo plano" ajuda="A cava convertida em lago não equivale automaticamente ao ecossistema anterior, e a perda integral e perpétua exige demonstração. Se o plano admitir a permanência, exige-se demonstração técnica destes três pontos, e o déficit residual dos serviços terrestres suprimidos continua apurado (NT 028/2026, seção 3.4).">
           <CampoResposta campo="cavaAlagada.estabilidadeMargens" rotulo="Estabilidade das margens demonstrada?" valor={caso.cavaAlagada.estabilidadeMargens} onChange={(v) => mudar((c) => void (c.cavaAlagada.estabilidadeMargens = v))} />
           <CampoResposta campo="cavaAlagada.seguranca" rotulo="Segurança contra acidentes demonstrada?" valor={caso.cavaAlagada.seguranca} onChange={(v) => mudar((c) => void (c.cavaAlagada.seguranca = v))} />
           <CampoResposta campo="cavaAlagada.semContaminacaoLencol" rotulo="Ausência de contaminação do lençol freático demonstrada?" valor={caso.cavaAlagada.semContaminacaoLencol} onChange={(v) => mudar((c) => void (c.cavaAlagada.semContaminacaoLencol = v))} />
@@ -482,6 +484,8 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoNumero campo="danoMoral.valorArbitrado" rotulo="Valor arbitrado" unidade="R$" valor={dm.valorArbitrado} onChange={(v) => mudar((c) => void (c.danoMoral.valorArbitrado = v))} />
         <CampoData campo="danoMoral.dataBase" rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
+      <p className="ajuda">{FRASE_CORRECAO_DMC}</p>
+      <CamposAfastamentoDmc valor={dm.afastamento} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
       <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_MINERACAO} valor={dm.circunstancias} fonte="NT 028/2026, seção 3.8" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
         <CampoNumero campo="multaInformada" rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} />

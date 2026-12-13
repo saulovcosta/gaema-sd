@@ -155,7 +155,7 @@ export type TecnicaRef = "conducao" | "plantio" | "semeadura" | "outra";
 
 /**
  * Data-base dos custos da Portaria Ibama nº 118/2022 corrigidos pelo IPCA. Vazio = a da tabela
- * (setembro de 2026). Para outra data, informam-se o mês e o número-índice do IPCA do mês.
+ * (último IPCA divulgado antes do cálculo). Para outra data, informam-se o mês e o número-índice do IPCA do mês.
  */
 export interface CorrecaoIpca {
   /** Mês final da correção, "AAAA-MM". */

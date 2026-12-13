@@ -24,3 +24,5 @@ export * from "./pacote";
 export * from "./atualizacao";
 export * from "./coerencia";
 export * from "./fichaRemota";
+export * from "./danoMoral";
+export * from "./orcamento";

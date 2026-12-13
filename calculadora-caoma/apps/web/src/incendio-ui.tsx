@@ -2,6 +2,7 @@
  * Passos e resultado do módulo de incêndio florestal (NT 027/2026).
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
+import { CamposAfastamentoDmc } from "./comum-ui";
 import { coerenciaIncendioSupressao,
   aplicarReferenciasIncendio,
   calcularIncendio,
@@ -22,6 +23,7 @@ import { coerenciaIncendioSupressao,
   reais,
   trajetoriaSimples,
   valorFormatado,
+  FRASE_CORRECAO_DMC,
 } from "@caoma/core";
 import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate } from "@caoma/core";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -485,6 +487,8 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         <CampoNumero campo="danoMoral.valorArbitrado" rotulo="Valor arbitrado" unidade="R$" valor={dm.valorArbitrado} onChange={(v) => mudar((c) => void (c.danoMoral.valorArbitrado = v))} ajuda="Em reais, com data-base. Não use salários mínimos." />
         <CampoData campo="danoMoral.dataBase" rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
+      <p className="ajuda">{FRASE_CORRECAO_DMC}</p>
+      <CamposAfastamentoDmc valor={dm.afastamento} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
       <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_INCENDIO} valor={dm.circunstancias} fonte="NT 027/2026, seção 3.7" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
         <CampoNumero campo="multaInformada" rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} ajuda="Sanção: não abate a reparação nem serve de teto ou de piso." />

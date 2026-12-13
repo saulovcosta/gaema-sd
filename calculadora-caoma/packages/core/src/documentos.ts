@@ -6,7 +6,9 @@
  * A interface só o desenha na tela, em PDF e em DOCX: nenhum texto ou número nasce lá.
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
+import { ROTULO_FONTE_ORCAMENTO, type OrcamentoFonte } from "./orcamento";
 import { ENDERECOS_FONTES } from "./atualizacao";
+import { avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, FRASE_CORRECAO_DMC } from "./danoMoral";
 import { AVISO_SUBTOTAL, calcularCaso, nomeRegime, nomeTecnica } from "./calculo";
 import { INDICADORES_DESMATAMENTO, quadroSensibilidade, VARIACAO_TESTE_PADRAO, VARIAVEIS_DESMATAMENTO } from "./sensibilidade";
 import { clonarCaso } from "./triagem";
@@ -24,8 +26,21 @@ import { NOME_RESPOSTA } from "./comum";
 import { nomeDeducao, usaProjetoAprovado } from "./apoio";
 
 /** Origem dos custos de referência do desmatamento (versão 1.0.0). */
+function textoFonteOrcamento(o: OrcamentoFonte): string {
+  const f = o.fonte === "" ? "" : ROTULO_FONTE_ORCAMENTO[o.fonte];
+  if (o.fonte === "quadro_a7") return f;
+  return [
+    f,
+    o.prazoAnos !== null ? `prazo de ${numCurto(o.prazoAnos, 2)} anos` : "prazo não informado",
+    o.incluiManutencaoMonitoramento ? "preço com manutenção e monitoramento" : "SEM a confirmação de manutenção e monitoramento",
+    ...(o.responsavelTecnico.trim() ? [`responsável técnico ${o.responsavelTecnico.trim()}`] : []),
+    ...(o.art.trim() ? [`ART ${o.art.trim()}`] : []),
+    ...(o.insumosProprios ? ["orçamento de insumos próprios, sem valer como custo de execução por terceiro"] : []),
+  ].join(", ");
+}
+
 export const NOTA_CUSTOS_DESMATAMENTO =
-  "Custos de referência: Portaria Ibama nº 118/2022 (Tabela 3, Cerrado), corrigida pelo IPCA de outubro de 2022, mês da publicação, a setembro de 2026: fator 1,20098 (7.695,82 ÷ 6.407,93; IBGE, SIDRA, tabela 1737). A NT 026/2026 arredonda o resultado ao real (Quadro A7); a calculadora usa centavos. Para outra data-base, informa-se o número-índice do IPCA do mês. O orçamento do caso prevalece.";
+  "Custos de referência: Portaria Ibama nº 118/2022 (Tabela 3, Cerrado), corrigida pelo IPCA de outubro de 2022, mês da publicação, até o último IPCA divulgado antes do cálculo (IBGE, SIDRA, tabela 1737). O mês, o número-índice e o fator constam da fonte de cada custo. A NT 026/2026 arredonda o resultado ao real (Quadro A7), e a calculadora usa centavos. Para outra data-base, informa-se o número-índice do IPCA do mês. O orçamento do caso prevalece.";
 
 export type Bloco =
   | { tipo: "titulo"; nivel: 1 | 2 | 3; texto: string }
@@ -281,6 +296,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
     ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
     ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, 2)}, linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o isolamento, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
     ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas (projeção)` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
+    ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
     ["Desembolso em dinheiro, sem o dano moral coletivo", reais(s.desembolso.valor)],
     ["Esforço total (executar + pagar), sem o dano moral coletivo", s.esforco ? reais(s.esforco.valor) : "não calculado"],
     ...(s.desembolsoClimaDinheiro && pk.clima.emEspecie ? [["Com o clima em dinheiro, sem o dano moral coletivo", `desembolso de ${reais(s.desembolsoClimaDinheiro.valor)}${s.esforcoClimaDinheiro ? `, esforço de ${reais(s.esforcoClimaDinheiro.valor)}` : ""}`]] : []),
@@ -416,6 +432,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       usaProjetoAprovado(caso.recuperacao.projetoAprovado)
         ? ["Projeto de recuperação aprovado", `processo ${caso.recuperacao.projetoAprovado.processo || "não informado"}, ${caso.recuperacao.projetoAprovado.orgao || "órgão não informado"}${caso.recuperacao.projetoAprovado.prazoAnos !== null ? `, prazo de ${numCurto(caso.recuperacao.projetoAprovado.prazoAnos, 2)} anos` : ""}; orçamento de ${reais(caso.recuperacao.projetoAprovado.orcamento.valor)} (${fonteDe(caso.recuperacao.projetoAprovado.orcamento)}), no lugar do custo de referência (NT 026/2026, seção 2)`]
         : ["Custo por hectare", caso.recuperacao.custoPorHa.valor !== null ? `${reaisUnitario(caso.recuperacao.custoPorHa.valor)} (${fonteDe(caso.recuperacao.custoPorHa)})` : "não informado"],
+      ...(caso.orcamentos?.recuperacao.fonte ? [["Fonte do orçamento da recuperação", textoFonteOrcamento(caso.orcamentos.recuperacao)]] : []),
+      ...(caso.orcamentos?.compensacao.fonte ? [["Fonte do orçamento da compensação", textoFonteOrcamento(caso.orcamentos.compensacao)]] : []),
       ["Orçamento (base da execução e da garantia)", c.cenarios?.fazerParcelas[0] ? comConta(c.cenarios.fazerParcelas[0]) : "não calculado"],
       ["Cronograma, indicadores e marcos", usaProjetoAprovado(caso.recuperacao.projetoAprovado) ? "Os indicadores do projeto aprovado servem de marcos de verificação (NT 026/2026, seção 2)." : "Fixados no plano aprovado no marco M0 (seção 8.2). A calculadora registra os marcos de carbono e as revisões de trajetória lançados no caso."],
     ]),
@@ -642,16 +660,19 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
   if (ex.referenciaDmc) {
     const r = ex.referenciaDmc;
     const cd = caso.danoMoral.referencia.conduta;
+    const afastamentoFicha = avaliarAfastamento(caso.danoMoral.afastamento, ex.rito.faixaMinima === 3);
     b.push(
       tabela("Referência de arbitramento do dano moral coletivo (não é tarifa)", ["Campo", "Conteúdo"], [
         ["Fórmula", r.valor.formula],
         ["Conta", r.valor.conta],
-        ["Referência", reais(r.valor.valor)],
+        ["Referência", reais(r.semAjusteConduta)],
         ["Integridade do imóvel (Fi)", caso.danoMoral.referencia.fi !== null ? num(caso.danoMoral.referencia.fi, 2) : "não informada"],
-        ["Trava de 35%", r.trava ? "aplicada: integridade e ajustes de conduta, somados, não reduzem a referência em mais de 35%" : "não alcançada"],
-        ["Piso", r.piso !== null ? `${reais(r.piso)}, valor fixo em reais na data-base, corrigido por índice de preços, sem vínculo com o salário mínimo` : "não informado"],
-        ["Faixa 3", r.semAjustesDeConduta ? "a referência não recebe a integridade nem os ajustes de conduta" : "não se aplica"],
-        ["Valor arbitrado", caso.danoMoral.valorArbitrado !== null ? reais(caso.danoMoral.valorArbitrado) : "a arbitrar pelo órgão de execução"],
+        ["Valor com conduta e integridade", reais(r.comConduta)],
+        ["Piso de metade da referência", `${reais(r.pisoMetade)}${r.trava ? "; alcançado: Fi e r, somados, não reduzem a referência em mais da metade" : "; não alcançado"}`],
+        ["Piso em reais", r.piso !== null ? `${reais(r.piso)}, valor fixo em reais na data-base, corrigido por índice de preços, sem vínculo com o salário mínimo; vale o maior dos dois pisos` : "não informado"],
+        ["Faixa 3", r.semAjustesDeConduta ? "a referência não recebe a integridade, os descontos de conduta nem a redução motivada" : "não se aplica"],
+        ["Valor da referência de arbitramento", reais(r.valor.valor)],
+        ["Valor arbitrado", afastamentoFicha.estado === "afastado" ? `afastado motivadamente: ${afastamentoFicha.fundamento}` : caso.danoMoral.valorArbitrado !== null ? reais(caso.danoMoral.valorArbitrado) : "a arbitrar pelo órgão de execução"],
       ]),
     );
     b.push(
@@ -660,7 +681,15 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
         ...pk.dmc.provisorios.map((x) => [x.rotulo, "", `diferença de ${reais(x.diferenca)}`]),
       ]),
     );
+    const red = avaliarReducao(caso.danoMoral.referencia.reducao, ex.rito.faixaMinima === 3);
+    b.push(
+      tabela("Redução motivada e afastamento (REsp 2.200.069/MT)", ["Campo", "Conteúdo"], [
+        ["Redução motivada (até 0,15)", red.estado === "aplicada" ? `${num(red.valor, 2)}; critérios: ${CRITERIOS_REDUCAO.filter((k) => caso.danoMoral.referencia.reducao.criterios.includes(k.id)).map((k) => k.rotulo.toLocaleLowerCase("pt-BR")).join("; ")}; motivação: ${caso.danoMoral.referencia.reducao.motivacao.trim()}` : red.estado === "faixa3" ? "faixa 3: não se aplica" : red.estado === "recusada" ? `recusada: ${red.faltas.join(" ")}` : "sem redução"],
+        ["Afastamento da parcela", afastamentoFicha.estado === "afastado" ? `afastado: ${afastamentoFicha.fundamento}; documento técnico: ${caso.danoMoral.afastamento.documento.trim()}; motivação: ${caso.danoMoral.afastamento.motivacao.trim()}` : afastamentoFicha.estado === "recusado" ? `recusado: ${afastamentoFicha.faltas.join(" ")}` : "não pedido"],
+      ]),
+    );
     b.push(p("A referência orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste desta referência se aplica a parcela material."));
+    b.push(p(FRASE_CORRECAO_DMC));
   } else b.push(p("Referência não calculada: faltam o Valor da Terra Nua ou as classes de área."));
 
   b.push(h(2, "8. Limite de viabilidade, R1 e R2 (seção 7.2)"));
@@ -676,10 +705,11 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
       ["R1 (desembolso ÷ VTN da área)", pk.r1 ? `${num(pk.r1.valor, 2)} (${pk.r1.conta})` : "não calculado"],
       ...(pk.r1ClimaDinheiro && pk.desembolsoClimaDinheiro && pk.desembolsoClimaDinheiro !== pk.desembolso ? [["R1 com o clima em dinheiro", `${num(pk.r1ClimaDinheiro.valor, 2)} (${pk.r1ClimaDinheiro.conta})`]] : []),
       ["R2 (esforço total ÷ VTN da área; informativo)", r2 !== null && pk.esforco && vt ? `${num(r2, 2)} (${reais(pk.esforco.valor)} ÷ ${reais(vt.valor)})` : "não calculado"],
-      ["Excedente convertido em hectares de restauração", pk.excedente ? pk.excedente.conta : "não há: o desembolso cabe no limite"],
+      ["Excedente convertido em hectares de restauração (decisão motivada por parcela)", pk.excedente ? pk.excedente.conta : "não há: o desembolso cabe no limite"],
+      ...(["dano_moral", "compensacao", "clima"] as const).filter((k) => caso.viabilidade.conversao?.[k]?.converter).map((k) => [`Motivação da conversão: ${({ dano_moral: "dano moral coletivo", compensacao: "compensação", clima: "clima" })[k]}`, caso.viabilidade.conversao?.[k]?.motivacao.trim() || "NÃO REGISTRADA"]),
     ]),
   );
-  b.push(p("A comparação com o Valor da Terra Nua é controle das premissas. O excedente acima do limite converte-se primeiro na parcela do dano moral coletivo e depois nas demais parcelas em dinheiro, em hectares de restauração pelo mesmo custo unitário, nunca em redução ou renúncia de parcela."));
+  b.push(p("A comparação com o Valor da Terra Nua é controle das premissas. O excedente acima do limite pode converter-se em hectares de restauração pelo mesmo custo unitário, por decisão motivada para cada parcela, começando pelo dano moral coletivo; o proveito provado não se converte. A conversão nunca reduz nem renuncia parcela."));
 
   b.push(h(2, "9. Outras referências e configurações (Quadros A8, A9 e A12)"));
   const ah = caso.area.hectares;
@@ -714,7 +744,7 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
         ["Leitura", dis.texto],
       ]),
     );
-    b.push(p("A estimativa só compara: não é parcela, não se soma ao acordo nem se abate dele, e não entra na memória. O proveito demonstrado é exigido por inteiro."));
+    b.push(p("A estimativa só compara. Fica fora das parcelas, não se soma ao acordo, não se abate dele e não entra na memória. O proveito demonstrado é exigido por inteiro."));
   } else b.push(p(c.proveito ? "Proveito demonstrado: exigido por inteiro, na memória." : "Proveito não provado e estimativa pelo arrendamento regional não informada (passo do proveito, modo completo)."));
 
   b.push(h(2, "12. O que move o resultado"));
@@ -759,13 +789,14 @@ export const AVISO_FICHA = "CONFIDENCIAL. Documento de trabalho do órgão de ex
 
 /** Quadro A13 da NT 026/2026 (Anexo IV), transcrito. */
 export const QUADRO_A13: string[][] = [
+  ["Técnica e orçamento", "Técnica por trecho; projeto aprovado ou orçamento local com responsável técnico no lugar das referências", "Orçamento com manutenção e monitoramento; referências só na falta de projeto; o pagamento em dinheiro não custa menos que a execução", "5.4"],
   ["Forma de cumprir", "Recuperar, compensar em espécie ou pagar; parcela climática em espécie, por projeto em área com servidão averbada", "A medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)", "5.1 e 8.1"],
   ["Fator de compensação", "Convenção com desconto de 3% ao ano, que reduz a área de projeto", "Só com proteção permanente da área compensatória; sem ela, a regra simples", "5.5"],
   ["Isolamento e velocidade", "Linha do Quadro A12 conforme o isolamento comprovado e a recuperação pactuada", "Saldo garantido até a coluna pactuada, revisto nos marcos", "8.2"],
-  ["Atualização e juros", "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe", "Proveito e saldo pago em dinheiro atualizados desde o evento", "3.5"],
+  ["Atualização e juros", "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe", "Proveito e saldo pago em dinheiro atualizados desde o evento; dano moral coletivo só desde o arbitramento", "3.5 e 5.9"],
   ["Prazo e pagamento", "Entrada, parcelamento e sazonalidade", "Caixa documentado, quando alegada incapacidade de pagamento", "7.2"],
-  ["Excedente", "Conversão do desembolso acima do limite de viabilidade em restauração adicional", "Converte primeiro a parcela do dano moral coletivo", "7.2"],
-  ["Dano moral coletivo", "Fator Fi de 0,85 a 1,25 e descontos de conduta de até 0,25", "Trava de 35%; componente provisório não confirmado torna-se exigível", "5.8 e 5.9"],
+  ["Excedente", "Conversão do desembolso acima do limite de viabilidade em restauração adicional, por decisão motivada para cada parcela", "Começa pela parcela do dano moral coletivo; o proveito provado não se converte", "7.2"],
+  ["Dano moral coletivo", "Fator Fi de 0,85 a 1,25, descontos de conduta de até 0,25 e redução motivada de até 0,15; afastamento motivado se o compromissário provar baixo impacto ou menor lesividade", "Piso de metade da referência; componente provisório não confirmado torna-se exigível; sem redução motivada nem afastamento na faixa 3; sem afastamento com fim econômico ou em bioma do art. 225, § 4º, da Constituição", "5.8 e 5.9"],
   ["Garantia na faixa 1", "Natureza propter rem, servidão averbada e vencimento antecipado, sem garantia financeira", "Garantia financeira nas faixas 2 e 3", "8.4"],
   ["Fora da margem", "Recuperação da área lesada, medida do dano apurada e proveito demonstrado", "Exigidos por inteiro", "5.8 e 8.1"],
 ];
@@ -965,7 +996,7 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
   }
   return [
     tabela("Correção e juros por parcela paga em dinheiro (fora dos totais)", ["Forma de cumprir", "Parcela", "Valor sem atualização", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros", "Total atualizado"], linhas),
-    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ). As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
+    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
   ];
 }
 

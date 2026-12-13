@@ -370,7 +370,7 @@ describe("Triagem com as tabelas versionadas", () => {
     expect(temErro(c)).toBe(false);
     // "compensação de 0,50 ha (R$ 949 por condução ...) e dano climático de 146,4 tCO2 (R$ 4.026)".
     perto(c.compensacao!.desconto.fatorTotal.valor, 0.5, 0.01);
-    perto(c.compensacao!.custoProjeto!.valor, 949, 7); // a nota multiplica 0,50 arredondado por R$ 1.898
+    perto(c.compensacao!.custoProjeto!.valor, 954, 7); // a nota multiplica 0,50 por R$ 1.898 (set/2026); com o último IPCA (nov/2026), R$ 1.908
     perto(c.clima!.emissaoCO2.valor, 146.4, 0.15);
     perto(c.clima!.valorIntegral.valor, 4026, 4);
     // Cada número carrega a versão da tabela.

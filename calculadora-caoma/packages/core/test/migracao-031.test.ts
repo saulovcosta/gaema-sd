@@ -20,14 +20,14 @@ describe("Arquivos da 0.3.0 com a referência de 2018 (esquema 1)", () => {
     expect(c.compensacao.formacao).toBe("savanica");
     expect(r.avisos.some((a) => a.includes("Portaria Ibama nº 118/2022"))).toBe(true);
     const calc = calcularIncendio(aplicarReferenciasIncendio(c, TABELAS));
-    expect(Math.abs((calc.compensacao?.custo?.valor ?? NaN) - (9 / 20.25) * 19374.87)).toBeLessThan(1e-6);
+    expect(Math.abs((calc.compensacao?.custo?.valor ?? NaN) - (9 / 20.25) * 19471.82)).toBeLessThan(1e-6);
   });
-  it("mineração: conducao mantém a técnica e recebe R$ 1.898,15/ha (corrigido pelo IPCA)", () => {
+  it("mineração: conducao mantém a técnica e recebe R$ 1.907,65/ha (corrigido pelo IPCA até nov/2026)", () => {
     const r = importarQualquer(arquivoAntigo(exemploMineracaoNT028(), "conducao"));
     const c = r.caso as CasoMineracao;
     c.compensacao.formacao = c.compensacao.formacao ?? "savanica";
     const calc = calcularMineracao(aplicarReferenciasMineracao(c, TABELAS));
-    expect(Math.abs((calc.compensacao?.custo?.valor ?? NaN) - 4078)).toBeLessThan(1);
+    expect(Math.abs((calc.compensacao?.custo?.valor ?? NaN) - (2.1481 * 1907.65))).toBeLessThan(1);
   });
   it("correção pelo IPCA até outra data exige mês e número-índice", () => {
     const c = exemploIncendioNT027();

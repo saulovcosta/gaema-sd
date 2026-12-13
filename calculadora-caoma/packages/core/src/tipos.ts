@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 10 as const;
+export const VERSAO_ESQUEMA = 11 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -168,6 +168,8 @@ export interface Caso {
   autorizacaoPosterior: { data: DataISO | null; areaCobertaHa: number | null; conferida: import("./comum").Circunstancia; documento: string };
   /** Pagamentos ou execuções pelo mesmo objeto em outra esfera (NT 026/2026, seção 7.1 e Quadro 2). */
   deducoes: import("./apoio").DeducaoOutraEsfera[];
+  /** Fonte do orçamento da recuperação e da compensação (NT 026/2026, seção 5.4). */
+  orcamentos: { recuperacao: import("./orcamento").OrcamentoFonte; compensacao: import("./orcamento").OrcamentoFonte };
   /** Data-base dos custos da Portaria Ibama nº 118/2022 corrigidos pelo IPCA (vazio = a da tabela). */
   correcaoCustos: import("./apoio").CorrecaoIpca;
   /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
@@ -248,6 +250,8 @@ export interface Caso {
     dataBase: DataISO | null;
     /** Referência de arbitramento (NT 026/2026, seção 5.9): não é tarifa e nunca toca parcela material. */
     referencia: ReferenciaArbitramento;
+    /** Afastamento motivado da parcela (REsp 2.200.069/MT; NT 026/2026, seção 5.9). */
+    afastamento: import("./danoMoral").AfastamentoDmc;
   };
   conferencia: {
     /** v: valor anual dos serviços finais, R$/ha/ano. Só conferência. */
@@ -271,6 +275,8 @@ export interface Caso {
     /** Limite adotado, quando diferente da referência padrão. Exige justificativa. */
     limiteAlterado: number | null;
     justificativa: string;
+    /** Conversão do excedente em hectares, por parcela, com motivação (NT 026/2026, seção 7.2). Nunca vem marcada. */
+    conversao: Record<"dano_moral" | "compensacao" | "clima", { converter: boolean; motivacao: string }>;
   };
 }
 
@@ -294,6 +300,8 @@ export interface ReferenciaArbitramento {
   conduta: import("./pacote").CondutaDmc;
   /** Piso convertido em valor fixo em reais na data-base, sem vínculo com o salário mínimo. */
   pisoReais: Parametro;
+  /** Redução motivada, até 0,15, com critério do REsp 2.200.069/MT e motivação; não se aplica na faixa 3 (seção 5.9). */
+  reducao: import("./danoMoral").ReducaoMotivada;
 }
 
 export interface RitoDesmatamento {
@@ -306,6 +314,8 @@ export interface RitoDesmatamento {
   outrasNoImovel: { resposta: import("./comum").Resposta; areaHa: number | null };
   fonteAreas: string;
   veredaAreaUmida: import("./comum").Circunstancia;
+  /** A área de preservação permanente suprimida está em nascente ou no seu entorno: faixa 2 (NT 026/2026, seção 5.1). */
+  appEmNascente: import("./comum").Circunstancia;
   reincidencia: import("./comum").Circunstancia;
   fraudeDocumental: import("./comum").Circunstancia;
   quebraEmbargo: import("./comum").Circunstancia;

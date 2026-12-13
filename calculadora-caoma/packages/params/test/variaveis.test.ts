@@ -143,10 +143,10 @@ function situacoes(): { nome: string; caso: Caso }[] {
   nt026.rito.areaReservaLegalHa = 2;
   nt026.rito.areaSemAutorizacaoHa = 7;
   nt026.rito.fonteAreas = "CAR hipotético";
-  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "potencialRegeneracao", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado", "fogoLimpeza", "fogoEscapou"] as const) nt026.rito[k] = { resposta: "nao", evidencia: "evidência hipotética" };
+  for (const k of ["appEmNascente", "veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "potencialRegeneracao", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado", "fogoLimpeza", "fogoEscapou"] as const) nt026.rito[k] = { resposta: "nao", evidencia: "evidência hipotética" };
   nt026.conferencia.valorTerra = { valor: 5837, fonte: "VTN hipotético", dataBase: "2026-12-10", tabela: null };
   nt026.viabilidade = { caixaDocumentado: { valor: 20000, fonte: "extratos hipotéticos", dataBase: "2026-12-10", tabela: null }, limiteAlterado: 25000, justificativa: "justificativa hipotética" };
-  nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, conduta: { adesaoVoluntaria: true, isolamento60dias: false, carRetificado: true, compensacaoPrimeiroAno: false }, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null } };
+  nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, conduta: { adesaoVoluntaria: true, isolamento60dias: false, carRetificado: true, compensacaoPrimeiroAno: false }, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null }, reducao: { valor: 0.1, criterios: ["semProveito"], motivacao: "motivação hipotética" } };
 
   // Versão 1.2.0: situações particulares (NT 026/2026, seções 3.7, 4, 5.1, 5.2, 5.4, 7.1, 8.2 e Anexo III).
   const particulares = exemploSupressao91();
@@ -166,6 +166,19 @@ function situacoes(): { nome: string; caso: Caso }[] {
   antecipada.perda.inicioAntecipado = { data: "2025-12-10", deficitNoAcordo: 0.8, prova: "relatório técnico hipotético" };
   const troca = exemploRevisao92();
   for (const rv of troca.revisoes) rv.trocaTecnica = { nova: "plantio", custoPorHa: 16000, motivo: "indicadores hipotéticos não atingidos" };
+
+  // Versão 1.5.2: fonte do orçamento, custo em dinheiro por terceiro e conversão motivada do excedente.
+  const orcamento = exemploSupressao91();
+  orcamento.compensacao.forma = "dinheiro";
+  orcamento.compensacao.custoPorHa = { valor: 8000, fonte: "orçamento local hipotético", dataBase: "2026-12-10", tabela: null };
+  orcamento.recuperacao.custoPorHa = { valor: 3000, fonte: "orçamento local hipotético", dataBase: "2026-12-10", tabela: null };
+  orcamento.orcamentos.recuperacao = { ...orcamento.orcamentos.recuperacao, fonte: "orcamento_local", prazoAnos: 3, incluiManutencaoMonitoramento: true, responsavelTecnico: "Eng. hipotético", art: "ART hipotética" };
+  orcamento.orcamentos.compensacao = { ...orcamento.orcamentos.compensacao, fonte: "orcamento_local", prazoAnos: 4, incluiManutencaoMonitoramento: true, responsavelTecnico: "Eng. hipotético", art: "ART hipotética", insumosProprios: true, orcamentoTerceiro: { valor: 9000, fonte: "orçamento de terceiro hipotético", dataBase: "2026-12-10", tabela: null }, referenciaRegional: { valor: 9500, fonte: "referência regional hipotética", dataBase: "2026-12-10", tabela: null }, quadroA7PorHa: { valor: 9600, fonte: "Quadro A7 hipotético", dataBase: "2026-12-10", tabela: null } };
+  orcamento.viabilidade.limiteAlterado = 1000;
+  orcamento.viabilidade.justificativa = "limite hipotético";
+  orcamento.danoMoral.valorArbitrado = 20000;
+  orcamento.danoMoral.dataBase = "2026-12-10";
+  orcamento.viabilidade.conversao = { dano_moral: { converter: true, motivacao: "decisão hipotética" }, compensacao: { converter: true, motivacao: "decisão hipotética" }, clima: { converter: true, motivacao: "decisão hipotética" } };
 
   const pacote = exemploSupressao91();
   pacote.conferencia.valorTerra = { valor: 5837, fonte: "NT 026/2026, seção 7.2", dataBase: null, tabela: null };
@@ -196,6 +209,9 @@ function situacoes(): { nome: string; caso: Caso }[] {
   manual.atualizacao.selicPreCorte = { valor: 4, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null };
   manual.atualizacao.selicPreCorteProveito = { valor: 5, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null };
   manual.atualizacao.jurosProveito = { valor: 3.5, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null };
+  const afastado = exemploSupressao91();
+  afastado.danoMoral.valorArbitrado = 20000;
+  afastado.danoMoral.afastamento = { afastar: true, hipotese: "baixo_impacto" as const, documento: "laudo hipotético", semFimEconomico: true, foraBiomaDoArt225: true, naoSoRecomposicao: true, motivacao: "motivação hipotética" };
   const projeto = exemploSupressao91();
   projeto.recuperacao.projetoAprovado = { existe: "sim", processo: "0001/2026 (exemplo)", orgao: "órgão ambiental (exemplo)", orcamento: { valor: 25000, fonte: "projeto aprovado (exemplo)", dataBase: "2026-09-30", tabela: null }, prazoAnos: 5 };
   const dissuasao = exemploSupressao91();
@@ -209,6 +225,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
     { nome: "1.5.1: projeto de recuperação aprovado", caso: projeto },
     { nome: "1.5.0: estimativa de arrendamento (ficha)", caso: dissuasao },
     { nome: "1.5.0: fator e juros informados à mão", caso: manual },
+    { nome: "1.5.2: dano moral coletivo afastado", caso: afastado },
     { nome: "1.5.0: câmbio, IPCA e juros pelas séries", caso: serie },
     { nome: "1.5.0: data-base informada, em triagem", caso: serieTriagem },
     { nome: "1.4.0: pacote da faixa 1", caso: pacoteFaixa1 },
@@ -228,6 +245,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
     { nome: "9.1 com perda passada por intervalos", caso: intervalos },
     { nome: "9.1 com compensação em dinheiro", caso: dinheiro },
     { nome: "9.1 com rito, viabilidade e referência de arbitramento", caso: nt026 },
+    { nome: "9.1 com orçamento, custo de terceiro e conversão do excedente", caso: orcamento },
   ];
 }
 
@@ -361,6 +379,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
     [
       { nome: "1.5.0: data-base informada", caso: Object.assign(exemploIncendioNT027(), { atualizacao: { ...exemploIncendioNT027().atualizacao, mesBase: "2026-09" } }) },
       { nome: "1.5.0: fator e juros informados à mão", caso: Object.assign(exemploIncendioNT027(), { proveito: { estado: "comprovado" as const, valor: { valor: 4000, fonte: "orçamento hipotético", dataBase: "2026-01-01", tabela: null }, medida: "limpeza evitada (exemplo)", prova: "prova hipotética" }, atualizacao: { mesBase: null, fatorIpca: { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, jurosPercentual: { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null }, fatorIpcaProveito: { valor: 1.05, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, selicPreCorte: { valor: 4, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, selicPreCorteProveito: { valor: 5, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, jurosProveito: { valor: 3.5, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null } } }) },
+      { nome: "1.5.2: dano moral coletivo afastado", caso: Object.assign(exemploIncendioNT027(), { danoMoral: { ...exemploIncendioNT027().danoMoral, valorArbitrado: 5000, afastamento: { afastar: true, hipotese: "baixo_impacto" as const, documento: "laudo hipotético", semFimEconomico: true, foraBiomaDoArt225: true, naoSoRecomposicao: true, motivacao: "motivação hipotética" } } }) },
       { nome: "restauração ativa", caso: ativaI },
       { nome: "exemplo NT 027", caso: exemploIncendioNT027() },
       { nome: "completo", caso: completo },
@@ -424,6 +443,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
     [
       { nome: "1.5.0: data-base informada", caso: Object.assign(exemploMineracaoNT028(), { atualizacao: { ...exemploMineracaoNT028().atualizacao, mesBase: "2026-09" } }) },
       { nome: "1.5.0: fator e juros informados à mão", caso: Object.assign(exemploMineracaoComProveito(), { atualizacao: { mesBase: null, fatorIpca: { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, jurosPercentual: { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null }, fatorIpcaProveito: { valor: 1.05, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, selicPreCorte: { valor: 4, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, selicPreCorteProveito: { valor: 5, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, jurosProveito: { valor: 3.5, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null } } }) },
+      { nome: "1.5.2: dano moral coletivo afastado", caso: Object.assign(exemploMineracaoNT028(), { danoMoral: { ...exemploMineracaoNT028().danoMoral, valorArbitrado: 5000, afastamento: { afastar: true, hipotese: "baixo_impacto" as const, documento: "laudo hipotético", semFimEconomico: true, foraBiomaDoArt225: true, naoSoRecomposicao: true, motivacao: "motivação hipotética" } } }) },
       { nome: "restauração ativa", caso: ativaM },
       { nome: "cava alagada", caso: lago },
       { nome: "custos corrigidos até outubro de 2026 (índice hipotético)", caso: corrigido },

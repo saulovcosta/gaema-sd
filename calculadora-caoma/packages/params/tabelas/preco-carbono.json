@@ -1,7 +1,7 @@
 {
   "id": "preco-carbono",
   "titulo": "Preço do carbono e câmbio",
-  "versao": "2026.12.12",
+  "versao": "2026.12.13",
   "dataBase": null,
   "fonte": "NT 026/2026, seção 3.5 e Quadro A7; NT 027/2026 e NT 028/2026, seções 3.5 e 3.6: Protocolo para Julgamento de Ações Ambientais do CNJ (Recomendação CNJ nº 145/2023, Anexo II, incluído pela Recomendação CNJ nº 156/2024)",
   "observacoes": "O preço é referência mínima recomendada pelo CNJ (contratos do Fundo Amazônia), com adoção do valor revisto quando houver revisão; preço superior pode ser adotado com motivação técnica. O câmbio vem da tabela de séries (series.json): PTAX de venda do Banco Central na data do evento, com correção pelo IPCA e juros pela taxa legal (NT 026/2026, seções 3.5 e 5.1); no modo completo, pode ser substituído com fonte.",
@@ -11,7 +11,7 @@
       "rotulo": "Preço mínimo de referência",
       "valor": 5.0,
       "unidade": "US$/tCO2e",
-      "fonte": "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço dos contratos do Fundo Amazônia; NT 026/2026, seção 3.5",
+      "fonte": "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço dos contratos do Fundo Amazônia, convertido pelo câmbio PTAX da data do evento; NT 026/2026, seção 3.5 e Quadro A7",
       "dataBase": null,
       "nota": "Valor em dólares; a data-base em reais é a do câmbio informado no caso."
     }

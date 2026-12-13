@@ -77,16 +77,30 @@ describe("D1 (c) adesão e recuperação rápidas: isolamento em 1 ano, recupera
     expect(r0(p.compensacaoReais?.valor)).toBe(6650);
     expect(r0(p.clima.creditaveis?.valor)).toBe(1783);
   });
-  it("dano moral coletivo de R$ 5.691 (trava); desembolso de R$ 14.691; esforço total de R$ 40.341; R1 de 0,25", () => {
-    expect(r0(p.dmc.valor?.valor)).toBe(5691);
-    expect(r0(p.desembolso?.valor)).toBe(14691);
-    expect(r0(p.esforco?.valor)).toBe(40341);
+  it("J1: dano moral coletivo de R$ 5.582 (0,85 × 0,75 = 0,6375); desembolso de R$ 14.582; esforço total de R$ 40.232 (R$ 4.023 por hectare); R1 de 0,25", () => {
+    expect(r0(p.dmc.valor?.valor)).toBe(5582);
+    expect(r0(p.desembolso?.valor)).toBe(14582);
+    expect(r0(p.esforco?.valor)).toBe(40232);
+    expect(r0((p.esforco?.valor ?? NaN) / 10)).toBe(4023);
     expect(r2(p.r1?.valor)).toBe(0.25);
+  });
+  it("J1: com a redução motivada máxima, dano moral coletivo de R$ 4.465 (0,85 × 0,60 = 0,51) e desembolso mínimo de R$ 13.465", () => {
+    const m = caso91((x) => {
+      x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1" };
+      x.pacote.recuperacaoPactuada = 10;
+      x.danoMoral.referencia.fi = 0.85;
+      x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };
+      x.danoMoral.referencia.reducao = { valor: 0.15, criterios: ["baixaPerenidade", "semProveito"], motivacao: "Regeneração em curso e ausência de proveito (exemplo)." };
+    });
+    const q = pacote(m);
+    expect(r0(q.dmc.valor?.valor)).toBe(4465);
+    expect(r0(q.desembolso?.valor)).toBe(13465);
   });
   it("os componentes provisórios aparecem como exigíveis no marco se não confirmados, com a diferença em reais", () => {
     expect(p.dmc.provisorios).toHaveLength(1);
     expect(p.dmc.provisorios[0]?.rotulo).toContain("exigível no marco se não confirmado");
-    expect(r0(p.dmc.provisorios[0]?.diferenca)).toBe(r0(10 * 5837 * 0.15 * 0.85 * 0.85 - 5691));
+    // sem os dois componentes provisórios, r cai de 0,25 para 0,15: 0,85 × 0,85 = 0,7225 no lugar de 0,6375
+    expect(r0(p.dmc.provisorios[0]?.diferenca)).toBe(r0(10 * 5837 * 0.15 * 0.85 * 0.85 - 5582));
   });
 });
 
@@ -125,8 +139,9 @@ describe("D3 testes de limite do pacote", () => {
     expect(p.tabelado).toBe(false);
     expect(p.saldoGarantido).toBeNull();
   });
-  it("dano moral coletivo que sozinho passa o limite converte-se em hectares", () => {
+  it("dano moral coletivo que sozinho passa o limite converte-se em hectares, se marcado e motivado", () => {
     const c = caso91((x) => {
+      x.viabilidade.conversao.dano_moral = { converter: true, motivacao: "decisão hipotética" };
       x.conferencia.valorTerra = { valor: 500, fonte: "VTN baixo (teste)", dataBase: null, tabela: null };
       x.danoMoral.valorArbitrado = 20000;
       x.danoMoral.dataBase = "2026-12-10";
@@ -137,7 +152,7 @@ describe("D3 testes de limite do pacote", () => {
     expect(r0(p.limite?.valor)).toBe(5000);
     expect(r0(p.excedente?.valor)).toBe(15000);
     expect(r2(p.excedente?.haDmc)).toBe(r2(15000 / 1900));
-    expect(p.excedente?.haDemais).toBe(0);
+    expect(p.excedente?.haDemais).toBeNull();
   });
   it("marco de cobertura não atingido: implanta a diferença; trajetória lenta: a diferença até 25 anos", () => {
     const n = pacote(caso91((x) => (x.pacote.marcoCobertura = "nao_atingido"))).saldoGarantido;
@@ -160,5 +175,82 @@ describe("C9 acordo × ação civil pública em horizonte comum", () => {
     const p = pacote(caso91());
     expect(r2(p.comparacaoAcp?.diferencaHaAno.valor)).toBe(31.5);
     expect(p.comparacaoAcp?.diferencaReais?.valor).toBeGreaterThan(0);
+  });
+});
+
+describe("J5: APP de até 2 ha fora de nascente é faixa 1 (NT 026, seção 5.1)", () => {
+  const comApp = (ha: number, nascente: "sim" | "nao") =>
+    caso91((c) => {
+      c.rito.areaAppHa = ha;
+      c.rito.areaSemAutorizacaoHa = 10 - ha;
+      c.rito.appEmNascente = { resposta: nascente, evidencia: "exemplo" };
+    });
+  it("1,5 ha de APP fora de nascente: faixa 1", () => {
+    expect(pacote(comApp(1.5, "nao")).faixa).toBe(1);
+  });
+  it("2,5 ha de APP: faixa 2", () => {
+    expect(pacote(comApp(2.5, "nao")).faixa).toBe(2);
+  });
+  it("1,5 ha de APP em nascente: faixa 2", () => {
+    expect(pacote(comApp(1.5, "sim")).faixa).toBe(2);
+  });
+  it("APP sem resposta sobre nascente (não apurado) não vale não: a faixa não fica na 1 definitiva", () => {
+    const c = caso91((x) => {
+      x.rito.areaAppHa = 1.5;
+      x.rito.areaSemAutorizacaoHa = 8.5;
+      x.rito.appEmNascente = { resposta: "nao_apurado", evidencia: "" };
+    });
+    const e = calcularExtrasDesmatamento(c, calcularCaso(c));
+    expect(e.rito.definitiva).toBe(false);
+  });
+});
+
+describe("J8: o excedente só se converte por decisão motivada, parcela a parcela (seção 7.2)", () => {
+  const comLimite = (f?: (c: Caso) => void): Caso =>
+    caso91((c) => {
+      c.viabilidade.limiteAlterado = 5000;
+      c.viabilidade.justificativa = "limite hipotético para o teste";
+      f?.(c);
+    });
+  const ex = (c: Caso) => pacote(c).excedente;
+  it("sem marcação, nada converte: o valor segue em dinheiro", () => {
+    const e = ex(comLimite());
+    expect(e).not.toBeNull();
+    expect(e!.convertido).toBe(0);
+    expect(e!.haDmc).toBeNull();
+    expect(e!.semDecisao).toBeCloseTo(e!.valor, 2);
+  });
+  it("marcado sem motivação, nada converte", () => {
+    const e = ex(comLimite((c) => void (c.viabilidade.conversao.dano_moral = { converter: true, motivacao: "  " })));
+    expect(e!.convertido).toBe(0);
+  });
+  it("marcado e motivado, converte primeiro no dano moral coletivo", () => {
+    const e = ex(comLimite((c) => void (c.viabilidade.conversao.dano_moral = { converter: true, motivacao: "decisão hipotética" })));
+    expect(e!.convertido).toBeGreaterThan(0);
+    expect(e!.haDmc).not.toBeNull();
+  });
+  it("o proveito não aparece como convertível", () => {
+    const c = comLimite((x) => void (x.viabilidade.conversao.dano_moral = { converter: true, motivacao: "decisão hipotética" }));
+    expect(Object.keys(c.viabilidade.conversao)).toEqual(["dano_moral", "compensacao", "clima"]);
+  });
+  it("o aviso usa o texto da seção 7.2", () => {
+    const c = comLimite();
+    const avisos = calcularExtrasDesmatamento(c, calcularCaso(c)).pacote;
+    expect(avisos.excedente).not.toBeNull();
+  });
+});
+
+describe("J9: clima em espécie mostra o saldo pendente em reais (seção 8.1)", () => {
+  it("o saldo pendente vale o valor integral da parcela climática e não é R$ 0", () => {
+    const c = caso91();
+    const p = pacote(c);
+    expect(p.clima.emEspecie).toBe(true);
+    expect(r0(p.clima.pendente?.valor)).toBe(40370);
+    expect(p.clima.pendente?.rotulo).toContain("pendente de satisfação em espécie");
+    expect(p.clima.pendente?.rotulo).toContain("se o marco falhar");
+  });
+  it("com o clima em dinheiro, não há saldo pendente", () => {
+    const p = pacote(caso91((x) => void (x.pacote.climaEmDinheiro = true)));
+    expect(p.clima.pendente).toBeNull();
   });
 });

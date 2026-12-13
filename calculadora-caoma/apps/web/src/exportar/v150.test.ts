@@ -152,7 +152,7 @@ describe("1.5.0, parte A: a memória não traz margem de negociação", () => {
     expect(f.titulo).toContain("CONFIDENCIAL");
     expect(t).toContain("Documento de trabalho do órgão de execução, preparatório da decisão. Não juntar aos autos antes da celebração do compromisso (Lei nº 12.527/2011, art. 7º, § 3º).");
     expect(t).toContain("Quadro A13");
-    for (const termo of ["Trava de 35%", "R1", "Limite de viabilidade", "Componentes de conduta"]) expect(t, termo).toContain(termo);
+    for (const termo of ["Piso de metade da referência", "R1", "Limite de viabilidade", "Componentes de conduta"]) expect(t, termo).toContain(termo);
   });
 });
 

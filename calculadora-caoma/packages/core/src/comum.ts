@@ -259,7 +259,7 @@ export function sugerirAtribuicao(
   return {
     sugestoes,
     observacoes: [
-      "A faixa do rito indica a profundidade do diagnóstico e não define, por si, a atribuição.",
+      "A faixa do rito indica a profundidade do diagnóstico e deixa a atribuição como estava.",
       "A complexidade técnica do cálculo não justifica declínio de atribuição da Promotoria local para a Regional (Resolução CPJ nº 003/2026, art. 4º, § 2º); nesses casos, aciona-se o apoio técnico do CAOMA.",
       "Os conflitos de atribuição são resolvidos pelo Procurador-Geral de Justiça, e os órgãos podem atuar em conjunto, com ciência e anuência recíprocas (Resolução CPJ nº 003/2026, art. 9º).",
       ...observacoes,

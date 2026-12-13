@@ -4,9 +4,9 @@
  */
 import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
-import { aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
+import { FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { MudancaFicha, AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
-import { CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
+import { CamposAfastamentoDmc, CamposReducaoMotivada, CamposOrcamentoFonte, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useRef, useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
@@ -308,6 +308,7 @@ function Recuperar({ caso, calculo, mudar }: PropsPasso): ReactNode {
   return (
     <>
       <CamposProjetoAprovado valor={caso.recuperacao.projetoAprovado} fonte="NT 026/2026, seção 2" alterar={(f) => mudar((c) => f(c.recuperacao.projetoAprovado))} />
+      <CamposOrcamentoFonte campo="orcamentos.recuperacao" titulo="Fonte do orçamento da recuperação" valor={caso.orcamentos.recuperacao} alterar={(f) => mudar((c) => f(c.orcamentos.recuperacao))} />
       <Grupo titulo="Recuperação da própria área" ajuda="A recuperação da área atingida é obrigação de fazer. O custo dela não se soma ao que é pago em dinheiro.">
         <CamposTecnicas<Tecnica>
           rotulo="Técnica indicada pelo diagnóstico"
@@ -369,6 +370,7 @@ function Compensacao({ caso, calculo, mudar }: PropsPasso): ReactNode {
           ]}
         />
       </Grupo>
+      <CamposOrcamentoFonte campo="orcamentos.compensacao" titulo="Fonte do orçamento da compensação" valor={caso.orcamentos.compensacao} emDinheiro={caso.compensacao.forma === "dinheiro"} alterar={(f) => mudar((c) => f(c.orcamentos.compensacao))} />
       <Grupo titulo="O projeto de compensação">
         <CampoNumero campo="compensacao.ganho" rotulo="Até quanto o projeto recupera dos serviços da vegetação" percentual valor={caso.compensacao.ganho} onChange={(v) => mudar((c) => void (c.compensacao.ganho = v))} ajuda="De 0% a 100% da função da vegetação de referência. Na nota, este número é o ganho (g)." />
         <CampoNumero campo="compensacao.prazoAnos" rotulo="Em quantos anos o projeto chega lá" unidade="anos" valor={caso.compensacao.prazoAnos} onChange={(v) => mudar((c) => void (c.compensacao.prazoAnos = v))} ajuda="Na nota, este prazo é o tp." />
@@ -676,7 +678,7 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           <LinhaNumero numero={calculo.proveito} forte />
         </Razao>
       ) : (
-        <Grupo titulo="Só para a ficha: vantagem estimada pelo arrendamento" ajuda="Sem prova do proveito, a ficha compara o esforço total do acordo com o arrendamento regional no período (NT 026/2026, seção 5.8). A estimativa não é parcela: não se soma nem se abate, e não vai à memória.">
+        <Grupo titulo="Só para a ficha: vantagem estimada pelo arrendamento" ajuda="Sem prova do proveito, a ficha compara o esforço total do acordo com o arrendamento regional no período (NT 026/2026, seção 5.8). A estimativa fica fora das parcelas, não se soma, não se abate e não vai à memória.">
           <CampoParametro campo="dissuasao.arrendamentoPorHaAno" rotulo="Arrendamento regional por hectare e por ano" unidade="R$/ha/ano" comDataBase modo="completo" parametro={caso.dissuasao.arrendamentoPorHaAno} onChange={(novo) => mudar((c) => void (c.dissuasao.arrendamentoPorHaAno = novo))} />
           <CampoNumero campo="dissuasao.anos" rotulo="Anos de uso da área" unidade="anos" valor={caso.dissuasao.anos} onChange={(v) => mudar((c) => void (c.dissuasao.anos = v))} />
         </Grupo>
@@ -694,8 +696,8 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         <CampoData campo="danoMoral.dataBase" rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
       <Grupo
-        titulo="Só para a ficha: referência de arbitramento, não tarifa"
-        ajuda="NT 026/2026, seção 5.9: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,65). Não vai à memória. Orienta o arbitramento e não o substitui. Vale só aqui, no dano moral coletivo: nenhum fator ou ajuste toca parcela material. O Valor da Terra Nua vem do passo da conferência."
+        titulo="Só para a ficha: referência de arbitramento"
+        ajuda="NT 026/2026, seção 5.9: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,50). O produto não fica abaixo de metade da referência. Não vai à memória. Orienta o arbitramento e não o substitui. Vale só aqui, no dano moral coletivo: nenhum fator ou ajuste toca parcela material. O Valor da Terra Nua vem do passo da conferência."
       >
         {ref.classes.map((k, i) => (
           <fieldset className="parametro" key={k.id}>
@@ -772,7 +774,7 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         {ref.fi !== null && ![0.85, 1, 1.25].includes(ref.fi) ? <CampoNumero campo="danoMoral.referencia.fi" rotulo="Fi (de 0,85 a 1,25)" valor={ref.fi} onChange={(v) => mudar((c) => void (c.danoMoral.referencia.fi = v))} /> : null}
         <fieldset className="escolha">
           <legend>Componentes de conduta (r)</legend>
-          <p className="ajuda">Marque os que se aplicam. A soma não passa de 0,25, e a trava de 35% continua a valer com Fi. Os provisórios tornam-se exigíveis no marco se não confirmados (NT 026/2026, seção 5.9). Na faixa 3, não se aplicam.</p>
+          <p className="ajuda">Marque os que se aplicam. A soma não passa de 0,25. Os provisórios tornam-se exigíveis no marco se não confirmados (NT 026/2026, seção 5.9). Na faixa 3, não se aplicam.</p>
           <div className="opcoes">
             {COMPONENTES_CONDUTA.map((k) => (
               <label key={k.id} className="opcao">
@@ -785,6 +787,7 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
             ))}
           </div>
         </fieldset>
+        {extras.rito.faixaMinima === 3 ? <p className="nota-lateral">Na faixa 3, a referência não recebe Fi, descontos de conduta nem redução motivada.</p> : <CamposReducaoMotivada valor={ref.reducao} alterar={(f) => mudar((c) => f(c.danoMoral.referencia.reducao))} />}
         <CampoParametro campo="danoMoral.referencia.pisoReais"
           rotulo="Piso em reais (um salário mínimo convertido em valor fixo na data-base)"
           unidade="R$"
@@ -792,14 +795,16 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           modo="completo"
           parametro={ref.pisoReais}
           onChange={(novo) => mudar((c) => void (c.danoMoral.referencia.pisoReais = novo))}
-          ajuda="Valor fixo em reais na data-base, corrigido depois por índice de preços, sem vínculo com o salário mínimo."
+          ajuda="Valor fixo em reais na data-base, corrigido depois por índice de preços, sem vínculo com o salário mínimo. Vale o maior entre este piso e o piso de metade da referência."
         />
         {extras.referenciaDmc ? (
           <Razao titulo="Referência de arbitramento (não é tarifa)">
             <LinhaNumero numero={extras.referenciaDmc.valor} forte />
           </Razao>
         ) : null}
+        <p className="ajuda">{FRASE_CORRECAO_DMC}</p>
       </Grupo>
+      <CamposAfastamentoDmc valor={dm.afastamento} faixa3={extras.rito.faixaMinima === 3} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "proveito")} />
       <ListaProblemas problemas={problemasDoPasso(calculo, "proveito")} />
     </>
@@ -917,6 +922,18 @@ function Conferencia({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
               <CampoTexto campo="viabilidade.justificativa" rotulo="Justificativa da alteração do limite" valor={caso.viabilidade.justificativa} onChange={(v) => mudar((c) => void (c.viabilidade.justificativa = v))} linhas={2} />
             ) : null}
           </details>
+        ) : null}
+        {caso.modo === "completo" && vb.porCenario.some((x) => x.excedente > 0) ? (
+          <Grupo titulo="Conversão do excedente em hectares" ajuda="A conversão não é automática. Marque cada parcela que será convertida e escreva a motivação da decisão. Começa pelo dano moral coletivo. O proveito provado não se converte. Descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro (NT 026/2026, seção 7.2).">
+            {([["dano_moral", "Dano moral coletivo"], ["compensacao", "Compensação em dinheiro"], ["clima", "Parcela climática em dinheiro"]] as const).map(([k, nome]) => (
+              <div key={k}>
+                <Marcar campo={`viabilidade.conversao.${k}.converter`} rotulo={`Converter em hectares: ${nome}`} valor={caso.viabilidade.conversao[k].converter} onChange={(v) => mudar((c) => void (c.viabilidade.conversao[k].converter = v))} />
+                {caso.viabilidade.conversao[k].converter ? (
+                  <CampoTexto campo={`viabilidade.conversao.${k}.motivacao`} rotulo={`Motivação da conversão: ${nome}`} valor={caso.viabilidade.conversao[k].motivacao} onChange={(v) => mudar((c) => void (c.viabilidade.conversao[k].motivacao = v))} linhas={3} />
+                ) : null}
+              </div>
+            ))}
+          </Grupo>
         ) : null}
         {vb.porCenario.length ? (
           <div className="rolagem" tabIndex={0} role="group" aria-label="Desembolso e limite de viabilidade">
@@ -1211,8 +1228,9 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
   const celular = useCelular();
   const [sub, setSub] = useState(0);
   const ver = (n: number): boolean => !celular || sub === n;
-  type ChaveC = "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
+  type ChaveC = "appEmNascente" | "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
   const perguntas: [ChaveC, string][] = [
+    ...(((r.areaAppHa ?? 0) > 0 ? [["appEmNascente", "A área de preservação permanente suprimida é nascente ou fica no seu entorno?"]] : []) as [ChaveC, string][]),
     ["veredaAreaUmida", "A supressão atingiu vereda ou área úmida?"],
     ["reincidencia", "Há reincidência (não é o primeiro evento no imóvel)?"],
     ["fraudeDocumental", "Há fraude documental?"],

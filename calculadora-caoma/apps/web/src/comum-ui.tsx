@@ -2,8 +2,8 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { ENDERECOS_FONTES, dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { baixarArquivo } from "./armazenamento";
@@ -661,16 +661,17 @@ export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: 
   );
 }
 
-/** Data-base dos custos da Portaria corrigidos pelo IPCA (vazio = setembro de 2026, a da tabela). */
+/** Data-base dos custos da Portaria corrigidos pelo IPCA (vazio = o último mês da série embutida, o da tabela). */
 export function CamposCorrecaoIpca(p: { valor: CorrecaoIpca; alterar: (f: (c: CorrecaoIpca) => void) => void }): ReactNode {
   const cr = TABELAS.custos.correcao;
   return (
     <Grupo
       titulo="Data-base dos custos de referência (opcional)"
-      ajuda={`Os custos da Portaria Ibama nº 118/2022 já vêm corrigidos pelo IPCA de outubro de 2022 (${cr ? cr.indiceInicial.toLocaleString("pt-BR") : "6.407,93"}) a setembro de 2026 (${cr ? cr.indiceFinal.toLocaleString("pt-BR") : "7.695,82"}). Para outra data, informe o mês e o número-índice do IPCA desse mês (IBGE, SIDRA, tabela 1737). A memória mostra a base, os índices e o fator.`}
+      ajuda={`Os custos da Portaria Ibama nº 118/2022 já vêm corrigidos pelo IPCA de outubro de 2022 (${cr ? cr.indiceInicial.toLocaleString("pt-BR") : "6.407,93"}) a ${cr ? mesCurtoBR(cr.mesFinal) : "novembro de 2026"} (${cr ? cr.indiceFinal.toLocaleString("pt-BR") : "7.734,33"}), o último IPCA divulgado antes do cálculo. Para outra data, informe o mês e o número-índice do IPCA desse mês. A memória mostra a base, os índices e o fator.`}
     >
       <CampoTexto rotulo="Mês da data-base (AAAA-MM)" valor={p.valor.mesFinal ?? ""} onChange={(v) => p.alterar((x) => void (x.mesFinal = v.trim() === "" ? null : v.trim()))} exemplo="2026-11" />
       <CampoNumero rotulo="Número-índice do IPCA nesse mês" valor={p.valor.indiceFinal} onChange={(v) => p.alterar((x) => void (x.indiceFinal = v))} />
+      <BotaoFonte href={LINK_SIDRA} rotulo="IPCA no IBGE (SIDRA, tabela 1737)" instrucao="Copie o número-índice do mês da data-base." />
     </Grupo>
   );
 }
@@ -910,5 +911,139 @@ export function CamposProjetoAprovado(p: { valor: ProjetoAprovado; fonte: string
         </>
       ) : null}
     </Grupo>
+  );
+}
+
+/**
+ * Fonte do orçamento da recuperação ou da compensação (NT 026/2026, seção 5.4). As três primeiras fontes exigem
+ * valor, prazo e a confirmação de manutenção e monitoramento. Na compensação em dinheiro vale a execução por terceiro.
+ */
+export function CamposOrcamentoFonte(p: {
+  campo: string;
+  titulo: string;
+  valor: OrcamentoFonte;
+  emDinheiro?: boolean;
+  alterar: (f: (o: OrcamentoFonte) => void) => void;
+}): ReactNode {
+  const o = p.valor;
+  const informa = o.fonte === "orcamento_local" || o.fonte === "referencia_regional";
+  return (
+    <Grupo titulo={p.titulo} ajuda="Indique de onde vem o preço da execução. Sem escolha, vale o Quadro A7. Projeto aprovado, orçamento local e referência regional exigem prazo e a confirmação de que o preço inclui manutenção e monitoramento (NT 026/2026, seção 5.4).">
+      <Escolha campo={`${p.campo}.fonte`}
+        rotulo="Fonte do orçamento"
+        valor={o.fonte === "" ? null : o.fonte}
+        onChange={(v) => p.alterar((x) => void (x.fonte = v))}
+        opcoes={FONTES_ORCAMENTO.map((f) => ({ valor: f, rotulo: ROTULO_FONTE_ORCAMENTO[f] }))}
+      />
+      {o.fonte !== "" && o.fonte !== "quadro_a7" ? (
+        <>
+          <CampoNumero campo={`${p.campo}.prazoAnos`} rotulo="Prazo do orçamento" unidade="anos" valor={o.prazoAnos} onChange={(n) => p.alterar((x) => void (x.prazoAnos = n))} />
+          <Marcar campo={`${p.campo}.incluiManutencaoMonitoramento`} rotulo="O preço inclui manutenção e monitoramento" valor={o.incluiManutencaoMonitoramento} onChange={(b) => p.alterar((x) => void (x.incluiManutencaoMonitoramento = b))} />
+        </>
+      ) : null}
+      {o.fonte === "orcamento_local" ? (
+        <div className="parametro-grade">
+          <CampoTexto campo={`${p.campo}.responsavelTecnico`} rotulo="Responsável técnico" valor={o.responsavelTecnico} onChange={(t) => p.alterar((x) => void (x.responsavelTecnico = t))} />
+          <CampoTexto campo={`${p.campo}.art`} rotulo="Número da ART" valor={o.art} onChange={(t) => p.alterar((x) => void (x.art = t))} />
+        </div>
+      ) : null}
+      {informa ? <p className="nota-lateral">O valor por hectare entra no campo de custo da etapa.</p> : null}
+      {p.emDinheiro ? (
+        <>
+          <Marcar campo={`${p.campo}.insumosProprios`} rotulo="O orçamento parte de insumos ou mão de obra do próprio responsável" valor={o.insumosProprios} onChange={(b) => p.alterar((x) => void (x.insumosProprios = b))} />
+          {o.insumosProprios ? (
+            <>
+              <CampoParametro campo={`${p.campo}.orcamentoTerceiro`} rotulo="Orçamento de terceiro, por hectare" unidade="R$" comDataBase modo="completo" parametro={o.orcamentoTerceiro} onChange={(n) => p.alterar((x) => void (x.orcamentoTerceiro = n))} />
+              <CampoParametro campo={`${p.campo}.referenciaRegional`} rotulo="Referência regional, por hectare (sem orçamento de terceiro)" unidade="R$" comDataBase modo="completo" parametro={o.referenciaRegional} onChange={(n) => p.alterar((x) => void (x.referenciaRegional = n))} />
+              <CampoParametro campo={`${p.campo}.quadroA7PorHa`} rotulo="Quadro A7, por hectare (sem orçamento de terceiro)" unidade="R$" comDataBase modo="completo" parametro={o.quadroA7PorHa} onChange={(n) => p.alterar((x) => void (x.quadroA7PorHa = n))} />
+              <p className="nota-lateral">Quem não executa não paga menos: em dinheiro vale o orçamento de terceiro ou, sem ele, o maior entre a referência regional e o Quadro A7.</p>
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </Grupo>
+  );
+}
+
+/**
+ * Afastamento motivado do dano moral coletivo (REsp 2.200.069/MT; NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026).
+ * Nunca vem marcado. Sem hipótese, documento técnico, as três confirmações e a motivação, a calculadora recusa.
+ */
+export function CamposAfastamentoDmc(p: { valor: AfastamentoDmc; faixa3?: boolean; alterar: (f: (a: AfastamentoDmc) => void) => void }): ReactNode {
+  const a = p.valor;
+  const r = avaliarAfastamento(a, p.faixa3 ?? false);
+  return (
+    <Grupo
+      titulo="Afastar o dano moral coletivo, com prova técnica"
+      ajuda="O compromissário pode provar, por documento técnico juntado ao procedimento, atividade eventual ou de baixo impacto, ou infração de menor lesividade. O órgão de execução decide, com motivação escrita. Supressão para pasto ou lavoura tem fim econômico e, em regra, não se enquadra."
+    >
+      {p.faixa3 ? (
+        <p className="nota-lateral">Na faixa 3, o afastamento do dano moral coletivo não está disponível.</p>
+      ) : (
+        <>
+          <Marcar campo="danoMoral.afastamento.afastar" rotulo="Pedido de afastamento do dano moral coletivo" valor={a.afastar} onChange={(v) => p.alterar((x) => void (x.afastar = v))} />
+          {a.afastar ? (
+            <>
+              <Escolha
+                campo="danoMoral.afastamento.hipotese"
+                rotulo="Hipótese"
+                valor={a.hipotese ?? ""}
+                opcoes={HIPOTESES_AFASTAMENTO.map((h) => ({ valor: h.id, rotulo: h.rotulo, detalhe: h.fonte }))}
+                onChange={(v) => p.alterar((x) => void (x.hipotese = v as AfastamentoDmc["hipotese"]))}
+              />
+              <CampoTexto campo="danoMoral.afastamento.documento" rotulo="Documento técnico juntado ao procedimento" valor={a.documento} onChange={(v) => p.alterar((x) => void (x.documento = v))} exemplo="Laudo, número, data e autor" />
+              <Marcar campo="danoMoral.afastamento.semFimEconomico" rotulo="A conduta não visou ganho econômico à custa da coletividade" valor={a.semFimEconomico} onChange={(v) => p.alterar((x) => void (x.semFimEconomico = v))} />
+              <Marcar campo="danoMoral.afastamento.foraBiomaDoArt225" rotulo="A área não está em bioma do art. 225, § 4º, da Constituição" valor={a.foraBiomaDoArt225} onChange={(v) => p.alterar((x) => void (x.foraBiomaDoArt225 = v))} ajuda="No Tocantins, o bioma do art. 225, § 4º, é a porção amazônica." />
+              <Marcar campo="danoMoral.afastamento.naoSoRecomposicao" rotulo="O pedido não se apoia só na possibilidade de recompor a área" valor={a.naoSoRecomposicao} onChange={(v) => p.alterar((x) => void (x.naoSoRecomposicao = v))} />
+              <CampoTexto campo="danoMoral.afastamento.motivacao" rotulo="Motivação do órgão de execução" valor={a.motivacao} onChange={(v) => p.alterar((x) => void (x.motivacao = v))} linhas={3} />
+              {r.estado === "recusado" ? (
+                <ul className="mensagens" role="status">
+                  {r.faltas.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              ) : r.estado === "afastado" ? (
+                <p className="nota-lateral ok" role="status">Afastado: a parcela sai do total. {r.fundamento}.</p>
+              ) : null}
+            </>
+          ) : null}
+        </>
+      )}
+    </Grupo>
+  );
+}
+
+/** Redução motivada da referência (NT 026/2026, seção 5.9): até 0,15, com critério e motivação. Não existe na faixa 3. */
+export function CamposReducaoMotivada(p: { valor: ReducaoMotivada; alterar: (f: (r: ReducaoMotivada) => void) => void }): ReactNode {
+  const v = p.valor;
+  const r = avaliarReducao(v, false);
+  return (
+    <fieldset className="escolha">
+      <legend>Redução motivada (até 0,15)</legend>
+      <p className="ajuda">Cabe quando os critérios do REsp 2.200.069/MT indicam lesão menor que a da referência. Marque o critério e escreva a motivação. Sem os dois, a redução é recusada. Com os descontos de conduta, r vai a 0,40 no máximo.</p>
+      <CampoNumero campo="danoMoral.referencia.reducao.valor" rotulo="Valor da redução" valor={v.valor} onChange={(x) => p.alterar((o) => void (o.valor = x))} ajuda="De 0 a 0,15. Vazio, sem redução." />
+      <div className="opcoes">
+        {CRITERIOS_REDUCAO.map((k) => (
+          <label key={k.id} className="opcao">
+            <input
+              type="checkbox"
+              checked={v.criterios.includes(k.id)}
+              onChange={(e) => p.alterar((o) => void (o.criterios = e.target.checked ? [...o.criterios.filter((x) => x !== k.id), k.id] : o.criterios.filter((x) => x !== k.id)))}
+            />
+            <span>
+              <span className="opcao-rotulo">{k.rotulo}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <CampoTexto campo="danoMoral.referencia.reducao.motivacao" rotulo="Motivação da redução" valor={v.motivacao} onChange={(x) => p.alterar((o) => void (o.motivacao = x))} linhas={2} />
+      {r.estado === "recusada" ? (
+        <ul className="mensagens" role="status">
+          {r.faltas.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      ) : null}
+    </fieldset>
   );
 }

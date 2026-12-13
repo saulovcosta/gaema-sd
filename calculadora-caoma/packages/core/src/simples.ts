@@ -29,22 +29,24 @@ export const VOCABULARIO_DA_NOTA: readonly Verbete[] = [
   { termo: "Prazo de recuperação", frase: "Dez anos não são regra: o prazo vem do diagnóstico." },
 ];
 
-/** Frases literais das NT 027/2026 e 028/2026 (seção 3.3 de cada uma): a mesma definição de hectare-ano e a convenção de compensação. */
+/** Frases literais das NT 027/2026 e 028/2026 (seção 3.3 de cada uma): a definição de hectare-ano e a compensação da perda interina. */
 export const VOCABULARIO_NT027_NT028: readonly Verbete[] = [
   { termo: "Hectare-ano", frase: "O hectare-ano corresponde à perda integral da função de referência em um hectare durante um ano, ou à combinação equivalente de área, intensidade e tempo; mede perda e não é área a entregar." },
   { termo: "Compensação da perda interina", frase: "A convenção dimensiona a compensação da perda interina e não prova, por si, a reposição de perda permanente." },
 ];
 
-/** Explicações da calculadora (não são texto da nota). */
+/** Termos da calculadora, em palavras dela. */
 export const PALAVRAS_DA_CALCULADORA: readonly Verbete[] = [
-  { termo: "Obrigação de fazer", frase: "O que o responsável executa na terra: recuperar a área atingida e, se for o caso, implantar o projeto de compensação. O custo aparece para medir o esforço e a garantia; não é pago em dinheiro." },
-  { termo: "Pecúnia", frase: "O que é pago em dinheiro." },
-  { termo: "Esforço total", frase: "A soma do custo das obrigações de fazer com a pecúnia. Mostra o peso do acordo para o responsável; não é um valor a depositar." },
-  { termo: "Parcela climática", frase: "A parte do dano que corresponde ao gás carbônico lançado no ar pela supressão ou pelo fogo." },
-  { termo: "tCO₂", frase: "Tonelada de gás carbônico. Com os demais gases do fogo, a unidade é tCO₂e." },
-  { termo: "Conta de carbono", frase: "Registro, medido nos marcos, das toneladas que a vegetação volta a fixar no projeto de compensação e na área recuperada. Só o que faltar é pago em dinheiro." },
-  { termo: "Proveito econômico", frase: "O ganho provado que o responsável teve com o uso da área." },
-  { termo: "Triagem", frase: "Estimativa inicial com valores de tabela, para orientar a negociação. Não substitui o parecer técnico do caso." },
+  { termo: "Obrigação de fazer", frase: "O que o responsável executa na área: recuperar a área atingida e implantar a compensação. O custo mede o esforço e dimensiona a garantia. Se a compensação for paga em dinheiro, vale o custo de terceiro." },
+  { termo: "Pecúnia", frase: "Valor pago em dinheiro." },
+  { termo: "Esforço total", frase: "Soma do custo das obrigações de fazer com a pecúnia. Mede o peso do acordo para o responsável." },
+  { termo: "Parcela climática", frase: "Parte do dano que corresponde ao gás carbônico emitido pela supressão ou pelo fogo." },
+  { termo: "tCO₂", frase: "Tonelada de gás carbônico. Com os demais gases do fogo, tCO₂e." },
+  { termo: "Conta de carbono", frase: "Toneladas que a vegetação volta a fixar no projeto e na área recuperada, medidas nos marcos. Até a medição, o saldo aparece como pendente. O que faltar é pago em dinheiro." },
+  { termo: "Ficha de negociação", frase: "Documento de trabalho do órgão de execução, com as margens do Quadro A13. Fica fora dos autos até a celebração do termo." },
+  { termo: "Faixa", frase: "Rito definido pela gravidade do caso. Muda o procedimento, e a medida do dano continua a mesma." },
+  { termo: "R1", frase: "Desembolso em dinheiro dividido pelo valor da terra da área atingida." },
+  { termo: "Modo simples", frase: "Estimativa com os valores de referência das notas. O parecer técnico do caso prevalece." },
 ];
 
 export interface ItemResumo {

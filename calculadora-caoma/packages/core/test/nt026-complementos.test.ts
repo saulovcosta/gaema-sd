@@ -3,6 +3,7 @@
  * duas moedas, limite de viabilidade, referência de arbitramento do dano moral coletivo,
  * rótulos tE, tA e dA, e importação de casos antigos.
  */
+import { avaliarReducao } from "../src/danoMoral";
 import { describe, expect, it } from "vitest";
 import { TABELAS } from "../../params/src/index";
 import {
@@ -18,6 +19,7 @@ import {
   exemploMineracaoNT028,
   exemploRevisao92,
   exemploSupressao91,
+  referenciaArbitramento,
   exportarCaso,
   exportarQualquer,
   gerarClausulas,
@@ -61,7 +63,7 @@ describe("Os valores do desmatamento não mudam", () => {
     const sem = calc(exemploSupressao91());
     const comRef = com91((c) => {
       c.conferencia.valorTerra = { valor: 5837, fonte: "VTN hipotético", dataBase: "2026-12-10", tabela: null };
-      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.85, conduta: { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true }, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null } };
+      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.85, conduta: { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true }, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null }, reducao: { valor: null, criterios: [], motivacao: "" } };
     });
     const r = calc(comRef);
     expect(r.cenarios?.lista.map((x) => x.pecunia.valor)).toEqual(sem.cenarios?.lista.map((x) => x.pecunia.valor));
@@ -75,7 +77,7 @@ describe("Referência de arbitramento do dano moral coletivo (seção 5.9)", () 
   const caso = (fi: number, r: number): Caso =>
     com91((c) => {
       c.conferencia.valorTerra = { valor: 5837, fonte: "VTN de pastagem plantada (seção 7.2)", dataBase: "2026-12-10", tabela: null };
-      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi, conduta: r >= 0.25 ? { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true } : { adesaoVoluntaria: false, isolamento60dias: false, carRetificado: false, compensacaoPrimeiroAno: false }, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null } };
+      c.danoMoral.referencia = { classes: [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi, conduta: r >= 0.25 ? { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true } : { adesaoVoluntaria: false, isolamento60dias: false, carRetificado: false, compensacaoPrimeiroAno: false }, pisoReais: { valor: null, fonte: "", dataBase: null, tabela: null }, reducao: { valor: null, criterios: [], motivacao: "" } };
       c.rito.areaAppHa = 0;
       c.rito.areaReservaLegalHa = 0;
       c.rito.areaSemAutorizacaoHa = 10;
@@ -83,10 +85,39 @@ describe("Referência de arbitramento do dano moral coletivo (seção 5.9)", () 
   const ref = (c: Caso) => calcularExtrasDesmatamento(c, calc(c)).referenciaDmc;
   it("fatores neutros: R$ 8.756", () => perto(ref(caso(1, 0))?.valor.valor ?? NaN, 8756, 1));
   it("com ajustes de conduta de 0,25: R$ 6.567", () => perto(ref(caso(1, 0.25))?.valor.valor ?? NaN, 6567, 1));
-  it("a trava de 35% segura o mínimo em R$ 5.691", () => {
+  it("integridade de 0,85 com os quatro componentes: 0,85 × 0,75 = 0,6375, R$ 5.582; o piso de metade não é alcançado", () => {
     const r = ref(caso(0.85, 0.25));
-    perto(r?.valor.valor ?? NaN, 5691, 1);
+    perto(r?.valor.valor ?? NaN, 5582, 1);
+    expect(r?.trava).toBe(false);
+  });
+  it("J1: redução motivada máxima (0,15) com Fi de 0,85: 0,85 × 0,60 = 0,51, R$ 4.465, acima do piso de metade de R$ 4.378", () => {
+    const c = caso(0.85, 0.25);
+    c.danoMoral.referencia.reducao = { valor: 0.15, criterios: ["semProveito"], motivacao: "Regeneração em curso e ausência de proveito, conforme o diagnóstico (exemplo)." };
+    const r = ref(c);
+    perto(r?.valor.valor ?? NaN, 4465, 1);
+    perto(r?.pisoMetade ?? NaN, 4378, 1);
+    expect(r?.trava).toBe(false);
+    expect(r?.rAplicado).toBeCloseTo(0.4, 6);
+  });
+  it("J1: com entrada fora da faixa (Fi 0,85 e r 0,60), o piso de metade segura a referência em R$ 4.378", () => {
+    const c = caso(0.85, 0.25);
+    c.danoMoral.referencia.fi = 0.7;
+    c.danoMoral.referencia.reducao = { valor: 0.15, criterios: ["semProveito"], motivacao: "teste da função com Fi fora da faixa" };
+    const r = referenciaArbitramento(c, false);
+    perto(r?.valor.valor ?? NaN, 4378, 1);
     expect(r?.trava).toBe(true);
+  });
+  it("J2: redução motivada sem critério ou sem texto é recusada e não entra em r; na faixa 3, não se aplica", () => {
+    const semCriterio = caso(0.85, 0.25);
+    semCriterio.danoMoral.referencia.reducao = { valor: 0.15, criterios: [], motivacao: "texto" };
+    const semTexto = caso(0.85, 0.25);
+    semTexto.danoMoral.referencia.reducao = { valor: 0.15, criterios: ["semProveito"], motivacao: "   " };
+    for (const c of [semCriterio, semTexto]) {
+      perto(ref(c)?.valor.valor ?? NaN, 5582, 1);
+      expect(calcularExtrasDesmatamento(c, calc(c)).problemas.some((p) => p.codigo === "dmc.reducao" && p.nivel === "erro")).toBe(true);
+    }
+    expect(avaliarReducao({ valor: 0.15, criterios: ["semProveito"], motivacao: "x" }, true).estado).toBe("faixa3");
+    expect(avaliarReducao({ valor: 0.2, criterios: ["semProveito"], motivacao: "x" }, false).estado).toBe("recusada");
   });
   it("na faixa 3, a referência não recebe Fi nem os ajustes de conduta", () => {
     const c = caso(0.85, 0.25);

@@ -314,6 +314,7 @@ export function App(): ReactNode {
   const [semRede, setSemRede] = useState(!navigator.onLine);
   const [palavras, setPalavras] = useState(false);
   const [sobre, setSobre] = useState(false);
+  const [moduloSobre, setModuloSobre] = useState<ModuloId | null>(null);
 
   // Menus recolhidos (Mais, no topo; Ver todos os passos): fecham ao tocar fora ou com Esc.
   useEffect(() => {
@@ -395,7 +396,7 @@ export function App(): ReactNode {
             <button type="button" className="topo-link" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setPalavras(true); }}>
               Palavras usadas
             </button>
-            <button type="button" className="topo-link" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setSobre(true); }}>
+            <button type="button" className="topo-link" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setModuloSobre((document.querySelector<HTMLElement>(".caso")?.dataset.modulo as ModuloId | undefined) ?? null); setSobre(true); }}>
               Sobre
             </button>
           </div>
@@ -419,7 +420,7 @@ export function App(): ReactNode {
         </p>
       </footer>
       <Palavras aberto={palavras} fechar={() => setPalavras(false)} />
-      <Sobre aberto={sobre} fechar={() => setSobre(false)} />
+      <Sobre aberto={sobre} fechar={() => setSobre(false)} modulo={moduloSobre} />
     </>
   );
 }

@@ -179,7 +179,9 @@ export const NOME_APTIDAO: Record<string, string> = {
  */
 export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Caso {
   const c = clonarCaso(caso);
-  if (c.recuperacao.tecnica === null) c.recuperacao.tecnica = c.pacote?.usoAtual === "lavoura" ? null : "conducao";
+  // Na área de preservação permanente, a técnica vem do diagnóstico: a calculadora não presume a condução (NT 026/2026, seção 5.1).
+  const comApp = (c.rito?.areaAppHa ?? 0) > 0;
+  if (c.recuperacao.tecnica === null) c.recuperacao.tecnica = c.pacote?.usoAtual === "lavoura" || comApp ? null : "conducao";
   if (c.compensacao.tecnica === null) c.compensacao.tecnica = "conducao";
   c.compensacao.permanencia = c.compensacao.permanencia ?? "permanente";
   c.compensacao.contabilidade = c.compensacao.permanencia === "permanente" ? "desconto" : "simples";

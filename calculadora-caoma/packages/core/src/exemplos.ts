@@ -8,9 +8,15 @@ import { condutaVazia, pacoteVazio } from "./pacote";
 import type { Caso, MarcoCarbono, Parametro, RevisaoMarco } from "./tipos";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { atualizacaoVazia } from "./atualizacao";
+import { afastamentoVazio, reducaoVazia } from "./danoMoral";
 import { projetoAprovadoVazio } from "./apoio";
+import { orcamentoFonteVazio } from "./orcamento";
 import { circunstancia } from "./comum";
 import type { RitoDesmatamento } from "./tipos";
+
+export function conversaoVazia(): Caso["viabilidade"]["conversao"] {
+  return { dano_moral: { converter: false, motivacao: "" }, compensacao: { converter: false, motivacao: "" }, clima: { converter: false, motivacao: "" } };
+}
 
 export function parametroVazio(): Parametro {
   return { valor: null, fonte: "", dataBase: null, tabela: null };
@@ -46,6 +52,7 @@ export function casoVazio(id: string): Caso {
     recuperacao: { tecnica: null, custoPorHa: parametroVazio(), monitoramento: parametroVazio(), tecnicas: [], projetoAprovado: projetoAprovadoVazio() },
     autorizacaoPosterior: { data: null, areaCobertaHa: null, conferida: circunstancia(), documento: "" },
     deducoes: [],
+    orcamentos: { recuperacao: orcamentoFonteVazio(), compensacao: orcamentoFonteVazio() },
     correcaoCustos: { mesFinal: null, indiceFinal: null },
     atualizacao: atualizacaoVazia(),
     dissuasao: { arrendamentoPorHaAno: { valor: null, fonte: "", dataBase: null, tabela: null }, anos: null },
@@ -104,7 +111,8 @@ export function casoVazio(id: string): Caso {
       proveitoObtido: "",
       valorArbitrado: null,
       dataBase: null,
-      referencia: { classes: [], fv: null, fi: null, conduta: condutaVazia(), pisoReais: parametroVazio() },
+      referencia: { classes: [], fv: null, fi: null, conduta: condutaVazia(), pisoReais: parametroVazio(), reducao: reducaoVazia() },
+      afastamento: afastamentoVazio(),
     },
     conferencia: {
       valorServicos: parametroVazio(),
@@ -115,7 +123,7 @@ export function casoVazio(id: string): Caso {
     },
     revisoes: [],
     rito: ritoDesmatamentoVazio(),
-    viabilidade: { caixaDocumentado: parametroVazio(), limiteAlterado: null, justificativa: "" },
+    viabilidade: { caixaDocumentado: parametroVazio(), limiteAlterado: null, justificativa: "", conversao: conversaoVazia() },
   };
 }
 
@@ -129,6 +137,7 @@ export function ritoDesmatamentoVazio(): RitoDesmatamento {
     outrasNoImovel: { resposta: "nao_apurado", areaHa: null },
     fonteAreas: "",
     veredaAreaUmida: c(),
+    appEmNascente: c(),
     reincidencia: c(),
     fraudeDocumental: c(),
     quebraEmbargo: c(),
@@ -261,6 +270,8 @@ export function exemploSupressao91(): Caso {
   caso.danoMoral.referencia.classes = [{ id: "fora", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];
   caso.danoMoral.referencia.fv = 1;
   caso.danoMoral.referencia.fi = 1;
+  // O exemplo reproduz os números da nota, que corrige os custos da Portaria até setembro de 2026 (fator 1,201). Em caso novo, a correção vai ao último IPCA divulgado.
+  caso.correcaoCustos = { mesFinal: "2026-09", indiceFinal: 7695.82 };
   return caso;
 }
 
@@ -283,6 +294,8 @@ export function exemploRevisao92(): Caso {
       trocaTecnica: { nova: null, custoPorHa: null, motivo: "" },
     },
   ];
+  // O exemplo reproduz os números da nota, que corrige os custos da Portaria até setembro de 2026 (fator 1,201). Em caso novo, a correção vai ao último IPCA divulgado.
+  caso.correcaoCustos = { mesFinal: "2026-09", indiceFinal: 7695.82 };
   return caso;
 }
 

@@ -8,16 +8,20 @@ describe("Tabelas de triagem", () => {
 
   it("valores conferem com o Quadro A7 da NT 026/2026", () => {
     const valor = (tabela: Exclude<keyof typeof TABELAS, "vtn" | "series">, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
-    // Portaria Ibama nº 118/2022 corrigida pelo IPCA (7.695,82 ÷ 6.407,93); a NT 026/2026 arredonda ao real (Quadro A7).
-    const fator = 7695.82 / 6407.93;
-    const base: [string, number, number][] = [["plantio.savanica", 16132.5, 19375], ["semeadura.savanica", 15561, 18689], ["conducao.savanica", 1580.5, 1898], ["plantio.florestal", 15106, 18142], ["semeadura.florestal", 17948.5, 21556], ["conducao.florestal", 2905, 3489]];
+    // Portaria Ibama nº 118/2022 corrigida pelo IPCA até o último mês da série (nov/2026: 7.734,33 ÷ 6.407,93); a NT 026/2026 arredonda ao real (Quadro A7).
+    const fator = 7734.33 / 6407.93;
+    const base: [string, number, number][] = [["plantio.savanica", 16132.5, 19472], ["semeadura.savanica", 15561, 18782], ["conducao.savanica", 1580.5, 1908], ["plantio.florestal", 15106, 18233], ["semeadura.florestal", 17948.5, 21664], ["conducao.florestal", 2905, 3506]];
     for (const [id, portaria, quadroA7] of base) {
       const item = TABELAS.custos.itens.find((i) => i.id === id)!;
       expect((item as { valorPortaria?: number }).valorPortaria).toBe(portaria);
       expect(item.valor).toBe(Math.round(portaria * fator * 100) / 100);
       expect(Math.round(item.valor as number)).toBe(quadroA7);
     }
-    expect(TABELAS.custos.correcao).toEqual(expect.objectContaining({ indiceInicial: 6407.93, indiceFinal: 7695.82, mesInicial: "2022-10", mesFinal: "2026-09" }));
+    expect(TABELAS.custos.correcao).toEqual(expect.objectContaining({ indiceInicial: 6407.93, indiceFinal: 7734.33, mesInicial: "2022-10", mesFinal: "2026-11" }));
+    // D.4: a correção vai até o último mês do IPCA da série embutida; rode scripts/atualizar-custos.mjs depois de atualizar as séries.
+    expect(TABELAS.custos.correcao?.mesFinal).toBe(TABELAS.series.ipcaIndice.atualizadoAte);
+    expect(TABELAS.custos.correcao?.indiceFinal).toBe(TABELAS.series.ipcaIndice.valores[TABELAS.series.ipcaIndice.atualizadoAte]);
+    expect(TABELAS.custos.versao).toContain("2026-11");
     expect(valor("estoques", "cerrado_denso_tipico_ralo")).toBe(39.92);
     expect(valor("estoques", "cerradao")).toBe(49.76);
     expect(valor("estoques", "mata_ciliar_galeria")).toBe(98.27);

@@ -121,8 +121,8 @@
    ""
   ],
   "correcaoCustos.indiceFinal": [
-   "condiciona parcela",
-   "avisos"
+   "sem efeito nos exemplos",
+   ""
   ],
   "correcaoCustos.mesFinal": [
    "condiciona parcela",
@@ -220,6 +220,30 @@
    "entra na conta",
    ""
   ],
+  "viabilidade.conversao.clima.converter": [
+   "só registra",
+   ""
+  ],
+  "viabilidade.conversao.clima.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "viabilidade.conversao.compensacao.converter": [
+   "só registra",
+   ""
+  ],
+  "viabilidade.conversao.compensacao.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "viabilidade.conversao.dano_moral.converter": [
+   "só registra",
+   ""
+  ],
+  "viabilidade.conversao.dano_moral.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "viabilidade.justificativa": [
    "sem efeito nos exemplos",
    ""
@@ -294,6 +318,10 @@
   ],
   "pacote.usoAtual": [
    "entra na conta",
+   ""
+  ],
+  "rito.appEmNascente": [
+   "sem efeito nos exemplos",
    ""
   ],
   "rito.areaAppHa": [
@@ -476,6 +504,106 @@
    "sem efeito nos exemplos",
    ""
   ],
+  "orcamentos.compensacao.art": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.fonte": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "orcamentos.compensacao.incluiManutencaoMonitoramento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.insumosProprios": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.orcamentoTerceiro": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.quadroA7PorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.referenciaRegional": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.art": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.fonte": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "orcamentos.recuperacao.incluiManutencaoMonitoramento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.insumosProprios": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.orcamentoTerceiro": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.quadroA7PorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.referenciaRegional": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.afastar": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "danoMoral.afastamento.documento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.foraBiomaDoArt225": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.hipotese": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.naoSoRecomposicao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.semFimEconomico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "danoMoral.contribuicaoCausal": [
    "só registra",
    ""
@@ -543,6 +671,14 @@
   "danoMoral.referencia.pisoReais": [
    "entra na conta",
    ""
+  ],
+  "danoMoral.referencia.reducao.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.referencia.reducao.valor": [
+   "condiciona parcela",
+   "avisos"
   ],
   "danoMoral.situacaoSocioeconomica": [
    "só registra",
@@ -822,6 +958,34 @@
    "entra na conta",
    ""
   ],
+  "danoMoral.afastamento.afastar": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "danoMoral.afastamento.documento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.foraBiomaDoArt225": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.hipotese": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.naoSoRecomposicao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.semFimEconomico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "danoMoral.circunstancias.adesao": [
    "só registra",
    ""
@@ -1051,8 +1215,8 @@
    ""
   ],
   "compensacao.correcao.indiceFinal": [
-   "condiciona parcela",
-   "avisos"
+   "entra na conta",
+   ""
   ],
   "compensacao.correcao.mesFinal": [
    "condiciona parcela",
@@ -1340,6 +1504,34 @@
    "entra na conta",
    ""
   ],
+  "danoMoral.afastamento.afastar": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "danoMoral.afastamento.documento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.foraBiomaDoArt225": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.hipotese": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.motivacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.naoSoRecomposicao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.afastamento.semFimEconomico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "danoMoral.circunstancias.adesao": [
    "só registra",
    ""
@@ -1601,8 +1793,8 @@
    ""
   ],
   "compensacao.correcao.indiceFinal": [
-   "condiciona parcela",
-   "avisos"
+   "entra na conta",
+   ""
   ],
   "compensacao.correcao.mesFinal": [
    "condiciona parcela",

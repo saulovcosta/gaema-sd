@@ -4,7 +4,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-173 campos.
+207 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | autorizacaoPosterior.conferida | Como recuperar |  |  |  | manter |
 | autorizacaoPosterior.data | Como recuperar |  | sim |  | manter |
 | autorizacaoPosterior.documento | Como recuperar |  |  |  | manter |
-| correcaoCustos.indiceFinal | Como recuperar |  | sim |  | ocultar no modo completo (substituição das séries) |
+| correcaoCustos.indiceFinal | Como recuperar |  |  |  | ocultar no modo completo (substituição das séries) |
 | correcaoCustos.mesFinal | Como recuperar |  | sim |  | ocultar no modo completo (substituição das séries) |
 | recuperacao.custoPorHa | Como recuperar | sim |  |  | manter |
 | recuperacao.monitoramento | Como recuperar | sim |  |  | manter |
@@ -63,6 +63,12 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | conferencia.valorTerra | Conferência | sim |  |  | manter |
 | conferencia.vExcluiEmissao | Conferência | sim |  |  | manter |
 | viabilidade.caixaDocumentado | Conferência | sim |  |  | mover para a ficha |
+| viabilidade.conversao.clima.converter | Conferência |  |  | sim | manter (só descreve) |
+| viabilidade.conversao.clima.motivacao | Conferência |  |  |  | manter |
+| viabilidade.conversao.compensacao.converter | Conferência |  |  | sim | manter (só descreve) |
+| viabilidade.conversao.compensacao.motivacao | Conferência |  |  |  | manter |
+| viabilidade.conversao.dano_moral.converter | Conferência |  |  | sim | manter (só descreve) |
+| viabilidade.conversao.dano_moral.motivacao | Conferência |  |  |  | manter |
 | viabilidade.justificativa | Conferência |  |  |  | ocultar no modo completo (ficha) |
 | viabilidade.limiteAlterado | Conferência | sim |  |  | ocultar no modo completo (ficha) |
 | marcos.fonteT0 | Desde quando |  |  | sim | fundir em "Fonte e prova" do passo |
@@ -82,6 +88,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | pacote.prePrecificar | Faixa e atribuição |  |  |  | manter |
 | pacote.quadroA5 | Faixa e atribuição |  |  |  | manter |
 | pacote.usoAtual | Faixa e atribuição | sim |  |  | manter |
+| rito.appEmNascente | Faixa e atribuição |  |  |  | manter |
 | rito.areaAppHa | Faixa e atribuição | sim |  |  | manter |
 | rito.areaIrregularImovelHa | Faixa e atribuição |  |  | sim | retirar (substituído pela pergunta sobre outras supressões; lido em arquivo antigo) |
 | rito.areaReservaLegalHa | Faixa e atribuição |  |  | sim | manter (só descreve) |
@@ -127,6 +134,31 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | fitofisionomia.descricao | Onde e quanto |  |  | sim | ocultar quando a fitofisionomia estiver selecionada |
 | fitofisionomia.formacao | Onde e quanto |  |  |  | manter |
 | fitofisionomia.id | Onde e quanto |  |  |  | manter |
+| orcamentos.compensacao.art | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.fonte | orcamentos |  | sim |  | fundir em "Fonte e prova" do passo |
+| orcamentos.compensacao.incluiManutencaoMonitoramento | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.insumosProprios | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.orcamentoTerceiro | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.prazoAnos | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.quadroA7PorHa | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.referenciaRegional | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.responsavelTecnico | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.art | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.fonte | orcamentos |  | sim |  | fundir em "Fonte e prova" do passo |
+| orcamentos.recuperacao.incluiManutencaoMonitoramento | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.insumosProprios | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.orcamentoTerceiro | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.prazoAnos | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.quadroA7PorHa | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.referenciaRegional | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.responsavelTecnico | orcamentos |  |  |  | manter |
+| danoMoral.afastamento.afastar | Proveito e dano moral |  | sim |  | manter |
+| danoMoral.afastamento.documento | Proveito e dano moral |  |  |  | manter |
+| danoMoral.afastamento.foraBiomaDoArt225 | Proveito e dano moral |  |  |  | manter |
+| danoMoral.afastamento.hipotese | Proveito e dano moral |  |  |  | manter |
+| danoMoral.afastamento.motivacao | Proveito e dano moral |  |  |  | manter |
+| danoMoral.afastamento.naoSoRecomposicao | Proveito e dano moral |  |  |  | manter |
+| danoMoral.afastamento.semFimEconomico | Proveito e dano moral |  |  |  | manter |
 | danoMoral.contribuicaoCausal | Proveito e dano moral |  |  | sim | manter (só descreve) |
 | danoMoral.dataBase | Proveito e dano moral |  |  |  | manter |
 | danoMoral.extensaoPerenidade | Proveito e dano moral |  |  | sim | manter (só descreve) |
@@ -144,6 +176,8 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | danoMoral.referencia.fi | Proveito e dano moral | sim |  |  | mover para a ficha |
 | danoMoral.referencia.fv | Proveito e dano moral | sim |  |  | mover para a ficha |
 | danoMoral.referencia.pisoReais | Proveito e dano moral | sim |  |  | mover para a ficha |
+| danoMoral.referencia.reducao.motivacao | Proveito e dano moral |  |  |  | mover para a ficha |
+| danoMoral.referencia.reducao.valor | Proveito e dano moral |  | sim |  | mover para a ficha |
 | danoMoral.situacaoSocioeconomica | Proveito e dano moral |  |  | sim | manter (só descreve) |
 | danoMoral.valorArbitrado | Proveito e dano moral | sim |  |  | manter |
 | dissuasao.anos | Proveito e dano moral |  |  |  | mover para a ficha |
@@ -184,7 +218,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-113 campos.
+120 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -220,6 +254,13 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | clima.ganhoAdicional.tCO2 | Clima |  | sim |  | manter |
 | clima.preco | Clima | sim |  |  | manter |
 | clima.remocoesTCO2 | Clima | sim |  |  | manter |
+| danoMoral.afastamento.afastar | Dano moral e conciliação |  | sim |  | manter |
+| danoMoral.afastamento.documento | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.foraBiomaDoArt225 | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.hipotese | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.motivacao | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.naoSoRecomposicao | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.semFimEconomico | Dano moral e conciliação |  |  |  | manter |
 | danoMoral.circunstancias.adesao | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.circunstancias.apoioCombate | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.circunstancias.comunicacao | Dano moral e conciliação |  |  | sim | manter (só descreve) |
@@ -277,7 +318,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | proveito.medida | Proveito e custos |  |  |  | manter |
 | proveito.prova | Proveito e custos |  |  |  | manter |
 | proveito.valor | Proveito e custos |  |  |  | manter |
-| compensacao.correcao.indiceFinal | Recuperar e compensar |  | sim |  | ocultar no modo completo (substituição das séries) |
+| compensacao.correcao.indiceFinal | Recuperar e compensar | sim |  |  | ocultar no modo completo (substituição das séries) |
 | compensacao.correcao.mesFinal | Recuperar e compensar |  | sim |  | ocultar no modo completo (substituição das séries) |
 | compensacao.custoPorHa | Recuperar e compensar | sim |  |  | manter |
 | compensacao.forma | Recuperar e compensar |  |  | sim | manter (só descreve) |
@@ -304,7 +345,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-135 campos.
+142 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -356,6 +397,13 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | clima.contaCarbono.protecaoPermanente | Clima |  |  | sim | manter (só descreve) |
 | clima.estoqueC | Clima | sim |  |  | manter |
 | clima.preco | Clima | sim |  |  | manter |
+| danoMoral.afastamento.afastar | Dano moral e conciliação |  | sim |  | manter |
+| danoMoral.afastamento.documento | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.foraBiomaDoArt225 | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.hipotese | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.motivacao | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.naoSoRecomposicao | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.afastamento.semFimEconomico | Dano moral e conciliação |  |  |  | manter |
 | danoMoral.circunstancias.adesao | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.circunstancias.appLeito | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.circunstancias.cavaAbandonada | Dano moral e conciliação |  |  | sim | manter (só descreve) |
@@ -421,7 +469,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | cavaAlagada.estabilidadeMargens | Recuperar e compensar |  |  |  | manter |
 | cavaAlagada.seguranca | Recuperar e compensar |  |  |  | manter |
 | cavaAlagada.semContaminacaoLencol | Recuperar e compensar |  |  |  | manter |
-| compensacao.correcao.indiceFinal | Recuperar e compensar |  | sim |  | ocultar no modo completo (substituição das séries) |
+| compensacao.correcao.indiceFinal | Recuperar e compensar | sim |  |  | ocultar no modo completo (substituição das séries) |
 | compensacao.correcao.mesFinal | Recuperar e compensar |  | sim |  | ocultar no modo completo (substituição das séries) |
 | compensacao.custoPorHa | Recuperar e compensar | sim |  |  | manter |
 | compensacao.forma | Recuperar e compensar |  |  | sim | manter (só descreve) |

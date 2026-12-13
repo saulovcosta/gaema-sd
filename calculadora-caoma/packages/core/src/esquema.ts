@@ -6,12 +6,14 @@
  *
  * Importar um arquivo antigo produz o mesmo resultado que o caso equivalente no formato atual.
  */
+import { normalizarOrcamentoFonte } from "./orcamento";
 import { deducaoVazia, TIPOS_DEDUCAO, type DeducaoOutraEsfera, type TipoDeducao } from "./apoio";
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
 import type { CompensacaoModulo, CorrecaoIpca, ParteTecnica, RestauracaoAtiva } from "./apoio";
 import type { PacoteCaso } from "./pacote";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
+import { normalizarAfastamento, normalizarReducao } from "./danoMoral";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
 import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
 
@@ -155,11 +157,22 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   for (const k of ["adesaoVoluntaria", "isolamento60dias", "carRetificado", "compensacaoPrimeiroAno"] as const) ref.conduta[k] = ref.conduta[k] === true;
   c.pacote = normalizarPacote(c.pacote);
   ref.pisoReais = normalizarParametro(ref.pisoReais);
+  ref.reducao = normalizarReducao(ref.reducao);
+  c.danoMoral.afastamento = normalizarAfastamento(c.danoMoral.afastamento);
   for (const k of ["areaAppHa", "areaReservaLegalHa", "areaSemAutorizacaoHa", "areaIrregularImovelHa"] as const) c.rito[k] = numeroOuNulo(c.rito[k]);
   c.rito.outrasNoImovel = { resposta: escolher(c.rito.outrasNoImovel?.resposta, ["sim", "nao", "nao_apurado"] as const, "nao_apurado"), areaHa: numeroOuNulo(c.rito.outrasNoImovel?.areaHa) };
+  if (!ehObjeto((c.rito as unknown as Objeto).appEmNascente)) (c.rito as unknown as Objeto).appEmNascente = { resposta: "nao_apurado", evidencia: "" };
   normalizarCircunstancias(c.rito);
   c.viabilidade.caixaDocumentado = normalizarParametro(c.viabilidade.caixaDocumentado);
   c.viabilidade.limiteAlterado = numeroOuNulo(c.viabilidade.limiteAlterado);
+  {
+    const cv = ehObjeto((c.viabilidade as unknown as Objeto).conversao) ? ((c.viabilidade as unknown as Objeto).conversao as Objeto) : {};
+    const um = (k: string): { converter: boolean; motivacao: string } => {
+      const o = ehObjeto(cv[k]) ? (cv[k] as Objeto) : {};
+      return { converter: o.converter === true, motivacao: typeof o.motivacao === "string" ? o.motivacao : "" };
+    };
+    c.viabilidade.conversao = { dano_moral: um("dano_moral"), compensacao: um("compensacao"), clima: um("clima") };
+  }
   c.modo = escolher(c.modo, ["triagem", "completo"] as const, "triagem");
   c.evento = escolher(c.evento, ["supressao", "incendio"] as const, "supressao");
   c.area.hectares = numeroOuNulo(c.area.hectares);
@@ -176,6 +189,8 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.correcaoCustos = normalizarCorrecao(dados.correcaoCustos);
   normalizarAtualizacao(c);
   c.recuperacao.projetoAprovado = normalizarProjeto(c.recuperacao.projetoAprovado);
+  const orc = ehObjeto((dados as Objeto).orcamentos) ? ((dados as Objeto).orcamentos as Objeto) : {};
+  c.orcamentos = { recuperacao: normalizarOrcamentoFonte(orc.recuperacao), compensacao: normalizarOrcamentoFonte(orc.compensacao) };
   c.dissuasao.arrendamentoPorHaAno = normalizarParametro(c.dissuasao.arrendamentoPorHaAno);
   c.dissuasao.anos = numeroOuNulo(c.dissuasao.anos);
   c.recuperacao.tecnicas = normalizarTecnicas((c.recuperacao as unknown as Objeto).tecnicas);
@@ -440,6 +455,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   8: (v8: Objeto): Objeto => ({ ...v8 }),
   // 9 → 10 (versão 1.5.1): Selic até 29/08/2024 e juros do proveito na atualização; o molde os preenche.
   9: (v9: Objeto): Objeto => ({ ...v9 }),
+  // 10 → 11 (versão 1.5.2): redução motivada e afastamento do dano moral coletivo; fonte do orçamento; excedente por parcela.
+  10: (v10: Objeto): Objeto => ({ ...v10 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -548,6 +565,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   numerosOuNulo(c.rito, ["areaCumulativaHa"]);
   numerosOuNulo(c.clima.ganhoAdicional, ["tCO2"]);
   numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
+  c.danoMoral.afastamento = normalizarAfastamento(c.danoMoral.afastamento);
   numerosOuNulo(c, ["multaInformada"]);
   c.datas.fogo = textoOuNulo(c.datas.fogo);
   c.datas.acordo = textoOuNulo(c.datas.acordo);
@@ -595,6 +613,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   numerosOuNulo(c.clima.contaCarbono, ["fixacaoPrevistaTCO2"]);
   numerosOuNulo(c.atribuicao, ["supressaoAppHa", "supressaoSemAutorizacaoHa"]);
   numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
+  c.danoMoral.afastamento = normalizarAfastamento(c.danoMoral.afastamento);
   numerosOuNulo(c, ["multaInformada"]);
   c.datas.inicioLavra = textoOuNulo(c.datas.inicioLavra);
   c.datas.acordo = textoOuNulo(c.datas.acordo);

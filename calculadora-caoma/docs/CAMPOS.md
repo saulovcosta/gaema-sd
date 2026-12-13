@@ -34,7 +34,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | autorizacaoPosterior.conferida | Como recuperar | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | autorizacaoPosterior.data | Como recuperar | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | manter |
 | autorizacaoPosterior.documento | Como recuperar | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
-| correcaoCustos.indiceFinal | Como recuperar | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
+| correcaoCustos.indiceFinal | Como recuperar | Desmatamento (NT 026/2026) | sem efeito nos exemplos | ocultar no modo completo (substituição das séries) |
 | correcaoCustos.mesFinal | Como recuperar | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
 | recuperacao.custoPorHa | Como recuperar | Desmatamento (NT 026/2026) | entra na conta | manter |
 | recuperacao.monitoramento | Como recuperar | Desmatamento (NT 026/2026) | entra na conta | manter |
@@ -59,6 +59,12 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | conferencia.valorTerra | Conferência | Desmatamento (NT 026/2026) | entra na conta | manter |
 | conferencia.vExcluiEmissao | Conferência | Desmatamento (NT 026/2026) | entra na conta | manter |
 | viabilidade.caixaDocumentado | Conferência | Desmatamento (NT 026/2026) | entra na conta | mover para a ficha |
+| viabilidade.conversao.clima.converter | Conferência | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
+| viabilidade.conversao.clima.motivacao | Conferência | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| viabilidade.conversao.compensacao.converter | Conferência | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
+| viabilidade.conversao.compensacao.motivacao | Conferência | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| viabilidade.conversao.dano_moral.converter | Conferência | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
+| viabilidade.conversao.dano_moral.motivacao | Conferência | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | viabilidade.justificativa | Conferência | Desmatamento (NT 026/2026) | sem efeito nos exemplos | ocultar no modo completo (ficha) |
 | viabilidade.limiteAlterado | Conferência | Desmatamento (NT 026/2026) | entra na conta | ocultar no modo completo (ficha) |
 | marcos.fonteT0 | Desde quando | Desmatamento (NT 026/2026) | só registra | fundir em "Fonte e prova" do passo |
@@ -78,6 +84,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | pacote.prePrecificar | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.quadroA5 | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.usoAtual | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
+| rito.appEmNascente | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | rito.areaAppHa | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.areaIrregularImovelHa | Faixa e atribuição | Desmatamento (NT 026/2026) | só registra | retirar (substituído pela pergunta sobre outras supressões; lido em arquivo antigo) |
 | rito.areaReservaLegalHa | Faixa e atribuição | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
@@ -123,6 +130,31 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | fitofisionomia.descricao | Onde e quanto | Desmatamento (NT 026/2026) | só registra | ocultar quando a fitofisionomia estiver selecionada |
 | fitofisionomia.formacao | Onde e quanto | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | fitofisionomia.id | Onde e quanto | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.art | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.fonte | orcamentos | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | fundir em "Fonte e prova" do passo |
+| orcamentos.compensacao.incluiManutencaoMonitoramento | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.insumosProprios | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.orcamentoTerceiro | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.prazoAnos | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.quadroA7PorHa | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.referenciaRegional | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.responsavelTecnico | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.art | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.fonte | orcamentos | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | fundir em "Fonte e prova" do passo |
+| orcamentos.recuperacao.incluiManutencaoMonitoramento | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.insumosProprios | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.orcamentoTerceiro | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.prazoAnos | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.quadroA7PorHa | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.referenciaRegional | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.responsavelTecnico | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.afastar | Proveito e dano moral | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | manter |
+| danoMoral.afastamento.documento | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.foraBiomaDoArt225 | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.hipotese | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.motivacao | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.naoSoRecomposicao | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.semFimEconomico | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | danoMoral.contribuicaoCausal | Proveito e dano moral | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | danoMoral.dataBase | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | danoMoral.extensaoPerenidade | Proveito e dano moral | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
@@ -140,6 +172,8 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | danoMoral.referencia.fi | Proveito e dano moral | Desmatamento (NT 026/2026) | entra na conta | mover para a ficha |
 | danoMoral.referencia.fv | Proveito e dano moral | Desmatamento (NT 026/2026) | entra na conta | mover para a ficha |
 | danoMoral.referencia.pisoReais | Proveito e dano moral | Desmatamento (NT 026/2026) | entra na conta | mover para a ficha |
+| danoMoral.referencia.reducao.motivacao | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | mover para a ficha |
+| danoMoral.referencia.reducao.valor | Proveito e dano moral | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | mover para a ficha |
 | danoMoral.situacaoSocioeconomica | Proveito e dano moral | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | danoMoral.valorArbitrado | Proveito e dano moral | Desmatamento (NT 026/2026) | entra na conta | manter |
 | dissuasao.anos | Proveito e dano moral | Desmatamento (NT 026/2026) | sem efeito nos exemplos | mover para a ficha |
@@ -209,6 +243,13 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | clima.ganhoAdicional.tCO2 | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | clima.preco | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | clima.remocoesTCO2 | Clima | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
+| danoMoral.afastamento.afastar | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
+| danoMoral.afastamento.documento | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.foraBiomaDoArt225 | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.hipotese | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.motivacao | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.naoSoRecomposicao | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.semFimEconomico | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | danoMoral.circunstancias.adesao | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | danoMoral.circunstancias.apoioCombate | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | danoMoral.circunstancias.comunicacao | Dano moral e conciliação | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
@@ -266,7 +307,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | proveito.medida | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | proveito.prova | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | proveito.valor | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
-| compensacao.correcao.indiceFinal | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
+| compensacao.correcao.indiceFinal | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | compensacao.correcao.mesFinal | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
 | compensacao.custoPorHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | compensacao.forma | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
@@ -338,6 +379,13 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | clima.contaCarbono.protecaoPermanente | Clima | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | clima.estoqueC | Clima | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | clima.preco | Clima | Mineração ilegal (NT 028/2026) | entra na conta | manter |
+| danoMoral.afastamento.afastar | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | manter |
+| danoMoral.afastamento.documento | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.foraBiomaDoArt225 | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.hipotese | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.motivacao | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.naoSoRecomposicao | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| danoMoral.afastamento.semFimEconomico | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | danoMoral.circunstancias.adesao | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | danoMoral.circunstancias.appLeito | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | danoMoral.circunstancias.cavaAbandonada | Dano moral e conciliação | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
@@ -403,7 +451,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | cavaAlagada.estabilidadeMargens | Recuperar e compensar | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | cavaAlagada.seguranca | Recuperar e compensar | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | cavaAlagada.semContaminacaoLencol | Recuperar e compensar | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
-| compensacao.correcao.indiceFinal | Recuperar e compensar | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
+| compensacao.correcao.indiceFinal | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | ocultar no modo completo (substituição das séries) |
 | compensacao.correcao.mesFinal | Recuperar e compensar | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | ocultar no modo completo (substituição das séries) |
 | compensacao.custoPorHa | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | compensacao.forma | Recuperar e compensar | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
