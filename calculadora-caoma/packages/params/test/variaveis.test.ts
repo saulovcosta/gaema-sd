@@ -56,7 +56,7 @@ const ATIVA = (areaLesadaHa: number, areaReceptoraHa: number): RestauracaoAtiva 
 
 /** Só identificam o arquivo; não são entradas do cálculo. */
 /** compensacao.contabilidade: desde a versão 1.4.0 decorre da proteção permanente, sem escolha na tela. */
-const SEM_EFEITO_ESPERADO = new Set(["schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade"]);
+const SEM_EFEITO_ESPERADO = new Set(["orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade"]);
 
 function saida(caso: Caso): string {
   const c = caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso;
@@ -180,6 +180,10 @@ function situacoes(): { nome: string; caso: Caso }[] {
   orcamento.danoMoral.dataBase = "2026-12-10";
   orcamento.viabilidade.conversao = { dano_moral: { converter: true, motivacao: "decisão hipotética" }, compensacao: { converter: true, motivacao: "decisão hipotética" }, clima: { converter: true, motivacao: "decisão hipotética" } };
 
+  // Sem orçamento de terceiro: vale o maior entre a referência regional e o Quadro A7.
+  const semTerceiro = clonarCaso(orcamento);
+  semTerceiro.orcamentos.compensacao.orcamentoTerceiro = { valor: null, fonte: "", dataBase: null, tabela: null };
+
   const pacote = exemploSupressao91();
   pacote.conferencia.valorTerra = { valor: 5837, fonte: "NT 026/2026, seção 7.2", dataBase: null, tabela: null };
   pacote.rito.areaSemAutorizacaoHa = 10;
@@ -246,6 +250,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
     { nome: "9.1 com compensação em dinheiro", caso: dinheiro },
     { nome: "9.1 com rito, viabilidade e referência de arbitramento", caso: nt026 },
     { nome: "9.1 com orçamento, custo de terceiro e conversão do excedente", caso: orcamento },
+    { nome: "9.1 com custo em dinheiro pela referência regional e Quadro A7", caso: semTerceiro },
   ];
 }
 

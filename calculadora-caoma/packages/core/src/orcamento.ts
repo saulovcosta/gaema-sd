@@ -71,6 +71,8 @@ export interface CustoEmDinheiro {
   origem: string;
   /** Houve troca do custo próprio por custo de terceiro ou pelo maior entre referência regional e Quadro A7. */
   substituiu: boolean;
+  /** Parâmetros que sustentam o valor, para a memória mostrar fonte e data-base. */
+  base: { nome: string; p: Parametro }[];
 }
 
 /**
@@ -79,12 +81,13 @@ export interface CustoEmDinheiro {
  * entre a referência regional e o Quadro A7.
  */
 export function custoEmDinheiro(o: OrcamentoFonte, custoProprioPorHa: number): { custo: CustoEmDinheiro | null; falta: string | null } {
-  if (!o.insumosProprios) return { custo: { porHa: custoProprioPorHa, origem: "custo informado para a execução", substituiu: false }, falta: null };
-  if (temValor(o.orcamentoTerceiro)) return { custo: { porHa: o.orcamentoTerceiro.valor, origem: "orçamento de terceiro", substituiu: true }, falta: null };
-  const candidatos = [o.referenciaRegional, o.quadroA7PorHa].filter(temValor);
+  if (!o.insumosProprios) return { custo: { porHa: custoProprioPorHa, origem: "custo informado para a execução", substituiu: false, base: [] }, falta: null };
+  if (temValor(o.orcamentoTerceiro)) return { custo: { porHa: o.orcamentoTerceiro.valor, origem: "orçamento de terceiro", substituiu: true, base: [{ nome: "Orçamento de terceiro", p: o.orcamentoTerceiro }] }, falta: null };
+  const rotulados = [{ nome: "Referência regional", p: o.referenciaRegional }, { nome: "Quadro A7", p: o.quadroA7PorHa }].filter((x) => temValor(x.p));
+  const candidatos = rotulados.map((x) => x.p as Parametro & { valor: number });
   if (candidatos.length === 0) return { custo: null, falta: "O orçamento parte de insumos próprios: informe o orçamento de terceiro ou, na falta dele, a referência regional e o Quadro A7 (NT 026/2026, seção 5.4)." };
   const maior = Math.max(...candidatos.map((p) => p.valor));
-  return { custo: { porHa: maior, origem: candidatos.length === 2 ? "maior entre a referência regional e o Quadro A7" : "referência informada", substituiu: true }, falta: null };
+  return { custo: { porHa: maior, origem: candidatos.length === 2 ? "maior entre a referência regional e o Quadro A7" : "referência informada", substituiu: true, base: rotulados }, falta: null };
 }
 
 export function normalizarOrcamentoFonte(x: unknown): OrcamentoFonte {

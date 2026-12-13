@@ -862,7 +862,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       } else if (comp.forma === "dinheiro") {
         const cd = custoEmDinheiro(orcComp, custoComp);
         if (cd.falta) L.erro("compensacao", "orcamento.terceiro", cd.falta, "Seção 5.4");
-        const custoDin = cd.custo ?? { porHa: custoComp, origem: "custo informado", substituiu: false };
+        const custoDin = cd.custo ?? { porHa: custoComp, origem: "custo informado", substituiu: false, base: [] };
         const emEspecie = areaEx.valor * custoComp;
         const emDinheiro = areaEx.valor * custoDin.porHa;
         if (emDinheiro + 0.005 < emEspecie) {
@@ -875,7 +875,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           "R$",
           "área de projeto exigida × custo por hectare da execução por terceiro",
           `${num(areaEx.valor, 2)} × ${reaisUnitario(custoDin.porHa)}`,
-          [entCusto, ...(custoDin.substituiu ? [ent("Custo por hectare da execução por terceiro", reaisUnitario(custoDin.porHa), custoDin.origem)] : [])],
+          [entCusto, ...(custoDin.substituiu ? [ent("Custo por hectare da execução por terceiro", reaisUnitario(custoDin.porHa), custoDin.origem), ...custoDin.base.map((x) => entP(x.nome, x.p, reaisUnitario(x.p.valor ?? 0)))] : [])],
           SECOES.conversao,
           "Quem não executa não paga menos: em dinheiro vale o custo da execução por terceiro, sem abatimento de insumos próprios (NT 026/2026, seção 5.4). Conversão pelo custo da compensação, e não pelo valor dos serviços. O orçamento completo inclui terra ou servidão, implantação, manutenção, monitoramento e margem de risco.",
         );
