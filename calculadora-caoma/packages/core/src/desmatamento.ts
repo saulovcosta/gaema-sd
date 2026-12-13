@@ -141,7 +141,6 @@ export function atribuicaoDesmatamento(caso: Caso): ResultadoAtribuicao {
     },
     [
       REGRA_SOMA_RITO,
-      "A Regional também atua na adequação ambiental de imóveis acima de quatro módulos fiscais quanto à reserva legal a partir de 20 ha e às áreas de preservação permanente a partir de 5 ha (Resolução CPJ nº 003/2026, art. 3º, II); a calculadora não colhe esse dado.",
     ],
   );
 }

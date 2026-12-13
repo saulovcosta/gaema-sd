@@ -437,9 +437,9 @@ try {
   await irAoPasso(page, "Como recuperar");
   await grupo(page, "Técnica indicada pelo diagnóstico").getByRole("checkbox", { name: /^Condução da regeneração natural/ }).check();
   const custo = grupo(page, "Custo da recuperação por hectare");
-  conferir("triagem: custo da condução vem da tabela (1.898,15, Portaria corrigida pelo IPCA)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1898,15"));
+  conferir("triagem: custo da condução vem da tabela (1.907,65, Portaria corrigida pelo IPCA)", await aguardarValor(custo.getByLabel("Valor", { exact: true }), "1907,65"));
   conferir("simples: padrão marcado, sem campo de fonte (a fonte aparece em letra pequena)", (await custo.getByLabel("Fonte do valor").count()) === 0 && /Padrão das notas/.test(await custo.innerText()));
-  conferir("triagem: mostra tabela e versão", /custos-portaria-118-ipca, versão 2026\.12-ipca-2026-09/.test(await custo.innerText()));
+  conferir("triagem: mostra tabela e versão", /custos-portaria-118-ipca, versão 2026\.12-ipca-2026-11/.test(await custo.innerText()));
   await custo.getByLabel("Valor", { exact: true }).fill("2000");
   conferir("simples: trocar o padrão abre o campo de fonte", (await custo.getByLabel("Fonte do valor").count()) === 1);
   await custo.getByLabel("Fonte do valor").fill("Orçamento do caso (teste)");

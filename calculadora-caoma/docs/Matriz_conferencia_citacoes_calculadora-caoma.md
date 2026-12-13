@@ -235,3 +235,16 @@ Limite: conferência feita por agente de IA. Não equivale a revisão humana nem
 
 Pesquisa no Jusratio (13/12/2026): 1 pesquisa Pro, autorizada pelo usuário, para conferir o REsp 1.795.982/SP e procurar precedente posterior ou contrário. Trouxe o Tema Repetitivo 1.368, que reafirma a tese em precedente obrigatório, e o AgInt no AREsp 2.995.256/BA. Não trouxe precedente em sentido contrário no STJ. Observação: a ementa do Tema 1.368 diz que o REsp 1.795.982/SP foi publicado "no DJe de 22/10/2024"; o SCON do STJ registra DJe de 23/10/2024, data usada na calculadora.
 
+
+## 10. Versão 1.5.2 (13/12/2026)
+
+Conferência feita por programa contra as três notas técnicas na versão de 13/12/2026, extraídas em texto na sessão (as notas não ficam no repositório).
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Frases apresentadas como literais das notas (`simples.ts`, `pacote.ts`) | 10 | 10 idênticas após normalizar espaços e caracteres tipográficos; nenhuma frase foi alterada para passar em varredura |
+| Quadro A13 da ficha, 10 linhas | 40 células | 40 idênticas; limite: o itálico de "propter rem" não é reproduzido (o gerador não suporta itálico em célula) |
+| AgInt no AREsp 2.995.256/BA | 1 | citado na regra "corte entre regimes" do "Sobre" com os dados da seção 8 desta matriz (Quarta Turma, relatora Min. Maria Isabel Gallotti, julgado em 01/06/2026); não foi reaberto no portal do STJ nesta rodada |
+| Fonte do preço do carbono (Quadro A7) | 1 | "convertido pelo câmbio PTAX da data do evento", conforme o pedido e a nota; valores de nov/2026 gerados por `scripts/atualizar-custos.mjs` |
+
+Limites: nenhuma citação jurisprudencial nova entrou na 1.5.2 além do AgInt já registrado; a Súmula 362 do STJ aparece na frase do dano moral coletivo apenas como a nota a traz, sem conferência nova no portal do STJ. Conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

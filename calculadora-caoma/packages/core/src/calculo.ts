@@ -1311,7 +1311,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       fazerParcelas.map((n) => num(n.valor, 0)).join(" + "),
       [],
       SECOES.acordo,
-      "Custo da recuperação e da compensação executadas pelo responsável: serve de base para a garantia e não se soma à pecúnia como se fosse pagamento.",
+      "Serve de base para a garantia, fora da pecúnia.",
     );
     const pecuniaComum: Numero[] = [];
     if (comp.forma === "dinheiro") pecuniaComum.push(compensacao.custoProjeto);

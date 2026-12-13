@@ -492,3 +492,12 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Complemento (13/12/2026): corte entre regimes em 30/08/2024 (Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, art. 8º, parágrafo único). Até 29/08/2024, Selic sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368 e REsp 1.795.982/SP, conferidos no site do STJ; intervalo só de juros como no AgInt no AREsp 2.995.256/BA), porque a convenção anterior superava a Selic em 10,24% num evento de 2020. Esquemas: desmatamento 10, incêndio 8, mineração 7. Botões só para endereços conferidos; o SGS ficou como caminho escrito.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
+
+## DEC-051 — Calculadora CAOMA, versão 1.5.2: dano moral coletivo, orçamento por fonte e textos (13/12/2026)
+
+- Proveniência: pedido de 13/12/2026 com as NT 026, 027 e 028/2026 na versão de 13/12/2026; as notas prevalecem sobre o pedido.
+- Dano moral coletivo: piso de metade da referência; r = conduta até 0,25 + redução motivada até 0,15, total até 0,40; afastamento motivado; Súmula 362 do STJ. Nenhuma parcela material com redução.
+- Orçamento por fonte (projeto aprovado, orçamento local, referência regional, Quadro A7); compensação em dinheiro nunca abaixo do esforço em espécie.
+- Faixa 1 aceita APP até 2 ha fora de nascente. Excedente só se converte por decisão motivada, por parcela; o proveito nunca converte. Clima pendente em reais.
+- Esquemas: desmatamento 11, incêndio 9, mineração 8. Memória do 9.1 com 13 páginas; limite do teste J7 ajustado para 13, registrado como pergunta ao CAOMA.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

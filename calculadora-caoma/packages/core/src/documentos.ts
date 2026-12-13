@@ -145,7 +145,7 @@ export function fechar(doc: Documento, meta: MetaDocumento): Documento {
     ...doc,
     subtitulo: linhas[0] ? `${linhas[0]} · ${doc.subtitulo}` : doc.subtitulo,
     rodapeLinhas: linhas.length ? linhas : [`${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}`],
-    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
+    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
   };
 }
 
@@ -377,7 +377,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   );
 
   b.push(h(3, "A.2. Referência, meta, atributo e indicador"));
-  b.push(p(`Trajetória provável sem o evento, condição anterior e meta tecnicamente exigível do projeto (Anexo II, quesitos "c", "f" e "h"); atributo medido, indicador em unidade original, valor de referência, valor observado, método de normalização e incerteza (quesito "e"): ${NAO_COLETADO} A calculadora trabalha com um atributo por caso: o cálculo se dimensiona pelo atributo mais lento, e hectares-ano de atributos diferentes não se somam.`));
+  b.push(p(`Trajetória provável sem o evento, condição anterior e meta tecnicamente exigível do projeto (Anexo II, quesitos "c", "f" e "h"); atributo medido, indicador em unidade original, valor de referência, valor observado, método de normalização e incerteza (quesito "e"): ${NAO_COLETADO} O cálculo usa um atributo por caso, o mais lento.`));
 
   b.push(h(3, "A.3. Déficit"));
   b.push(
@@ -407,7 +407,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       p(
         `A perda passada é definitiva e não é alcançada pela revisão, ressalvada a correção de erro material de área, data ou unidade. A perda futura é estimativa, sujeita a revisão nos marcos de verificação. ${
           c.perda.referencia
-            ? "A linha do cenário de recuperação de referência só informa: não gera cobrança nem abatimento."
+            ? "A linha do cenário de referência só informa."
             : "Perda no cenário de recuperação de referência (informativa): não informada no caso."
         }`,
       ),
@@ -420,7 +420,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(h(3, "A.5. Dano residual"));
   if (c.perda) {
     b.push(tabela("Dano residual", ["Linha", "Fórmula", "Conta", "Resultado"], linhasConta([c.perda.residualHaEquivalente])));
-    b.push(p("O dano residual conta-se a partir do fim da recuperação e é confirmado no marco de resultado; a área de projeto que lhe corresponde está no item A.7. Parcela já comprovada: a indicar no termo, conforme a prova. Forma preferencial: compensação ecológica em área equivalente. O carbono cuja emissão foi cobrada na parcela climática fica fora do dano residual."));
+    b.push(p("O dano residual conta-se a partir do fim da recuperação e é confirmado no marco de resultado; a área de projeto que lhe corresponde está no item A.7. Parcela já comprovada: a indicar no termo, conforme a prova. Forma preferencial: compensação ecológica em área equivalente."));
   } else {
     b.push(p("Não calculado: há entradas pendentes."));
   }
