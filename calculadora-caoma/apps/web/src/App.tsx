@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { gravarCaso, lerCaso, prepararSalvamento } from "./armazenamento";
 import { Inicio } from "./inicio";
 import { PASSOS_INCENDIO } from "./incendio-ui";
+import { ModuloDoCaso } from "./selos";
 import { Ligacao } from "./ligacao";
 import { PASSOS_MINERACAO } from "./mineracao-ui";
 import { Palavras } from "./palavras";
@@ -111,6 +112,29 @@ function situacao(avisos: Aviso[], passo: string): "falta" | "atencao" | "ok" {
 
 const TEXTO_SITUACAO = { falta: "falta preencher", atencao: "há avisos", ok: "sem pendências" } as const;
 
+/** Lista dos passos com a situação de cada um: no trilho da tela larga e no menu "Ver todos os passos" do celular. */
+function ListaPassos({ passos, avisos, casoId, atual, situacao: sit, className }: { passos: { id: string; curto: string; depois?: boolean }[]; avisos: Aviso[]; casoId: string; atual: string; situacao: typeof situacao; className?: string }): ReactNode {
+  return (
+    <ol className={className}>
+      {passos.map((p, i) => {
+        const s = sit(avisos, p.id);
+        return (
+          <li key={p.id} className={p.depois ? "depois" : undefined}>
+            <Ligacao casoId={casoId} passo={p.id} atual={p.id === atual} className={`passo-link ${s}`}>
+              <span className="passo-numero" aria-hidden="true">
+                {p.depois ? "+" : i + 1}
+              </span>
+              <span className="passo-nome">{p.curto}</span>
+              <span className="so-leitor">, {TEXTO_SITUACAO[s]}</span>
+              <span className={`marca ${s}`} aria-hidden="true" />
+            </Ligacao>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo }: { config: Config<C, R>; inicial: C; casoId: string; passo: string | null }): ReactNode {
   const [caso, setCaso] = useState<C>(() => config.preparar(inicial));
   const [gravado, setGravado] = useState("");
@@ -149,6 +173,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
   const nome = caso.identificacao.procedimento.trim() || "Caso sem número de procedimento";
 
   return (
+    <ModuloDoCaso.Provider value={config.modulo}>
     <div className="caso" data-modulo={config.modulo}>
       <nav className="trilho" aria-label="Passos do cálculo">
         <div className="trilho-fixo">
@@ -168,24 +193,25 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
           >
             Usar padrões das notas
           </button>
-          <ol>
-            {passos.map((p, i) => {
-              const s = situacao(avisos, p.id);
-              return (
-                <li key={p.id} className={p.depois ? "depois" : undefined}>
-                  <Ligacao casoId={casoId} passo={p.id} atual={p.id === definicao.id} className={`passo-link ${s}`}>
-                    <span className="passo-numero" aria-hidden="true">
-                      {p.depois ? "+" : i + 1}
-                    </span>
-                    <span className="passo-nome">{p.curto}</span>
-                    <span className="so-leitor">, {TEXTO_SITUACAO[s]}</span>
-                    <span className={`marca ${s}`} aria-hidden="true" />
-                  </Ligacao>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="trilho-legenda">
+          <div className="trilho-celular">
+            <p className="trilho-progresso">
+              <strong>{definicao.depois ? "Depois do acordo" : `Passo ${principais.indexOf(definicao) + 1} de ${principais.length}`}</strong>: {definicao.curto}
+            </p>
+            {definicao.depois ? null : (
+              <progress className="trilho-barra" max={principais.length} value={principais.indexOf(definicao) + 1} aria-label={`Passo ${principais.indexOf(definicao) + 1} de ${principais.length}`} />
+            )}
+            <details className="trilho-menu" key={definicao.id}>
+              <summary>Ver todos os passos</summary>
+              <ListaPassos passos={passos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={situacao} />
+              <p className="trilho-legenda">
+                <span className="marca ok" aria-hidden="true" /> sem pendência
+                <span className="marca atencao" aria-hidden="true" /> com aviso
+                <span className="marca falta" aria-hidden="true" /> falta preencher
+              </p>
+            </details>
+          </div>
+          <ListaPassos className="trilho-largo" passos={passos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={situacao} />
+          <p className="trilho-legenda trilho-largo">
             <span className="marca ok" aria-hidden="true" /> sem pendência
             <span className="marca atencao" aria-hidden="true" /> com aviso
             <span className="marca falta" aria-hidden="true" /> falta preencher
@@ -208,7 +234,16 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
           ) : (
             <span />
           )}
-          {proximo ? (
+          {definicao.id === "resultado" ? (
+            <a className="botao" href="#titulo-documentos" onClick={(e) => {
+              e.preventDefault();
+              const alvo = document.getElementById("titulo-documentos");
+              alvo?.scrollIntoView({ block: "start" });
+              alvo?.closest("details")?.setAttribute("open", "");
+            }}>
+              Baixar documentos
+            </a>
+          ) : proximo ? (
             <Ligacao className="botao" casoId={casoId} passo={proximo.id}>
               Avançar<span className="passo-nome">: {proximo.curto}</span>
             </Ligacao>
@@ -219,6 +254,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
         </p>
       </main>
     </div>
+    </ModuloDoCaso.Provider>
   );
 }
 
@@ -324,12 +360,23 @@ export function App(): ReactNode {
             Avançar
           </button>
         </nav>
-        <button type="button" className="topo-link discreto" onClick={() => setPalavras(true)}>
+        <button type="button" className="topo-link discreto topo-largo" onClick={() => setPalavras(true)}>
           Palavras usadas
         </button>
-        <button type="button" className="topo-link discreto" onClick={() => setSobre(true)}>
+        <button type="button" className="topo-link discreto topo-largo" onClick={() => setSobre(true)}>
           Sobre
         </button>
+        <details className="menu-topo">
+          <summary className="topo-link discreto">Mais</summary>
+          <div className="menu-topo-itens">
+            <button type="button" className="topo-link" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setPalavras(true); }}>
+              Palavras usadas
+            </button>
+            <button type="button" className="topo-link" onClick={(e) => { e.currentTarget.closest("details")?.removeAttribute("open"); setSobre(true); }}>
+              Sobre
+            </button>
+          </div>
+        </details>
         {rota.casoId ? (
           <Ligacao className="topo-link" casoId={null}>
             Meus casos

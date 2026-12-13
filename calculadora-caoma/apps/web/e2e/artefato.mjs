@@ -51,6 +51,9 @@ async function abrirIncendio(page) {
   await page.goto(BASE);
   await page.getByRole("button", { name: /Incêndio em 10 ha de cerrado/ }).click();
   await page.getByRole("heading", { level: 1, name: "Onde e quanto queimou?" }).waitFor();
+  // 1.5.1: fora da tela larga, os passos ficam no menu "Ver todos os passos".
+  const menu = page.locator(".trilho-menu");
+  if ((await menu.isVisible()) && !(await menu.evaluate((d) => d.open))) await menu.locator("summary").click();
   await page.getByRole("navigation", { name: "Passos do cálculo" }).getByRole("link", { name: /Resultado/ }).click();
   await page.locator("[data-cenario]").first().waitFor();
 }

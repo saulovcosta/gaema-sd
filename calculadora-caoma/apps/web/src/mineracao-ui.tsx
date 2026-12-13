@@ -70,12 +70,12 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Identificação do caso" ajuda="O caso se identifica pelo número do procedimento e pelo polígono. Não informe nome nem documento de pessoas.">
-        <CampoTexto rotulo="Número do procedimento" valor={caso.identificacao.procedimento} onChange={(v) => mudar((c) => void (c.identificacao.procedimento = v))} />
-        <CampoTexto rotulo="Polígono" valor={caso.identificacao.poligono} onChange={(v) => mudar((c) => void (c.identificacao.poligono = v))} />
+        <CampoTexto campo="identificacao.procedimento" rotulo="Número do procedimento" valor={caso.identificacao.procedimento} onChange={(v) => mudar((c) => void (c.identificacao.procedimento = v))} />
+        <CampoTexto campo="identificacao.poligono" rotulo="Polígono" valor={caso.identificacao.poligono} onChange={(v) => mudar((c) => void (c.identificacao.poligono = v))} />
       </Grupo>
       <Grupo titulo="A atividade">
-        <CampoTexto rotulo="Descrição" valor={caso.atividade.descricao} onChange={(v) => mudar((c) => void (c.atividade.descricao = v))} exemplo="Cascalheira, areal, garimpo em aluvião, pedreira" />
-        <Escolha
+        <CampoTexto campo="atividade.descricao" rotulo="Descrição" valor={caso.atividade.descricao} onChange={(v) => mudar((c) => void (c.atividade.descricao = v))} exemplo="Cascalheira, areal, garimpo em aluvião, pedreira" />
+        <Escolha campo="atividade.substancia"
           rotulo="Substância lavrada"
           valor={caso.atividade.substancia}
           onChange={(v) => mudar((c) => void (c.atividade.substancia = v))}
@@ -85,13 +85,13 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
             { valor: "outra", rotulo: "Outra" },
           ]}
         />
-        <CampoResposta rotulo="Havia licença ambiental?" valor={caso.atividade.licenca} onChange={(v) => mudar((c) => void (c.atividade.licenca = v))} />
-        <CampoResposta rotulo="Havia título minerário?" valor={caso.atividade.tituloMinerario} onChange={(v) => mudar((c) => void (c.atividade.tituloMinerario = v))} />
-        <CampoTexto rotulo="Em que a atividade se afastou da licença ou do título" valor={caso.atividade.condicaoInfringida} onChange={(v) => mudar((c) => void (c.atividade.condicaoInfringida = v))} />
+        <CampoResposta campo="atividade.licenca" rotulo="Havia licença ambiental?" valor={caso.atividade.licenca} onChange={(v) => mudar((c) => void (c.atividade.licenca = v))} />
+        <CampoResposta campo="atividade.tituloMinerario" rotulo="Havia título minerário?" valor={caso.atividade.tituloMinerario} onChange={(v) => mudar((c) => void (c.atividade.tituloMinerario = v))} />
+        <CampoTexto campo="atividade.condicaoInfringida" rotulo="Em que a atividade se afastou da licença ou do título" valor={caso.atividade.condicaoInfringida} onChange={(v) => mudar((c) => void (c.atividade.condicaoInfringida = v))} />
       </Grupo>
       <Grupo titulo="Datas" ajuda="t é o tempo da lavra ao acordo; D, do acordo à conclusão da reconformação com a implantação da revegetação.">
-        <CampoData rotulo="Início da lavra" valor={caso.datas.inicioLavra} onChange={(v) => mudar((c) => void (c.datas.inicioLavra = v))} />
-        <Escolha
+        <CampoData campo="datas.inicioLavra" rotulo="Início da lavra" valor={caso.datas.inicioLavra} onChange={(v) => mudar((c) => void (c.datas.inicioLavra = v))} />
+        <Escolha campo="datas.tipoT1"
           rotulo="A segunda data é a de quê"
           valor={caso.datas.tipoT1}
           onChange={(v) => mudar((c) => void (c.datas.tipoT1 = v))}
@@ -100,7 +100,7 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
             { valor: "ajuizamento", rotulo: "Ajuizamento" },
           ]}
         />
-        <CampoData rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} />
+        <CampoData campo="datas.acordo" rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} />
         <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteInicio} onChange={(v) => mudar((c) => void ((c.datas.fonteInicio = v), (c.datas.fonteAcordo = v)))} />
       </Grupo>
       <Grupo titulo="Componentes da lavra" ajuda="Cava, pilhas, acessos, pátios e beneficiamento, com a área e a vegetação efetivamente suprimida em cada um. A supressão para abrir a lavra entra só aqui, uma vez.">
@@ -108,11 +108,11 @@ function Lavra({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           <fieldset className="parametro" key={k.id}>
             <legend>{k.nome.trim() || NOME_COMPONENTE[k.tipo]}</legend>
             <div className="parametro-grade">
-              <Selecao rotulo="Tipo" valor={k.tipo} opcoes={TIPOS} onChange={(v) => mudarC(i, (x) => void (x.tipo = v as TipoComponente))} />
-              <CampoTexto rotulo="Nome" valor={k.nome} onChange={(v) => mudarC(i, (x) => void (x.nome = v))} />
-              <CampoNumero rotulo="Área do componente" unidade="ha" valor={k.areaHa} onChange={(v) => mudarC(i, (x) => void (x.areaHa = v))} />
-              <CampoNumero rotulo="Vegetação efetivamente suprimida" unidade="ha" valor={k.vegetacaoSuprimidaHa} onChange={(v) => mudarC(i, (x) => void (x.vegetacaoSuprimidaHa = v))} ajuda="Zero se não havia vegetação." />
-              <CampoTexto rotulo="Fonte" valor={k.fonte} onChange={(v) => mudarC(i, (x) => void (x.fonte = v))} />
+              <Selecao campo="componentes.tipo" rotulo="Tipo" valor={k.tipo} opcoes={TIPOS} onChange={(v) => mudarC(i, (x) => void (x.tipo = v as TipoComponente))} />
+              <CampoTexto campo="componentes.nome" rotulo="Nome" valor={k.nome} onChange={(v) => mudarC(i, (x) => void (x.nome = v))} />
+              <CampoNumero campo="componentes.areaHa" rotulo="Área do componente" unidade="ha" valor={k.areaHa} onChange={(v) => mudarC(i, (x) => void (x.areaHa = v))} />
+              <CampoNumero campo="componentes.vegetacaoSuprimidaHa" rotulo="Vegetação efetivamente suprimida" unidade="ha" valor={k.vegetacaoSuprimidaHa} onChange={(v) => mudarC(i, (x) => void (x.vegetacaoSuprimidaHa = v))} ajuda="Zero se não havia vegetação." />
+              <CampoTexto campo="componentes.fonte" rotulo="Fonte" valor={k.fonte} onChange={(v) => mudarC(i, (x) => void (x.fonte = v))} />
             </div>
             {caso.componentes.length > 1 ? (
               <button
@@ -155,12 +155,12 @@ function Volumes({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Volumes" ajuda="Movimentado, aproveitável e vendido são grandezas diferentes, separadas por solo removido, estéril, rejeito, estoque e conversões de massa e volume. A memória diz qual usa em cada parcela.">
-        <CampoNumero rotulo="Volume movimentado" unidade="m³" valor={v.movimentadoM3} onChange={(x) => mudar((c) => void (c.volumes.movimentadoM3 = x))} />
-        <CampoNumero rotulo="Volume de minério aproveitável" unidade="m³" valor={v.aproveitavelM3} onChange={(x) => mudar((c) => void (c.volumes.aproveitavelM3 = x))} />
-        <CampoNumero rotulo="Volume vendido" unidade="m³" valor={v.vendidoM3} onChange={(x) => mudar((c) => void (c.volumes.vendidoM3 = x))} />
-        <CampoTexto rotulo="Método" valor={v.metodo} onChange={(x) => mudar((c) => void (c.volumes.metodo = x))} exemplo="Topografia da cava, modelos de terreno, notas de venda, CFEM" />
-        <CampoTexto rotulo="Conversões" valor={v.conversoes} onChange={(x) => mudar((c) => void (c.volumes.conversoes = x))} exemplo="Densidade, empolamento" />
-        <CampoTexto rotulo="Incerteza" valor={v.incerteza} onChange={(x) => mudar((c) => void (c.volumes.incerteza = x))} />
+        <CampoNumero campo="volumes.movimentadoM3" rotulo="Volume movimentado" unidade="m³" valor={v.movimentadoM3} onChange={(x) => mudar((c) => void (c.volumes.movimentadoM3 = x))} />
+        <CampoNumero campo="volumes.aproveitavelM3" rotulo="Volume de minério aproveitável" unidade="m³" valor={v.aproveitavelM3} onChange={(x) => mudar((c) => void (c.volumes.aproveitavelM3 = x))} />
+        <CampoNumero campo="volumes.vendidoM3" rotulo="Volume vendido" unidade="m³" valor={v.vendidoM3} onChange={(x) => mudar((c) => void (c.volumes.vendidoM3 = x))} />
+        <CampoTexto campo="volumes.metodo" rotulo="Método" valor={v.metodo} onChange={(x) => mudar((c) => void (c.volumes.metodo = x))} exemplo="Topografia da cava, modelos de terreno, notas de venda, CFEM" />
+        <CampoTexto campo="volumes.conversoes" rotulo="Conversões" valor={v.conversoes} onChange={(x) => mudar((c) => void (c.volumes.conversoes = x))} exemplo="Densidade, empolamento" />
+        <CampoTexto campo="volumes.incerteza" rotulo="Incerteza" valor={v.incerteza} onChange={(x) => mudar((c) => void (c.volumes.incerteza = x))} />
       </Grupo>
       <Avisos calc={calc} passo="volumes" casoId={casoId} />
     </>
@@ -187,23 +187,23 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Espera até a reconformação">
-        <CampoNumero rotulo="D: anos do acordo à conclusão da reconformação" unidade="anos" valor={caso.reconformacao.DAnos} onChange={(v) => mudar((c) => void (c.reconformacao.DAnos = v))} ajuda="Zero se a reconformação ocorre logo após o acordo." />
-        <CampoTexto rotulo="Fonte de D" valor={caso.reconformacao.fonte} onChange={(v) => mudar((c) => void (c.reconformacao.fonte = v))} exemplo="Cronograma do plano de recuperação" />
+        <CampoNumero campo="reconformacao.DAnos" rotulo="D: anos do acordo à conclusão da reconformação" unidade="anos" valor={caso.reconformacao.DAnos} onChange={(v) => mudar((c) => void (c.reconformacao.DAnos = v))} ajuda="Zero se a reconformação ocorre logo após o acordo." />
+        <CampoTexto campo="reconformacao.fonte" rotulo="Fonte de D" valor={caso.reconformacao.fonte} onChange={(v) => mudar((c) => void (c.reconformacao.fonte = v))} exemplo="Cronograma do plano de recuperação" />
       </Grupo>
       <Grupo titulo="Linhas de perda por componente e atributo" ajuda="PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. O valor de d não é 1 por regra: pode sê-lo na cava; acessos, pátios, pilhas e margens pedem valor próprio. Use uma linha por atributo quando os prazos divergirem.">
         {caso.linhas.map((l, i) => (
           <fieldset className="parametro" key={l.id}>
             <legend>{calc.linhas.find((x) => x.id === l.id)?.nome ?? `Linha ${i + 1}`}</legend>
             <div className="parametro-grade">
-              <Selecao rotulo="Componente" valor={l.componenteId} opcoes={[{ valor: "", rotulo: "Escolha" }, ...opcoesComp]} onChange={(v) => mudarL(i, (x) => void (x.componenteId = v))} />
-              <CampoTexto rotulo="Atributo" valor={l.atributo} onChange={(v) => mudarL(i, (x) => void (x.atributo = v))} exemplo="Solo, relevo, vegetação" />
-              <CampoNumero rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(i, (x) => void (x.d = v))} />
-              <CampoNumero rotulo="Horizonte de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(i, (x) => void (x.T = v))} />
-              <CampoNumero rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(i, (x) => void (x.r = v))} />
-              <CampoData rotulo="Início da lavra neste componente (se por etapa)" valor={l.inicioLavra} onChange={(v) => mudarL(i, (x) => void (x.inicioLavra = v))} />
-              {caso.agregacao.regra === "pesos" ? <CampoNumero rotulo="Peso do atributo no componente" valor={l.peso} onChange={(v) => mudarL(i, (x) => void (x.peso = v))} ajuda="Entre 0 e 1; os pesos do componente somam 1." /> : null}
-              <Selecao rotulo="Grau de confiança" valor={l.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarL(i, (x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
-              <CampoTexto rotulo="Fonte (parecer)" valor={l.fonte} onChange={(v) => mudarL(i, (x) => void (x.fonte = v))} />
+              <Selecao campo="linhas.componenteId" rotulo="Componente" valor={l.componenteId} opcoes={[{ valor: "", rotulo: "Escolha" }, ...opcoesComp]} onChange={(v) => mudarL(i, (x) => void (x.componenteId = v))} />
+              <CampoTexto campo="linhas.atributo" rotulo="Atributo" valor={l.atributo} onChange={(v) => mudarL(i, (x) => void (x.atributo = v))} exemplo="Solo, relevo, vegetação" />
+              <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(i, (x) => void (x.d = v))} />
+              <CampoNumero campo="linhas.T" rotulo="Horizonte de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(i, (x) => void (x.T = v))} />
+              <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(i, (x) => void (x.r = v))} />
+              <CampoData campo="linhas.inicioLavra" rotulo="Início da lavra neste componente (se por etapa)" valor={l.inicioLavra} onChange={(v) => mudarL(i, (x) => void (x.inicioLavra = v))} />
+              {caso.agregacao.regra === "pesos" ? <CampoNumero campo="linhas.peso" rotulo="Peso do atributo no componente" valor={l.peso} onChange={(v) => mudarL(i, (x) => void (x.peso = v))} ajuda="Entre 0 e 1; os pesos do componente somam 1." /> : null}
+              <Selecao campo="linhas.confianca" rotulo="Grau de confiança" valor={l.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarL(i, (x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
+              <CampoTexto campo="linhas.fonte" rotulo="Fonte (parecer)" valor={l.fonte} onChange={(v) => mudarL(i, (x) => void (x.fonte = v))} />
             </div>
             {caso.linhas.length > 1 ? (
               <button type="button" className="botao discreto" onClick={() => mudar((c) => void c.linhas.splice(i, 1))}>
@@ -217,7 +217,7 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         </button>
         <details className="saiba-mais" open={caso.agregacao.regra === "pesos"}>
         <summary>Pesos e agregação (modo completo)</summary>
-        <Escolha
+        <Escolha campo="agregacao.regra"
           rotulo="Regra de agregação, quando um componente tem mais de um atributo"
           valor={caso.agregacao.regra}
           onChange={(v) => mudar((c) => void (c.agregacao.regra = v))}
@@ -227,7 +227,7 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           ]}
           ajuda="Na falta de regra própria no parecer, entra em cada componente a linha do atributo de maior perda (NT 028/2026, seção 3.3)."
         />
-        {caso.agregacao.regra === "pesos" ? <CampoTexto rotulo="Justificativa dos pesos" valor={caso.agregacao.justificativa} onChange={(v) => mudar((c) => void (c.agregacao.justificativa = v))} linhas={2} /> : null}
+        {caso.agregacao.regra === "pesos" ? <CampoTexto campo="agregacao.justificativa" rotulo="Justificativa dos pesos" valor={caso.agregacao.justificativa} onChange={(v) => mudar((c) => void (c.agregacao.justificativa = v))} linhas={2} /> : null}
         </details>
       </Grupo>
       <FiguraTrajetoria t={fig} titulo={primeira ? `A perda ao longo do tempo: ${primeira.nome}` : undefined} texto={calc.perda ? `: ${valorFormatado(calc.perda.passada)} até o acordo e ${valorFormatado(calc.perda.futura)} depois.` : "."} vazio="O desenho aparece quando houver as datas, D e uma linha completa." />
@@ -248,20 +248,20 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Plano de recuperação de área degradada" ajuda="Obrigação de fazer: reconformação, estabilização de taludes, drenagem, recomposição do solo e revegetação, com uso final, cronograma e indicadores. O orçamento dimensiona a garantia e não quita as demais parcelas.">
-        <CampoTexto rotulo="Plano" valor={caso.recuperacao.plano} onChange={(v) => mudar((c) => void (c.recuperacao.plano = v))} linhas={2} />
-        <CampoResposta rotulo="Há plano aprovado pelo órgão ambiental?" valor={caso.recuperacao.planoAprovado} onChange={(v) => mudar((c) => void (c.recuperacao.planoAprovado = v))} />
-        <CampoParametro rotulo="Orçamento total do plano (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
-        <CampoParametro rotulo="Ou: orçamento por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
+        <CampoTexto campo="recuperacao.plano" rotulo="Plano" valor={caso.recuperacao.plano} onChange={(v) => mudar((c) => void (c.recuperacao.plano = v))} linhas={2} />
+        <CampoResposta campo="recuperacao.planoAprovado" rotulo="Há plano aprovado pelo órgão ambiental?" valor={caso.recuperacao.planoAprovado} onChange={(v) => mudar((c) => void (c.recuperacao.planoAprovado = v))} />
+        <CampoParametro campo="recuperacao.orcamentoTotal" rotulo="Orçamento total do plano (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
+        <CampoParametro campo="recuperacao.orcamentoPorHa" rotulo="Ou: orçamento por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
       </Grupo>
       {caso.componentes.some((k) => k.tipo === "cava_alagada") ? (
         <Grupo titulo="Cava alagada mantida pelo plano" ajuda="A cava convertida em lago não equivale automaticamente ao ecossistema anterior, nem é, por si, perda integral e perpétua. Se o plano admitir a permanência, exige-se demonstração técnica destes três pontos, e o déficit residual dos serviços terrestres suprimidos continua apurado (NT 028/2026, seção 3.4).">
-          <CampoResposta rotulo="Estabilidade das margens demonstrada?" valor={caso.cavaAlagada.estabilidadeMargens} onChange={(v) => mudar((c) => void (c.cavaAlagada.estabilidadeMargens = v))} />
-          <CampoResposta rotulo="Segurança contra acidentes demonstrada?" valor={caso.cavaAlagada.seguranca} onChange={(v) => mudar((c) => void (c.cavaAlagada.seguranca = v))} />
-          <CampoResposta rotulo="Ausência de contaminação do lençol freático demonstrada?" valor={caso.cavaAlagada.semContaminacaoLencol} onChange={(v) => mudar((c) => void (c.cavaAlagada.semContaminacaoLencol = v))} />
+          <CampoResposta campo="cavaAlagada.estabilidadeMargens" rotulo="Estabilidade das margens demonstrada?" valor={caso.cavaAlagada.estabilidadeMargens} onChange={(v) => mudar((c) => void (c.cavaAlagada.estabilidadeMargens = v))} />
+          <CampoResposta campo="cavaAlagada.seguranca" rotulo="Segurança contra acidentes demonstrada?" valor={caso.cavaAlagada.seguranca} onChange={(v) => mudar((c) => void (c.cavaAlagada.seguranca = v))} />
+          <CampoResposta campo="cavaAlagada.semContaminacaoLencol" rotulo="Ausência de contaminação do lençol freático demonstrada?" valor={caso.cavaAlagada.semContaminacaoLencol} onChange={(v) => mudar((c) => void (c.cavaAlagada.semContaminacaoLencol = v))} />
         </Grupo>
       ) : null}
       <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Um hectare de projeto devolve 20,25 hectares-ano em 30 anos, sem desconto; o resíduo pede área equivalente ÷ 0,9. O projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.">
-        <Escolha
+        <Escolha campo="compensacao.forma"
           rotulo="Forma"
           valor={caso.compensacao.forma}
           onChange={(v) => mudar((c) => void (c.compensacao.forma = v))}
@@ -303,15 +303,15 @@ function Agua({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Dano aos recursos hídricos" ajuda="Ficha própria por trecho e atributo, sem conversão em hectare-ano. A parcela fica não quantificada.">
-        <CampoResposta rotulo="Houve carreamento de sedimentos, assoreamento ou alteração do leito?" valor={caso.agua.atingida} onChange={(v) => mudar((c) => void (c.agua.atingida = v))} />
+        <CampoResposta campo="agua.atingida" rotulo="Houve carreamento de sedimentos, assoreamento ou alteração do leito?" valor={caso.agua.atingida} onChange={(v) => mudar((c) => void (c.agua.atingida = v))} />
         {caso.agua.fichas.map((f, i) => (
           <fieldset className="parametro" key={f.id}>
             <legend>{f.trecho.trim() || `Trecho ${i + 1}`}</legend>
             <div className="parametro-grade">
               {campos.map(([k, rotulo]) => (
-                <CampoTexto key={k} rotulo={rotulo} valor={String(f[k])} onChange={(v) => mudarF(i, (x) => void ((x as unknown as Record<string, string>)[k] = v))} />
+                <CampoTexto key={k} campo={`agua.fichas.${String(k)}`} rotulo={rotulo} valor={String(f[k])} onChange={(v) => mudarF(i, (x) => void ((x as unknown as Record<string, string>)[k] = v))} />
               ))}
-              <Selecao
+              <Selecao campo="agua.fichas.fonteCessada"
                 rotulo="A fonte de sedimentos cessou?"
                 valor={f.fonteCessada}
                 opcoes={[
@@ -332,9 +332,9 @@ function Agua({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         </button>
       </Grupo>
       <Grupo titulo="Contaminação e rejeitos" ajuda="Indício de mercúrio, cianeto ou outro tóxico, ou estrutura de rejeitos, aciona a perícia: a parcela fica pendente de perícia, nunca zero, e o caso vai à faixa 3.">
-        <CampoResposta rotulo="Há indício de mercúrio, cianeto ou outro produto tóxico?" valor={caso.agua.toxico} onChange={(v) => mudar((c) => void (c.agua.toxico = v))} />
-        <CampoResposta rotulo="Há barragem ou bacia de rejeitos?" valor={caso.agua.rejeitos} onChange={(v) => mudar((c) => void (c.agua.rejeitos = v))} />
-        <CampoResposta rotulo="Há contaminação de água ou de solo?" valor={caso.agua.contaminacao} onChange={(v) => mudar((c) => void (c.agua.contaminacao = v))} />
+        <CampoResposta campo="agua.toxico" rotulo="Há indício de mercúrio, cianeto ou outro produto tóxico?" valor={caso.agua.toxico} onChange={(v) => mudar((c) => void (c.agua.toxico = v))} />
+        <CampoResposta campo="agua.rejeitos" rotulo="Há barragem ou bacia de rejeitos?" valor={caso.agua.rejeitos} onChange={(v) => mudar((c) => void (c.agua.rejeitos = v))} />
+        <CampoResposta campo="agua.contaminacao" rotulo="Há contaminação de água ou de solo?" valor={caso.agua.contaminacao} onChange={(v) => mudar((c) => void (c.agua.contaminacao = v))} />
       </Grupo>
       <Avisos calc={calc} passo="agua" casoId={casoId} />
     </>
@@ -346,15 +346,15 @@ function Clima({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Emissão da vegetação suprimida" ajuda={`DC = A_suprimida × C × 3,67 × P. A área é só a da vegetação efetivamente suprimida (soma dos componentes: ${calc.areaSuprimida === null ? "falta informar" : `${numCurto(calc.areaSuprimida, 4)} ha`}). O carbono do solo fica fora.`}>
-        <CampoParametro rotulo="C: estoque de carbono" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="De preferência pela calculadora de carbono do IPAM, como orienta o Protocolo do CNJ." />
-        <CampoParametro rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} ajuda="Mínimo de referência do Protocolo do CNJ: US$ 5,00." />
+        <CampoParametro campo="clima.estoqueC" rotulo="C: estoque de carbono" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="De preferência pela calculadora de carbono do IPAM, como orienta o Protocolo do CNJ." />
+        <CampoParametro campo="clima.preco" rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} ajuda="Mínimo de referência do Protocolo do CNJ: US$ 5,00." />
       </Grupo>
       <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do início da lavra" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       <Grupo titulo="Conta de carbono (cumprimento em espécie)" ajuda="A recuperação não reduz a parcela. O carbono que a vegetação voltar a fixar, sob proteção permanente, só cumpre a parcela por medição nos marcos, com garantia do saldo desde a assinatura.">
-        <CampoNumero rotulo="Fixação prevista (projeção)" unidade="tCO₂" valor={cc.fixacaoPrevistaTCO2} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.fixacaoPrevistaTCO2 = v))} />
-        <CampoResposta rotulo="As áreas terão proteção permanente?" valor={cc.protecaoPermanente} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.protecaoPermanente = v))} />
-        <Marcar rotulo="As mesmas toneladas não serão imputadas a outra parcela nem a outro acordo" valor={cc.declaracaoNaoDuplaImputacao} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.declaracaoNaoDuplaImputacao = v))} />
-        <CampoTexto rotulo="Método de medição nos marcos" valor={cc.metodo} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.metodo = v))} />
+        <CampoNumero campo="clima.contaCarbono.fixacaoPrevistaTCO2" rotulo="Fixação prevista (projeção)" unidade="tCO₂" valor={cc.fixacaoPrevistaTCO2} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.fixacaoPrevistaTCO2 = v))} />
+        <CampoResposta campo="clima.contaCarbono.protecaoPermanente" rotulo="As áreas terão proteção permanente?" valor={cc.protecaoPermanente} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.protecaoPermanente = v))} />
+        <Marcar campo="clima.contaCarbono.declaracaoNaoDuplaImputacao" rotulo="As mesmas toneladas não serão imputadas a outra parcela nem a outro acordo" valor={cc.declaracaoNaoDuplaImputacao} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.declaracaoNaoDuplaImputacao = v))} />
+        <CampoTexto campo="clima.contaCarbono.metodo" rotulo="Método de medição nos marcos" valor={cc.metodo} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.metodo = v))} />
       </Grupo>
       {calc.clima ? (
         <Razao titulo="Dano climático">
@@ -375,7 +375,7 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="O responsável lucrou?" ajuda="Uma medida só: lucro com a venda (volume vendido × (preço − custo), provados) ou custos evitados de licenciamento e controle. O custo do plano de recuperação não volta como custo evitado.">
-        <Escolha
+        <Escolha campo="proveito.estado"
           rotulo="Situação do proveito"
           valor={pv.estado}
           onChange={(v) => mudar((c) => void (c.proveito.estado = v))}
@@ -387,7 +387,7 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         />
         {pv.estado === "comprovado" ? (
           <>
-            <Escolha
+            <Escolha campo="proveito.medida"
               rotulo="Medida"
               valor={pv.medida}
               onChange={(v) => mudar((c) => void (c.proveito.medida = v))}
@@ -398,8 +398,8 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
             />
             {pv.medida === "lucro_venda" ? (
               <>
-                <CampoResposta rotulo="O volume vendido está demonstrado?" valor={pv.volumeVendidoProvado} onChange={(v) => mudar((c) => void (c.proveito.volumeVendidoProvado = v))} ajuda="Notas fiscais, contratos, registros de transporte, declarações à ANM." />
-                <Escolha
+                <CampoResposta campo="proveito.volumeVendidoProvado" rotulo="O volume vendido está demonstrado?" valor={pv.volumeVendidoProvado} onChange={(v) => mudar((c) => void (c.proveito.volumeVendidoProvado = v))} ajuda="Notas fiscais, contratos, registros de transporte, declarações à ANM." />
+                <Escolha campo="proveito.origemPreco"
                   rotulo="Origem do preço"
                   valor={pv.origemPreco}
                   onChange={(v) => mudar((c) => void (c.proveito.origemPreco = v))}
@@ -408,21 +408,21 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
                     { valor: "preco_oficial", rotulo: "Preço oficial de referência", detalhe: "Só supre a nota com volume vendido provado." },
                   ]}
                 />
-                <CampoParametro rotulo="Preço por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={pv.precoPorM3} onChange={(n) => mudar((c) => void (c.proveito.precoPorM3 = n))} />
-                <CampoParametro rotulo="Custo operacional comprovado por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={pv.custoPorM3} onChange={(n) => mudar((c) => void (c.proveito.custoPorM3 = n))} />
+                <CampoParametro campo="proveito.precoPorM3" rotulo="Preço por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={pv.precoPorM3} onChange={(n) => mudar((c) => void (c.proveito.precoPorM3 = n))} />
+                <CampoParametro campo="proveito.custoPorM3" rotulo="Custo operacional comprovado por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={pv.custoPorM3} onChange={(n) => mudar((c) => void (c.proveito.custoPorM3 = n))} />
               </>
             ) : null}
-            {pv.medida === "custos_evitados" ? <CampoParametro rotulo="Custos evitados" unidade="R$" comDataBase modo="completo" parametro={pv.custosEvitados} onChange={(n) => mudar((c) => void (c.proveito.custosEvitados = n))} /> : null}
+            {pv.medida === "custos_evitados" ? <CampoParametro campo="proveito.custosEvitados" rotulo="Custos evitados" unidade="R$" comDataBase modo="completo" parametro={pv.custosEvitados} onChange={(n) => mudar((c) => void (c.proveito.custosEvitados = n))} /> : null}
           </>
         ) : null}
-        <CampoTexto rotulo="Prova" valor={pv.prova} onChange={(v) => mudar((c) => void (c.proveito.prova = v))} linhas={2} />
+        <CampoTexto campo="proveito.prova" rotulo="Prova" valor={pv.prova} onChange={(v) => mudar((c) => void (c.proveito.prova = v))} linhas={2} />
       </Grupo>
       <Grupo titulo="Pagamentos na esfera federal" ajuda="Abate-se só o que a União recuperou pelo mesmo objeto, com documento e decisão de identidade, até o limite do proveito, nunca negativo. A CFEM nunca se deduz. Os valores ficam guardados à parte.">
         {pv.pagamentosFederais.map((pg, i) => (
           <fieldset className="parametro" key={pg.id}>
             <legend>{pg.objeto.trim() || `Pagamento ${i + 1}`}</legend>
             <div className="parametro-grade">
-              <Escolha
+              <Escolha campo="proveito.pagamentosFederais.tipo"
                 rotulo="Tipo"
                 valor={pg.tipo}
                 onChange={(v) => mudarP(i, (x) => void (x.tipo = v))}
@@ -431,13 +431,13 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
                   { valor: "cfem", rotulo: "CFEM", detalhe: "Não se abate." },
                 ]}
               />
-              <CampoTexto rotulo="Objeto" valor={pg.objeto} onChange={(v) => mudarP(i, (x) => void (x.objeto = v))} />
-              <CampoTexto rotulo="Período" valor={pg.periodo} onChange={(v) => mudarP(i, (x) => void (x.periodo = v))} />
-              <CampoTexto rotulo="Quantidade" valor={pg.quantidade} onChange={(v) => mudarP(i, (x) => void (x.quantidade = v))} />
-              <CampoNumero rotulo="Valor efetivamente satisfeito" unidade="R$" valor={pg.valor} onChange={(v) => mudarP(i, (x) => void (x.valor = v))} />
-              <CampoTexto rotulo="Documento (recolhimento, título ou acordo)" valor={pg.documento} onChange={(v) => mudarP(i, (x) => void (x.documento = v))} />
-              <Marcar rotulo="Há decisão que reconhece a identidade do objeto" valor={pg.identidadeReconhecida} onChange={(v) => mudarP(i, (x) => void (x.identidadeReconhecida = v))} />
-              <CampoTexto rotulo="Decisão" valor={pg.decisao} onChange={(v) => mudarP(i, (x) => void (x.decisao = v))} />
+              <CampoTexto campo="proveito.pagamentosFederais.objeto" rotulo="Objeto" valor={pg.objeto} onChange={(v) => mudarP(i, (x) => void (x.objeto = v))} />
+              <CampoTexto campo="proveito.pagamentosFederais.periodo" rotulo="Período" valor={pg.periodo} onChange={(v) => mudarP(i, (x) => void (x.periodo = v))} />
+              <CampoTexto campo="proveito.pagamentosFederais.quantidade" rotulo="Quantidade" valor={pg.quantidade} onChange={(v) => mudarP(i, (x) => void (x.quantidade = v))} />
+              <CampoNumero campo="proveito.pagamentosFederais.valor" rotulo="Valor efetivamente satisfeito" unidade="R$" valor={pg.valor} onChange={(v) => mudarP(i, (x) => void (x.valor = v))} />
+              <CampoTexto campo="proveito.pagamentosFederais.documento" rotulo="Documento (recolhimento, título ou acordo)" valor={pg.documento} onChange={(v) => mudarP(i, (x) => void (x.documento = v))} />
+              <Marcar campo="proveito.pagamentosFederais.identidadeReconhecida" rotulo="Há decisão que reconhece a identidade do objeto" valor={pg.identidadeReconhecida} onChange={(v) => mudarP(i, (x) => void (x.identidadeReconhecida = v))} />
+              <CampoTexto campo="proveito.pagamentosFederais.decisao" rotulo="Decisão" valor={pg.decisao} onChange={(v) => mudarP(i, (x) => void (x.decisao = v))} />
             </div>
             <button type="button" className="botao discreto" onClick={() => mudar((c) => void c.proveito.pagamentosFederais.splice(i, 1))}>
               Remover {pg.objeto.trim() || `o pagamento ${i + 1}`}
@@ -474,17 +474,17 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Há dano moral coletivo?" ajuda="Arbitrado com motivação própria, pelos critérios do REsp 2.200.069/MT. Fica fora dos subtotais.">
-        <CampoTexto rotulo="Contribuição causal" valor={dm.contribuicaoCausal} onChange={(v) => mudar((c) => void (c.danoMoral.contribuicaoCausal = v))} linhas={2} />
-        <CampoTexto rotulo="Situação socioeconômica" valor={dm.situacaoSocioeconomica} onChange={(v) => mudar((c) => void (c.danoMoral.situacaoSocioeconomica = v))} linhas={2} />
-        <CampoTexto rotulo="Extensão e perenidade do dano" valor={dm.extensaoPerenidade} onChange={(v) => mudar((c) => void (c.danoMoral.extensaoPerenidade = v))} linhas={2} />
-        <CampoTexto rotulo="Gravidade da culpa" valor={dm.gravidadeCulpa} onChange={(v) => mudar((c) => void (c.danoMoral.gravidadeCulpa = v))} linhas={2} />
-        <CampoTexto rotulo="Proveito obtido" valor={dm.proveitoObtido} onChange={(v) => mudar((c) => void (c.danoMoral.proveitoObtido = v))} linhas={2} />
-        <CampoNumero rotulo="Valor arbitrado" unidade="R$" valor={dm.valorArbitrado} onChange={(v) => mudar((c) => void (c.danoMoral.valorArbitrado = v))} />
-        <CampoData rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
+        <CampoTexto campo="danoMoral.contribuicaoCausal" rotulo="Contribuição causal" valor={dm.contribuicaoCausal} onChange={(v) => mudar((c) => void (c.danoMoral.contribuicaoCausal = v))} linhas={2} />
+        <CampoTexto campo="danoMoral.situacaoSocioeconomica" rotulo="Situação socioeconômica" valor={dm.situacaoSocioeconomica} onChange={(v) => mudar((c) => void (c.danoMoral.situacaoSocioeconomica = v))} linhas={2} />
+        <CampoTexto campo="danoMoral.extensaoPerenidade" rotulo="Extensão e perenidade do dano" valor={dm.extensaoPerenidade} onChange={(v) => mudar((c) => void (c.danoMoral.extensaoPerenidade = v))} linhas={2} />
+        <CampoTexto campo="danoMoral.gravidadeCulpa" rotulo="Gravidade da culpa" valor={dm.gravidadeCulpa} onChange={(v) => mudar((c) => void (c.danoMoral.gravidadeCulpa = v))} linhas={2} />
+        <CampoTexto campo="danoMoral.proveitoObtido" rotulo="Proveito obtido" valor={dm.proveitoObtido} onChange={(v) => mudar((c) => void (c.danoMoral.proveitoObtido = v))} linhas={2} />
+        <CampoNumero campo="danoMoral.valorArbitrado" rotulo="Valor arbitrado" unidade="R$" valor={dm.valorArbitrado} onChange={(v) => mudar((c) => void (c.danoMoral.valorArbitrado = v))} />
+        <CampoData campo="danoMoral.dataBase" rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
       <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_MINERACAO} valor={dm.circunstancias} fonte="NT 028/2026, seção 3.8" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
-        <CampoNumero rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} />
+        <CampoNumero campo="multaInformada" rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} />
       </Grupo>
       <Avisos calc={calc} passo="dano_moral" casoId={casoId} />
     </>
@@ -514,29 +514,29 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
     <>
       <Grupo titulo="Circunstâncias do rito" ajuda="Sim, não ou não apurado, com a evidência. O rito simplificado só se adota quando o diagnóstico documentar os requisitos da faixa 1. Os dados de contaminação vêm do passo da água.">
         {perguntas.map(([k, rotulo]) => (
-          <CampoResposta key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
+          <CampoResposta campo="rito[k]" key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
         ))}
       </Grupo>
       <Grupo titulo="Dados da atribuição" ajuda="O critério da supressão prevalece: a lavra cuja supressão atinja o limite regional segue esse critério. A necessidade de perícia não encaminha o caso à Regional nem ao Gaema.">
-        <CampoResposta rotulo="Empreendimento de grande porte sujeito a EIA ou a licenciamento estadual que não seja simplificado nem por adesão?" valor={a.grandePorte} onChange={(v) => mudar((c) => void (c.atribuicao.grandePorte = v))} />
-        <CampoNumero rotulo="Supressão ilegal para a lavra em área de preservação permanente" unidade="ha" valor={a.supressaoAppHa} onChange={(v) => mudar((c) => void (c.atribuicao.supressaoAppHa = v))} />
-        <CampoNumero rotulo="Supressão sem autorização para a lavra" unidade="ha" valor={a.supressaoSemAutorizacaoHa} onChange={(v) => mudar((c) => void (c.atribuicao.supressaoSemAutorizacaoHa = v))} />
-        <CampoResposta rotulo="Degradação de solos por atividade minerária de grande escala?" valor={a.grandeEscala} onChange={(v) => mudar((c) => void (c.atribuicao.grandeEscala = v))} ajuda="Gaema, frente de solos degradados: sem critério automático de área, por encaminhamento com anuência do promotor natural." />
+        <CampoResposta campo="atribuicao.grandePorte" rotulo="Empreendimento de grande porte sujeito a EIA ou a licenciamento estadual que não seja simplificado nem por adesão?" valor={a.grandePorte} onChange={(v) => mudar((c) => void (c.atribuicao.grandePorte = v))} />
+        <CampoNumero campo="atribuicao.supressaoAppHa" rotulo="Supressão ilegal para a lavra em área de preservação permanente" unidade="ha" valor={a.supressaoAppHa} onChange={(v) => mudar((c) => void (c.atribuicao.supressaoAppHa = v))} />
+        <CampoNumero campo="atribuicao.supressaoSemAutorizacaoHa" rotulo="Supressão sem autorização para a lavra" unidade="ha" valor={a.supressaoSemAutorizacaoHa} onChange={(v) => mudar((c) => void (c.atribuicao.supressaoSemAutorizacaoHa = v))} />
+        <CampoResposta campo="atribuicao.grandeEscala" rotulo="Degradação de solos por atividade minerária de grande escala?" valor={a.grandeEscala} onChange={(v) => mudar((c) => void (c.atribuicao.grandeEscala = v))} ajuda="Gaema, frente de solos degradados: sem critério automático de área, por encaminhamento com anuência do promotor natural." />
         {a.grandeEscala.resposta === "sim" ? (
           <>
-            <CampoResposta rotulo="Há anuência do promotor natural?" valor={a.anuenciaPromotorNatural} onChange={(v) => mudar((c) => void (c.atribuicao.anuenciaPromotorNatural = v))} />
-            <CampoTexto rotulo="Extensão direta" valor={a.descricao.extensaoDireta} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.extensaoDireta = v))} />
-            <CampoTexto rotulo="Extensão indireta" valor={a.descricao.extensaoIndireta} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.extensaoIndireta = v))} />
-            <CampoTexto rotulo="Volume" valor={a.descricao.volume} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.volume = v))} />
-            <CampoTexto rotulo="Número de frentes" valor={a.descricao.frentes} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.frentes = v))} />
-            <CampoTexto rotulo="Magnitude da degradação" valor={a.descricao.magnitude} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.magnitude = v))} />
+            <CampoResposta campo="atribuicao.anuenciaPromotorNatural" rotulo="Há anuência do promotor natural?" valor={a.anuenciaPromotorNatural} onChange={(v) => mudar((c) => void (c.atribuicao.anuenciaPromotorNatural = v))} />
+            <CampoTexto campo="atribuicao.descricao.extensaoDireta" rotulo="Extensão direta" valor={a.descricao.extensaoDireta} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.extensaoDireta = v))} />
+            <CampoTexto campo="atribuicao.descricao.extensaoIndireta" rotulo="Extensão indireta" valor={a.descricao.extensaoIndireta} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.extensaoIndireta = v))} />
+            <CampoTexto campo="atribuicao.descricao.volume" rotulo="Volume" valor={a.descricao.volume} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.volume = v))} />
+            <CampoTexto campo="atribuicao.descricao.frentes" rotulo="Número de frentes" valor={a.descricao.frentes} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.frentes = v))} />
+            <CampoTexto campo="atribuicao.descricao.magnitude" rotulo="Magnitude da degradação" valor={a.descricao.magnitude} onChange={(v) => mudar((c) => void (c.atribuicao.descricao.magnitude = v))} />
           </>
         ) : null}
       </Grupo>
       <Grupo titulo="Bens da União diversos do minério" ajuda="Rio que banhe mais de um Estado (CF, art. 20, III), terra indígena (art. 20, XI) ou unidade de conservação federal: examinar a atuação conjunta com o Ministério Público Federal.">
-        <CampoResposta rotulo="A lavra ou a dragagem atingiu rio que banhe mais de um Estado?" valor={caso.uniao.rioFederal} onChange={(v) => mudar((c) => void (c.uniao.rioFederal = v))} />
-        <CampoResposta rotulo="Atingiu terra tradicionalmente ocupada por indígenas?" valor={caso.uniao.terraIndigena} onChange={(v) => mudar((c) => void (c.uniao.terraIndigena = v))} />
-        <CampoResposta rotulo="Atingiu unidade de conservação federal?" valor={caso.uniao.ucFederal} onChange={(v) => mudar((c) => void (c.uniao.ucFederal = v))} />
+        <CampoResposta campo="uniao.rioFederal" rotulo="A lavra ou a dragagem atingiu rio que banhe mais de um Estado?" valor={caso.uniao.rioFederal} onChange={(v) => mudar((c) => void (c.uniao.rioFederal = v))} />
+        <CampoResposta campo="uniao.terraIndigena" rotulo="Atingiu terra tradicionalmente ocupada por indígenas?" valor={caso.uniao.terraIndigena} onChange={(v) => mudar((c) => void (c.uniao.terraIndigena = v))} />
+        <CampoResposta campo="uniao.ucFederal" rotulo="Atingiu unidade de conservação federal?" valor={caso.uniao.ucFederal} onChange={(v) => mudar((c) => void (c.uniao.ucFederal = v))} />
       </Grupo>
       {calc.alertaUniao.map((x) => (
         <p className="nota-lateral" key={x} data-alerta="uniao">

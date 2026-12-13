@@ -1,0 +1,1656 @@
+{
+ "desmatamento": {
+  "atualizacao.fatorIpca": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.fatorIpcaProveito": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.jurosPercentual": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.mesBase": [
+   "entra na conta",
+   ""
+  ],
+  "clima.cambio": [
+   "entra na conta",
+   ""
+  ],
+  "clima.incendio.acrescimoDemaisGases": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.incendio.fatorCombustao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.incendio.fatorEmissao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.incendio.materialCombustivel": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.incendio.unidadeMaterial": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.preco": [
+   "entra na conta",
+   ""
+  ],
+  "clima.supressao.estoqueCarbono": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.areaRecuperada.declaracaoNaoComercializacao": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.areaRecuperada.fracaoEstoqueRecomposta": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.areaRecuperada.linhaDeBaseTCO2": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "contaCarbono.areaRecuperada.regimeProtecao": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.areaRecuperada.usoNaDataDoAcordo": [
+   "só registra",
+   ""
+  ],
+  "contaCarbono.medidasPrevencaoManejo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "contaCarbono.projeto.declaracaoNaoComercializacao": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.projeto.fixacaoPrevistaTCO2PorHa": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.projeto.linhaDeBaseTCO2": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "contaCarbono.projeto.regimeProtecao": [
+   "entra na conta",
+   ""
+  ],
+  "contaCarbono.projeto.usoNaDataDoAcordo": [
+   "só registra",
+   ""
+  ],
+  "autorizacaoPosterior.areaCobertaHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "autorizacaoPosterior.conferida": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "autorizacaoPosterior.data": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "autorizacaoPosterior.documento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "correcaoCustos.indiceFinal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "correcaoCustos.mesFinal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "recuperacao.custoPorHa": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.monitoramento": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.projetoAprovado.existe": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "recuperacao.projetoAprovado.orcamento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.projetoAprovado.orgao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.projetoAprovado.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.projetoAprovado.processo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.tecnica": [
+   "só registra",
+   ""
+  ],
+  "restauracaoAtiva.areaLesadaHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "restauracaoAtiva.areaReceptoraHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "restauracaoAtiva.custoComprovado": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.diagnosticoReceptora": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.ganhoRelativo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.marcos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.parecerGanho": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.receptoraPedeIntervencao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.tecnica": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "conferencia.custoPlantioPorHa": [
+   "entra na conta",
+   ""
+  ],
+  "conferencia.multaInformada": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "conferencia.valorServicos": [
+   "entra na conta",
+   ""
+  ],
+  "conferencia.valorTerra": [
+   "entra na conta",
+   ""
+  ],
+  "conferencia.vExcluiEmissao": [
+   "entra na conta",
+   ""
+  ],
+  "viabilidade.caixaDocumentado": [
+   "entra na conta",
+   ""
+  ],
+  "viabilidade.justificativa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "viabilidade.limiteAlterado": [
+   "entra na conta",
+   ""
+  ],
+  "marcos.fonteT0": [
+   "só registra",
+   ""
+  ],
+  "marcos.fonteT1": [
+   "só registra",
+   ""
+  ],
+  "marcos.t0": [
+   "entra na conta",
+   ""
+  ],
+  "marcos.t1": [
+   "entra na conta",
+   ""
+  ],
+  "marcos.tipoT1": [
+   "só registra",
+   ""
+  ],
+  "pacote.isolamento.data": [
+   "entra na conta",
+   ""
+  ],
+  "pacote.isolamento.naoIsolada": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.isolamento.prova": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.recuperacaoPactuada": [
+   "entra na conta",
+   ""
+  ],
+  "pacote.alegaIncapacidade": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "pacote.aptidao": [
+   "só registra",
+   ""
+  ],
+  "pacote.climaEmDinheiro": [
+   "entra na conta",
+   ""
+  ],
+  "pacote.marcoCobertura": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.municipio": [
+   "só registra",
+   ""
+  ],
+  "pacote.prePrecificar": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.quadroA5": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.usoAtual": [
+   "entra na conta",
+   ""
+  ],
+  "rito.areaAppHa": [
+   "entra na conta",
+   ""
+  ],
+  "rito.areaIrregularImovelHa": [
+   "só registra",
+   ""
+  ],
+  "rito.areaReservaLegalHa": [
+   "só registra",
+   ""
+  ],
+  "rito.areaSemAutorizacaoHa": [
+   "só registra",
+   ""
+  ],
+  "rito.fogoAssociado": [
+   "condiciona parcela",
+   "atribuição"
+  ],
+  "rito.fogoEscapou": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "rito.fogoLimpeza": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "rito.fonteAreas": [
+   "só registra",
+   ""
+  ],
+  "rito.fraudeDocumental": [
+   "entra na conta",
+   ""
+  ],
+  "rito.imovelAcima1000ha": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "rito.lavouraSemRegenerantes": [
+   "entra na conta",
+   ""
+  ],
+  "rito.maisDeUmaComarca": [
+   "condiciona parcela",
+   "atribuição"
+  ],
+  "rito.outrasNoImovel": [
+   "só registra",
+   ""
+  ],
+  "rito.potencialRegeneracao": [
+   "entra na conta",
+   ""
+  ],
+  "rito.quebraEmbargo": [
+   "entra na conta",
+   ""
+  ],
+  "rito.reincidencia": [
+   "entra na conta",
+   ""
+  ],
+  "rito.veredaAreaUmida": [
+   "entra na conta",
+   ""
+  ],
+  "id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "evento": [
+   "entra na conta",
+   ""
+  ],
+  "identificacao.observacoes": [
+   "só registra",
+   ""
+  ],
+  "identificacao.poligono": [
+   "só registra",
+   ""
+  ],
+  "identificacao.procedimento": [
+   "só registra",
+   ""
+  ],
+  "identificacao.versaoCalculo": [
+   "só registra",
+   ""
+  ],
+  "modo": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.compensacaoSatisfeitaHaAno": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.data": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.deficitMedioObservado": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.deficitNoMarco": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.deficitResidualProjetado": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.fonte": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "revisoes.id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "revisoes.prazoRestanteAnos": [
+   "entra na conta",
+   ""
+  ],
+  "revisoes.rotulo": [
+   "só registra",
+   ""
+  ],
+  "revisoes.trocaTecnica.custoPorHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "revisoes.trocaTecnica.motivo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "revisoes.trocaTecnica.nova": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "modulo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "nota": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "area.fonte": [
+   "só registra",
+   ""
+  ],
+  "area.hectares": [
+   "entra na conta",
+   ""
+  ],
+  "area.jaDegradadaHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "area.obrigacoesPreexistentes": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "fitofisionomia.descricao": [
+   "só registra",
+   ""
+  ],
+  "fitofisionomia.formacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "fitofisionomia.id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.contribuicaoCausal": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.dataBase": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.extensaoPerenidade": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.gravidadeCulpa": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.proveitoObtido": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.referencia.classes.areaHa": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.classes.ff": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.classes.fg": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.classes.id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.referencia.classes.regime": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.conduta.adesaoVoluntaria": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.conduta.carRetificado": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.conduta.compensacaoPrimeiroAno": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.conduta.isolamento60dias": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.fi": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.fv": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.referencia.pisoReais": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.situacaoSocioeconomica": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.valorArbitrado": [
+   "entra na conta",
+   ""
+  ],
+  "dissuasao.anos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "dissuasao.arrendamentoPorHaAno": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "proveito.anos": [
+   "entra na conta",
+   ""
+  ],
+  "proveito.estado": [
+   "entra na conta",
+   ""
+  ],
+  "proveito.medida": [
+   "só registra",
+   ""
+  ],
+  "proveito.prova": [
+   "só registra",
+   ""
+  ],
+  "proveito.rendaPorHaAno": [
+   "entra na conta",
+   ""
+  ],
+  "perda.deficitInicial": [
+   "entra na conta",
+   ""
+  ],
+  "perda.deficitResidual": [
+   "entra na conta",
+   ""
+  ],
+  "perda.esperaAnos": [
+   "entra na conta",
+   ""
+  ],
+  "perda.fonte": [
+   "só registra",
+   ""
+  ],
+  "perda.inicioAntecipado.data": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "perda.inicioAntecipado.deficitNoAcordo": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "perda.inicioAntecipado.prova": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "perda.prazoRecuperacaoAnos": [
+   "entra na conta",
+   ""
+  ],
+  "perda.referencia.duracaoAnos": [
+   "entra na conta",
+   ""
+  ],
+  "perda.referencia.esperaAnos": [
+   "entra na conta",
+   ""
+  ],
+  "perda.referencia.fonte": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "perda.residualIncluiCarbono": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "compensacao.areaProjetoHa": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.contabilidade": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "compensacao.custoPorHa": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.custosAdicionais.garantia": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.custosAdicionais.monitoramento": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.custosAdicionais.terraOuServidao": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.fonte": [
+   "só registra",
+   ""
+  ],
+  "compensacao.forma": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.ganho": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.permanencia": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.prazoAnos": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.snuc.areaCumpridaHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "compensacao.snuc.perdaSatisfeita": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "compensacao.snuc.prova": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "compensacao.tecnica": [
+   "só registra",
+   ""
+  ],
+  "schemaVersion": [
+   "sem efeito nos exemplos",
+   ""
+  ]
+ },
+ "incendio": {
+  "estratos.areaHa": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.atributo": [
+   "só registra",
+   ""
+  ],
+  "estratos.confianca": [
+   "só registra",
+   ""
+  ],
+  "estratos.d": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.esperaAnos": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.fatorCombustao": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.fatorEmissao": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.fonte": [
+   "só registra",
+   ""
+  ],
+  "estratos.formacao": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.id": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "estratos.material": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.nome": [
+   "só registra",
+   ""
+  ],
+  "estratos.r": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.sobrepostaHa": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.T": [
+   "entra na conta",
+   ""
+  ],
+  "estratos.unidadeMaterial": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.fatorIpca": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.fatorIpcaProveito": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atualizacao.jurosPercentual": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.mesBase": [
+   "entra na conta",
+   ""
+  ],
+  "clima.acrescimoDemaisGases": [
+   "entra na conta",
+   ""
+  ],
+  "clima.cambio": [
+   "entra na conta",
+   ""
+  ],
+  "clima.demaisGasesEmSeparado": [
+   "entra na conta",
+   ""
+  ],
+  "clima.demaisGasesTCO2e": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.ganhoAdicional.medidaDoTermo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.ganhoAdicional.parecer": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.ganhoAdicional.tCO2": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "clima.preco": [
+   "entra na conta",
+   ""
+  ],
+  "clima.remocoesTCO2": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.circunstancias.adesao": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.apoioCombate": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.comunicacao": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.fumaca": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "danoMoral.circunstancias.proibicao": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.reincidencia": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.ucTerritorio": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.contribuicaoCausal": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.dataBase": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.extensaoPerenidade": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.gravidadeCulpa": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.poluicaoAtmosferica": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.proveitoObtido": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.situacaoSocioeconomica": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.valorArbitrado": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "multaInformada": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "reparacaoOutraEsfera": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "datas.acordo": [
+   "entra na conta",
+   ""
+  ],
+  "datas.fogo": [
+   "entra na conta",
+   ""
+  ],
+  "datas.fonteAcordo": [
+   "só registra",
+   ""
+  ],
+  "datas.fonteFogo": [
+   "só registra",
+   ""
+  ],
+  "datas.tipoT1": [
+   "só registra",
+   ""
+  ],
+  "mortandadeFauna": [
+   "condiciona parcela",
+   "avisos, estado da parcela"
+  ],
+  "nexo.deverDeAgir": [
+   "só registra",
+   ""
+  ],
+  "nexo.fundamentacao": [
+   "só registra",
+   ""
+  ],
+  "nexo.origem": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "nexo.propagacao": [
+   "só registra",
+   ""
+  ],
+  "nexo.provasPrevencao": [
+   "só registra",
+   ""
+  ],
+  "queimaAutorizada": [
+   "só registra",
+   ""
+  ],
+  "queimaRestrita": [
+   "entra na conta",
+   ""
+  ],
+  "rito.appCursoPrincipal": [
+   "entra na conta",
+   ""
+  ],
+  "rito.areaCumulativaHa": [
+   "só registra",
+   ""
+  ],
+  "rito.fogoTresAnos": [
+   "entra na conta",
+   ""
+  ],
+  "rito.fonteAreaCumulativa": [
+   "só registra",
+   ""
+  ],
+  "rito.gramineasExoticas": [
+   "entra na conta",
+   ""
+  ],
+  "rito.imagemDistingue": [
+   "entra na conta",
+   ""
+  ],
+  "rito.mataGaleria": [
+   "entra na conta",
+   ""
+  ],
+  "rito.outraApp": [
+   "entra na conta",
+   ""
+  ],
+  "rito.rebrotaIndicada": [
+   "entra na conta",
+   ""
+  ],
+  "rito.reservaLegal": [
+   "entra na conta",
+   ""
+  ],
+  "rito.savanicaOuCampestre": [
+   "entra na conta",
+   ""
+  ],
+  "rito.sobrepostoDesmatamento": [
+   "condiciona parcela",
+   "atribuição"
+  ],
+  "rito.ucProtecaoIntegral": [
+   "entra na conta",
+   ""
+  ],
+  "rito.vereda": [
+   "entra na conta",
+   ""
+  ],
+  "id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "identificacao.observacoes": [
+   "só registra",
+   ""
+  ],
+  "identificacao.poligono": [
+   "só registra",
+   ""
+  ],
+  "identificacao.procedimento": [
+   "só registra",
+   ""
+  ],
+  "identificacao.versaoCalculo": [
+   "só registra",
+   ""
+  ],
+  "modulo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "nota": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "schemaVersion": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "combate.houve": [
+   "só registra",
+   ""
+  ],
+  "proveito.estado": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "proveito.medida": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "proveito.prova": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "proveito.valor": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "compensacao.correcao.indiceFinal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "compensacao.correcao.mesFinal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "compensacao.custoPorHa": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.forma": [
+   "só registra",
+   ""
+  ],
+  "compensacao.formacao": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.tecnica": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.areaIntervencaoHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.custoPorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.orcamentoTotal": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.projetoAprovado.existe": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "recuperacao.projetoAprovado.orcamento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.projetoAprovado.orgao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.projetoAprovado.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.projetoAprovado.processo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "recuperacao.tecnica": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.areaLesadaHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "restauracaoAtiva.areaReceptoraHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "restauracaoAtiva.custoComprovado": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.diagnosticoReceptora": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.ganhoRelativo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.marcos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.parecerGanho": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.receptoraPedeIntervencao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.tecnica": [
+   "condiciona parcela",
+   "avisos"
+  ]
+ },
+ "mineracao": {
+  "agregacao.justificativa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "agregacao.regra": [
+   "só registra",
+   ""
+  ],
+  "componentes.areaHa": [
+   "entra na conta",
+   ""
+  ],
+  "componentes.fonte": [
+   "só registra",
+   ""
+  ],
+  "componentes.id": [
+   "entra na conta",
+   ""
+  ],
+  "componentes.nome": [
+   "só registra",
+   ""
+  ],
+  "componentes.tipo": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "componentes.vegetacaoSuprimidaHa": [
+   "entra na conta",
+   ""
+  ],
+  "linhas.atributo": [
+   "só registra",
+   ""
+  ],
+  "linhas.componenteId": [
+   "entra na conta",
+   ""
+  ],
+  "linhas.confianca": [
+   "só registra",
+   ""
+  ],
+  "linhas.d": [
+   "entra na conta",
+   ""
+  ],
+  "linhas.fonte": [
+   "só registra",
+   ""
+  ],
+  "linhas.id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "linhas.inicioLavra": [
+   "entra na conta",
+   ""
+  ],
+  "linhas.peso": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "linhas.r": [
+   "entra na conta",
+   ""
+  ],
+  "linhas.T": [
+   "entra na conta",
+   ""
+  ],
+  "volumes.aproveitavelM3": [
+   "só registra",
+   ""
+  ],
+  "volumes.conversoes": [
+   "só registra",
+   ""
+  ],
+  "volumes.incerteza": [
+   "só registra",
+   ""
+  ],
+  "volumes.metodo": [
+   "só registra",
+   ""
+  ],
+  "volumes.movimentadoM3": [
+   "só registra",
+   ""
+  ],
+  "volumes.vendidoM3": [
+   "entra na conta",
+   ""
+  ],
+  "atribuicao.anuenciaPromotorNatural": [
+   "só registra",
+   ""
+  ],
+  "atribuicao.descricao.extensaoDireta": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atribuicao.descricao.extensaoIndireta": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atribuicao.descricao.frentes": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atribuicao.descricao.magnitude": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atribuicao.descricao.volume": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atribuicao.grandeEscala": [
+   "condiciona parcela",
+   "atribuição"
+  ],
+  "atribuicao.grandePorte": [
+   "condiciona parcela",
+   "atribuição"
+  ],
+  "atribuicao.supressaoAppHa": [
+   "só registra",
+   ""
+  ],
+  "atribuicao.supressaoSemAutorizacaoHa": [
+   "só registra",
+   ""
+  ],
+  "atualizacao.fatorIpca": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.fatorIpcaProveito": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.jurosPercentual": [
+   "entra na conta",
+   ""
+  ],
+  "atualizacao.mesBase": [
+   "entra na conta",
+   ""
+  ],
+  "clima.cambio": [
+   "entra na conta",
+   ""
+  ],
+  "clima.contaCarbono.declaracaoNaoDuplaImputacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "clima.contaCarbono.fixacaoPrevistaTCO2": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "clima.contaCarbono.metodo": [
+   "só registra",
+   ""
+  ],
+  "clima.contaCarbono.protecaoPermanente": [
+   "só registra",
+   ""
+  ],
+  "clima.estoqueC": [
+   "entra na conta",
+   ""
+  ],
+  "clima.preco": [
+   "entra na conta",
+   ""
+  ],
+  "danoMoral.circunstancias.adesao": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.appLeito": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.cavaAbandonada": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.contencao": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.escalaComercial": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.mercurio": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.paralisacao": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.circunstancias.reincidencia": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.contribuicaoCausal": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.dataBase": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "danoMoral.extensaoPerenidade": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.gravidadeCulpa": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.proveitoObtido": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.situacaoSocioeconomica": [
+   "só registra",
+   ""
+  ],
+  "danoMoral.valorArbitrado": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "multaInformada": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "atividade.condicaoInfringida": [
+   "só registra",
+   ""
+  ],
+  "atividade.descricao": [
+   "só registra",
+   ""
+  ],
+  "atividade.licenca": [
+   "só registra",
+   ""
+  ],
+  "atividade.substancia": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "atividade.tituloMinerario": [
+   "só registra",
+   ""
+  ],
+  "datas.acordo": [
+   "entra na conta",
+   ""
+  ],
+  "datas.fonteAcordo": [
+   "só registra",
+   ""
+  ],
+  "datas.fonteInicio": [
+   "só registra",
+   ""
+  ],
+  "datas.inicioLavra": [
+   "entra na conta",
+   ""
+  ],
+  "datas.tipoT1": [
+   "só registra",
+   ""
+  ],
+  "reconformacao.DAnos": [
+   "entra na conta",
+   ""
+  ],
+  "reconformacao.fonte": [
+   "só registra",
+   ""
+  ],
+  "rito.agregadosCeuAberto": [
+   "entra na conta",
+   ""
+  ],
+  "rito.app": [
+   "entra na conta",
+   ""
+  ],
+  "rito.beneficiamentoDocumentado": [
+   "só registra",
+   ""
+  ],
+  "rito.efeitoExterno": [
+   "entra na conta",
+   ""
+  ],
+  "rito.eia": [
+   "entra na conta",
+   ""
+  ],
+  "rito.explosivo": [
+   "entra na conta",
+   ""
+  ],
+  "rito.garimpo": [
+   "entra na conta",
+   ""
+  ],
+  "rito.leito": [
+   "entra na conta",
+   ""
+  ],
+  "rito.lencol": [
+   "entra na conta",
+   ""
+  ],
+  "rito.quimico": [
+   "entra na conta",
+   ""
+  ],
+  "rito.reservaLegal": [
+   "entra na conta",
+   ""
+  ],
+  "rito.taludeErosao": [
+   "entra na conta",
+   ""
+  ],
+  "rito.territorioTradicional": [
+   "entra na conta",
+   ""
+  ],
+  "rito.uc": [
+   "entra na conta",
+   ""
+  ],
+  "id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "identificacao.observacoes": [
+   "só registra",
+   ""
+  ],
+  "identificacao.poligono": [
+   "só registra",
+   ""
+  ],
+  "identificacao.procedimento": [
+   "só registra",
+   ""
+  ],
+  "identificacao.versaoCalculo": [
+   "só registra",
+   ""
+  ],
+  "modulo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "nota": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "schemaVersion": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "proveito.custoPorM3": [
+   "entra na conta",
+   ""
+  ],
+  "proveito.custosEvitados": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "proveito.estado": [
+   "entra na conta",
+   ""
+  ],
+  "proveito.medida": [
+   "entra na conta",
+   ""
+  ],
+  "proveito.origemPreco": [
+   "só registra",
+   ""
+  ],
+  "proveito.precoPorM3": [
+   "entra na conta",
+   ""
+  ],
+  "proveito.prova": [
+   "só registra",
+   ""
+  ],
+  "proveito.volumeVendidoProvado": [
+   "entra na conta",
+   ""
+  ],
+  "agua.atingida": [
+   "condiciona parcela",
+   "avisos, estado da parcela"
+  ],
+  "agua.contaminacao": [
+   "entra na conta",
+   ""
+  ],
+  "agua.rejeitos": [
+   "entra na conta",
+   ""
+  ],
+  "agua.toxico": [
+   "entra na conta",
+   ""
+  ],
+  "cavaAlagada.estabilidadeMargens": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "cavaAlagada.seguranca": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "cavaAlagada.semContaminacaoLencol": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "compensacao.correcao.indiceFinal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "compensacao.correcao.mesFinal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "compensacao.custoPorHa": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.forma": [
+   "só registra",
+   ""
+  ],
+  "compensacao.formacao": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.tecnica": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.orcamentoPorHa": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.orcamentoTotal": [
+   "entra na conta",
+   ""
+  ],
+  "recuperacao.plano": [
+   "só registra",
+   ""
+  ],
+  "recuperacao.planoAprovado": [
+   "só registra",
+   ""
+  ],
+  "restauracaoAtiva.areaLesadaHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "restauracaoAtiva.areaReceptoraHa": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "restauracaoAtiva.custoComprovado": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.diagnosticoReceptora": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.ganhoRelativo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.marcos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.parecerGanho": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.receptoraPedeIntervencao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "restauracaoAtiva.tecnica": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "uniao.rioFederal": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "uniao.terraIndigena": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "uniao.ucFederal": [
+   "condiciona parcela",
+   "avisos"
+  ]
+ }
+}

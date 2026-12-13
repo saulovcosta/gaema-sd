@@ -10,6 +10,7 @@ import { baixarArquivo } from "./armazenamento";
 import { alineaDoItem } from "./exportar/tabela";
 import { CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { Ligacao } from "./ligacao";
+import { Selo } from "./selos";
 import { Proveniencia } from "./numeros";
 
 const NIVEL: Record<Aviso["nivel"], string> = { erro: "Falta", aviso: "Atenção", info: "Lembrete" };
@@ -52,11 +53,14 @@ const OPCOES: { valor: Resposta; rotulo: string }[] = [
 ];
 
 /** Circunstância em três estados, com o campo de evidência. "Não apurado" nunca vale "não". */
-export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChange: (c: Circunstancia) => void; ajuda?: string }): ReactNode {
+export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChange: (c: Circunstancia) => void; ajuda?: string; campo?: string }): ReactNode {
   const nome = useId();
   return (
     <fieldset className="resposta">
-      <legend>{p.rotulo}</legend>
+      <legend>
+        {p.rotulo}
+        <Selo campo={p.campo} />
+      </legend>
       {p.ajuda ? <p className="ajuda">{p.ajuda}</p> : null}
       <div className="resposta-linha">
         <div className="opcoes-linha">
@@ -801,7 +805,7 @@ export function CamposAtualizacao(p: {
           <>Informe a {p.nomeEvento} para a calculadora buscar o câmbio do dia.</>
         )}
       </p>
-      <CampoMes
+      <CampoMes campo="atualizacao.mesBase"
         rotulo="Data-base (mês)"
         valor={p.atualizacao.mesBase}
         onChange={(v) => p.mudar((x) => void (x.mesBase = v))}
@@ -829,7 +833,7 @@ export function CamposAtualizacao(p: {
           <p className="ajuda">
             <a href={LINK_PTAX} target="_blank" rel="noreferrer">Histórico de cotações do Banco Central</a>
           </p>
-          <CampoParametro rotulo="Fator de correção pelo IPCA" unidade="fator" comDataBase modo="completo" parametro={p.atualizacao.fatorIpca} onChange={(n) => p.mudar((x) => void (x.fatorIpca = n))} ajuda="Caminho: divida o número-índice do IPCA do mês da data-base pelo do mês anterior ao evento (IBGE, SIDRA, tabela 1737), ou use a Calculadora do Cidadão do Banco Central, correção pelo IPCA." />
+          <CampoParametro campo="atualizacao.fatorIpca" rotulo="Fator de correção pelo IPCA" unidade="fator" comDataBase modo="completo" parametro={p.atualizacao.fatorIpca} onChange={(n) => p.mudar((x) => void (x.fatorIpca = n))} ajuda="Caminho: divida o número-índice do IPCA do mês da data-base pelo do mês anterior ao evento (IBGE, SIDRA, tabela 1737), ou use a Calculadora do Cidadão do Banco Central, correção pelo IPCA." />
           <p className="ajuda">
             <a href={LINK_SIDRA} target="_blank" rel="noreferrer">IBGE, SIDRA, tabela 1737</a> · <a href={LINK_CALC_CIDADAO} target="_blank" rel="noreferrer">Calculadora do Cidadão</a>
           </p>
@@ -842,7 +846,7 @@ export function CamposAtualizacao(p: {
               Usar o fator {fator.toFixed(6).replace(".", ",")}
             </button>
           ) : null}
-          <CampoParametro rotulo="Juros acumulados pela taxa legal" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.jurosPercentual} onChange={(n) => p.mudar((x) => void (x.jurosPercentual = n))} ajuda="Caminho: some as taxas legais mensais do Banco Central (SGS, série 29543), em juros simples, do evento à data-base; para meses anteriores a agosto de 2024, Selic do mês menos IPCA, com piso zero (convenção do CAOMA, NT 026/2026, seção 3.5)." />
+          <CampoParametro campo="atualizacao.jurosPercentual" rotulo="Juros acumulados pela taxa legal" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.jurosPercentual} onChange={(n) => p.mudar((x) => void (x.jurosPercentual = n))} ajuda="Caminho: some as taxas legais mensais do Banco Central (SGS, série 29543), em juros simples, do evento à data-base; para meses anteriores a agosto de 2024, Selic do mês menos IPCA, com piso zero (convenção do CAOMA, NT 026/2026, seção 3.5)." />
           <p className="ajuda">Onde achar: Banco Central, Sistema Gerenciador de Séries Temporais (SGS), série 29543, no portal do Banco Central.</p>
           <CampoTexto rotulo="Taxas mensais (%), uma por linha" valor={taxas} onChange={setTaxas} linhas={3} exemplo={"0,605306\n0,676227"} />
           {lista.length ? (
@@ -861,7 +865,7 @@ export function CamposProjetoAprovado(p: { valor: ProjetoAprovado; fonte: string
   const v = p.valor;
   return (
     <Grupo titulo="Projeto de recuperação aprovado" ajuda={`Havendo projeto aprovado pelo órgão ambiental, o compromisso manda cumpri-lo, o orçamento dele substitui o custo de referência da recuperação e os indicadores dele servem de marcos (${p.fonte}). As demais parcelas continuam calculadas.`}>
-      <Escolha
+      <Escolha campo="recuperacao.projetoAprovado.existe"
         rotulo="Já há projeto de recuperação aprovado pelo órgão ambiental?"
         valor={v.existe === "nao_apurado" ? null : v.existe}
         onChange={(r) => p.alterar((x) => void (x.existe = r))}
@@ -873,11 +877,11 @@ export function CamposProjetoAprovado(p: { valor: ProjetoAprovado; fonte: string
       {v.existe === "sim" ? (
         <>
           <div className="parametro-grade">
-            <CampoTexto rotulo="Número do processo" valor={v.processo} onChange={(t) => p.alterar((x) => void (x.processo = t))} />
-            <CampoTexto rotulo="Órgão que aprovou" valor={v.orgao} onChange={(t) => p.alterar((x) => void (x.orgao = t))} exemplo="Naturatins" />
+            <CampoTexto campo="recuperacao.projetoAprovado.processo" rotulo="Número do processo" valor={v.processo} onChange={(t) => p.alterar((x) => void (x.processo = t))} />
+            <CampoTexto campo="recuperacao.projetoAprovado.orgao" rotulo="Órgão que aprovou" valor={v.orgao} onChange={(t) => p.alterar((x) => void (x.orgao = t))} exemplo="Naturatins" />
           </div>
-          <CampoParametro rotulo="Orçamento total do projeto" unidade="R$" comDataBase modo="completo" parametro={v.orcamento} onChange={(n) => p.alterar((x) => void (x.orcamento = n))} />
-          <CampoNumero rotulo="Prazo do projeto" unidade="anos" valor={v.prazoAnos} onChange={(n) => p.alterar((x) => void (x.prazoAnos = n))} />
+          <CampoParametro campo="recuperacao.projetoAprovado.orcamento" rotulo="Orçamento total do projeto" unidade="R$" comDataBase modo="completo" parametro={v.orcamento} onChange={(n) => p.alterar((x) => void (x.orcamento = n))} />
+          <CampoNumero campo="recuperacao.projetoAprovado.prazoAnos" rotulo="Prazo do projeto" unidade="anos" valor={v.prazoAnos} onChange={(n) => p.alterar((x) => void (x.prazoAnos = n))} />
         </>
       ) : null}
     </Grupo>

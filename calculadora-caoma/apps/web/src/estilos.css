@@ -2668,3 +2668,212 @@ summary {
     display: none;
   }
 }
+
+/* 1.5.1, parte F: fora da tela larga, os passos viram "Passo X de N", barra de progresso e menu com todos os passos;
+   no celular, "Palavras usadas" e "Sobre" vão para o menu "Mais" do topo. */
+.trilho-celular,
+.menu-topo {
+  display: none;
+}
+
+@media (max-width: 59.99rem) {
+  .trilho .trilho-largo,
+  .conteudo > .posicao {
+    display: none;
+  }
+
+  .trilho-celular {
+    display: block;
+    padding: 0.35rem 1rem 0.6rem;
+  }
+
+  .trilho-progresso {
+    margin: 0 0 0.35rem;
+    font-size: 0.95rem;
+    color: var(--grafite);
+  }
+
+  .trilho-progresso strong {
+    color: var(--mata);
+  }
+
+  .trilho-barra {
+    display: block;
+    width: 100%;
+    height: 0.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--linha);
+    overflow: hidden;
+    appearance: none;
+    accent-color: var(--cerrado);
+  }
+
+  .trilho-barra::-webkit-progress-bar {
+    background: var(--linha);
+    border-radius: 999px;
+  }
+
+  .trilho-barra::-webkit-progress-value {
+    background: var(--cerrado);
+    border-radius: 999px;
+  }
+
+  .trilho-barra::-moz-progress-bar {
+    background: var(--cerrado);
+    border-radius: 999px;
+  }
+
+  .trilho-menu {
+    margin-top: 0.35rem;
+  }
+
+  .trilho-menu > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--mata);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .trilho-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .trilho-menu > summary:focus-visible {
+    outline: 3px solid var(--sol);
+    outline-offset: 2px;
+  }
+
+  .trilho-menu ol {
+    flex-direction: column;
+    overflow: visible;
+    gap: 0.25rem;
+    padding: 0.25rem 0 0.5rem;
+  }
+
+  .trilho-menu .passo-link {
+    white-space: normal;
+  }
+
+  .trilho-menu li.depois {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--linha);
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .topo > .topo-largo {
+    display: none;
+  }
+
+  .menu-topo {
+    display: block;
+    position: relative;
+    order: 4;
+  }
+
+  .menu-topo > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    cursor: pointer;
+  }
+
+  .menu-topo > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .menu-topo-itens {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.25rem);
+    z-index: 30;
+    display: grid;
+    min-width: 11rem;
+    padding: 0.35rem;
+    background: var(--papel);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio);
+    box-shadow: 0 6px 18px rgb(18 53 42 / 18%);
+  }
+
+  .menu-topo-itens .topo-link {
+    min-height: 44px;
+    justify-content: flex-start;
+    text-align: left;
+    color: var(--mata);
+    background: transparent;
+    border-color: transparent;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .menu-topo-itens .topo-link:active {
+    background: var(--nevoa);
+  }
+}
+
+/* 1.5.1, parte G: selo discreto do efeito do campo (entra na conta, condiciona, só registra) */
+.selo {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--linha);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 0.12em;
+  white-space: nowrap;
+  color: var(--texto-3);
+  background: var(--papel);
+}
+
+.selo-conta {
+  color: var(--mata);
+  border-color: color-mix(in srgb, var(--cerrado) 45%, transparent);
+}
+
+.selo-condiciona {
+  color: #6b4a00;
+  border-color: color-mix(in srgb, var(--sol) 70%, transparent);
+}
+
+/* 1.5.1, parte H: dados vindos da ficha remota */
+.tabela-ficha {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.tabela-ficha th,
+.tabela-ficha td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--linha);
+  vertical-align: top;
+}
+
+.tabela-ficha thead th {
+  color: var(--mata);
+}
+
+.rotulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-bottom: 0.3rem;
+}
+
+.rotulo-linha > label {
+  margin-bottom: 0;
+}

@@ -23,3 +23,4 @@ export * from "./sensibilidade";
 export * from "./pacote";
 export * from "./atualizacao";
 export * from "./coerencia";
+export * from "./fichaRemota";

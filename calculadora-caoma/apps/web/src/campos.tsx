@@ -1,5 +1,6 @@
 /** Campos de formulário. Rótulo sempre visível, ajuda ligada por aria-describedby. */
 import { useCelular } from "./celular";
+import { Selo } from "./selos";
 import { editarParametro, fracaoDoPercentual, lerNumero, percentualDaFracao, textoDoNumero, dataBR } from "@caoma/core";
 import type { Modo, Parametro } from "@caoma/core";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -7,6 +8,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 interface Base {
   rotulo: string;
   ajuda?: ReactNode;
+  /** Caminho do dado no caso (por exemplo, "area.hectares"), para o selo de efeito (1.5.1, parte G). */
+  campo?: string;
 }
 
 export function CampoTexto(p: Base & { valor: string; onChange: (v: string) => void; linhas?: number; exemplo?: string }): ReactNode {
@@ -19,7 +22,10 @@ export function CampoTexto(p: Base & { valor: string; onChange: (v: string) => v
   };
   return (
     <div className="campo">
-      <label htmlFor={id}>{p.rotulo}</label>
+      <div className="rotulo-linha">
+        <label htmlFor={id}>{p.rotulo}</label>
+        <Selo campo={p.campo} />
+      </div>
       {p.linhas ? (
         <textarea {...comum} rows={p.linhas} onChange={(e) => p.onChange(e.target.value)} />
       ) : (
@@ -63,7 +69,10 @@ export function CampoNumero(
   const descricoes = [p.ajuda ? `${id}-ajuda` : "", invalido ? `${id}-erro` : "", eco ? `${id}-eco` : "", unidade ? `${id}-un` : ""].filter(Boolean).join(" ");
   return (
     <div className="campo campo-numero">
-      <label htmlFor={id}>{p.rotulo}</label>
+      <div className="rotulo-linha">
+        <label htmlFor={id}>{p.rotulo}</label>
+        <Selo campo={p.campo} />
+      </div>
       <div className="com-unidade">
         <input
           id={id}
@@ -113,7 +122,10 @@ export function CampoData(p: Base & { valor: string | null; onChange: (v: string
   const id = useId();
   return (
     <div className="campo campo-data">
-      <label htmlFor={id}>{p.rotulo}</label>
+      <div className="rotulo-linha">
+        <label htmlFor={id}>{p.rotulo}</label>
+        <Selo campo={p.campo} />
+      </div>
       <input
         id={id}
         type="date"
@@ -135,7 +147,10 @@ export function CampoMes(p: Base & { valor: string | null; onChange: (v: string 
   const id = useId();
   return (
     <div className="campo campo-data">
-      <label htmlFor={id}>{p.rotulo}</label>
+      <div className="rotulo-linha">
+        <label htmlFor={id}>{p.rotulo}</label>
+        <Selo campo={p.campo} />
+      </div>
       <input
         id={id}
         type="month"
@@ -163,7 +178,10 @@ export function Escolha<T extends string>(p: Base & { valor: T | null; opcoes: O
   const nome = useId();
   return (
     <fieldset className="escolha">
-      <legend>{p.rotulo}</legend>
+      <legend>
+        {p.rotulo}
+        <Selo campo={p.campo} />
+      </legend>
       {p.ajuda ? <p className="ajuda">{p.ajuda}</p> : null}
       <div className="opcoes">
         {p.opcoes.map((o) => (
@@ -184,7 +202,10 @@ export function Selecao(p: Base & { valor: string; opcoes: { valor: string; rotu
   const id = useId();
   return (
     <div className="campo">
-      <label htmlFor={id}>{p.rotulo}</label>
+      <div className="rotulo-linha">
+        <label htmlFor={id}>{p.rotulo}</label>
+        <Selo campo={p.campo} />
+      </div>
       <select id={id} value={p.valor} aria-describedby={p.ajuda ? `${id}-ajuda` : undefined} onChange={(e) => p.onChange(e.target.value)}>
         {p.opcoes.map((o) => (
           <option key={o.valor} value={o.valor}>
@@ -207,7 +228,10 @@ export function Marcar(p: Base & { valor: boolean; onChange: (v: boolean) => voi
     <div className="marcar">
       <input id={id} type="checkbox" checked={p.valor} aria-describedby={p.ajuda ? `${id}-ajuda` : undefined} onChange={(e) => p.onChange(e.target.checked)} />
       <div>
+        <div className="rotulo-linha">
         <label htmlFor={id}>{p.rotulo}</label>
+        <Selo campo={p.campo} />
+      </div>
         {p.ajuda ? (
           <p className="ajuda" id={`${id}-ajuda`}>
             {p.ajuda}
@@ -237,7 +261,10 @@ export function CampoParametro(
   const daTabela = p.parametro.tabela !== null;
   return (
     <fieldset className="parametro">
-      <legend>{p.rotulo}</legend>
+      <legend>
+        {p.rotulo}
+        <Selo campo={p.campo} />
+      </legend>
       <div className="parametro-grade">
         <CampoNumero
           rotulo="Valor"

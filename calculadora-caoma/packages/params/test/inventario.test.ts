@@ -31,6 +31,8 @@ import { describe, expect, it } from "vitest";
 import { TABELAS } from "../src/index";
 
 const ARQUIVO = new URL("../../../docs/Inventario_campos_calculadora-caoma.md", import.meta.url);
+const CAMPOS = new URL("../../../docs/CAMPOS.md", import.meta.url);
+const SELOS = new URL("../../../apps/web/src/selos.json", import.meta.url);
 const META = { dataEmissao: "2026-12-12", versaoAplicativo: "inventário" };
 
 type Obj = Record<string, unknown>;
@@ -105,7 +107,21 @@ function separar(calc: unknown, extras: unknown, docs: unknown): Saida {
 
 type Classe = "entra na conta" | "condiciona parcela" | "só descreve" | "sem efeito nos exemplos";
 
-function classificar<C>(casos: C[], saida: (c: C) => Saida): Map<string, Classe> {
+/** O que um campo condiciona: categorias dos estados que mudaram (1.5.1, parte G). */
+const NOME_ESTADO_MUDADO: Record<string, string> = { estado: "estado da parcela", faixa: "faixa", orgao: "atribuição", p: "avisos", codigo: "avisos", resposta: "enquadramento", permitida: "forma de cumprir", nivel: "rito" };
+const CONDICIONA = new Map<string, Set<string>>();
+function mudancas(a: string, b: string): string[] {
+  const x = JSON.parse(a) as string[];
+  const y = JSON.parse(b) as string[];
+  const conta = (l: string[]) => l.reduce((m, s) => m.set(s, (m.get(s) ?? 0) + 1), new Map<string, number>());
+  const cx = conta(x);
+  const cy = conta(y);
+  const dif = new Set<string>();
+  for (const k of new Set([...cx.keys(), ...cy.keys()])) if (cx.get(k) !== cy.get(k)) dif.add(NOME_ESTADO_MUDADO[k.split("=")[0] ?? ""] ?? "enquadramento");
+  return [...dif];
+}
+
+function classificar<C>(casos: C[], saida: (c: C) => Saida, modulo = ""): Map<string, Classe> {
   const ordem: Classe[] = ["entra na conta", "condiciona parcela", "só descreve", "sem efeito nos exemplos"];
   const r = new Map<string, Classe>();
   for (const caso of casos) {
@@ -123,6 +139,12 @@ function classificar<C>(casos: C[], saida: (c: C) => Saida): Map<string, Classe>
           continue;
         }
         const k: Classe = s.numeros !== base.numeros ? "entra na conta" : s.estados !== base.estados ? "condiciona parcela" : s.texto !== base.texto ? "só descreve" : "sem efeito nos exemplos";
+        if (k === "condiciona parcela") {
+          const ch = `${modulo}:${c.filter((q) => !/^\d+$/.test(q)).join(".")}`;
+          const set = CONDICIONA.get(ch) ?? new Set<string>();
+          for (const m of mudancas(base.estados, s.estados)) set.add(m);
+          CONDICIONA.set(ch, set);
+        }
         if (ordem.indexOf(k) < ordem.indexOf(classe)) classe = k;
         if (classe === "entra na conta") break;
       }
@@ -184,23 +206,59 @@ function tabelaMd(titulo: string, r: Map<string, Classe>, mapa: [RegExp, string]
   return [`## ${titulo}`, "", `${linhas.length} campos.`, "", "| Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |", "|---|---|---|---|---|---|", ...corpo, ""].join("\n");
 }
 
+let ULTIMO: { desm: Map<string, Classe>; inc: Map<string, Classe>; min: Map<string, Classe>; passosSimples: [RegExp, string][] } | null = null;
+
+const EFEITO: Record<Classe, string> = { "entra na conta": "entra na conta", "condiciona parcela": "condiciona parcela", "só descreve": "só registra", "sem efeito nos exemplos": "sem efeito nos exemplos" };
+
+/** Selos da tela e docs/CAMPOS.md (1.5.1, parte G). */
+function selosECampos(): { selos: Record<string, Record<string, [string, string]>>; md: string } {
+  if (!ULTIMO) throw new Error("gere o inventário antes");
+  const { desm, inc, min, passosSimples } = ULTIMO;
+  const mods: [string, string, Map<string, Classe>, [RegExp, string][]][] = [
+    ["desmatamento", "Desmatamento (NT 026/2026)", desm, PASSOS_DESMATAMENTO],
+    ["incendio", "Incêndio florestal e queimada ilegal (NT 027/2026)", inc, passosSimples],
+    ["mineracao", "Mineração ilegal (NT 028/2026)", min, passosSimples],
+  ];
+  const selos: Record<string, Record<string, [string, string]>> = {};
+  const linhas: string[] = [];
+  for (const [id, nome, mapa, passos] of mods) {
+    selos[id] = {};
+    for (const [campo, classe] of [...mapa].sort((a, b) => passo(a[0], passos).localeCompare(passo(b[0], passos)) || a[0].localeCompare(b[0]))) {
+      const cond = classe === "condiciona parcela" ? [...(CONDICIONA.get(`${id}:${campo}`) ?? [])].sort().join(", ") : "";
+      (selos[id] as Record<string, [string, string]>)[campo] = [EFEITO[classe], cond];
+      linhas.push(`| ${campo} | ${passo(campo, passos)} | ${nome} | ${EFEITO[classe]}${cond ? ` (${cond})` : ""} | ${decisao(campo, classe)} |`);
+    }
+  }
+  const md = [
+    "# Campos da Calculadora CAOMA de Dano Ambiental",
+    "",
+    "Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação dos exemplos das notas que gera o inventário. Efeito: entra na conta (muda algum número calculado), condiciona parcela (muda estado de parcela, faixa, atribuição, enquadramento ou avisos, sem mudar número; entre parênteses, o que muda), só registra (muda só o texto dos documentos) ou sem efeito nos exemplos (o campo vale em situação que os exemplos não cobrem, ou é lido de arquivo antigo). A tela mostra o mesmo efeito num selo ao lado do campo.",
+    "",
+    "| Campo | Passo | Módulo | Efeito | Decisão |",
+    "|---|---|---|---|---|",
+    ...linhas,
+    "",
+  ].join("\n");
+  return { selos, md };
+}
+
 function gerar(): string {
   const prepD = (c: Caso) => (c.modo === "triagem" ? aplicarTriagem(c, TABELAS) : c);
   const desm = classificar([exemploSupressao91(), exemploRevisao92(), Object.assign(exemploSupressao91(), { modo: "triagem" as const })], (c) => {
     const x = prepD(clonarCaso(c));
     const calc = calcularCaso(x);
     return separar(calc, calcularExtrasDesmatamento(x, calc), [gerarMemoria(x, calc, META), gerarFicha(x, calc, META), gerarClausulas(x, calc, META)]);
-  });
+  }, "desmatamento");
   const inc = classificar([exemploIncendioNT027(), exemploIncendioResidual()], (c) => {
     const x = aplicarReferenciasIncendio(c, TABELAS);
     const r = calcularIncendio(x);
     return separar(r, null, gerarMemoriaIncendio(x, r, META));
-  });
+  }, "incendio");
   const min = classificar([exemploMineracaoNT028(), exemploMineracaoComProveito()], (c) => {
     const x = aplicarReferenciasMineracao(c, TABELAS);
     const r = calcularMineracao(x);
     return separar(r, null, gerarMemoriaMineracao(x, r, META));
-  });
+  }, "mineracao");
   const passosSimples: [RegExp, string][] = [
     [/^(identificacao|modulo|nota|id|schemaVersion)/, "Identificação"],
     [/^(datas|reconformacao|atividade)/, "Evento e datas"],
@@ -211,6 +269,7 @@ function gerar(): string {
     [/^(danoMoral|deducoes|multaInformada|reparacaoOutraEsfera)/, "Dano moral e conciliação"],
     [/^(rito|nexo|queima|mortandade)/, "Faixa, nexo e atribuição"],
   ];
+  ULTIMO = { desm, inc, min, passosSimples };
   return [
     "# Inventário de campos da Calculadora CAOMA de Dano Ambiental",
     "",
@@ -224,7 +283,17 @@ function gerar(): string {
 
 describe("1.5.0, parte F: inventário de campos", () => {
   it("o inventário existe e cobre os três módulos", () => {
-    if (process.env.GERAR_INVENTARIO === "1") writeFileSync(ARQUIVO, gerar());
+    if (process.env.GERAR_INVENTARIO === "1") {
+      writeFileSync(ARQUIVO, gerar());
+      const { selos, md } = selosECampos();
+      writeFileSync(CAMPOS, md);
+      writeFileSync(SELOS, `${JSON.stringify(selos, null, 1)}\n`);
+    }
+    expect(existsSync(CAMPOS)).toBe(true);
+    expect(existsSync(SELOS)).toBe(true);
+    const selos = JSON.parse(readFileSync(SELOS, "utf8")) as Record<string, Record<string, [string, string]>>;
+    expect(Object.keys(selos).sort()).toEqual(["desmatamento", "incendio", "mineracao"]);
+    expect(readFileSync(CAMPOS, "utf8")).toContain("| Campo | Passo | Módulo | Efeito | Decisão |");
     expect(existsSync(ARQUIVO)).toBe(true);
     const t = readFileSync(ARQUIVO, "utf8");
     for (const m of ["Desmatamento (NT 026/2026)", "Incêndio florestal e queimada ilegal (NT 027/2026)", "Mineração ilegal (NT 028/2026)"]) expect(t).toContain(m);
