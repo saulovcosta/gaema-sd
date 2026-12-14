@@ -56,3 +56,16 @@ Revisão por agente de IA não equivale a revisão humana.
 - A soma por percentual nas técnicas combinadas não volta ao Sobre: está na ajuda do campo das técnicas.
 - Versão anterior publicada (1.5.1, artefato 1797179536-9367) guardada para republicação, se a auditoria apontar defeito.
 - Totais: 507 testes aprovados (501 mais 6 de variáveis); e2e 116 de 116; e2e:artefato aprovado.
+
+### Auditoria pós-publicação (13/12/2026)
+
+Feita pelo Cowork na versão publicada `1797204179-5e08`.
+
+- Hashes dos 13 arquivos conferidos; sem erro de carregamento.
+- Exemplo 9.1 rodado no navegador: referência do dano moral coletivo R$ 8.756; com conduta e Fi 0,85, R$ 5.582; com redução motivada máxima, R$ 4.465; desembolso mínimo R$ 13.465.
+- Redução sem critério recusada. Afastamento exige as hipóteses, o documento técnico e as três confirmações.
+- Saldo climático pendente de R$ 40.370.
+- As 40 células do Quadro A13 são idênticas às da NT.
+- Classificação: NAVEGADOR AUTOMATIZADO ou conferência por agente de IA; não vale como revisão humana do CAOMA.
+
+Pendências para a 1.5.3, sem urgência: tirar as construções com "não é" e "por si" dos textos próprios da calculadora fora das duas janelas. Exemplos: "Referência de arbitramento (não é tarifa)", "não é limite de valor", "Ele não é pagamento em dinheiro".
