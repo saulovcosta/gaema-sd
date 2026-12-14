@@ -69,7 +69,7 @@ export function resumoSimples(caso: Caso, calculo: Calculo): ItemResumo[] {
   itens.push({
     id: "recuperar",
     titulo: "Recuperar a área atingida",
-    texto: `O responsável recupera os ${hectares(A)} atingidos, por ${nomeTecnica(caso.recuperacao.tecnica)}.${recuperacao ? ` Custo estimado: ${reais(recuperacao.valor)}.` : ""} É obrigação de fazer: esse valor não é pago em dinheiro.`,
+    texto: `O responsável recupera os ${hectares(A)} atingidos, por ${nomeTecnica(caso.recuperacao.tecnica)}.${recuperacao ? ` Custo estimado: ${reais(recuperacao.valor)}.` : ""} É obrigação de fazer, e esse valor fica fora do pagamento em dinheiro.`,
   });
 
   const area = calculo.compensacao.areaExigida.valor;

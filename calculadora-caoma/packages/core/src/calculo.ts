@@ -4,7 +4,7 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
-import { entS, avisoDataBase, numerosAtualizacao } from "./atualizacao";
+import { entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao } from "./atualizacao";
 import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
@@ -556,7 +556,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           `${numCurto(A)} × ${numCurto(d)} × ${numCurto(td, 2)}`,
           [entArea, entD, entTd],
           SECOES.perda,
-          "Definitiva, ressalvada a correção de erro material de área, data ou unidade: não se extingue pela promessa de recuperar e não é alcançada pela revisão nos marcos.",
+          "Definitiva, ressalvada a correção de erro material de área, data ou unidade: subsiste à promessa de recuperar e a revisão nos marcos não a alcança.",
         );
     const vFutura = perdaFutura(AR, dFut as number, r, tRFut as number, espera);
     const futura = numero(
@@ -591,7 +591,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       `${numCurto(AR)} × ${numCurto(r)}`,
       [entArea, entR],
       SECOES.residual,
-      "Mede a perda permanente, contada a partir do fim da recuperação. Não é a área do projeto.",
+      "Mede a perda permanente, contada a partir do fim da recuperação, e difere da área do projeto.",
     );
     // Cenário de recuperação de referência (seção 5.2 e Quadro 4): só informa.
     let referencia: Numero | null = null;
@@ -773,7 +773,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       L.info(
         "compensacao",
         "desconto.fracao",
-        "Há prazo que não é número inteiro de anos. Na contabilidade com ponderação temporal, a fração de ano foi contada pelo ponto médio do próprio intervalo, extensão da convenção do Quadro A10 (que usa anos inteiros).",
+        "Há prazo com fração de ano. Na contabilidade com ponderação temporal, a fração de ano foi contada pelo ponto médio do próprio intervalo, extensão da convenção do Quadro A10 (que usa anos inteiros).",
         SECOES.fatorDesconto,
       );
     }
@@ -926,15 +926,17 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     obrigatorio: true,
     monetario: true,
   });
-  const cambio = L.parametro("clima", "cambio", "a cotação do dólar (quanto valia 1 dólar em reais), com a data da cotação e a fonte", caso.clima.cambio, {
+  const ptaxFalta = pendenciaPtax(caso.atualizacao, caso.clima.cambio, caso.marcos.t0);
+  if (ptaxFalta) L.erro("clima", "cambio.falta", ptaxFalta);
+  const cambio = ptaxFalta ? null : L.parametro("clima", "cambio", "a cotação do dólar (quanto valia 1 dólar em reais), com a data da cotação e a fonte", caso.clima.cambio, {
     obrigatorio: true,
     monetario: true,
   });
   L.parametro("clima", "atualizacao.fator", "fator de correção pelo IPCA", caso.atualizacao?.fatorIpca ?? { valor: null, fonte: "", dataBase: null, tabela: null }, { obrigatorio: false, minimo: 0 });
   L.parametro("clima", "atualizacao.juros", "juros acumulados pela taxa legal (%)", caso.atualizacao?.jurosPercentual ?? { valor: null, fonte: "", dataBase: null, tabela: null }, { obrigatorio: false, permiteZero: true });
   {
-    const aviso = avisoDataBase(caso.atualizacao);
-    if (aviso) L.aviso("clima", "atualizacao.dataBase", aviso, SECOES.clima);
+    const aviso = pendenciaSeries(caso.atualizacao);
+    if (aviso) L.erro("clima", "atualizacao.dataBase", aviso, SECOES.clima);
   }
   if (preco !== null && referencias.precoMinimoUSD != null && preco < referencias.precoMinimoUSD) {
     L.aviso(
@@ -1284,7 +1286,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           `processo ${proj.processo || "não informado"}, ${proj.orgao || "órgão não informado"}${proj.prazoAnos !== null ? `, prazo de ${numCurto(proj.prazoAnos, 2)} anos` : ""}: ${reais(proj.orcamento.valor)}`,
           [entP("Orçamento do projeto aprovado", proj.orcamento, reais(proj.orcamento.valor))],
           "NT 026/2026, seção 2",
-          "O compromisso manda cumprir o projeto aprovado; o orçamento dele substitui o custo de referência da recuperação, e os indicadores dele são os marcos de verificação. Obrigação de fazer; não é cobrado em dinheiro.",
+          "O compromisso manda cumprir o projeto aprovado; o orçamento dele substitui o custo de referência da recuperação, e os indicadores dele são os marcos de verificação. Obrigação de fazer, sem cobrança em dinheiro.",
         )
       : numero(
       "fazer.recuperacao",
@@ -1295,7 +1297,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       `${numCurto(Ar ?? A)} × ${reaisUnitario(custoRec as number)}`,
       [ent("Área (A)", hectares(A), caso.area.fonte), entP(`Custo por hectare (${nomeTecnica(caso.recuperacao.tecnica)})`, caso.recuperacao.custoPorHa, reaisUnitario(custoRec as number))],
       "Seção 5.4",
-      "Obrigação de fazer. O orçamento dimensiona a execução e a garantia; não é cobrado em dinheiro.",
+      "Obrigação de fazer. O orçamento dimensiona a execução e a garantia, sem cobrança em dinheiro.",
     );
     const monRec = caso.recuperacao.monitoramento ? L.parametro("recuperar", "recMonitoramento", "custo do monitoramento da recuperação", caso.recuperacao.monitoramento, { obrigatorio: false, monetario: true, permiteZero: true }) : null;
     const fazerMon =
@@ -1412,7 +1414,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       L.aviso(
         "conferencia",
         "terra.aviso",
-        "A comparação com o valor da terra é só um teste das premissas. Não é limite de valor nem parcela do dano, e não altera nenhum valor. Razão alta pede reexame de área, referência, déficit, prazo, valor v, unidades e sobreposição de parcelas; razão baixa pede verificar parcela omitida. Razão alta, por si, não autoriza reduzir o dano.",
+        "A comparação com o valor da terra serve para conferir as premissas. Ela não limita valor, não forma parcela do dano e não altera nenhum valor. Razão alta pede reexame de área, referência, déficit, prazo, valor v, unidades e sobreposição de parcelas; razão baixa pede verificar parcela omitida. Razão alta não autoriza reduzir o dano.",
         SECOES.valorTerra,
       );
     }
@@ -1468,7 +1470,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         else if (tt.custoPorHa === null || !Number.isFinite(tt.custoPorHa) || tt.custoPorHa <= 0) L.erro("marcos", `revisao.${rv.id}.trocaCusto`, `Revisão "${nome}": informe o custo por hectare da nova técnica, com orçamento.`, "Seção 5.4");
         else if (vazio(tt.motivo)) L.erro("marcos", `revisao.${rv.id}.trocaMotivo`, `Revisão "${nome}": diga quais indicadores a regeneração conduzida não atingiu.`, "Seção 5.4");
         else {
-          if (caso.recuperacao.tecnica !== "conducao") L.aviso("marcos", `revisao.${rv.id}.trocaOrigem`, `Revisão "${nome}": a nota prevê a passagem à técnica ativa quando a regeneração conduzida não atinge os indicadores; a técnica pactuada não é a condução.`, "Seção 5.4");
+          if (caso.recuperacao.tecnica !== "conducao") L.aviso("marcos", `revisao.${rv.id}.trocaOrigem`, `Revisão "${nome}": a nota prevê a passagem à técnica ativa quando a regeneração conduzida não atinge os indicadores; a técnica pactuada difere da condução.`, "Seção 5.4");
           const area = (Ar ?? A) as number;
           custoConcluir = numero(`revisao.${rv.id}.custoConcluir`, `Custo para concluir pela nova técnica (${nomeTecnica(tt.nova)})`, area * tt.custoPorHa, "R$", "área a recuperar × custo por hectare da nova técnica", `${numCurto(area)} × ${num(tt.custoPorHa, 0)}`, [ent("Motivo da troca", tt.motivo, rv.fonte)], "Seção 5.4", "Obrigação de fazer. O acréscimo de perda interina que o atraso produzir é outro objeto e aparece na variação deste marco.");
           notas.push(`Passagem à técnica ativa (${nomeTecnica(tt.nova)}): a regeneração conduzida não atingiu os indicadores (${tt.motivo}). O acréscimo de perda interina que o atraso produzir entra na variação deste marco (NT 026/2026, seção 5.4).`);

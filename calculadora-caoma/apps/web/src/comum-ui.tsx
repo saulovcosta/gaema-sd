@@ -2,10 +2,11 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import { ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
 import type { OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
+import { tabelasDeHoje } from "./tabelas";
 import { baixarArquivo } from "./armazenamento";
 import { alineaDoItem } from "./exportar/tabela";
 import { CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
@@ -492,7 +493,7 @@ export function CamposTecnicas<T extends string>(p: {
       </div>
       {p.partes.length ? (
         <p className={Math.abs(soma - 1) > 1e-6 ? "aviso-campo" : "ajuda"} role="status" aria-live="polite">
-          Soma: {(soma * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%{Math.abs(soma - 1) > 1e-6 ? ". A soma precisa dar 100%; enquanto não der, o custo não é calculado." : "."}
+          Soma: {(soma * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%{Math.abs(soma - 1) > 1e-6 ? ". A soma precisa dar 100%; enquanto a soma difere de 100%, o custo fica sem cálculo." : "."}
         </p>
       ) : null}
     </fieldset>
@@ -714,7 +715,7 @@ export function CamposRestauracaoAtiva(p: {
           modo="completo"
           parametro={r.custoComprovado}
           onChange={(novo) => p.alterar((x) => void (x.custoComprovado = novo))}
-          ajuda="Notas, contratos ou relatório de execução. O custo mostra o investimento; não é abatido de nenhuma parcela."
+          ajuda="Notas, contratos ou relatório de execução. O custo mostra o investimento e nenhuma parcela o abate."
         />
         <CampoTexto rotulo="Diagnóstico da área receptora" valor={r.diagnosticoReceptora} onChange={(v) => p.alterar((x) => void (x.diagnosticoReceptora = v))} linhas={2} ajuda="Potencial de regeneração do lugar: regenerantes por hectare, espécies, gramíneas exóticas, fogo e gado." />
         <CampoResposta
@@ -799,13 +800,17 @@ export function CamposAtualizacao(p: {
   formas: { titulo: string; atualizacao: NumerosAtualizacao | null }[];
   modo: Modo;
   nomeEvento: string;
+  /** Data do evento (do fogo, do início da lavra), para a mensagem da PTAX além do fim da série. */
+  dataEvento: string | null;
   hoje: string;
   mudarCambio: (n: Parametro) => void;
   mudar: (f: (a: AtualizacaoClima) => void) => void;
 }): ReactNode {
-  const s = TABELAS.series;
+  const s = tabelasDeHoje().series;
   const c = p.cambio;
   const fim = mesBaseEfetivo({ ...p.atualizacao, mesBase: null }, s);
+  const faltaPtax = pendenciaPtax(p.atualizacao, c, p.dataEvento);
+  const faltaSeries = pendenciaSeries(p.atualizacao);
   const [niBase, setNiBase] = useState("");
   const [niAnterior, setNiAnterior] = useState("");
   const [taxas, setTaxas] = useState("");
@@ -819,25 +824,24 @@ export function CamposAtualizacao(p: {
   const soma = lista.reduce((x, y) => x + Math.max(0, y), 0);
   const consulta = `consulta em ${dataBR(p.hoje)}`;
   const ultimaData = (iso: string) => `${iso.slice(0, 7)}-${String(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0).getDate()).padStart(2, "0")}`;
-  const passou = p.atualizacao.mesBase !== null && p.atualizacao.mesBase > fim;
   return (
-    <Grupo titulo="Câmbio, correção e juros" ajuda={`O dólar é convertido pela cotação de venda (PTAX) do Banco Central na ${p.nomeEvento}. A correção pelo IPCA e os juros pela taxa legal incidem só sobre o que for pago em dinheiro (proveito e clima em dinheiro); o que se cumpre em espécie, em hectares e toneladas, não os recebe (NT 026/2026, seção 3.5).`}>
+    <Grupo titulo="Câmbio, correção e juros" ajuda={`O dólar é convertido pela cotação de venda (PTAX) do Banco Central na ${p.nomeEvento}. A cotação e os índices vêm das séries oficiais do Banco Central e do IBGE. Se a calculadora não os trouxer para a data do caso, o técnico os informa com a fonte e a data da consulta. A correção pelo IPCA e os juros pela taxa legal incidem só sobre o que for pago em dinheiro (proveito e clima em dinheiro); o que se cumpre em espécie, em hectares e toneladas, não os recebe (NT 026/2026, seção 3.5).`}>
       <p className="origem padrao">
         {c.valor !== null ? (
           <>
             Câmbio: R$ {c.valor.toFixed(4).replace(/0{1,2}$/, "").replace(".", ",")} por dólar{c.tabela ? `; ${c.fonte}` : `; informado à mão: ${c.fonte || "sem fonte"}${c.dataBase ? `, de ${dataBR(c.dataBase)}` : ""}`}.
           </>
         ) : (
-          <>Informe a {p.nomeEvento} para a calculadora buscar o câmbio do dia.</>
+          <>{faltaPtax ?? `Informe a ${p.nomeEvento} para a calculadora buscar o câmbio do dia.`}</>
         )}
       </p>
       <CampoMes campo="atualizacao.mesBase"
         rotulo="Data-base (mês)"
         valor={p.atualizacao.mesBase}
         onChange={(v) => p.mudar((x) => void (x.mesBase = v))}
-        ajuda={`Vazio = ${mesCurtoBR(fim)}, último mês das séries. Séries atualizadas até: PTAX ${dataBR(s.ptax.atualizadoAte)}; IPCA ${mesCurtoBR(s.ipcaIndice.atualizadoAte)}; taxa legal ${mesCurtoBR(s.taxaLegal.atualizadoAte)} (extraídas em ${dataBR(s.extraidoEm)}).`}
+        ajuda={`Vazio = ${mesCurtoBR(fim)}, o mais recente entre o último mês das séries e o último IPCA que o IBGE já pode ter divulgado. Séries atualizadas até: PTAX ${dataBR(s.ptax.atualizadoAte)}; IPCA ${mesCurtoBR(s.ipcaIndice.atualizadoAte)}; taxa legal ${mesCurtoBR(s.taxaLegal.atualizadoAte)} (extraídas em ${dataBR(s.extraidoEm)}).`}
       />
-      {passou ? <p className="nota-lateral">As séries embutidas vão até {mesCurtoBR(fim)}. Para data posterior, informe o fator do IPCA e os juros pelos caminhos abaixo (modo completo) ou use a versão mais recente da calculadora.</p> : null}
+      {faltaSeries ? <p className="nota-lateral" data-aviso="series">{faltaSeries}</p> : null}
       {p.formas.some((f) => f.atualizacao) ? (
         <ul className="origem lista-atualizacao">
           {p.formas.map((f) =>
@@ -849,13 +853,13 @@ export function CamposAtualizacao(p: {
           )}
         </ul>
       ) : null}
-      {p.modo === "completo" ? (
-        <details className="saiba-mais">
+      {p.modo === "completo" || faltaPtax || faltaSeries ? (
+        <details className="saiba-mais" open={Boolean(faltaPtax || faltaSeries) || undefined}>
           <summary>Substituir câmbio, fator do IPCA ou juros</summary>
           <p className="origem padrao">
             Valores automáticos: {c.tabela && c.dataBase ? `PTAX de ${dataBR(c.dataBase)} (Banco Central)` : "câmbio informado no caso, sem PTAX automática"}; Selic, IPCA e taxa legal até {mesCurtoBR(fim)} (séries extraídas em {dataBR(s.extraidoEm)}). Substitua só se tiver valor oficial mais recente ou diferente.
           </p>
-          <CampoParametro rotulo="Câmbio" unidade="R$ por US$" comDataBase modo="completo" parametro={c} onChange={p.mudarCambio} ajuda="Cotação de venda (PTAX) do dólar na data do evento, ou no último dia útil anterior. Informe a cotação, a data e a fonte." />
+          <CampoParametro rotulo="Câmbio" unidade="R$ por US$" comDataBase modo="completo" parametro={c} onChange={p.mudarCambio} ajuda="Cotação de venda (PTAX) do dólar na data do evento, ou no último dia útil anterior. A calculadora preenche o campo com a série do Banco Central. Para data posterior ao fim da série, informe a cotação, a data da cotação e a fonte, com a data da consulta." />
           <BotaoFonte href={LINK_PTAX} rotulo="Cotação do dólar (PTAX) no Banco Central" instrucao="Copie a cotação de venda do dia do evento." />
           <CampoParametro campo="atualizacao.selicPreCorte" rotulo="Selic acumulada até 29/08/2024" unidade="%" comDataBase modo="completo" parametro={p.atualizacao.selicPreCorte} onChange={(n) => p.mudar((x) => void (x.selicPreCorte = n))} ajuda="Só para evento anterior a 30/08/2024: soma simples da Selic acumulada no mês, do evento a 29/08/2024 (o mês do evento pela fração de dias; agosto de 2024 até o dia 29). A Selic já abrange correção e juros: não some o IPCA desse período." />
           <BotaoFonte href={LINK_SELIC} rotulo="Selic mensal no Banco Central (SGS, série 4390)" instrucao="Copie as taxas mensais do evento a agosto de 2024 e cole abaixo." />

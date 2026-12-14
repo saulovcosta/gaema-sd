@@ -7,7 +7,7 @@ import {
   aplicarPadroesDasNotas,
   aplicarReferenciasIncendio,
   aplicarReferenciasMineracao,
-  avisoDataBase,
+  pendenciaSeries,
   calcularCaso,
   calcularIncendio,
   calcularMineracao,
@@ -139,13 +139,13 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     expect(Math.round(calc.clima!.valorIntegral.valor)).toBeLessThanOrEqual(40371);
   });
 
-  it("data-base depois do fim das séries: aviso, e a conta para no último mês disponível", () => {
+  it("data-base depois do fim das séries: pendência, e a conta para no último mês disponível", () => {
     const c = exemploSupressao91();
     c.atualizacao.mesBase = "2027-06";
     c.clima.cambio = { valor: null, fonte: "", dataBase: null, tabela: null };
     carregarAtualizacao(c, "2020-03-15", S);
     expect(c.atualizacao.fatorIpca.dataBase).toBe("2026-11-30");
-    expect(avisoDataBase(c.atualizacao)).toContain("passa do fim das séries");
+    expect(pendenciaSeries(c.atualizacao)).toContain("As séries da calculadora vão até nov/2026");
     const calc = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
     expect(calc.problemas.some((p) => p.codigo === "atualizacao.dataBase")).toBe(true);
   });

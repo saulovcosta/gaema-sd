@@ -22,7 +22,7 @@ export const NOME_USO: Record<"pastagem" | "lavoura" | "abandono" | "outro", str
 
 export const ROTULO_RESTAURACAO = "Restauração adicional (compensação do tempo de perda)";
 export const AJUDA_RESTAURACAO =
-  "Soma-se à recomposição no local; não é compensação de reserva legal do art. 66 da Lei 12.651/2012, que não alcança supressão posterior a 22/7/2008.";
+  "Soma-se à recomposição no local. Difere da compensação de reserva legal do art. 66 da Lei 12.651/2012, que não alcança supressão posterior a 22/7/2008.";
 export const ROTULO_RECOMPOSICAO = "Recomposição no local";
 
 const S = {
@@ -87,7 +87,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
       crit("total100", "A supressão irregular do evento soma 100 ha ou mais?", limiteTres(evento, 100, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas."),
       crit("imovel1000", "Há área protegida suprimida em imóvel acima de 1.000 ha?", eTres(r.imovelAcima1000ha.resposta, protegida), r.imovelAcima1000ha.evidencia, 3, 1, "Confirmar a área do imóvel no CAR ou na matrícula."),
       crit("vereda", "A supressão atingiu vereda ou área úmida?", r.veredaAreaUmida.resposta, r.veredaAreaUmida.evidencia, 3, 1, "Verificar em imagem que distinga vereda e área úmida, ou em campo."),
-      crit("reincidencia", "Há reincidência (não é o primeiro evento no imóvel)?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
+      crit("reincidencia", "Há reincidência, com evento anterior no imóvel?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
       crit("fraude", "Há fraude documental?", r.fraudeDocumental.resposta, r.fraudeDocumental.evidencia, 3, 1, "Conferir autorizações, CAR e documentos apresentados."),
       crit("embargo", "Houve quebra de embargo ou de compromisso?", r.quebraEmbargo.resposta, r.quebraEmbargo.evidencia, 3, 1, "Consultar embargos e compromissos anteriores."),
       crit(
@@ -253,7 +253,7 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
   if (piso !== null && !dataValida(ref.pisoReais.dataBase)) L?.aviso("proveito", "dmc.pisoData", "O piso entra como valor fixo em reais na data-base: informe a data-base, para a correção por índice de preços.", S.dmc);
   const valor = numero(
     "dmc.referencia",
-    "Referência de arbitramento do dano moral coletivo (não é tarifa)",
+    "Referência de arbitramento do dano moral coletivo",
     final,
     "R$",
     "Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,50)" + (piso !== null ? ", com o piso em reais" : ""),

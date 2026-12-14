@@ -19,6 +19,7 @@ import {
 } from "@caoma/core";
 import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
+import { tabelasDeHoje } from "./tabelas";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gravarCaso, lerCaso, prepararSalvamento } from "./armazenamento";
 import { Inicio } from "./inicio";
@@ -72,8 +73,8 @@ const PASSO_RESULTADO: DefinicaoPasso = {
 const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   modulo: "desmatamento",
   passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
-  preparar: (c) => (c.modo === "triagem" ? aplicarPadroesDasNotas(c, TABELAS) : carregarAtualizacao(carregarQuadroA5(c, TABELAS), c.marcos.t0, TABELAS.series, c.proveito.rendaPorHaAno.dataBase)),
-  padroes: (c) => aplicarPadroesDasNotas(c, TABELAS),
+  preparar: (c) => { const T = tabelasDeHoje(); return c.modo === "triagem" ? aplicarPadroesDasNotas(c, T) : carregarAtualizacao(carregarQuadroA5(c, T), c.marcos.t0, T.series, c.proveito.rendaPorHaAno.dataBase); },
+  padroes: (c) => aplicarPadroesDasNotas(c, tabelasDeHoje()),
   calcular: (c) => {
     const calculo = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
     return { calculo, extras: calcularExtrasDesmatamento(c, calculo) };
@@ -85,8 +86,8 @@ const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
 const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>> = {
   modulo: "incendio",
   passos: PASSOS_INCENDIO,
-  preparar: (c) => aplicarReferenciasIncendio(c, TABELAS),
-  padroes: (c) => aplicarReferenciasIncendio(c, TABELAS),
+  preparar: (c) => aplicarReferenciasIncendio(c, tabelasDeHoje()),
+  padroes: (c) => aplicarReferenciasIncendio(c, tabelasDeHoje()),
   calcular: calcularIncendio,
   avisos: (r) => r.problemas,
   rotuloModo: () => "Incêndio florestal e queimada ilegal",
@@ -95,8 +96,8 @@ const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>>
 const CONFIG_MINERACAO: Config<CasoMineracao, ReturnType<typeof calcularMineracao>> = {
   modulo: "mineracao",
   passos: PASSOS_MINERACAO,
-  preparar: (c) => aplicarReferenciasMineracao(c, TABELAS),
-  padroes: (c) => aplicarReferenciasMineracao(c, TABELAS),
+  preparar: (c) => aplicarReferenciasMineracao(c, tabelasDeHoje()),
+  padroes: (c) => aplicarReferenciasMineracao(c, tabelasDeHoje()),
   calcular: calcularMineracao,
   avisos: (r) => r.problemas,
   rotuloModo: () => "Mineração ilegal",
@@ -361,8 +362,8 @@ export function App(): ReactNode {
       <a className="pular" href="#conteudo">
         Ir para o conteúdo
       </a>
-      <aside className="faixa-teste" aria-label="Aviso sobre esta versão">
-        <p>Versão de teste, ainda não conferida pelo CAOMA. Não substitui o parecer técnico.</p>
+      <aside className="faixa-teste" aria-label="Aviso sobre os números">
+        <p>Os números dependem dos dados do caso e não substituem o parecer técnico.</p>
       </aside>
       <header className="topo">
         <Ligacao className="marca-app" casoId={null}>

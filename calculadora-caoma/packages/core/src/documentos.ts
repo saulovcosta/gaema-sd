@@ -7,7 +7,7 @@
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
 import { ROTULO_FONTE_ORCAMENTO, type OrcamentoFonte } from "./orcamento";
-import { ENDERECOS_FONTES } from "./atualizacao";
+import { ENDERECOS_FONTES, linhaAtualizadaAte } from "./atualizacao";
 import { avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, FRASE_CORRECAO_DMC } from "./danoMoral";
 import { AVISO_SUBTOTAL, calcularCaso, nomeRegime, nomeTecnica } from "./calculo";
 import { INDICADORES_DESMATAMENTO, quadroSensibilidade, VARIACAO_TESTE_PADRAO, VARIAVEIS_DESMATAMENTO } from "./sensibilidade";
@@ -70,7 +70,7 @@ export interface MetaDocumento {
 }
 
 const NOME_APLICATIVO = "Calculadora CAOMA de Dano Ambiental";
-const NAO_COLETADO = "Não é coletado pela calculadora; consta do parecer técnico ou dos autos.";
+const NAO_COLETADO = "A calculadora não coleta este dado. Ele consta do parecer técnico ou dos autos.";
 
 export function valorFormatado(n: Numero): string {
   switch (n.unidade) {
@@ -131,13 +131,13 @@ export function remeterFontesRepetidas(blocos: Bloco[]): Bloco[] {
 }
 
 /** Aviso que antes ia no rodapé (versão 1.3.1): sai uma vez no "Em resumo" e no Encerramento. */
-export function avisoDoDocumento(rodape: string): string {
-  return `${rodape} Documento de apoio gerado pela calculadora, versão de teste.`;
+export function avisoDoDocumento(rodape: string, versao: string): string {
+  return `${rodape} Documento de apoio gerado pela Calculadora CAOMA de Dano Ambiental, versão ${versao}.`;
 }
 
 /**
  * Encerramento (versão 1.3.1): todo documento termina em prosa, com a versão, a data de emissão e o aviso
- * de que a nota não é normativa e de que a calculadora é versão de teste. Nunca termina em quadro ou título.
+ * e do aviso de que a nota não tem caráter normativo. Nunca termina em quadro ou título.
  */
 export function fechar(doc: Documento, meta: MetaDocumento): Documento {
   const linhas = (meta.orgao ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
@@ -145,7 +145,7 @@ export function fechar(doc: Documento, meta: MetaDocumento): Documento {
     ...doc,
     subtitulo: linhas[0] ? `${linhas[0]} · ${doc.subtitulo}` : doc.subtitulo,
     rodapeLinhas: linhas.length ? linhas : [`${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}`],
-    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
+    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape, meta.versaoAplicativo)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
   };
 }
 
@@ -351,7 +351,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       cenarios: tabelaCenarios(c, mostrados),
       rito: ex.rito,
       atribuicao: ex.atribuicao,
-      aviso: avisoDoDocumento(rodape(meta)),
+      aviso: avisoDoDocumento(rodape(meta), meta.versaoAplicativo),
       extraCumprir: blocosPacoteSintese(caso, ex),
       simples: blocosLinguagemSimples(caso, c, ex),
     }),
@@ -405,7 +405,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     );
     b.push(
       p(
-        `A perda passada é definitiva e não é alcançada pela revisão, ressalvada a correção de erro material de área, data ou unidade. A perda futura é estimativa, sujeita a revisão nos marcos de verificação. ${
+        `A perda passada é definitiva e a revisão não a alcança, ressalvada a correção de erro material de área, data ou unidade. A perda futura é estimativa, sujeita a revisão nos marcos de verificação. ${
           c.perda.referencia
             ? "A linha do cenário de referência só informa."
             : "Perda no cenário de recuperação de referência (informativa): não informada no caso."
@@ -441,7 +441,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Cronograma, indicadores e marcos", usaProjetoAprovado(caso.recuperacao.projetoAprovado) ? "Os indicadores do projeto aprovado servem de marcos de verificação (NT 026/2026, seção 2)." : "Fixados no plano aprovado no marco M0 (seção 8.2). A calculadora registra os marcos de carbono e as revisões de trajetória lançados no caso."],
     ]),
   );
-  b.push(p("O orçamento da recuperação dimensiona a execução e a garantia. Não é cobrado em dinheiro: a recuperação da área atingida não se substitui por dinheiro."));
+  b.push(p("O orçamento da recuperação dimensiona a execução e a garantia. A recuperação da área atingida não se substitui por dinheiro."));
   b.push(p(NOTA_CUSTOS_DESMATAMENTO));
 
 
@@ -566,7 +566,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(...notasCenarios(c));
   if (c.cenarios?.lista.some((x) => x.atualizacao)) {
     for (const x of c.cenarios.lista) if (x.atualizacao) for (const k of ["base", "correcao", "juros", "atualizada"] as const) mostrados.add(x.atualizacao[k]);
-    b.push(...blocosAtualizacaoPorParcela(c.cenarios.lista, "NT 026/2026, seção 3.5 e Quadro A13"));
+    b.push(...blocosAtualizacaoPorParcela(c.cenarios.lista, "NT 026/2026, seção 3.5 e Quadro A13", caso.atualizacao));
   }
   b.push(...blocosRestauracao(caso.restauracaoAtiva, c.restauracao, "NT 026/2026, seção 5.4"));
   if (c.revisoes.length) {
@@ -576,7 +576,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     );
     b.push(p("Saldo revisto = perda observada desde o acordo + perda projetada depois do marco − compensação já satisfeita pelo mesmo objeto. A revisão nunca alcança a perda anterior ao acordo."));
   } else {
-    b.push(p("Hipóteses de revisão: a perda futura é revista nos marcos de trajetória, para mais ou para menos; o dano residual é confirmado no marco de resultado; os créditos de carbono só se confirmam pela medição. A perda anterior ao acordo não é revista."));
+    b.push(p("Hipóteses de revisão: a perda futura é revista nos marcos de trajetória, para mais ou para menos; o dano residual é confirmado no marco de resultado; os créditos de carbono só se confirmam pela medição. A revisão não alcança a perda anterior ao acordo."));
   }
 
 
@@ -665,7 +665,7 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
     const cd = caso.danoMoral.referencia.conduta;
     const afastamentoFicha = avaliarAfastamento(caso.danoMoral.afastamento, ex.rito.faixaMinima === 3);
     b.push(
-      tabela("Referência de arbitramento do dano moral coletivo (não é tarifa)", ["Campo", "Conteúdo"], [
+      tabela("Referência de arbitramento do dano moral coletivo", ["Campo", "Conteúdo"], [
         ["Fórmula", r.valor.formula],
         ["Conta", r.valor.conta],
         ["Referência", reais(r.semAjusteConduta)],
@@ -758,7 +758,7 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
     b.push(
       tabela(`Variação de ${porcento(q.variacao)} em cada variável, uma de cada vez`, ["Variável (seção)", "Efeito se cair", "Efeito se subir"], q.linhas.map((l) => [`${l.rotulo} (${l.secao})`, l.efeitos.map((e) => `${e.rotulo}: ${fmt(e.unidade, e.menos)}`).join("; "), l.efeitos.map((e) => `${e.rotulo}: ${fmt(e.unidade, e.mais)}`).join("; ")])),
     );
-    b.push(p("A variação de teste é convenção da calculadora, não parâmetro das notas, e não muda o caso. Só entram variáveis que medem o dano."));
+    b.push(p("A variação do quadro de sensibilidade é convenção da calculadora, não parâmetro das notas, e não muda o caso. Só entram variáveis que medem o dano."));
   } else b.push(p("Ainda não há variável com valor informado para testar."));
 
   b.push(h(2, "13. Margens de negociação e seus limites (NT 026/2026, Anexo IV, Quadro A13)"));
@@ -822,6 +822,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   const pk = ex.pacote;
   b.push({ tipo: "aviso", texto: AVISO_FICHA });
   b.push(...blocoProblemas(c));
+  { const ate = linhaAtualizadaAte(caso.atualizacao); if (ate && c.cenarios?.lista.some((x) => x.atualizacao)) b.push({ tipo: "aviso", texto: ate }); }
   b.push(p("A ficha traduz a memória de cálculo em indicadores para conduzir a reunião, sem alterar a medida do dano. Se a parte contestar a área, a trajetória ou o valor anual, registram-se o parâmetro contestado e a prova necessária; se aceitar o dimensionamento e contestar a capacidade de pagar, negociam-se prazo, forma e garantia."));
 
   b.push(h(2, "Totais que não se confundem"));
@@ -849,7 +850,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   b.push(h(2, "3. O que é obrigação de fazer"));
   if (c.cenarios) {
     b.push(tabela("Obrigações de fazer", ["Obrigação", "Conta", "Orçamento"], c.cenarios.fazerParcelas.map((n) => [n.rotulo, n.conta, valorFormatado(n)])));
-    b.push(p("A restauração da área lesada vem em primeiro plano. O orçamento dimensiona a execução e a garantia e não é pagamento."));
+    b.push(p("A restauração da área lesada vem em primeiro plano. O orçamento serve à execução e à garantia, sem pagamento em dinheiro."));
   }
   b.push(h(2, "4. O que admite alternativas equivalentes"));
   b.push({
@@ -886,7 +887,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   b.push({
     tipo: "lista",
     itens: [
-      "A razão sobre o valor da terra serve para auditar as premissas ecológicas e econômicas; não é teste de aprovação, limite de valor nem parcela do dano. Razão alta não autoriza reduzir o dano.",
+      "A razão sobre o valor da terra serve para auditar as premissas ecológicas e econômicas, sem limitar valor nem formar parcela do dano. Razão alta não autoriza reduzir o dano.",
       "Escala diante do patrimônio (saldo pecuniário dividido pelo valor de mercado do imóvel inteiro): a preencher, com o custo das obrigações em espécie à parte.",
       "A proposta é executável? Confrontar o desembolso por período com o caixa documentado e negociar entrada, parcelamento, sazonalidade e garantia, sem alterar a medida do dano.",
       "Multa administrativa não abate a reparação nem lhe serve de teto. Os valores ficam em reais, com data-base e índice, nunca em salários mínimos.",
@@ -941,7 +942,7 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
     const itens = [
       `Preço inicial: ${preco} por tonelada (US$ ${num(caso.clima.preco.valor ?? 0, 2)} × ${reaisCentavos(caso.clima.cambio.valor ?? 0)}; data-base do câmbio: ${dataBR(caso.clima.cambio.dataBase)}).`,
       `Emissão integral em dinheiro: ${valorFormatado(c.clima.valorIntegral)}.`,
-      `Fixação prevista (projeção, não é cumprimento): ${num(cc.projeto.previsto.valor, 0)} tCO₂ no projeto e ${num(cc.areaRecuperada.previsto.valor, 0)} tCO₂ na área recuperada.`,
+      `Fixação prevista, por projeção: ${num(cc.projeto.previsto.valor, 0)} tCO₂ no projeto e ${num(cc.areaRecuperada.previsto.valor, 0)} tCO₂ na área recuperada.`,
       `Emissão ainda não creditada, coberta pela garantia: ${valorFormatado(cc.emissaoNaoCreditada)}.`,
     ];
     if (c.clima.demaisGases) {
@@ -980,9 +981,10 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
  * Correção e juros, uma linha por parcela paga em dinheiro em cada forma de cumprir (complemento da 1.5.1, item B.6):
  * valor na data-base, Selic até 29/08/2024, fator do IPCA desde set/2024, juros e total, com as fontes abaixo.
  */
-export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao: import("./atualizacao").NumerosAtualizacao | null }[], secao: string): Bloco[] {
+export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao: import("./atualizacao").NumerosAtualizacao | null }[], secao: string, atualizacao?: import("./atualizacao").AtualizacaoClima): Bloco[] {
   const ls = lista.filter((x) => x.atualizacao);
   if (!ls.length) return [];
+  const ateQuando = linhaAtualizadaAte(atualizacao);
   const linhas: string[][] = [];
   const celulas = (l: import("./atualizacao").LinhaAtualizacao) => [l.parcela, reaisCentavos(l.valor), l.selicPercentual > 0 ? `${num(l.selicPercentual, 4)}%` : "não se aplica", numCurto(l.fatorIpca, 6), `${num(l.jurosPercentual, 4)}%`, reaisCentavos(l.total)];
   // Parcela igual em todas as formas (o proveito, em geral) vai numa linha só.
@@ -998,6 +1000,7 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
     linhas.push([x.titulo, "Total da forma", reaisCentavos(a.atualizada.valor - a.correcao.valor - a.juros.valor), "", "", "", reaisCentavos(a.atualizada.valor)]);
   }
   return [
+    ...(ateQuando ? [{ tipo: "aviso" as const, texto: ateQuando }] : []),
     tabela("Correção e juros por parcela paga em dinheiro (fora dos totais)", ["Forma de cumprir", "Parcela", "Valor sem atualização", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros", "Total atualizado"], linhas),
     p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
   ];

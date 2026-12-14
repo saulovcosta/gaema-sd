@@ -38,6 +38,18 @@ export interface SeriesEmbutidas {
   ipcaVariacao: SerieMensal;
   taxaLegal: SerieMensal;
   selic: SerieMensal;
+  /** Data do cálculo, "AAAA-MM-DD", informada por quem chama (o núcleo não lê o relógio). Vazia = sem data do dia. */
+  hoje?: string;
+}
+
+/** Limites das séries na hora do cálculo, gravados por `carregarAtualizacao` e recalculados a cada abertura do caso. */
+export interface LimitesSeries {
+  /** Data-base efetiva, "AAAA-MM". */
+  mesBase: string;
+  /** Último mês com IPCA e juros nas séries embutidas. */
+  fimSeries: string;
+  /** Última data da PTAX nas séries embutidas. */
+  fimPtax: string;
 }
 
 /** Atualização da parcela climática gravada no caso. Os parâmetros vêm das séries; no modo completo, podem ser substituídos com fonte. */
@@ -61,6 +73,8 @@ export interface AtualizacaoClima {
    * data do desembolso (Súmula 43 do STJ) e os juros, do evento (Súmula 54 do STJ).
    */
   combate?: AtualizacaoCombate[];
+  /** Derivado: limites das séries no último carregamento. Não é entrada do técnico. */
+  limites?: LimitesSeries | null;
 }
 
 export interface AtualizacaoCombate {
@@ -135,10 +149,27 @@ export function mesFinalDasSeries(s: SeriesEmbutidas): string {
   return ipca < juros ? ipca : juros;
 }
 
-/** Data-base efetiva: a informada ou, na falta, o último mês das séries. */
+/**
+ * Último mês de IPCA que já pode estar divulgado na data. O IBGE divulga o IPCA de um mês até o dia 12 do mês
+ * seguinte: até o dia 12, o último possível é o do mês retrasado; depois, o do mês anterior.
+ */
+export function ultimoIpcaPossivel(hoje: DataISO): string {
+  const mes = hoje.slice(0, 7);
+  return Number(hoje.slice(8, 10)) <= 12 ? mesAnterior(mesAnterior(mes)) : mesAnterior(mes);
+}
+
+/** Data-base padrão: o mais recente entre o último mês das séries e o último IPCA que pode estar divulgado na data do cálculo. */
+export function mesBasePadrao(s: SeriesEmbutidas): string {
+  const fim = mesFinalDasSeries(s);
+  if (!dataValida(s.hoje)) return fim;
+  const possivel = ultimoIpcaPossivel(s.hoje);
+  return possivel > fim ? possivel : fim;
+}
+
+/** Data-base efetiva: a informada ou, na falta, a padrão. */
 export function mesBaseEfetivo(a: AtualizacaoClima | undefined, s: SeriesEmbutidas): string {
   const m = a?.mesBase;
-  return typeof m === "string" && /^\d{4}-\d{2}$/.test(m) ? m : mesFinalDasSeries(s);
+  return typeof m === "string" && /^\d{4}-\d{2}$/.test(m) ? m : mesBasePadrao(s);
 }
 
 /** PTAX de venda na data, ou no último dia útil anterior com cotação. */
@@ -289,6 +320,7 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   c.atualizacao = a;
   c.clima.cambio = trocar(c.clima.cambio, cambioPtax(s, evento));
   const base = mesBaseEfetivo(a, s);
+  a.limites = { mesBase: base, fimSeries: mesFinalDasSeries(s), fimPtax: s.ptax.atualizadoAte };
   const fim = base > mesFinalDasSeries(s) ? mesFinalDasSeries(s) : base;
   // Clima: moeda do mês do câmbio (o valor convertido está em moeda dessa data); juros desde o evento.
   const moedaClima = dataValida(c.clima.cambio.dataBase) ? c.clima.cambio.dataBase.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
@@ -320,17 +352,40 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   return c;
 }
 
-/** Aviso quando a data-base informada passa do fim das séries embutidas (o fator calculado para antes). */
-export function avisoDataBase(a: AtualizacaoClima | undefined): string | null {
-  const m = typeof a?.mesBase === "string" ? a.mesBase : null;
-  const ate = a?.fatorIpca.tabela && a.fatorIpca.dataBase ? a.fatorIpca.dataBase.slice(0, 7) : null;
-  if (!m || !ate || m <= ate) return null;
-  return `A data-base (${mesCurtoBR(m)}) passa do fim das séries embutidas na calculadora (${mesCurtoBR(ate)}). A correção e os juros foram calculados só até ${mesCurtoBR(ate)}; para ir além, informe o fator e os juros, com a fonte, no modo completo.`;
+/**
+ * Pendência quando a data-base passa do fim das séries embutidas e o fator do IPCA ou os juros ainda vêm delas.
+ * Some quando o técnico informa os dois à mão, com a fonte.
+ */
+export function pendenciaSeries(a: AtualizacaoClima | undefined): string | null {
+  const l = a?.limites;
+  if (!a || !l || l.mesBase <= l.fimSeries) return null;
+  const aMao = (p: Parametro) => p.valor !== null && !p.tabela;
+  if (aMao(a.fatorIpca) && aMao(a.jurosPercentual)) return null;
+  return `As séries da calculadora vão até ${mesCurtoBR(l.fimSeries)}. Para atualizar até ${mesCurtoBR(l.mesBase)}, informe o fator do IPCA e os juros da taxa legal pelos botões do Banco Central e do IBGE, ou escolha a data-base ${mesCurtoBR(l.fimSeries)} e registre o motivo.`;
+}
+
+/** Pendência da PTAX quando a data do evento passa do fim da série e o câmbio ainda não foi informado. */
+export function pendenciaPtax(a: AtualizacaoClima | undefined, cambio: Parametro, evento: DataISO | null | undefined): string | null {
+  const l = a?.limites;
+  if (!l || !dataValida(evento) || evento <= l.fimPtax || cambio.valor !== null) return null;
+  return `A série de câmbio da calculadora vai até ${dataBR(l.fimPtax)}. Informe a cotação de venda (PTAX) de ${dataBR(evento)}, ou do último dia útil anterior, pelo botão do Banco Central.`;
+}
+
+/** Frase em destaque da memória e da ficha: até quando a pecúnia foi atualizada. */
+export function linhaAtualizadaAte(a: AtualizacaoClima | undefined): string | null {
+  const l = a?.limites;
+  if (!a || !l) return null;
+  const ate = l.mesBase > l.fimSeries && pendenciaSeries(a) ? l.fimSeries : l.mesBase;
+  const falta = pendenciaSeries(a);
+  return falta
+    ? `A pecúnia está atualizada até ${mesCurtoBR(ate)}. A data-base é ${mesCurtoBR(l.mesBase)}: faltam o fator do IPCA e os juros dos meses seguintes, que as séries da calculadora não trazem.`
+    : `A pecúnia está atualizada até ${mesCurtoBR(ate)}.`;
 }
 
 /** Entrada de parâmetro vindo das séries: a origem traz o item (a data ou o período usado). */
 export function entS(nome: string, p: Parametro, valor: string) {
-  return ent(nome, valor, p.fonte, p.dataBase, p.tabela ? `${p.tabela.id} ${p.tabela.versao} (${p.tabela.item})` : null);
+  const fonte = !p.tabela && p.fonte.trim() && !/informado pelo técnico/i.test(p.fonte) ? `${p.fonte.trim()} (informado pelo técnico)` : p.fonte;
+  return ent(nome, valor, fonte, p.dataBase, p.tabela ? `${p.tabela.id} ${p.tabela.versao} (${p.tabela.item})` : null);
 }
 
 /** Uma parcela paga em dinheiro, atualizada (item B.6 do complemento da 1.5.1). */

@@ -69,12 +69,12 @@ describe("Fecho da memória", () => {
       expect(pen).toEqual({ tipo: "titulo", nivel: 2, texto: "Encerramento" });
       expect(ult?.tipo).toBe("paragrafo");
       const t = ult && "texto" in ult ? ult.texto : "";
-      for (const trecho of ["11/12/2026", "versão 1.3.1", "não tem caráter normativo", "versão de teste"]) expect(t, trecho).toContain(trecho);
+      for (const trecho of ["11/12/2026", "versão 1.3.1", "não tem caráter normativo", "Documento de apoio gerado pela Calculadora CAOMA de Dano Ambiental, versão 1.3.1."]) expect(t, trecho).toContain(trecho);
     }
   });
   it("o aviso sai do rodapé e aparece uma vez no Em resumo e uma no Encerramento", () => {
     const t = txt(docs()[0] as Documento);
-    expect(t.split("Documento de apoio gerado pela calculadora, versão de teste").length - 1).toBe(2);
+    expect(t.split("Documento de apoio gerado pela Calculadora CAOMA de Dano Ambiental, versão 1.3.1").length - 1).toBe(2);
   });
   it("A.18 traz a frase da independência das instâncias mesmo sem dedução", () => {
     expect(txt(gerarMemoria(d, calcularCaso(d), META))).toContain("A independência das instâncias separa as sanções e não multiplica a reparação; os critérios de medida são os mesmos em todas as esferas (CF, art. 225, § 3º; NT 026/2026, seção 7.1).");

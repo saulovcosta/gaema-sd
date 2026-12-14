@@ -7,7 +7,7 @@
  * Dano hídrico em ficha própria, sem conversão em hectare-ano (seção 3.5). Contaminação: perícia.
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
-import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
+import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
@@ -570,7 +570,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       if (l.r === 0) L.aviso("perda", `linha.${l.id}.lago0`, `${nomeComp}: a cava convertida em lago não equivale automaticamente ao ecossistema anterior (NT 028/2026, seção 3.4); r = 0 pede demonstração no parecer, e o déficit residual dos serviços terrestres suprimidos continua apurado.`, S.residuo);
       else if (l.r === l.d && l.d === 1) L.aviso("perda", `linha.${l.id}.lagoIntegral`, `${nomeComp}: a cava convertida em lago pode manter parte dos atributos, e a perda integral e perpétua de todos eles exige justificativa no parecer (NT 028/2026, seção 3.4).`, S.residuo);
     }
-    if (l.d === 1 && comp.tipo !== "cava" && comp.tipo !== "cava_alagada") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d não é 1 por regra: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
+    if (l.d === 1 && comp.tipo !== "cava" && comp.tipo !== "cava_alagada") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d = 100% fora da cava exige justificativa: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
     if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0) continue;
     if (l.d < 0 || l.d > 1 || l.r < 0 || l.r > l.d) continue;
     const A = comp.areaHa;
@@ -675,7 +675,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     const aR = areaParaResiduo(res);
     const areaPerda = numero("comp.perda", "Projeto para a perda interina", aP, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aP, 4)} ha`, [ent("Ganho por hectare de projeto (convenção do CAOMA)", "20,25 ha-ano", S.perda)], S.perda);
     const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aR, 4)} ha`, [], S.residuo);
-    const areaTotal = numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], S.perda, "Dimensionamento didático da convenção da seção 3.3; o projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.");
+    const areaTotal = numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], S.perda, "Dimensionamento didático da convenção da seção 3.3; o projeto de vegetação não basta para provar a reposição de solo, de função hídrica ou de relevo.");
     conferirCorrecao(L, "recuperar", S.plano, caso.compensacao.correcao);
     const custo = custoDaCompensacao(L, "recuperar", S.plano, aP + aR, caso.compensacao);
     if (caso.compensacao.tecnica === "conducao") L.info("recuperar", "comp.conducao", "A condução da regeneração só se adota, na cava ou na área de compensação, se o diagnóstico demonstrar sua suficiência.", S.plano);
@@ -700,10 +700,12 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   else if (vazio(caso.clima.estoqueC.fonte)) L.aviso("clima", "clima.Cfonte", "Informe a fonte do estoque de carbono.", S.clima);
   if (preco === null) L.erro("clima", "clima.preco", "Informe o preço por tonelada (referência do Protocolo do CNJ: US$ 5,00).", S.clima);
   else if (preco < 5) L.erro("clima", "clima.precoMinimo", "Preço abaixo da referência de US$ 5,00 do Protocolo do CNJ.", S.clima);
-  if (cambio === null) L.erro("clima", "clima.cambio", "Informe a data do início da lavra para a calculadora buscar a cotação do dólar (PTAX) do dia, ou informe o câmbio com a data e a fonte.", S.clima);
+  const ptaxFalta = pendenciaPtax(caso.atualizacao, caso.clima.cambio, caso.datas.inicioLavra);
+  if (ptaxFalta) L.erro("clima", "clima.cambio", ptaxFalta, S.clima);
+  else if (cambio === null) L.erro("clima", "clima.cambio", "Informe a data do início da lavra para a calculadora buscar a cotação do dólar (PTAX) do dia, ou informe o câmbio com a data e a fonte.", S.clima);
   else if (!caso.clima.cambio.tabela && vazio(caso.clima.cambio.fonte)) L.erro("clima", "clima.cambioFonte", "Informe a fonte do câmbio informado à mão.", S.clima);
   else if (caso.clima.cambio.dataBase === null) L.aviso("clima", "clima.cambioData", "Informe a data-base do câmbio.", S.clima);
-  { const a = avisoDataBase(caso.atualizacao); if (a) L.aviso("clima", "atualizacao.dataBase", a, S.clima); }
+  { const a = pendenciaSeries(caso.atualizacao); if (a) L.erro("clima", "atualizacao.dataBase", a, S.clima); }
   L.info("clima", "clima.solo", "O carbono do solo removido fica fora deste roteiro, salvo avaliação própria do destino e da transformação do solo.", S.clima);
   if (C !== null && preco !== null && preco >= 5 && cambio !== null && areaSuprimida !== null) {
     const E = areaSuprimida * C * FATOR_C_PARA_CO2;
@@ -759,7 +761,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] = [];
   let abativeis = 0;
   for (const pg of pv.pagamentosFederais) {
-    if (pg.tipo === "cfem") naoAbatidos.push({ pagamento: pg, motivo: "A compensação financeira pela exploração mineral não é restituição do produto da lavra e não se abate." });
+    if (pg.tipo === "cfem") naoAbatidos.push({ pagamento: pg, motivo: "A compensação financeira pela exploração mineral difere da restituição do produto da lavra e não se abate." });
     else if (pg.valor === null) naoAbatidos.push({ pagamento: pg, motivo: "Sem valor." });
     else if (vazio(pg.documento)) naoAbatidos.push({ pagamento: pg, motivo: "Sem documento do recolhimento, título ou acordo." });
     else if (!pg.identidadeReconhecida || vazio(pg.decisao)) naoAbatidos.push({ pagamento: pg, motivo: "Sem decisão que reconheça a identidade entre a vantagem e o valor recuperado pela União pelo mesmo objeto." });
@@ -815,7 +817,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     estado: contam.includes("sim") ? "exige_pericia" : contam.every((x) => x === "nao") ? "nao_aplicavel" : "pendente_prova",
     valor: null,
     natureza: "registro",
-    motivo: contam.includes("sim") ? "Pendente de perícia: o roteiro simplificado não estima esta parcela, que não é zero." : contam.every((x) => x === "nao") ? "Sem indício de produto tóxico, rejeitos ou contaminação." : "Não apurado se há indício de produto tóxico, rejeitos ou contaminação.",
+    motivo: contam.includes("sim") ? "Pendente de perícia: o roteiro simplificado não estima esta parcela, e ela não vale zero." : contam.every((x) => x === "nao") ? "Sem indício de produto tóxico, rejeitos ou contaminação." : "Não apurado se há indício de produto tóxico, rejeitos ou contaminação.",
     diligencia: contam.includes("sim") ? "Avaliação especializada (meios, pontos de coleta e extensão), com comunicação à vigilância em saúde quando pertinente." : contam.every((x) => x === "nao") ? "" : "Triagem documentada do método de beneficiamento e vistoria (quesito e do Anexo I).",
     secao: S.agua,
   });

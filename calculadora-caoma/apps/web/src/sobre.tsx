@@ -6,7 +6,7 @@ const NOME_MODULO = { desmatamento: "desmatamento", incendio: "incêndio", miner
 
 /** Primeiro parágrafo, na redação fixada pelo CAOMA. */
 export const ABERTURA_SOBRE =
-  "Aplica as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal e queimada ilegal) e NT 028/2026 (mineração ilegal) do CAOMA, na versão de 13/12/2026. Cada número traz a fórmula, a conta, as entradas e a fonte. O parecer técnico do caso prevalece.";
+  "Aplica as NT 026/2026 (desmatamento ilegal), NT 027/2026 (incêndio florestal e queimada ilegal) e NT 028/2026 (mineração ilegal) do CAOMA, na versão de 14/12/2026. Cada número traz a fórmula, a conta, as entradas e a fonte. O parecer técnico do caso prevalece.";
 
 /** Regras do módulo em uso primeiro; as demais em "Regras dos outros módulos". Sem módulo em uso, todas, na ordem do cadastro. */
 export function separarRegras(modulo: ModuloId | null): { doModulo: RegraAplicacao[]; outras: RegraAplicacao[] } {

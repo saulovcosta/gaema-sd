@@ -505,6 +505,9 @@ function normalizarAtualizacao(c: { atualizacao: import("./atualizacao").Atualiz
         fator: normalizarParametro((ehObjeto(x.fator) ? x.fator : {}) as unknown as Parametro),
         juros: normalizarParametro((ehObjeto(x.juros) ? x.juros : {}) as unknown as Parametro),
       })),
+    ...(ehObjeto(a.limites) && typeof a.limites.mesBase === "string" && typeof a.limites.fimSeries === "string" && typeof a.limites.fimPtax === "string"
+      ? { limites: { mesBase: a.limites.mesBase, fimSeries: a.limites.fimSeries, fimPtax: a.limites.fimPtax } }
+      : {}),
   };
 }
 

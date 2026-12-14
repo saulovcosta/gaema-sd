@@ -10,7 +10,7 @@
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
-import { entS, atualizacaoVazia, avisoDataBase, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
+import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import { projetoAprovadoVazio, usaProjetoAprovado,
   referenciaDaCompensacao,
   avaliarRestauracaoAtiva,
@@ -809,10 +809,12 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     if (preco === null) L.erro("clima", "clima.preco", "Informe o preço por tonelada (referência do Protocolo do CNJ: US$ 5,00 por tCO₂e).", S.clima);
     else if (preco < 5) L.erro("clima", "clima.precoMinimo", "Preço abaixo da referência de US$ 5,00 por tCO₂e do Protocolo do CNJ. Use a referência ou outro maior, com motivação técnica.", S.clima);
     else if (preco > 5 && vazio(caso.clima.preco.fonte)) L.aviso("clima", "clima.precoMotivacao", "Preço acima da referência: informe a motivação técnica.", S.clima);
-    if (cambio === null) L.erro("clima", "clima.cambio", "Informe a data do fogo para a calculadora buscar a cotação do dólar (PTAX) do dia, ou informe o câmbio com a data e a fonte.", S.clima);
+    const ptaxFalta = pendenciaPtax(caso.atualizacao, caso.clima.cambio, caso.datas.fogo);
+    if (ptaxFalta) L.erro("clima", "clima.cambio", ptaxFalta, S.clima);
+    else if (cambio === null) L.erro("clima", "clima.cambio", "Informe a data do fogo para a calculadora buscar a cotação do dólar (PTAX) do dia, ou informe o câmbio com a data e a fonte.", S.clima);
     else if (!caso.clima.cambio.tabela && vazio(caso.clima.cambio.fonte)) L.erro("clima", "clima.cambioFonte", "Informe a fonte do câmbio informado à mão.", S.clima);
     else if (caso.clima.cambio.dataBase === null) L.aviso("clima", "clima.cambioData", "Informe a data-base do câmbio.", S.clima);
-    { const a = avisoDataBase(caso.atualizacao); if (a) L.aviso("clima", "atualizacao.dataBase", a, S.clima); }
+    { const a = pendenciaSeries(caso.atualizacao); if (a) L.erro("clima", "atualizacao.dataBase", a, S.clima); }
     if (todasEmissoes && preco !== null && cambio !== null && !(caso.clima.acrescimoDemaisGases && caso.clima.demaisGasesEmSeparado)) {
       const E = soma(emissoes.map((e) => (e.emissao as Numero).valor));
       const emissaoCO2 = numero("e", "Emissão de CO₂", E, "tCO2", "Soma das emissões dos estratos", emissoes.map((e) => `${e.nome}: ${num((e.emissao as Numero).valor, 2)}`).join("; ") + ` = ${num(E, 2)} tCO₂`, emissoes.map((e) => ent(e.nome, `${num((e.emissao as Numero).valor, 2)} tCO₂`)), S.clima);
@@ -854,7 +856,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   const recusados: { item: ItemCombate; motivo: string }[] = [];
   for (const it of caso.combate.itens) {
     if (it.natureza === "prejuizo_terceiro") {
-      recusados.push({ item: it, motivo: "Prejuízo de lavoura, cerca ou rebanho não é custo de combate: permanece com o prejudicado e fica fora deste método." });
+      recusados.push({ item: it, motivo: "Prejuízo de lavoura, cerca ou rebanho permanece com o prejudicado e fica fora deste método." });
       continue;
     }
     if (it.valor === null || it.valor < 0) {

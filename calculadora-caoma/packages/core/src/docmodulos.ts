@@ -259,7 +259,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: [...(c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo]), ...(opcoes.coerencia?.alerta ? [opcoes.coerencia.mensagem] : [])],
-    aviso: avisoDoDocumento(rodape("NT 027/2026", meta)),
+    aviso: avisoDoDocumento(rodape("NT 027/2026", meta), meta.versaoAplicativo),
     simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: false }),
   });
   b.push(...blocosAvisosAnexo(c.problemas));
@@ -332,7 +332,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       ...c.parcelas.map((x) => x.valor),
     ], undefined, c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.atualizada] : []))),
   );
-  b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 027/2026, seção 3.5"));
+  b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 027/2026, seção 3.5", caso.atualizacao));
   if (c.combate.recusados.length) b.push(tabela("Itens de combate fora da soma", ["Item", "Valor", "Motivo"], c.combate.recusados.map((r) => [r.item.item || "item", reais(r.item.valor ?? 0), r.motivo])));
   if (c.combate.aceitos.length)
     b.push(tabela("Custos de combate", ["Item", "Data", "Valor", "Já ressarcido", "Quem suportou", "Tipo", "Fonte"], c.combate.aceitos.map((i) => [i.item, dataBR(i.data), reais(i.valor ?? 0), reais(i.jaRessarcido ?? 0), i.quemSuportou || "não informado", i.tipo === "direto" ? "direto" : `rateio (${i.metodoRateio})`, i.fonte])));
@@ -356,7 +356,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
   );
   b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 027/2026, seção 2.2"));
   b.push(h(3, "A.8. Execução"));
-  b.push(p("Os marcos, o responsável pela verificação, o saldo, a garantia, a destinação e a quitação por parcela são fixados no termo. Um marco de verificação não produz quitação por si."));
+  b.push(p("Os marcos, o responsável pela verificação, o saldo, a garantia, a destinação e a quitação por parcela são fixados no termo. A quitação vem do termo, e o marco de verificação só mede o cumprimento."));
   return fechar({ id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b }, meta);
 }
 
@@ -405,7 +405,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: [AVISO_ESFERA_FEDERAL, ...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
-    aviso: avisoDoDocumento(rodape("NT 028/2026", meta)),
+    aviso: avisoDoDocumento(rodape("NT 028/2026", meta), meta.versaoAplicativo),
     simples: blocosLinguagemSimplesModulo({ modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: !!c.piso }),
   });
   b.push(...blocosAvisosAnexo(c.problemas));
@@ -459,7 +459,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       c.proveito.exigivel,
     ], undefined, c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.atualizada] : []))),
   );
-  b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 028/2026, seção 3.6"));
+  b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 028/2026, seção 3.6", caso.atualizacao));
   if (caso.proveito.pagamentosFederais.length)
     b.push(tabela("Pagamentos na esfera federal (guardados à parte)", ["Tipo", "Objeto", "Período", "Quantidade", "Valor", "Documento", "Abatido?"], caso.proveito.pagamentosFederais.map((pg) => {
       const fora = c.proveito.naoAbatidos.find((x) => x.pagamento.id === pg.id);
@@ -526,7 +526,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
 export function gerarComunicacaoMineracao(caso: CasoMineracao, c: CalculoMineracao, meta: MetaDocumento): Documento {
   const v = caso.volumes;
   const b: Bloco[] = [
-    aviso("Minuta gerada pela calculadora, a revisar e adaptar. Não é texto da nota técnica."),
+    aviso("Minuta gerada pela calculadora, a revisar e adaptar."),
     p("Senhor(a) [destinatário, na Agência Nacional de Mineração / no Ministério Público Federal],"),
     p(
       `Comunico, para as providências na esfera federal, que tramita no Ministério Público do Estado do Tocantins o procedimento ${caso.identificacao.procedimento || "[número]"}, sobre lavra mineral ${caso.atividade.licenca.resposta === "nao" ? "sem licença ambiental" : "em desacordo com a licença"} no polígono ${caso.identificacao.poligono || "[código]"}, iniciada em ${dataBR(caso.datas.inicioLavra)}.`,

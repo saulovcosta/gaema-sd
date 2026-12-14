@@ -182,7 +182,7 @@ export const NOME_ORGAO: Record<Orgao, string> = {
   local: "Promotoria de Justiça com atribuição local",
   regional: "Promotoria de Justiça Regional Ambiental",
   gaema: "Gaema",
-  caoma: "CAOMA (apoio técnico; não é órgão de execução)",
+  caoma: "CAOMA (apoio técnico, sem atribuição de execução)",
 };
 
 export interface CondicaoAtribuicao {

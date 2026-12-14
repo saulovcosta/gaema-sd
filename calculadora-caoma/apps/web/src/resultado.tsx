@@ -3,6 +3,7 @@ import { useCelular } from "./celular";
 import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, INDICADORES_DESMATAMENTO, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
+import { tabelasDeHoje } from "./tabelas";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { hojeISO, lerOrgao } from "./armazenamento";
 import { BlocoAtribuicao, BlocoCenarios, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
@@ -14,7 +15,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadro = useCallback(
     (v: number) =>
-      quadroSensibilidade(caso.modo === "triagem" ? aplicarPadroesDasNotas(caso, TABELAS) : caso, (c) => calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, v),
+      quadroSensibilidade(caso.modo === "triagem" ? aplicarPadroesDasNotas(caso, tabelasDeHoje()) : caso, (c) => calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, v),
     [caso],
   );
   const itens = useMemo(
@@ -204,7 +205,7 @@ export function Resultado({ caso, calculo, extras, casoId }: PropsPasso): ReactN
               <LinhaNumero key={n.id} numero={n} />
             ))}
             <LinhaNumero numero={cen.fazer} forte />
-            <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele não é pagamento em dinheiro e não se soma à pecúnia.</p>
+            <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele fica fora do pagamento em dinheiro e da pecúnia.</p>
           </Razao>
           {cen.pecuniaComum.length > 0 ? (
             <Razao titulo="Pecúnia comum aos três cenários">

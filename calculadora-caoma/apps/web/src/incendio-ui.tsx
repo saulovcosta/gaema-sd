@@ -28,6 +28,7 @@ import { coerenciaIncendioSupressao,
 import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate } from "@caoma/core";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
+import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
 import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
@@ -99,7 +100,7 @@ function Evento({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
           rotulo="Era queima prescrita ou controlada autorizada?"
           valor={caso.queimaAutorizada.resposta}
           onChange={(v) => mudar((c) => void (c.queimaAutorizada.resposta = v))}
-          ajuda="A queima autorizada não é ilícita pelos efeitos previstos no plano ou na autorização; só o dano excedente, não previsto ou causado por falha de execução ou de contenção, entra no cálculo (NT 027/2026, seção 1)."
+          ajuda="Os efeitos previstos no plano ou na autorização da queima ficam fora do cálculo. Só o dano excedente, não previsto ou causado por falha de execução ou de contenção, entra no cálculo (NT 027/2026, seção 1)."
         />
         {caso.queimaAutorizada.resposta.resposta === "sim" ? (
           <>
@@ -351,7 +352,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
       <Grupo titulo="Preço" ajuda="Referência do Protocolo do CNJ: US$ 5,00 por tCO₂e, ou outro maior com motivação técnica.">
         <CampoParametro campo="clima.preco" rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
       </Grupo>
-      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do fogo" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do fogo" dataEvento={caso.datas.fogo} mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       <details className="saiba-mais" open={caso.clima.demaisGasesEmSeparado || !caso.clima.acrescimoDemaisGases}>
       <summary>Demais gases do fogo (padrão: acréscimo de 6% do Protocolo)</summary>
       <Grupo titulo="Demais gases do fogo">
@@ -400,7 +401,7 @@ function Combate({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   const mudarItem = (i: number, f: (x: ItemCombate) => void): void => mudar((c) => f(c.combate.itens[i]!));
   return (
     <>
-      <Grupo titulo="Quem pagou o combate?" ajuda="Custo de combate é o gasto comprovado para debelar o fogo: mobilização, horas de equipe, combustível, equipamentos e aeronaves. O prejuízo de lavoura, cerca ou rebanho de vizinhos não é custo de combate.">
+      <Grupo titulo="Quem pagou o combate?" ajuda="Custo de combate é o gasto comprovado para debelar o fogo: mobilização, horas de equipe, combustível, equipamentos e aeronaves. O prejuízo de lavoura, cerca ou rebanho de vizinhos fica fora do custo de combate.">
         <CampoResposta campo="combate.houve" rotulo="Houve gasto com o combate suportado por alguém?" valor={caso.combate.houve} onChange={(v) => mudar((c) => void (c.combate.houve = v))} />
         {caso.combate.itens.map((it, i) => (
           <fieldset className="parametro" key={it.id}>
@@ -545,7 +546,7 @@ function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
 function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadroInc = useCallback(
-    (v: number) => quadroSensibilidade(aplicarReferenciasIncendio(caso, TABELAS), calcularIncendio, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_INCENDIO, INDICADORES_INCENDIO, v),
+    (v: number) => quadroSensibilidade(aplicarReferenciasIncendio(caso, tabelasDeHoje()), calcularIncendio, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_INCENDIO, INDICADORES_INCENDIO, v),
     [caso],
   );
   const coerencia = useMemo(() => coerenciaIncendioSupressao(caso, calc, TABELAS), [caso, calc]);

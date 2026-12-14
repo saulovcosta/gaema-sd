@@ -265,7 +265,7 @@ try {
   await page.locator(".figura-quadro").focus();
   await page.keyboard.press("End");
   conferir("figura responde ao teclado", /%/.test((await page.locator(".figura [role=status]").innerText()) ?? ""));
-  conferir("faixa de versão de teste visível", (await page.locator(".faixa-teste").innerText()).includes("Versão de teste"));
+  conferir("faixa do topo diz que os números dependem dos dados do caso", (await page.locator(".faixa-teste").innerText()).includes("Os números dependem dos dados do caso e não substituem o parecer técnico."));
   await page.getByRole("button", { name: "Palavras usadas" }).click();
   conferir("vocabulário abre com as frases do Anexo V", (await page.locator("dialog[open]").innerText()).includes("Dez anos não são regra: o prazo vem do diagnóstico."));
   await axe(page, "vocabulário aberto");

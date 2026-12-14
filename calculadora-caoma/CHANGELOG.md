@@ -2,6 +2,16 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.3 (2026-12-14)
+
+Faixa do topo e rodapé dos documentos sem marca de versão de teste, textos próprios sem as construções "não é" e "por si", data-base e câmbio na data certa nos três módulos, comando mensal de atualização das séries.
+
+- Data-base padrão: o mais recente entre o fim das séries e o último IPCA que o IBGE já pode ter divulgado na data do aparelho. Passando do fim das séries, o passo e o Resultado mostram a pendência; a memória e a ficha dizem até quando a pecúnia foi atualizada.
+- PTAX: evento depois do fim da série torna o campo obrigatório, com mensagem e botão do Banco Central.
+- Valor informado à mão registra fonte, data da consulta e "informado pelo técnico".
+- `npm run atualizar-series`: baixa as séries, mostra as diferenças, recusa série vazia ou que regride e roda os testes.
+- Sem mudança de fórmula, de número das notas, do Quadro A13 nem da regra de juros. Sem mudança de esquema (o campo `atualizacao.limites` é derivado).
+
 ## 1.5.2 (2026-12-13)
 
 Dano moral coletivo com piso e redução motivada, Quadro A13 de 10 linhas, fonte do orçamento, faixa 1 com APP até 2 ha, excedente convertido só por decisão motivada, clima pendente em reais, "Palavras usadas" e "Sobre" reescritos. Complemento: recuperação em dinheiro bloqueada, combate do incêndio na atualização, hectares por trecho, itálico de propter rem, "leitura do CAOMA" no Sobre. Detalhes em [`docs/Nota_de_versao_1.5.2.md`](docs/Nota_de_versao_1.5.2.md).

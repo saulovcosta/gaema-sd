@@ -493,6 +493,15 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-052 — Calculadora CAOMA, versão 1.5.3: série na data certa e textos de uso público (14/12/2026)
+
+- Proveniência: pedido de 14/12/2026, com as NT 026, 027 e 028/2026 na versão de 14/12/2026.
+- A data do cálculo entra por parâmetro (`SeriesEmbutidas.hoje`); o núcleo continua sem ler o relógio. A web a fornece por `tabelasDeHoje()`.
+- `atualizacao.limites` (mês-base, fim das séries, fim da PTAX) é campo derivado, regravado a cada preparação, sem aumento de `VERSAO_ESQUEMA`.
+- Botão "Buscar séries mais recentes" NÃO implementado: o artefato publicado bloqueia pedidos a outros endereços (regra da página de artefato). O teste de acesso às APIs do Banco Central e do IBGE a partir desta sessão também falhou (proxy 503), então a atualização real das séries segue NÃO EXECUTADA.
+- Rotina mensal: rodar `npm run atualizar-series` e republicar depois da divulgação do IPCA pelo IBGE, em geral até o dia 12.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
 ## DEC-051 — Calculadora CAOMA, versão 1.5.2: dano moral coletivo, orçamento por fonte e textos (13/12/2026)
 
 - Proveniência: pedido de 13/12/2026 com as NT 026, 027 e 028/2026 na versão de 13/12/2026; as notas prevalecem sobre o pedido.

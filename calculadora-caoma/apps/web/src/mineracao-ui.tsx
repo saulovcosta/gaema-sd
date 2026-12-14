@@ -29,6 +29,7 @@ import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, Ficha
 import { CamposAfastamentoDmc, CampoRecuperacaoEmDinheiro } from "./comum-ui";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
+import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
@@ -192,7 +193,7 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoNumero campo="reconformacao.DAnos" rotulo="D: anos do acordo à conclusão da reconformação" unidade="anos" valor={caso.reconformacao.DAnos} onChange={(v) => mudar((c) => void (c.reconformacao.DAnos = v))} ajuda="Zero se a reconformação ocorre logo após o acordo." />
         <CampoTexto campo="reconformacao.fonte" rotulo="Fonte de D" valor={caso.reconformacao.fonte} onChange={(v) => mudar((c) => void (c.reconformacao.fonte = v))} exemplo="Cronograma do plano de recuperação" />
       </Grupo>
-      <Grupo titulo="Linhas de perda por componente e atributo" ajuda="PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. O valor de d não é 1 por regra: pode sê-lo na cava; acessos, pátios, pilhas e margens pedem valor próprio. Use uma linha por atributo quando os prazos divergirem.">
+      <Grupo titulo="Linhas de perda por componente e atributo" ajuda="PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. O valor de d depende do caso. Na cava pode chegar a 1, e acessos, pátios, pilhas e margens pedem valor próprio. Use uma linha por atributo quando os prazos divergirem.">
         {caso.linhas.map((l, i) => (
           <fieldset className="parametro" key={l.id}>
             <legend>{calc.linhas.find((x) => x.id === l.id)?.nome ?? `Linha ${i + 1}`}</legend>
@@ -263,7 +264,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           <CampoResposta campo="cavaAlagada.semContaminacaoLencol" rotulo="Ausência de contaminação do lençol freático demonstrada?" valor={caso.cavaAlagada.semContaminacaoLencol} onChange={(v) => mudar((c) => void (c.cavaAlagada.semContaminacaoLencol = v))} />
         </Grupo>
       ) : null}
-      <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Um hectare de projeto devolve 20,25 hectares-ano em 30 anos, sem desconto; o resíduo pede área equivalente ÷ 0,9. O projeto de vegetação não prova, por si, a reposição de solo, de função hídrica ou de relevo.">
+      <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Um hectare de projeto devolve 20,25 hectares-ano em 30 anos, sem desconto; o resíduo pede área equivalente ÷ 0,9. O projeto de vegetação não basta para provar a reposição de solo, de função hídrica ou de relevo.">
         <Escolha campo="compensacao.forma"
           rotulo="Forma"
           valor={caso.compensacao.forma}
@@ -352,7 +353,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoParametro campo="clima.estoqueC" rotulo="C: estoque de carbono" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="De preferência pela calculadora de carbono do IPAM, como orienta o Protocolo do CNJ." />
         <CampoParametro campo="clima.preco" rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} ajuda="Mínimo de referência do Protocolo do CNJ: US$ 5,00." />
       </Grupo>
-      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do início da lavra" mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do início da lavra" dataEvento={caso.datas.inicioLavra} mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       <Grupo titulo="Conta de carbono (cumprimento em espécie)" ajuda="A recuperação não reduz a parcela. O carbono que a vegetação voltar a fixar, sob proteção permanente, só cumpre a parcela por medição nos marcos, com garantia do saldo desde a assinatura.">
         <CampoNumero campo="clima.contaCarbono.fixacaoPrevistaTCO2" rotulo="Fixação prevista (projeção)" unidade="tCO₂" valor={cc.fixacaoPrevistaTCO2} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.fixacaoPrevistaTCO2 = v))} />
         <CampoResposta campo="clima.contaCarbono.protecaoPermanente" rotulo="As áreas terão proteção permanente?" valor={cc.protecaoPermanente} onChange={(v) => mudar((c) => void (c.clima.contaCarbono.protecaoPermanente = v))} />
@@ -560,7 +561,7 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
 function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadroMin = useCallback(
-    (v: number) => quadroSensibilidade(aplicarReferenciasMineracao(caso, TABELAS), calcularMineracao, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_MINERACAO, INDICADORES_MINERACAO, v),
+    (v: number) => quadroSensibilidade(aplicarReferenciasMineracao(caso, tabelasDeHoje()), calcularMineracao, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_MINERACAO, INDICADORES_MINERACAO, v),
     [caso],
   );
   const itens = useMemo(

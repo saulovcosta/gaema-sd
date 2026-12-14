@@ -92,6 +92,8 @@ export interface SeriesEmbutidas {
   ipcaVariacao: SerieMensal;
   taxaLegal: SerieMensal;
   selic: SerieMensal;
+  /** Data do cálculo, informada por quem chama. */
+  hoje?: string;
 }
 
 export const TABELAS: Tabelas = {
