@@ -500,7 +500,7 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Incêndio e mineração ganham respostas em bloco (`aplicarRespostasEmBlocoIncendio`, `aplicarRespostasEmBlocoMineracao`), "Para a reunião", página de rosto, resumo e ficha interna (`packages/core/src/reuniaoModulos.ts`), sem conta nova. Esquemas do incêndio e da mineração 10 (`municipio`, `alternativaEscolhida`).
 - Mercúrio "não apurado": a parcela fica pendente de prova com diligência de triagem, e a perícia vem com o indício (NT 028/2026, seção 3.5). Registrada como divergência do pedido, para decisão do usuário.
 - A tela de dados da faixa 1 pede também r e formação (incêndio), técnica e formação da compensação, orçamento do plano e estoque de carbono (mineração), porque a conta depende deles.
-- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada: aguarda autorização.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicada em 18/12/2026, com autorização do usuário (versão 1797621048-b0fc).
 
 ## DEC-055 — Calculadora CAOMA, versão 1.5.6: início da recuperação comprovado e documentos sem aparência de quitação (18/12/2026)
 
