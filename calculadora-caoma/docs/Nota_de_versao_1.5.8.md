@@ -55,4 +55,4 @@ O motor não usava o evento como data única para a perda passada convertida em 
 UNITÁRIO, NAVEGADOR AUTOMATIZADO e simulações descritos no relatório da rodada e em `docs/ESTADO.md`. NÃO EXECUTADOS: Firefox, WebKit, uso dentro do Claude, celular real, leitor de tela.
 
 ## Publicação
-Não publicada. Aguarda autorização do usuário.
+Publicada em 18/12/2026, com autorização do usuário: artefato público na versão 1797626033-9ffe, 14 arquivos conferidos por hash. A 1.5.7 (1797621048-b0fc) fica no histórico.

@@ -502,7 +502,7 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Decisões do usuário aplicadas: mercúrio "não se aplica" na extração de agregados sem garimpo e pendente de perícia no garimpo; campos além da seção 1 com "Usado na conta"; reconformação por data prevista.
 - Recuperação por condução no incêndio pelo custo de referência da Portaria corrigida (NT 027/2026, seção 3.2); o exemplo da NT 027 não muda.
 - Esquemas: desmatamento 14, incêndio 11, mineração 11 (campos opcionais preservados pelo importador).
-- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada: aguarda autorização.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicada em 18/12/2026, com autorização do usuário (versão 1797626033-9ffe).
 
 ## DEC-056 — Calculadora CAOMA, versão 1.5.7: três etapas nos três módulos (18/12/2026)
 
