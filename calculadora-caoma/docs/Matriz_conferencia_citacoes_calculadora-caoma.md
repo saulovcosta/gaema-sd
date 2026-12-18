@@ -292,6 +292,7 @@ Conferência feita por programa contra a NT 026 e a NT 027 das 13h30 (a NT 028 d
 |---|---|---|
 | Diferenças entre as NTs da tarde e as das 13h30 | 2 notas | NT 026: frase nova na seção 8.2, cabeçalho e fonte do Quadro A5, alínea "e" das recomendações; NT 027: um ponto |
 | Frase da seção 8.2 citada na memória | 1 | idêntica |
+| Nota do Quadro A5 sobre a interpolação (NT 026 das 14h20), citada na memória | 1 | idêntica |
 | Cabeçalho do Quadro A5 ("Tempo entre o evento e o início da recuperação") | 1 | idêntico |
 | Vocabulário das notas e convenção | 11 | 11 idênticas |
 | Cláusulas do Anexo IV | 9 | sem mudança frente à 1.5.5 |

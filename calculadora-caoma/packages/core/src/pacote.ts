@@ -146,7 +146,10 @@ export interface ResultadoPacote {
   /** O pacote fechado (Quadro A5 e saldo garantido) se aplica: faixa 1, ou faixa 2 pré-precificada. */
   tabelado: boolean;
   tempoIsolamento: Numero | null;
+  /** Linha exata do Quadro A5 (null entre duas linhas: ver `fatorA5`). */
   linha: LinhaA5 | null;
+  /** Fator do Quadro A5 na coluna pactuada, com a interpolação da nota do quadro (versão 1.5.6). */
+  fatorA5: FatorA5 | null;
   coluna: ColunaA5;
   permanente: boolean;
   convencao: string;
@@ -212,10 +215,76 @@ export function inicioDaRecuperacao(caso: Caso): { data: DataISO | null; origem:
   return { data: caso.marcos.t1, origem: "acordo", motivo: ir.resposta === "nao" ? "nao" : ir.resposta === "sim" ? "sem_evidencia" : "nao_apurado" };
 }
 
-/** Linha do Quadro A5 pelo tempo até o isolamento: a linha igual ou seguinte (nunca a anterior). */
+/** Nota do Quadro A5 (NT 026/2026, versão de 18/12/2026, 14h20), citada na memória. */
+export const REGRA_INTERPOLACAO_A5 =
+  "Para tempo entre duas linhas, interpola-se linearmente; abaixo de 1 ano, usa-se a primeira linha, e acima de 10 anos o fator se calcula com as premissas declaradas do quadro.";
+export const FONTE_INTERPOLACAO_A5 = "NT 026/2026, nota do Quadro A5";
+/** Pendência do caso acima de 10 anos (versão 1.5.6). */
+export const PENDENCIA_ACIMA_10 = "Calcular o fator com as premissas do Quadro A5 (caso acima de 10 anos)";
+
+/** Fator do Quadro A5 para um tempo qualquer até o início da recuperação (nota do Quadro A5). */
+export interface FatorA5 {
+  valor: number;
+  anos: number;
+  inferior: LinhaA5;
+  superior: LinhaA5;
+  fInferior: number;
+  fSuperior: number;
+  interpolado: boolean;
+  /** "linha de 3 anos" ou "entre as linhas de 3 e 5 anos (3,02 anos, interpolação linear)". */
+  descricao: string;
+  conta: string;
+}
+
+/** Linha exata do Quadro A5 (abaixo de 1 ano, a primeira); null entre duas linhas ou acima de 10 anos. */
 export function linhaDoQuadroA5(anos: number): LinhaA5 | null {
-  for (const l of LINHAS) if (anos <= l + 0.01) return l;
+  if (anos <= 1) return 1;
+  for (const l of LINHAS) if (Math.abs(anos - l) < 1e-9) return l;
   return null;
+}
+
+/**
+ * Fator do Quadro A5 pela nota do quadro: interpolação linear entre duas linhas; abaixo de 1 ano, a primeira linha;
+ * acima de 10 anos, null (o fator se calcula com as premissas declaradas do quadro).
+ */
+export function fatorDoQuadroA5(tabela: QuadroA5DoCaso | null | undefined, anos: number, coluna: ColunaA5, permanente: boolean): FatorA5 | null {
+  const linhas = Array.isArray(tabela?.linhas) ? tabela!.linhas : [];
+  const em = (l: LinhaA5): number | null => {
+    const lin = linhas.find((x) => x?.linha === l);
+    const v = lin ? (permanente ? lin.desconto?.[coluna] : lin.simples?.[coluna]) : null;
+    return v !== null && v !== undefined && Number.isFinite(v) ? v : null;
+  };
+  if (!Number.isFinite(anos) || anos < 0 || anos > 10 + 1e-9) return null;
+  const exata = linhaDoQuadroA5(anos);
+  if (exata !== null) {
+    const f = em(exata);
+    if (f === null) return null;
+    const desc = anos < 1 - 1e-9 ? "primeira linha (1 ano), porque o tempo fica abaixo de 1 ano" : `linha de ${exata} ${exata === 1 ? "ano" : "anos"}`;
+    return { valor: f, anos, inferior: exata, superior: exata, fInferior: f, fSuperior: f, interpolado: false, descricao: desc, conta: num(f, 2) };
+  }
+  let l0: LinhaA5 = 1;
+  let l1: LinhaA5 = 3;
+  for (let i = 0; i < LINHAS.length - 1; i++) {
+    if (anos > LINHAS[i]! && anos < LINHAS[i + 1]!) {
+      l0 = LINHAS[i]!;
+      l1 = LINHAS[i + 1]!;
+    }
+  }
+  const f0 = em(l0);
+  const f1 = em(l1);
+  if (f0 === null || f1 === null) return null;
+  const valor = f0 + ((f1 - f0) * (anos - l0)) / (l1 - l0);
+  return {
+    valor,
+    anos,
+    inferior: l0,
+    superior: l1,
+    fInferior: f0,
+    fSuperior: f1,
+    interpolado: true,
+    descricao: `entre as linhas de ${l0} e ${l1} anos (${numCurto(anos, 2)} anos, interpolação linear)`,
+    conta: `${num(f0, 2)} + (${num(f1, 2)} − ${num(f0, 2)}) × (${numCurto(anos, 4)} − ${l0}) ÷ (${l1} − ${l0}) = ${num(valor, 4)}`,
+  };
 }
 
 /** Valores dos Quadros A8 e A9 por hectare, só para leitura (base e composição diferentes; nada se soma). */
@@ -287,28 +356,36 @@ export function calcularPacote(
     L.aviso("quando", "pacote.isolamento", "Informe a data do isolamento comprovado ou marque \"não isolada\": a linha do Quadro A5 sai desse tempo.", S.a12);
   }
   if (tabelado && !pc.isolamento.naoIsolada && pc.isolamento.data && vazio(pc.isolamento.prova)) L.aviso("quando", "pacote.isolamentoProva", "Isolamento sem prova registrada: a linha do Quadro A5 vale só com o isolamento comprovado.", S.a12);
-  const linha = tempoIsolamento ? linhaDoQuadroA5(tempoIsolamento.valor) : null;
-  if (tabelado && tempoIsolamento && linha === null) L.aviso("quando", "pacote.foraA5", "Mais de 10 anos até o início da recuperação: o Quadro A5 não cobre o caso; o fator sai da memória do cálculo (Quadro A10), com o parecer técnico.", S.a5);
-  if (tabelado && tempoIsolamento && linha !== null && Math.abs(linha - tempoIsolamento.valor) > 0.01) {
-    L.info("quando", "pacote.linha", `Tempo até o início da recuperação de ${numCurto(tempoIsolamento.valor, 2)} anos: usa-se a linha seguinte do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"}), nunca a anterior.`, S.a5);
-  }
+  const anosA5 = tempoIsolamento ? tempoIsolamento.valor : null;
+  const linha = anosA5 !== null && anosA5 <= 10 + 1e-9 ? linhaDoQuadroA5(anosA5) : null;
+  if (anosA5 !== null && anosA5 > 10 + 1e-9) L.aviso("quando", "pacote.foraA5", `${PENDENCIA_ACIMA_10}. O Quadro A5 vai até 10 anos, e o caso passa à faixa 2: o fator sai da memória do cálculo, com as premissas declaradas do quadro (${FONTE_INTERPOLACAO_A5}).`, S.a5);
   const coluna = pc.recuperacaoPactuada ?? 15;
   const tabela = pc.quadroA5;
-  const fatorEm = (l: LinhaA5, c: ColunaA5): number | null => {
-    const lin = tabela?.linhas.find((x) => x.linha === l);
-    return lin ? (permanente ? lin.desconto[c] : lin.simples[c]) : null;
-  };
+  const fatorA5 = (c: ColunaA5): FatorA5 | null => (anosA5 !== null ? fatorDoQuadroA5(tabela, anosA5, c, permanente) : null);
+  const fA5 = fatorA5(coluna);
+  if (tabelado && fA5?.interpolado) L.info("quando", "pacote.interpolacao", `Tempo até o início da recuperação de ${numCurto(fA5.anos, 2)} anos: ${fA5.descricao}, como manda a nota do Quadro A5: ${fA5.conta}.`, FONTE_INTERPOLACAO_A5);
   if (tabelado && !tabela) L.aviso("compensacao", "pacote.semA5", "O Quadro A5 não foi carregado: use o botão \"Usar padrões das notas\".", S.a5);
 
   const custoUnitario = valorParametro(caso.compensacao.custoPorHa);
   const fonteA5 = tabela ? `${tabela.fonte} (${tabela.versao})` : "";
   let fator: Numero | null = null;
   let compensacaoHa: Numero | null = null;
-  if (tabelado && linha !== null && A !== null) {
-    const f = fatorEm(linha, coluna);
-    if (f !== null) {
-      fator = numero("pacote.fator", `Fator de compensação do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"} até o início da recuperação; recuperação em ${coluna} anos)`, f, "fator", "Quadro A5, linha do início da recuperação e coluna da recuperação pactuada", num(f, 2), [ent("Quadro A5", num(f, 2), fonteA5)], S.a5, permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente).");
-      compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", "A × fator do Quadro A5", `${num(A, 2)} ha × ${num(f, 2)} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], S.a5);
+  if (tabelado && fA5 && A !== null) {
+    const f = fA5.valor;
+    {
+      const nf = fA5.interpolado ? num(f, 3) : num(f, 2);
+      fator = numero(
+        "pacote.fator",
+        `Fator de compensação do Quadro A5 (${fA5.descricao} até o início da recuperação; recuperação em ${coluna} anos)`,
+        f,
+        "fator",
+        fA5.interpolado ? "Quadro A5, interpolação linear entre duas linhas, na coluna da recuperação pactuada" : "Quadro A5, linha do início da recuperação e coluna da recuperação pactuada",
+        fA5.conta,
+        [ent("Quadro A5", fA5.interpolado ? `${num(fA5.fInferior, 2)} (${fA5.inferior} ${fA5.inferior === 1 ? "ano" : "anos"}) e ${num(fA5.fSuperior, 2)} (${fA5.superior} anos)` : num(f, 2), fonteA5), ...(fA5.interpolado ? [ent("Regra da interpolação", REGRA_INTERPOLACAO_A5, FONTE_INTERPOLACAO_A5)] : [])],
+        fA5.interpolado ? `${S.a5}; ${FONTE_INTERPOLACAO_A5}` : S.a5,
+        permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente).",
+      );
+      compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", "A × fator do Quadro A5", `${num(A, 2)} ha × ${nf} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], S.a5);
     }
   } else if (calculo.compensacao) {
     const informada = caso.compensacao.areaProjetoHa;
@@ -323,12 +400,12 @@ export function calcularPacote(
 
   // Saldo garantido da trajetória (seção 8.2): faixa 1 sempre; faixa 2 se pré-precificada; faixa 3 nunca.
   let saldoGarantido: ResultadoPacote["saldoGarantido"] = null;
-  if (tabelado && linha !== null && A !== null) {
-    const f10 = fatorEm(linha, 10);
-    const fCol = fatorEm(linha, coluna);
-    const f25 = fatorEm(linha, 25);
+  if (tabelado && fA5 && A !== null) {
+    const f10 = fatorA5(10)?.valor ?? null;
+    const fCol = fA5.valor;
+    const f25 = fatorA5(25)?.valor ?? null;
     if (f10 !== null && fCol !== null && f25 !== null) {
-      const minimoHa = numero("pacote.minimo", "Compensação mínima, implantada desde logo (coluna de 10 anos)", A * f10, "ha", "A × fator do Quadro A5 na coluna de 10 anos", `${num(A, 2)} × ${num(f10, 2)} = ${num(A * f10, 2)} ha`, [], S.a12);
+      const minimoHa = numero("pacote.minimo", "Compensação mínima, implantada desde logo (coluna de 10 anos)", A * f10, "ha", "A × fator do Quadro A5 na coluna de 10 anos", `${num(A, 2)} × ${num(f10, fA5.interpolado ? 3 : 2)} = ${num(A * f10, 2)} ha`, [], S.a12);
       const saldoHa = numero("pacote.saldoHa", "Saldo garantido (até a coluna pactuada)", Math.max(0, A * fCol - A * f10), "ha", "compensação pactuada − compensação mínima", `${num(A * fCol, 2)} − ${num(A * f10, 2)} = ${num(Math.max(0, A * fCol - A * f10), 2)} ha`, [], S.a12);
       const lentaHa = numero("pacote.lentaHa", "Diferença se a trajetória for lenta (coluna de 25 anos)", Math.max(0, A * f25 - A * f10), "ha", "A × fator na coluna de 25 anos − compensação mínima", `${num(A * f25, 2)} − ${num(A * f10, 2)} = ${num(Math.max(0, A * f25 - A * f10), 2)} ha`, [], S.a12);
       const saldoReais = custoUnitario !== null ? numero("pacote.saldoReais", "Saldo garantido em reais", saldoHa.valor * custoUnitario, "R$", "saldo em hectares × custo por hectare", `${num(saldoHa.valor, 2)} × ${reaisUnitario(custoUnitario)} = ${reais(saldoHa.valor * custoUnitario)}`, [], S.a12) : null;
@@ -351,7 +428,7 @@ export function calcularPacote(
   if (tabela && A !== null) {
     for (const l of LINHAS)
       for (const c of COLUNAS) {
-        const f = fatorEm(l, c);
+        const f = fatorDoQuadroA5(tabela, l, c, permanente)?.valor ?? null;
         if (f !== null) quadroA12.push({ linha: l, coluna: c, fator: f, hectares: A * f, reais: custoUnitario !== null ? A * f * custoUnitario : null });
       }
   }
@@ -514,6 +591,7 @@ export function calcularPacote(
     tabelado,
     tempoIsolamento,
     linha,
+    fatorA5: tabelado ? fA5 : null,
     coluna,
     permanente,
     convencao,

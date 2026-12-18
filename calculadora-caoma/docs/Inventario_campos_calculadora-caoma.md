@@ -88,7 +88,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | pacote.marcoCobertura | Faixa e atribuição |  |  |  | manter |
 | pacote.municipio | Faixa e atribuição |  |  | sim | manter (só descreve) |
 | pacote.prePrecificar | Faixa e atribuição |  |  |  | manter |
-| pacote.quadroA5 | Faixa e atribuição |  |  |  | manter |
+| pacote.quadroA5 | Faixa e atribuição |  | sim |  | manter |
 | pacote.usoAtual | Faixa e atribuição | sim |  |  | manter |
 | rito.appEmNascente | Faixa e atribuição |  |  |  | manter |
 | rito.areaAppHa | Faixa e atribuição | sim |  |  | manter |

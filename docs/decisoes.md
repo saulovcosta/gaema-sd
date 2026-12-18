@@ -498,7 +498,7 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Proveniência: auditoria do Cowork sobre a 1.5.5 publicada e pedido de 18/12/2026 (fim da tarde), com a NT 026 e a NT 027 das 13h30 (NT 026: frase da seção 8.2, cabeçalho e fonte do Quadro A5, alínea "e" das recomendações; NT 027: um ponto). A NT 028 das 13h30 não veio: vale a da tarde.
 - Aprovadas pelo usuário as duas escolhas da 1.5.5: data-base da conferência no isolamento; proteção e declaração como obrigações do termo na faixa 1, com o campo em branco.
 - A linha do isolamento exige "sim" com evidência para "Há regenerantes ou outro sinal de início da recuperação depois do isolamento?" (campo `pacote.isolamento.inicioRecuperacao`); sem a prova, a recuperação conta-se do acordo, com aviso e diligência. Esquema do desmatamento 13 (também `pacote.alternativaEscolhida`, só na ficha).
-- Divergência pedido × regra da calculadora, a decidir: com "não" e o acordo 8 dias depois dos 3 anos, a regra da linha seguinte dá a linha de 5 anos (3,54 ha), e o pedido esperava 3,00 ha. Mantida a regra até decisão.
+- Tempo entre duas linhas do Quadro A5: decisão do usuário, com a nota do quadro na NT 026 das 14h20, de interpolar linearmente (abaixo de 1 ano, primeira linha; acima de 10 anos, faixa 2 e fator pelas premissas do quadro). Substitui a regra da linha seguinte. Caso de 6 ha com "não": 3,01 ha.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada.
 
 ## DEC-054 — Calculadora CAOMA, versão 1.5.5: isolamento na memória e pacote como conta que vale (18/12/2026)

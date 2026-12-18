@@ -4,7 +4,7 @@ O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esq
 
 ## 1.5.6 (2026-12-18)
 
-Linha do isolamento só com o início da recuperação comprovado, carbono previsto sem aparência de quitação, custo de executar no resumo, alternativa escolhida na ficha e rótulos dos totais. Esquema do desmatamento 13. Detalhes em [`docs/Nota_de_versao_1.5.6.md`](docs/Nota_de_versao_1.5.6.md).
+Linha do isolamento só com o início da recuperação comprovado, carbono previsto sem aparência de quitação, custo de executar no resumo, alternativa escolhida na ficha e rótulos dos totais. Tempo entre duas linhas do Quadro A5 por interpolação linear (nota do quadro na NT 026). Esquema do desmatamento 13. Detalhes em [`docs/Nota_de_versao_1.5.6.md`](docs/Nota_de_versao_1.5.6.md).
 
 ## 1.5.5 (2026-12-18)
 

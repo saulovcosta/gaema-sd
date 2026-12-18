@@ -84,7 +84,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | pacote.marcoCobertura | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.municipio | Faixa e atribuição | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | pacote.prePrecificar | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
-| pacote.quadroA5 | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| pacote.quadroA5 | Faixa e atribuição | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | manter |
 | pacote.usoAtual | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.appEmNascente | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | rito.areaAppHa | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |

@@ -13,7 +13,7 @@ import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioF
 import { avaliarAfastamento, avaliarReducao, LIMITE_CONDUTA, PISO_DA_REFERENCIA } from "./danoMoral";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
-import { TEXTO_EXCEDENTE, calcularPacote, inicioDaRecuperacao, COMPONENTES_CONDUTA, linhaDoQuadroA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
+import { TEXTO_EXCEDENTE, calcularPacote, fatorDoQuadroA5, inicioDaRecuperacao, COMPONENTES_CONDUTA, linhaDoQuadroA5, type FatorA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 
 export const DATA_MARCO_2008 = "2008-07-22";
@@ -100,6 +100,13 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
         "Verificar o uso atual e a presença de regenerantes.",
       ),
       crit("potencial", "O diagnóstico mínimo indica potencial de regeneração?", r.potencialRegeneracao.resposta, r.potencialRegeneracao.evidencia, 1, 2, "Registrar o potencial de regeneração no diagnóstico mínimo."),
+      // 1.5.6: o Quadro A5 vai até 10 anos; acima disso o fator se calcula com as premissas do quadro (nota do Quadro A5).
+      (() => {
+        const ini = inicioDaRecuperacao(caso);
+        const anos = dataValida(caso.marcos.t0) && dataValida(ini.data) ? anosEntre(caso.marcos.t0 as DataISO, ini.data as DataISO) : null;
+        const resp: Resposta = anos === null ? "nao_apurado" : anos > 10 + 1e-9 ? "sim" : "nao";
+        return { ...crit("a5", "O tempo entre o evento e o início da recuperação passa de 10 anos, além do Quadro A5?", resp, anos === null ? "" : `${numCurto(anos, 2)} anos`, 2, 1, "Informar a data do evento e a do acordo (ou a do isolamento, com o início da recuperação comprovado)."), fonte: "NT 026/2026, nota do Quadro A5" };
+      })(),
     ],
     "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa trata do rito e deixa a atribuição como estava.",
     S.rito,
@@ -116,6 +123,8 @@ export interface PacoteA5 {
   linha: LinhaA5 | null;
   coluna: ColunaA5;
   fator: number | null;
+  /** Fator com a interpolação da nota do Quadro A5 (versão 1.5.6). */
+  fatorA5: FatorA5 | null;
   /** Anos do evento ao isolamento comprovado (nulo se não informado ou se a área não foi isolada). */
   anosAteIsolamento: number | null;
   dataIsolamento: string | null;
@@ -131,14 +140,11 @@ export function pacoteA5(caso: Caso): PacoteA5 | null {
   const ini = inicioDaRecuperacao(caso);
   const fim = ini.data;
   const anos = dataValida(t0) && dataValida(fim) ? anosEntre(t0 as DataISO, fim as DataISO) : null;
-  const linha = anos !== null && anos >= 0 ? linhaDoQuadroA5(anos) : null;
-  const linhasA5 = Array.isArray(pc.quadroA5?.linhas) ? pc.quadroA5.linhas : [];
-  const lin = linha !== null ? linhasA5.find((x) => x?.linha === linha) : undefined;
+  const linha = anos !== null && anos >= 0 && anos <= 10 + 1e-9 ? linhaDoQuadroA5(anos) : null;
   const permanente = caso.compensacao.permanencia === "permanente";
-  const f = lin ? (permanente ? lin.desconto?.[coluna] : lin.simples?.[coluna]) : null;
-  const fator = f !== null && f !== undefined && Number.isFinite(f) ? f : null;
+  const fa = anos !== null && anos >= 0 ? fatorDoQuadroA5(pc.quadroA5, anos, coluna, permanente) : null;
   const isolado = ini.origem === "isolamento" && anos !== null && anos >= 0;
-  return { tabelado, linha, coluna, fator, anosAteIsolamento: isolado ? anos : null, dataIsolamento: isolado ? (pc.isolamento.data as string) : null };
+  return { tabelado, linha, coluna, fator: fa?.valor ?? null, fatorA5: fa, anosAteIsolamento: isolado ? anos : null, dataIsolamento: isolado ? (pc.isolamento.data as string) : null };
 }
 
 /** Fonte do carbono previsto no pacote da faixa 1 (versão 1.5.5). */

@@ -880,7 +880,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
     // Faixa 1 e faixa 2 pré-precificada: o pacote do Quadro A5 é a conta que vale; a contabilidade acima é a conferência
     // do fator (NT 026/2026, seções 5.1 e 8.2; versão 1.5.5).
-    if (pa5?.tabelado && pa5.fator !== null && pa5.linha !== null) {
+    if (pa5?.tabelado && pa5.fator !== null && pa5.fatorA5) {
       const fConta = escolhido.fatorTotal.valor;
       const difHa = A * (pa5.fator - fConta);
       areaEx = numero(
@@ -889,10 +889,10 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         A * pa5.fator,
         "ha",
         "A × fator do Quadro A5 (linha do início da recuperação, coluna da recuperação pactuada)",
-        `${numCurto(A)} × ${num(pa5.fator, 2)}`,
-        [entArea, ent("Fator do Quadro A5", num(pa5.fator, 2), `linha de ${pa5.linha} ${pa5.linha === 1 ? "ano" : "anos"} até o início da recuperação; recuperação em ${pa5.coluna} anos`)],
+        `${numCurto(A)} × ${num(pa5.fator, pa5.fatorA5.interpolado ? 3 : 2)}`,
+        [entArea, ent("Fator do Quadro A5", num(pa5.fator, pa5.fatorA5.interpolado ? 3 : 2), `${pa5.fatorA5.descricao} até o início da recuperação; recuperação em ${pa5.coluna} anos${pa5.fatorA5.interpolado ? `: ${pa5.fatorA5.conta} (NT 026/2026, nota do Quadro A5)` : ""}`)],
         "NT 026/2026, seções 5.1 e 8.2, e Quadro A5",
-        `${pa5.anosAteIsolamento !== null ? TEXTO_CONFERENCIA_PACOTE : caso.pacote?.isolamento.naoIsolada ? TEXTO_CONFERENCIA_PACOTE_ACORDO.replace("porque o início da recuperação no isolamento não está comprovado", "porque a área não foi isolada") : TEXTO_CONFERENCIA_PACOTE_ACORDO} Fator da conta: ${num(fConta, 3)}; fator do quadro: ${num(pa5.fator, 2)}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${Math.abs((tdConta ?? 0) - pa5.linha) > 0.01 ? ` e linha seguinte à do tempo até o início da recuperação (${numCurto(tdConta, 2)} anos)` : ""}.`,
+        `${pa5.anosAteIsolamento !== null ? TEXTO_CONFERENCIA_PACOTE : caso.pacote?.isolamento.naoIsolada ? TEXTO_CONFERENCIA_PACOTE_ACORDO.replace("porque o início da recuperação no isolamento não está comprovado", "porque a área não foi isolada") : TEXTO_CONFERENCIA_PACOTE_ACORDO} Fator da conta: ${num(fConta, 3)}; fator do quadro: ${num(pa5.fator, pa5.fatorA5.interpolado ? 3 : 2)}${pa5.fatorA5.interpolado ? `, ${pa5.fatorA5.descricao}` : ""}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${pa5.fatorA5.interpolado ? " e da interpolação linear (NT 026/2026, nota do Quadro A5)" : ""}.`,
       );
     }
 

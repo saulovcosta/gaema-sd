@@ -156,8 +156,8 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "faixa1-pacote",
     modulos: ["desmatamento"],
     tema: "Pacote da faixa 1",
-    regra: "Na faixa 1, e na faixa 2 quando o termo pré-precificar a trajetória, o fator de compensação é o do Quadro A5, na linha do tempo entre o evento e o início da recuperação e na coluna da recuperação pactuada, com padrão de 15 anos. Tempo entre duas linhas usa a linha seguinte, nunca a anterior. Acima de 10 anos, o fator sai da memória do cálculo. A compensação mínima é a da coluna de 10 anos, e a diferença até a coluna pactuada é saldo garantido, extinto se o marco de cobertura for atingido. A área de preservação permanente de até 2 ha que não seja nascente, vereda nem área úmida cabe na faixa 1, com a técnica vinda do diagnóstico e sem pagamento em dinheiro no lugar da recomposição.",
-    fonte: "NT 026/2026, seções 5.1 e 8.2; Anexo III, Quadros A5 e A12",
+    regra: "Na faixa 1, e na faixa 2 quando o termo pré-precificar a trajetória, o fator de compensação é o do Quadro A5, na linha do tempo entre o evento e o início da recuperação e na coluna da recuperação pactuada, com padrão de 15 anos. Tempo entre duas linhas se interpola linearmente, e abaixo de 1 ano vale a primeira linha. Acima de 10 anos, o caso passa à faixa 2, e o fator sai da memória do cálculo, com as premissas declaradas do quadro. A compensação mínima é a da coluna de 10 anos, e a diferença até a coluna pactuada é saldo garantido, extinto se o marco de cobertura for atingido. A área de preservação permanente de até 2 ha que não seja nascente, vereda nem área úmida cabe na faixa 1, com a técnica vinda do diagnóstico e sem pagamento em dinheiro no lugar da recomposição.",
+    fonte: "NT 026/2026, seções 5.1 e 8.2; Anexo III, Quadros A5 (com a nota do quadro sobre a interpolação) e A12",
   },
   {
     id: "convencao-temporal",

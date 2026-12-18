@@ -89,10 +89,10 @@ export function SeisDados(props: PropsPasso): ReactNode {
         <div className="valor-pronto" data-pronto="pacote.fator">
           <div className="valor-pronto-linha">
             <span className="valor-pronto-rotulo">Fator de compensação do Quadro A5</span>
-            <strong className="valor-pronto-valor">{pk.fator ? num(pk.fator.valor, 2) : "falta"}</strong>
+            <strong className="valor-pronto-valor">{pk.fator ? num(pk.fator.valor, pk.fatorA5?.interpolado ? 3 : 2) : "falta"}</strong>
           </div>
           <p className="valor-pronto-fonte">
-            {pk.fator ? `Linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o isolamento, coluna de ${pk.coluna} anos de recuperação. ${pk.compensacaoHa ? `Compensação: ${num(pk.compensacaoHa.valor, 2)} ha.` : ""} ${caso.pacote.quadroA5?.fonte ?? ""}` : "Aparece com a data do evento e a do isolamento."}
+            {pk.fator ? `${pk.fatorA5 ? pk.fatorA5.descricao.charAt(0).toUpperCase() + pk.fatorA5.descricao.slice(1) : `Linha de ${pk.linha} anos`} até o início da recuperação, coluna de ${pk.coluna} anos de recuperação. ${pk.compensacaoHa ? `Compensação: ${num(pk.compensacaoHa.valor, 2)} ha.` : ""} ${caso.pacote.quadroA5?.fonte ?? ""}` : "Aparece com a data do evento e a do isolamento."}
           </p>
           <Escolha
             campo="pacote.recuperacaoPactuada"

@@ -11,8 +11,10 @@ Calculadora CAOMA de Dano Ambiental. Protótipo funcional verificado por testes 
 6. "Os totais estão na data-base. A pecúnia atualizada aparece à parte, como desembolso atualizado para a data da proposta, e não se soma de novo." Quadro de atualização com "Total na data-base" e "Desembolso atualizado para a data da proposta".
 7. Esquema do desmatamento 13 (início da recuperação e alternativa escolhida). Arquivo antigo abre com "não apurado".
 
-## Divergência a decidir
-No caso de 6 ha com "não", o pedido esperava 3,00 ha (6 × 0,50, linha de 3 anos). O acordo, em 18/12/2026, fica 8 dias depois dos 3 anos do evento, e a regra da calculadora usa a linha seguinte do Quadro A5, nunca a anterior. O resultado é a linha de 5 anos: 3,54 ha, R$ 6.753, esforço de R$ 18.199. Com o acordo em 10/12/2026, a calculadora dá 3,00 ha. A regra da linha seguinte é da calculadora (página "Sobre"); a NT não traz regra para tempo entre duas linhas.
+## Tempo entre duas linhas do Quadro A5
+Decisão do usuário (18/12/2026), com a nota do Quadro A5 acrescentada à NT 026 (versão das 14h20): "Para tempo entre duas linhas, interpola-se linearmente; abaixo de 1 ano, usa-se a primeira linha, e acima de 10 anos o fator se calcula com as premissas declaradas do quadro." A regra da linha seguinte saiu. A interpolação vale para a linha do isolamento e para a do acordo, nas três colunas, no fator, na compensação mínima e no saldo garantido; a memória mostra as linhas usadas, os fatores, o tempo exato e a conta. Acima de 10 anos o caso passa à faixa 2, com a pendência "Calcular o fator com as premissas do Quadro A5 (caso acima de 10 anos)", e o fator sai da memória do cálculo.
+
+No caso de 6 ha com "não" e acordo em 18/12/2026 (3,02 anos): fator 0,501, 3,01 ha, R$ 5.734, esforço de R$ 17.180. Com o acordo em 10/12/2026: 3,00 ha.
 
 ## Exemplo 9.1 e caso de 6 ha com "sim"
 Sem mudança: R$ 67.626, R$ 17.756, R$ 13.465, R$ 40.370, juros de R$ 2.033,44; 2,52 ha, R$ 4.807, esforço de R$ 16.253.

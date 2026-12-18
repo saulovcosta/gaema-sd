@@ -21,6 +21,9 @@ import {
   importarCaso,
   exportarCaso,
   REGRAS_DE_APLICACAO,
+  REGRA_INTERPOLACAO_A5,
+  fatorDoQuadroA5,
+  hectares,
   reais,
   type Caso,
 } from "../src/index";
@@ -87,11 +90,17 @@ describe("A: linha do isolamento só com o início da recuperação comprovado (
     expect(ex.problemas.some((p) => p.codigo === "pacote.semInicio")).toBe(false);
     expect(divergencias(c)).toEqual([]);
   });
-  it("não: a recuperação conta-se do acordo; com o acordo 8 dias depois dos 3 anos, vale a linha seguinte (5 anos): 3,54 ha", () => {
+  it("não: a recuperação conta-se do acordo; 8 dias depois dos 3 anos, interpola-se entre as linhas de 3 e 5 anos: 3,01 ha", () => {
     const { c, calc, pk, ex } = rodar("nao");
-    expect(pk.linha).toBe(5);
-    expect(pk.compensacaoHa?.valor).toBeCloseTo(3.54, 6);
-    expect(calc.compensacao?.areaExigida.valor).toBeCloseTo(3.54, 6);
+    expect(pk.linha).toBeNull();
+    expect(pk.fatorA5?.interpolado).toBe(true);
+    expect(pk.fatorA5?.inferior).toBe(3);
+    expect(pk.fatorA5?.superior).toBe(5);
+    const anos = pk.tempoIsolamento!.valor;
+    expect(pk.fator?.valor).toBeCloseTo(0.5 + (0.09 * (anos - 3)) / 2, 12);
+    expect(pk.fator?.valor).toBeCloseTo(0.501, 3);
+    expect(hectares(pk.compensacaoHa!.valor)).toBe("3,01 ha");
+    expect(calc.compensacao?.areaExigida.valor).toBeCloseTo(pk.compensacaoHa!.valor, 9);
     expect(calc.perda?.inicio).toBeUndefined();
     const aviso = ex.problemas.find((p) => p.codigo === "pacote.semInicio");
     expect(aviso?.mensagem).toBe(`${AVISO_SEM_INICIO}.`);
@@ -114,7 +123,7 @@ describe("A: linha do isolamento só com o início da recuperação comprovado (
   it("sim sem evidência não vale como prova", () => {
     const c = casoExpresso({ ...CASO6, inicio: "sim" });
     c.pacote.isolamento.inicioRecuperacao.evidencia = "";
-    expect(calcularExtrasDesmatamento(c, calcularCaso(c)).pacote.linha).toBe(5);
+    expect(calcularExtrasDesmatamento(c, calcularCaso(c)).pacote.fatorA5?.inferior).toBe(3);
   });
   it("memória: rótulo do tempo até o início da recuperação e a frase da seção 8.2", () => {
     const { c, calc } = rodar("sim");
@@ -205,5 +214,50 @@ describe("E: totais na data-base e desembolso atualizado à parte", () => {
     const m = txt(gerarMemoria(c, calcularCaso(c), META));
     expect(m).not.toContain("fora dos totais");
     if (m.includes("Correção e juros por parcela")) expect(m).toContain("Desembolso atualizado para a data da proposta");
+  });
+});
+
+describe("Interpolação do Quadro A5 (nota do quadro, NT 026/2026 das 14h20)", () => {
+  const c0 = casoExpresso(CASO6);
+  const tab = c0.pacote.quadroA5;
+  it("linhas exatas, abaixo de 1 ano, entre linhas em todas as colunas e acima de 10 anos", () => {
+    expect(fatorDoQuadroA5(tab, 3, 15, true)?.valor).toBe(0.5);
+    expect(fatorDoQuadroA5(tab, 0.4, 15, true)?.valor).toBe(0.42);
+    expect(fatorDoQuadroA5(tab, 0.4, 15, true)?.descricao).toContain("primeira linha");
+    expect(fatorDoQuadroA5(tab, 4, 10, true)?.valor).toBeCloseTo(0.475, 12);
+    expect(fatorDoQuadroA5(tab, 4, 25, true)?.valor).toBeCloseTo(0.675, 12);
+    expect(fatorDoQuadroA5(tab, 7.5, 15, true)?.valor).toBeCloseTo(0.72, 12);
+    expect(fatorDoQuadroA5(tab, 2, 15, false)?.valor).toBeCloseTo(0.62, 12);
+    expect(fatorDoQuadroA5(tab, 10.01, 15, true)).toBeNull();
+  });
+  it("compensação mínima e saldo garantido também interpolados (caso de 6 ha com não)", () => {
+    const c = casoExpresso({ ...CASO6, inicio: "nao" });
+    const pk = calcularExtrasDesmatamento(c, calcularCaso(c)).pacote;
+    const anos = pk.tempoIsolamento!.valor;
+    const f10 = 0.43 + (0.09 * (anos - 3)) / 2;
+    const f15 = 0.5 + (0.09 * (anos - 3)) / 2;
+    const f25 = 0.63 + (0.09 * (anos - 3)) / 2;
+    expect(pk.saldoGarantido?.minimoHa.valor).toBeCloseTo(6 * f10, 9);
+    expect(pk.saldoGarantido?.saldoHa.valor).toBeCloseTo(6 * (f15 - f10), 9);
+    expect(pk.saldoGarantido?.lentaHa.valor).toBeCloseTo(6 * (f25 - f10), 9);
+  });
+  it("a memória mostra as linhas usadas, os fatores, o tempo exato, a conta e a fonte", () => {
+    const c = casoExpresso({ ...CASO6, inicio: "nao" });
+    const m = txt(gerarMemoria(c, calcularCaso(c), META));
+    expect(m).toContain("entre as linhas de 3 e 5 anos (3,02 anos, interpolação linear)");
+    expect(m).toMatch(/0,50 \+ \(0,59 − 0,50\) × \(3,02\d* − 3\) ÷ \(5 − 3\) = 0,5010/);
+    expect(m).toContain("NT 026/2026, nota do Quadro A5");
+    expect(m).toContain(REGRA_INTERPOLACAO_A5);
+    expect(divergencias(c)).toEqual([]);
+  });
+  it("acima de 10 anos: faixa 2, pendência e fator pela memória com as premissas do quadro", () => {
+    const c = casoExpresso({ id: "a10", ha: 6, t0: "2015-06-10", t1: "2026-12-18", isolamento: null });
+    const calc = calcularCaso(c);
+    const ex = calcularExtrasDesmatamento(c, calc);
+    expect(ex.rito.faixa).toBe(2);
+    expect(ex.rito.motivos.join(" ")).toMatch(/10 anos/);
+    expect(ex.problemas.some((p) => p.codigo === "pacote.foraA5" && p.mensagem.startsWith("Calcular o fator com as premissas do Quadro A5 (caso acima de 10 anos)"))).toBe(true);
+    expect(ex.pacote.tabelado).toBe(false);
+    expect(calc.compensacao?.areaExigida.valor).toBeGreaterThan(0);
   });
 });

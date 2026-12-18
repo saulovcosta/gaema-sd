@@ -19,7 +19,7 @@ import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
 import { blocosAvisosAnexo, blocosEntradas, blocosRestauracao, blocosRitoCriterios, blocosSintese } from "./docmodulos";
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, NOME_USO, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, textoEmBloco, type ExtrasDesmatamento } from "./desmatamento";
-import { COMPONENTES_CONDUTA, FRASE_PACOTE_TRAJETORIA } from "./pacote";
+import { COMPONENTES_CONDUTA, FRASE_PACOTE_TRAJETORIA, REGRA_INTERPOLACAO_A5 } from "./pacote";
 import { dmcNaAcao, PENDENCIA_ARBITRAR, TEXTO_JUROS_DMC, type DmcNasContas } from "./dmcContas";
 import { blocosLinguagemSimples } from "./simplesmemoria";
 import { blocosPaginaDeRosto } from "./reuniao";
@@ -336,7 +336,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
   const afast = pk.dmc.contas.origem === "afastado" ? pk.dmc.contas.fundamentoAfastamento : undefined;
   const linhas: string[][] = [
     ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
-    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, 2)}, linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o início da recuperação, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
+    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, pk.fatorA5?.interpolado ? 3 : 2)}, ${pk.fatorA5?.descricao ?? `linha de ${pk.linha} anos`} até o início da recuperação, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
     ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas (projeção)` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
     ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral, afast)],
@@ -639,7 +639,8 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     b.push(
       tabela("Compensação mínima e saldo garantido da trajetória (seção 8.2)", ["Linha", "Conteúdo"], [
         ["Quadro A5 usado", caso.pacote.quadroA5 ? `${caso.pacote.quadroA5.fonte} (${caso.pacote.quadroA5.versao}); ${pk.permanente ? "ponderação temporal de 3% ao ano e projeto permanente" : "contabilidade simples"}` : "não carregado"],
-        ["Linha do Quadro A5 (tempo entre o evento e o início da recuperação)", pk.tempoIsolamento ? `${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} (${comConta(pk.tempoIsolamento)})` : "não calculada"],
+        ["Linha do Quadro A5 (tempo entre o evento e o início da recuperação)", pk.tempoIsolamento ? `${pk.fatorA5 ? pk.fatorA5.descricao : pk.linha !== null ? `linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"}` : "fora do quadro"} (${comConta(pk.tempoIsolamento)})` : "não calculada"],
+        ...(pk.fatorA5?.interpolado ? [["Interpolação (NT 026/2026, nota do Quadro A5)", `${REGRA_INTERPOLACAO_A5} Coluna de ${pk.coluna} anos: ${pk.fatorA5.conta}.`]] : []),
         ["Compensação mínima, implantada desde logo", comConta(sg.minimoHa)],
         ["Saldo garantido", `${comConta(sg.saldoHa)}${sg.saldoReais ? `; ${comConta(sg.saldoReais)}` : ""}`],
         ["Se a trajetória for lenta (coluna de 25 anos)", comConta(sg.lentaHa)],
