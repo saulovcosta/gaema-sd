@@ -7,6 +7,7 @@
  */
 import { blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
+import { blocosPaginaDeRostoModulo } from "./reuniaoModulos";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
@@ -257,7 +258,7 @@ export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: R
 }
 
 export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento, opcoes: { coerencia?: import("./coerencia").ResultadoCoerencia | null } = {}): Documento {
-  const b: Bloco[] = blocosSintese({
+  const b: Bloco[] = [...blocosPaginaDeRostoModulo(caso, c), ...blocosSintese({
     identificacao: [
       ["Procedimento", caso.identificacao.procedimento || "não informado"],
       ["Polígono", caso.identificacao.poligono || "não informado"],
@@ -273,7 +274,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     alertas: [...(c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo]), ...(opcoes.coerencia?.alerta ? [opcoes.coerencia.mensagem] : [])],
     aviso: avisoDoDocumento(rodape("NT 027/2026", meta), meta.versaoAplicativo),
     simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: false }),
-  });
+  })];
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Evento"));
   b.push(
@@ -404,7 +405,7 @@ export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, me
 // ---------------------------------------------------------------------------
 
 export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, meta: MetaDocumento): Documento {
-  const b: Bloco[] = blocosSintese({
+  const b: Bloco[] = [...blocosPaginaDeRostoModulo(caso, c), ...blocosSintese({
     identificacao: [
       ["Procedimento", caso.identificacao.procedimento || "não informado"],
       ["Polígono", caso.identificacao.poligono || "não informado"],
@@ -420,7 +421,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     alertas: [AVISO_ESFERA_FEDERAL, ...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
     aviso: avisoDoDocumento(rodape("NT 028/2026", meta), meta.versaoAplicativo),
     simples: blocosLinguagemSimplesModulo({ modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: !!c.piso }),
-  });
+  })];
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Lavra"));
   b.push(

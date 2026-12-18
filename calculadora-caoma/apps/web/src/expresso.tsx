@@ -12,7 +12,8 @@ import { irPara, NO_ARTEFATO } from "./rota";
 
 /** Endereço público do artefato (item D.4). */
 const ENDERECO_ARTEFATO = "https://claude.ai/artifact/3an5xFW9wFuDzgJ5EU12hT";
-import { GrupoAreas, GrupoCircunstancias, GrupoDatas, GrupoFitofisionomia, GrupoUsoLugar, ImportarFichaRemota, type PropsPasso } from "./passos";
+import { GrupoAreas, GrupoCircunstancias, GrupoDatas, GrupoFitofisionomia, GrupoUsoLugar, ImportarFichaRemota, PASSOS, type PropsPasso } from "./passos";
+import { BlocosDosPassos } from "./etapas-modulos";
 
 export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNode {
   const rt = extras.rito;
@@ -77,6 +78,15 @@ export function SeisDados(props: PropsPasso): ReactNode {
   const pk = extras.pacote;
   const t = (v: number | null, f: (x: number) => string): string => (v === null ? "falta" : f(v));
   const cp = carbonoPrevisto(caso);
+  // 1.5.7: nas faixas 2 e 3, a etapa reúne os passos do cálculo em blocos, sem mudar o que é exigido.
+  if (extras.rito.faixaMinima !== 1) {
+    const falta = (id: string) => problemasDoPasso(calculo, id as Parameters<typeof problemasDoPasso>[1]).some((x) => x.nivel === "erro");
+    return (
+      <BlocosDosPassos
+        itens={PASSOS.filter((x) => x.id !== "rito").map((x) => ({ id: x.id, titulo: x.curto, falta: falta(x.id), conteudo: <x.Tela {...props} /> }))}
+      />
+    );
+  }
   return (
     <>
       <p className="ajuda">Confira cada dado. Os valores das tabelas da nota já estão preenchidos, com a fonte. Use "alterar" só se houver prova diferente.</p>

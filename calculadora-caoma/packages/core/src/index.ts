@@ -28,3 +28,4 @@ export * from "./danoMoral";
 export * from "./orcamento";
 export * from "./dmcContas";
 export * from "./reuniao";
+export * from "./reuniaoModulos";

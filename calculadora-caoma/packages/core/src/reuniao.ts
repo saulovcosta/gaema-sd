@@ -55,11 +55,13 @@ export function calendarioPagamentos(total: number, p: Parcelamento | undefined)
 }
 
 export interface DadosReuniao {
-  fazer: { recuperarHa: number | null; tecnica: string; restauracaoHa: number | null; restauracaoEmDinheiro: boolean; marcos: { rotulo: string; data: string }[]; custo: { total: number; partes: { id: string; valor: number }[] } | null };
+  fazer: { recuperarHa: number | null; tecnica: string; restauracaoHa: number | null; restauracaoEmDinheiro: boolean; marcos: { rotulo: string; data: string }[]; custo: { total: number; partes: { id: string; valor: number; nome?: string }[] } | null };
   pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string; emDinheiro: number | null };
   garantido: { saldoHa: number | null; saldoReais: number | null; lentaHa: number | null; naoVerificado: boolean; climaPendente: number | null; provisorios: { rotulo: string; diferenca: number }[]; leitura: string | null };
   semAcordo: DmcNaAcao | null;
   dmc: DmcNasContas;
+  /** Incêndio e mineração (versão 1.5.7): parcelas pendentes de prova ou de perícia e o nexo bloqueado. */
+  pendencias?: string[];
 }
 
 /**
@@ -136,7 +138,8 @@ export function textoCustoExecucao(r: DadosReuniao): string | null {
     "fazer.monitoramento": "monitoramento",
     "compensacao.custo": "restauração adicional",
   };
-  const partes = k.partes.map((x) => `${nome[x.id] ?? x.id}, ${reais(x.valor)}`).join("; ");
+  // 1.5.7: com uma parte só, o parêntese leva só o nome, sem repetir o valor.
+  const partes = k.partes.length === 1 ? (k.partes[0]!.nome ?? nome[k.partes[0]!.id] ?? k.partes[0]!.id) : k.partes.map((x) => `${x.nome ?? nome[x.id] ?? x.id}, ${reais(x.valor)}`).join("; ");
   return `Custo estimado da execução, pela referência da nota: ${reais(k.total)} (${partes}). O custo real depende do projeto e do orçamento do caso.`;
 }
 
@@ -154,12 +157,14 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
     ],
   });
   b.push(h(2, "2. Quanto pagar e quando"));
-  if (r.pagar.itens.length) b.push({ tipo: "tabela", legenda: "Parcelas pagas em dinheiro", cabecalho: ["Parcela", "Valor"], linhas: r.pagar.itens.map((x) => [x.nome, reais(x.valor)]) });
+  // 1.5.7: com uma parcela só, o quadro repetiria o valor do parágrafo seguinte; o nome vai no parágrafo.
+  if (r.pagar.itens.length > 1) b.push({ tipo: "tabela", legenda: "Parcelas pagas em dinheiro", cabecalho: ["Parcela", "Valor"], linhas: r.pagar.itens.map((x) => [x.nome, reais(x.valor)]) });
+  const linhaUnica = r.pagar.itens.length === 1 ? `Parcela paga em dinheiro: ${r.pagar.itens[0]!.nome.toLocaleLowerCase("pt-BR")}. ` : "";
   // Um parágrafo só (versão 1.5.6): pagamento, calendário sem parcelas e a opção de pagar em dinheiro o que admite espécie.
   const linhaPagar = r.pagar.total ? (r.pagar.pendenteDmc ? `Pagamento em dinheiro, antes do dano moral coletivo: ${reais(r.pagar.total.valor)}.` : `Desembolso em dinheiro, ${r.pagar.com}: ${reais(r.pagar.total.valor)}.`) : "Desembolso em dinheiro: não calculado.";
   const linhaCalendario = r.pagar.calendario ? "" : " Calendário: a combinar (parcelas, primeiro vencimento e periodicidade).";
   const linhaDinheiro = r.pagar.emDinheiro !== null ? ` Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(r.pagar.emDinheiro)}.` : "";
-  b.push(p(`${linhaPagar}${linhaCalendario}${linhaDinheiro}`));
+  b.push(p(`${linhaUnica}${linhaPagar}${linhaCalendario}${linhaDinheiro}`));
   if (r.pagar.pendenteDmc) b.push({ tipo: "aviso", texto: "O dano moral coletivo ainda falta arbitrar. O valor arbitrado, com motivação, soma-se a este desembolso." });
   if (r.pagar.calendario) {
     b.push({ tipo: "tabela", legenda: `Calendário de pagamento, ${r.pagar.periodicidade}, em parcelas iguais`, cabecalho: ["Parcela", "Vencimento", "Valor"], linhas: r.pagar.calendario.map((x) => [String(x.numero), dataBR(x.vencimento), reaisCentavos(x.valor)]) });
@@ -175,6 +180,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
     );
   if (r.garantido.climaPendente !== null) g.push(`Saldo climático pendente: ${reais(r.garantido.climaPendente)}, exigível em dinheiro se o marco falhar.`);
   for (const x of r.garantido.provisorios) g.push(`${x.rotulo}: ${reais(x.diferenca)}.`);
+  for (const x of r.pendencias ?? []) g.push(x);
   b.push(g.length ? { tipo: "lista", itens: g } : p("Nada fica pendente além das obrigações acima."));
   b.push(h(2, "4. Se não houver acordo"));
   if (r.semAcordo) {

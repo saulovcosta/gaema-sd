@@ -31,7 +31,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 9 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 10 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -113,6 +113,10 @@ export interface CasoMineracao {
   nota: typeof NOTA_MINERACAO;
   id: string;
   identificacao: { procedimento: string; poligono: string; versaoCalculo: string; observacoes: string };
+  /** Município do caso, com o nome oficial do IBGE (versão 1.5.7). Só identifica. */
+  municipio: string | null;
+  /** Alternativa escolhida e motivação, preenchida pelo órgão de execução; só na ficha (versão 1.5.7). */
+  alternativaEscolhida: string;
   datas: { inicioLavra: DataISO | null; fonteInicio: string; acordo: DataISO | null; tipoT1: "acordo" | "ajuizamento"; fonteAcordo: string };
   /** D: anos entre o acordo e a conclusão da reconformação com a implantação da revegetação. */
   reconformacao: { DAnos: number | null; fonte: string };
@@ -221,6 +225,8 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     nota: NOTA_MINERACAO,
     id,
     identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
+    municipio: null,
+    alternativaEscolhida: "",
     datas: { inicioLavra: null, fonteInicio: "", acordo: null, tipoT1: "acordo", fonteAcordo: "" },
     reconformacao: { DAnos: null, fonte: "" },
     atividade: { descricao: "", licenca: c(), tituloMinerario: c(), condicaoInfringida: "", substancia: null },

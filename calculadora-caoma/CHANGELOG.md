@@ -2,6 +2,10 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.7 (2026-12-18)
+
+Três etapas iguais nos três módulos ("Enquadrar", "Dados do caso", "Proposta"), em todas as faixas; cálculo detalhado em "Ver o cálculo e ajustar". Incêndio e mineração com respostas em bloco, entradas da seção 1 das notas na faixa 1, "Para a reunião", página de rosto, resumo e ficha interna com a alternativa escolhida. Esquemas do incêndio e da mineração 10. Nenhum número dos exemplos das notas muda. Detalhes em [`docs/Nota_de_versao_1.5.7.md`](docs/Nota_de_versao_1.5.7.md).
+
 ## 1.5.6 (2026-12-18)
 
 Linha do isolamento só com o início da recuperação comprovado, carbono previsto sem aparência de quitação, custo de executar no resumo, alternativa escolhida na ficha e rótulos dos totais. Tempo entre duas linhas do Quadro A5 por interpolação linear (nota do quadro na NT 026). Esquema do desmatamento 13. Detalhes em [`docs/Nota_de_versao_1.5.6.md`](docs/Nota_de_versao_1.5.6.md).

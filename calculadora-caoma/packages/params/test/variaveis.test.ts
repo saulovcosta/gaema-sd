@@ -15,6 +15,7 @@ import {
   exemploMineracaoComProveito,
   exemploMineracaoNT028,
   gerarComunicacaoMineracao,
+  gerarFichaModulo,
   gerarMemoriaIncendio,
   gerarMemoriaMineracao,
   gerarPropostaIncendio,
@@ -348,7 +349,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   const saidaI = (c: CasoIncendio): string => {
     const x = aplicarReferenciasIncendio(c, TABELAS);
     const r = calcularIncendio(x);
-    return JSON.stringify([r, gerarMemoriaIncendio(x, r, META), gerarPropostaIncendio(x, r, META)]);
+    return JSON.stringify([r, gerarMemoriaIncendio(x, r, META), gerarPropostaIncendio(x, r, META), gerarFichaModulo(x, r, META)]);
   };
   const completo = exemploIncendioNT027();
   completo.nexo = { origem: "confirmada", fundamentacao: "fundamentação hipotética", propagacao: "propagação hipotética", deverDeAgir: "dever hipotético", provasPrevencao: "provas hipotéticas" };
@@ -410,7 +411,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   const saidaM = (c: CasoMineracao): string => {
     const x = aplicarReferenciasMineracao(c, TABELAS);
     const r = calcularMineracao(x);
-    return JSON.stringify([r, gerarMemoriaMineracao(x, r, META), gerarComunicacaoMineracao(x, r, META)]);
+    return JSON.stringify([r, gerarMemoriaMineracao(x, r, META), gerarComunicacaoMineracao(x, r, META), gerarFichaModulo(x, r, META)]);
   };
   const completo = exemploMineracaoComProveito();
   completo.agua = {

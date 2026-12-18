@@ -1,5 +1,5 @@
 /** "Para a reunião" (versão 1.5.4, item E.1): o que fazer, quanto pagar e quando, o que fica garantido, e sem acordo. */
-import { dadosReuniao, textoCustoExecucao, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type Periodicidade } from "@caoma/core";
+import { dadosReuniao, textoCustoExecucao, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type DadosReuniao, type Periodicidade } from "@caoma/core";
 import type { ReactNode } from "react";
 import { CampoData, CampoNumero, Selecao } from "./campos";
 import type { PropsPasso } from "./passos";
@@ -7,6 +7,57 @@ import type { PropsPasso } from "./passos";
 export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
   const r = dadosReuniao(caso, calculo, extras, false);
   const pc = caso.pacote.parcelamento;
+  return (
+    <ParaReuniaoVista
+      r={r}
+      marcosAjuda='A fixar no termo. Informe as datas em "Acompanhar os marcos".'
+      calendario={
+          <details className="parcelamento" open={pc.parcelas !== null}>
+                <summary>Calendário de pagamento</summary>
+                <div className="linha-campos">
+                  <CampoNumero campo="pacote.parcelamento.parcelas" rotulo="Número de parcelas" valor={pc.parcelas} onChange={(v) => mudar((c) => void (c.pacote.parcelamento.parcelas = v === null ? null : Math.max(1, Math.round(v))))} />
+                  <CampoData campo="pacote.parcelamento.primeiroVencimento" rotulo="Primeiro vencimento" valor={pc.primeiroVencimento} onChange={(v) => mudar((c) => void (c.pacote.parcelamento.primeiroVencimento = v))} />
+                  <Selecao
+                    campo="pacote.parcelamento.periodicidade"
+                    rotulo="Periodicidade"
+                    valor={pc.periodicidade}
+                    opcoes={(Object.keys(NOME_PERIODICIDADE) as Periodicidade[]).map((k) => ({ valor: k, rotulo: NOME_PERIODICIDADE[k] }))}
+                    onChange={(v) => mudar((c) => void (c.pacote.parcelamento.periodicidade = v as Periodicidade))}
+                  />
+                </div>
+                {r.pagar.calendario ? (
+                  <div className="rolagem" tabIndex={0} role="group" aria-label="Calendário de pagamento">
+                    <table className="numeros-tabela" data-campo="calendario">
+                      <caption>Parcelas iguais, {r.pagar.periodicidade}. A mora só corre sobre parcela vencida e não paga.</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Parcela</th>
+                          <th scope="col">Vencimento</th>
+                          <th scope="col">Valor</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {r.pagar.calendario.map((x) => (
+                          <tr key={x.numero}>
+                            <td>{x.numero}</td>
+                            <td>{dataBR(x.vencimento)}</td>
+                            <td>{reaisCentavos(x.valor)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="ajuda">Informe o número de parcelas e o primeiro vencimento para ver as datas e os valores. As parcelas iguais são convenção da calculadora.</p>
+                )}
+              </details>
+          }
+    />
+  );
+}
+
+/** Vista da reunião, comum aos três módulos (versão 1.5.7). */
+export function ParaReuniaoVista({ r, calendario, marcosAjuda }: { r: DadosReuniao; calendario?: ReactNode; marcosAjuda?: string }): ReactNode {
   const ref = r.dmc.origem === "referencia";
   return (
     <section className="reuniao" aria-labelledby="titulo-reuniao">
@@ -41,7 +92,7 @@ export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): React
               ))}
             </ul>
           ) : (
-            <p className="ajuda">A fixar no termo. Informe as datas em "Acompanhar os marcos".</p>
+            <p className="ajuda">{marcosAjuda ?? "A fixar no termo, com indicador, limiar, método e responsável técnico."}</p>
           )}
         </section>
 
@@ -78,45 +129,7 @@ export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): React
               O dano moral coletivo ainda falta arbitrar. O valor arbitrado soma-se a este desembolso.
             </p>
           ) : null}
-          <details className="parcelamento" open={pc.parcelas !== null}>
-            <summary>Calendário de pagamento</summary>
-            <div className="linha-campos">
-              <CampoNumero campo="pacote.parcelamento.parcelas" rotulo="Número de parcelas" valor={pc.parcelas} onChange={(v) => mudar((c) => void (c.pacote.parcelamento.parcelas = v === null ? null : Math.max(1, Math.round(v))))} />
-              <CampoData campo="pacote.parcelamento.primeiroVencimento" rotulo="Primeiro vencimento" valor={pc.primeiroVencimento} onChange={(v) => mudar((c) => void (c.pacote.parcelamento.primeiroVencimento = v))} />
-              <Selecao
-                campo="pacote.parcelamento.periodicidade"
-                rotulo="Periodicidade"
-                valor={pc.periodicidade}
-                opcoes={(Object.keys(NOME_PERIODICIDADE) as Periodicidade[]).map((k) => ({ valor: k, rotulo: NOME_PERIODICIDADE[k] }))}
-                onChange={(v) => mudar((c) => void (c.pacote.parcelamento.periodicidade = v as Periodicidade))}
-              />
-            </div>
-            {r.pagar.calendario ? (
-              <div className="rolagem" tabIndex={0} role="group" aria-label="Calendário de pagamento">
-                <table className="numeros-tabela" data-campo="calendario">
-                  <caption>Parcelas iguais, {r.pagar.periodicidade}. A mora só corre sobre parcela vencida e não paga.</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Parcela</th>
-                      <th scope="col">Vencimento</th>
-                      <th scope="col">Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.pagar.calendario.map((x) => (
-                      <tr key={x.numero}>
-                        <td>{x.numero}</td>
-                        <td>{dataBR(x.vencimento)}</td>
-                        <td>{reaisCentavos(x.valor)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="ajuda">Informe o número de parcelas e o primeiro vencimento para ver as datas e os valores. As parcelas iguais são convenção da calculadora.</p>
-            )}
-          </details>
+          {calendario ?? <p className="ajuda">Calendário: a combinar, com o número de parcelas, o primeiro vencimento e a periodicidade.</p>}
         </section>
 
         <section className="reuniao-bloco" aria-labelledby="r-garantido" data-reuniao="garantido">
@@ -138,7 +151,12 @@ export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): React
                 {x.rotulo}: {reais(x.diferenca)}.
               </li>
             ))}
-            {r.garantido.saldoHa === null && r.garantido.climaPendente === null && r.garantido.provisorios.length === 0 ? <li>Nada fica pendente além das obrigações acima.</li> : null}
+            {(r.pendencias ?? []).map((x) => (
+              <li key={x} data-campo="pendencia">
+                {x}
+              </li>
+            ))}
+            {r.garantido.saldoHa === null && r.garantido.climaPendente === null && r.garantido.provisorios.length === 0 && !(r.pendencias ?? []).length ? <li>Nada fica pendente além das obrigações acima.</li> : null}
           </ul>
         </section>
 

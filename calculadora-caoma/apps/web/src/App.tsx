@@ -85,9 +85,9 @@ const PASSOS_EXPRESSO: Passo<Caso, CalcDesmatamento>[] = [
   },
   {
     id: "seis",
-    curto: "Conferir os seis dados",
-    pergunta: "Os seis dados conferem?",
-    explicacao: "Datas do evento e do isolamento, fitofisionomia, uso atual e município. O Valor da Terra Nua e o fator do Quadro A5 saem deles.",
+    curto: "Dados do caso",
+    pergunta: "Os dados do caso conferem?",
+    explicacao: "Na faixa 1, os seis dados: datas do evento e do isolamento, fitofisionomia, uso atual e município. O Valor da Terra Nua e o fator do Quadro A5 saem deles. Nas faixas 2 e 3, os passos do cálculo em blocos.",
     Tela: (p) => <SeisDados caso={p.caso} calculo={p.calc.calculo} extras={p.calc.extras} mudar={p.mudar} casoId={p.casoId} />,
   },
   {
@@ -102,7 +102,8 @@ const PASSOS_EXPRESSO: Passo<Caso, CalcDesmatamento>[] = [
 const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   modulo: "desmatamento",
   expresso: {
-    ativo: (_c, r) => r.extras.rito.faixaMinima === 1,
+    // 1.5.7: as três etapas valem em todas as faixas; nas faixas 2 e 3, "Dados do caso" reúne os passos em blocos.
+    ativo: () => true,
     passos: PASSOS_EXPRESSO,
     agrega: { enquadrar: ["rito"], seis: ["onde", "quando", "perda", "recuperar", "compensacao", "clima", "proveito", "conferencia"], proposta: ["resultado"] },
   },
@@ -138,8 +139,27 @@ const PASSOS_MINERACAO: Passo<CasoMineracao, ReturnType<typeof calcularMineracao
   ),
 }));
 
+/** 1.5.7: as mesmas três etapas no incêndio e na mineração, com o cálculo detalhado em "Ver o cálculo e ajustar". */
+function etapasDoModulo<C, R>(Tela: typeof TelaIncendio | typeof TelaMineracao, nota: string, dados: string): Passo<C, R>[] {
+  const tela = (id: string) => (p: { caso: C; calc: R; mudar: (f: (c: C) => void) => void; casoId: string }) => (
+    <Suspense fallback={CARREGANDO}>
+      <Tela id={id} caso={p.caso as never} calc={p.calc as never} mudar={p.mudar as never} casoId={p.casoId} />
+    </Suspense>
+  );
+  return [
+    { id: "enquadrar", curto: "Enquadrar", pergunta: "Qual a faixa do caso?", explicacao: `Responda às circunstâncias da faixa (${nota}, seção 5). Na faixa 1, o caso fecha em três etapas.`, Tela: tela("enquadrar") },
+    { id: "dados", curto: "Dados do caso", pergunta: "Os dados do caso conferem?", explicacao: dados, Tela: tela("dados") },
+    { id: "proposta", curto: "Proposta", pergunta: "Proposta", explicacao: "O que fazer na área, quanto pagar e quando, o que fica pendente, e os documentos.", Tela: tela("proposta") },
+  ];
+}
+
 const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>> = {
   modulo: "incendio",
+  expresso: {
+    ativo: () => true,
+    passos: etapasDoModulo(TelaIncendio, "NT 027/2026", "Na faixa 1, as seis entradas da seção 1 da nota, que vêm do parecer. Nas faixas 2 e 3, os passos do cálculo em blocos."),
+    agrega: { enquadrar: ["rito", "nexo"], dados: ["evento", "estratos", "recuperar", "clima", "combate", "dano_moral"], proposta: ["resultado"] },
+  },
   passos: PASSOS_INCENDIO,
   preparar: (c) => aplicarReferenciasIncendio(c, tabelasDeHoje()),
   padroes: (c) => aplicarReferenciasIncendio(c, tabelasDeHoje()),
@@ -150,6 +170,11 @@ const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>>
 
 const CONFIG_MINERACAO: Config<CasoMineracao, ReturnType<typeof calcularMineracao>> = {
   modulo: "mineracao",
+  expresso: {
+    ativo: () => true,
+    passos: etapasDoModulo(TelaMineracao, "NT 028/2026", "Na faixa 1, as entradas da seção 1 da nota, que vêm do parecer. Nas faixas 2 e 3, os passos do cálculo em blocos."),
+    agrega: { enquadrar: ["rito", "agua"], dados: ["lavra", "volumes", "perda", "recuperar", "agua", "clima", "proveito", "dano_moral"], proposta: ["resultado"] },
+  },
   passos: PASSOS_MINERACAO,
   preparar: (c) => aplicarReferenciasMineracao(c, tabelasDeHoje()),
   padroes: (c) => aplicarReferenciasMineracao(c, tabelasDeHoje()),

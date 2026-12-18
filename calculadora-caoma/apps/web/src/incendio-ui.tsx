@@ -25,6 +25,13 @@ import { coerenciaIncendioSupressao,
   valorFormatado,
   FRASE_CORRECAO_DMC,
   maisDmcAArbitrar,
+  aplicarRespostasEmBlocoIncendio,
+  dadosReuniaoModulo,
+  gerarResumoReuniaoModulo,
+  gerarFichaModulo,
+  fraseFichaModulo,
+  ENTRADAS_NT027,
+  AJUDA_DADOS_INCENDIO,
 } from "@caoma/core";
 import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate } from "@caoma/core";
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -34,6 +41,8 @@ import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
 import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
+import { BlocosDosPassos, CampoMunicipio, RespostasEmBlocoModulo } from "./etapas-modulos";
+import { ParaReuniaoVista } from "./reuniao-ui";
 import { LinhaNumero, Razao } from "./numeros";
 
 export interface PropsIncendio {
@@ -601,6 +610,124 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
   );
 }
 
+
+/** Etapa "Enquadrar" (versão 1.5.7): circunstâncias da faixa com respostas em bloco, área somada e nexo causal. */
+function Enquadrar(p: PropsIncendio): ReactNode {
+  const { caso, calc, mudar } = p;
+  const rt = calc.rito;
+  return (
+    <>
+      <p className={`nota-lateral faixa-topo${rt.faixa === 1 ? " ok" : ""}`} role="status" aria-live="polite" data-faixa={rt.faixa}>
+        <strong>
+          Faixa {rt.faixa}
+          {rt.definitiva ? "" : " (provisória)"}
+        </strong>
+        {rt.faixa === 1 ? ": rito simplificado; o parecer pode basear-se em imagens." : rt.faixa === 2 ? ": rito com diagnóstico." : ": protocolo completo."}{" "}
+        {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
+      </p>
+      <RespostasEmBlocoModulo
+        descricao="Marca sim em formação savânica ou campestre, rebrota indicada e imagem que distingue a formação, e não em vereda, mata de galeria, unidade de conservação de proteção integral, área de preservação permanente, reserva legal, fogo nos três anos anteriores e gramíneas exóticas. A área somada vem do campo abaixo."
+        aplicar={(fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBlocoIncendio(c, fonte, evidencia)))}
+      />
+      <Rito {...p} />
+      <h2 className="subtitulo-etapa">Nexo causal</h2>
+      <p className="ajuda">Sem o nexo fundamentado, a proposta não se faz: a memória estima a extensão do dano, sem imputá-lo.</p>
+      <Nexo {...p} />
+    </>
+  );
+}
+
+/** Etapa "Dados do caso" (versão 1.5.7): na faixa 1, as seis entradas da NT 027/2026, seção 1; nas demais, os passos em blocos. */
+function Dados(p: PropsIncendio): ReactNode {
+  const { caso, calc, mudar, casoId } = p;
+  if (calc.rito.faixaMinima !== 1) {
+    const falta = (id: string) => calc.problemas.some((x) => x.passo === id && x.nivel === "erro");
+    return (
+      <BlocosDosPassos
+        itens={(["evento", "estratos", "recuperar", "clima", "combate", "dano_moral"] as const).map((id) => {
+          const T = TELAS[id]!;
+          return { id, titulo: NOMES_PASSOS_INCENDIO[id] ?? id, falta: falta(id), conteudo: <T {...p} /> };
+        })}
+      />
+    );
+  }
+  return (
+    <>
+      <p className="ajuda">{ENTRADAS_NT027} As entradas não dispensam o diagnóstico, a prova e a conferência do enquadramento (NT 027/2026, seção 1). A nota não traz tabela para esses dados: cada um vem do parecer.</p>
+      <Grupo titulo="Datas">
+        <CampoData campo="datas.fogo" rotulo="Data do fogo" valor={caso.datas.fogo} onChange={(v) => mudar((c) => void (c.datas.fogo = v))} ajuda={AJUDA_DADOS_INCENDIO} />
+        <CampoData campo="datas.acordo" rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} ajuda="Data provável do acordo. Ajuste se for outra." />
+        <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteFogo} onChange={(v) => mudar((c) => void ((c.datas.fonteFogo = v), (c.datas.fonteAcordo = v)))} />
+      </Grupo>
+      {caso.estratos.map((e, i) => (
+        <Grupo key={e.id} titulo={caso.estratos.length > 1 ? `Estrato ${i + 1}` : "Área queimada"} ajuda={AJUDA_DADOS_INCENDIO}>
+          <CampoNumero campo="estratos.areaHa" rotulo="Área queimada do estrato (A)" unidade="ha" valor={e.areaHa} onChange={(v) => mudar((c) => void (c.estratos[i]!.areaHa = v))} />
+          <Escolha campo="estratos.formacao"
+            rotulo="Formação atingida"
+            valor={e.formacao}
+            onChange={(v) => mudar((c) => void (c.estratos[i]!.formacao = v))}
+            opcoes={[
+              { valor: "savanica", rotulo: "Savânica ou campestre", detalhe: "FC 0,73 e FE 1.613 g/kg" },
+              { valor: "florestal", rotulo: "Florestal", detalhe: "FC 0,32 e FE 1.580 g/kg" },
+            ]}
+            ajuda="Define os fatores da emissão (NT 027/2026, Quadro 3). O nome Cerrado não basta."
+          />
+          <CampoNumero campo="estratos.d" rotulo="Fração dos serviços perdida logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudar((c) => void (c.estratos[i]!.d = v))} />
+          <CampoNumero campo="estratos.T" rotulo="Tempo de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudar((c) => void (c.estratos[i]!.T = v))} />
+          <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda="A seção 1 da nota não lista este dado, e a conta o exige: zero só se o diagnóstico confirmar o retorno do atributo à referência." />
+          <CampoParametro campo="estratos.material" rotulo="Massa de material combustível (M)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />
+          <CampoTexto campo="estratos.fonte" rotulo="Fonte (parecer)" valor={e.fonte} onChange={(v) => mudar((c) => void (c.estratos[i]!.fonte = v))} />
+        </Grupo>
+      ))}
+      <Grupo titulo="Custo de referência da compensação" ajuda={'Para orçar o projeto que compensa a perda, escolha a técnica e a formação: o custo vem da Portaria Ibama nº 118/2022, corrigida pelo IPCA, salvo orçamento do caso. A recuperação da própria área segue o orçamento do caso, em "Ver o cálculo e ajustar".'}>
+        <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
+      </Grupo>
+      <Grupo titulo="Município">
+        <CampoMunicipio valor={caso.municipio} onChange={(v) => mudar((c) => void (c.municipio = v))} ajuda="Só identifica o caso." />
+      </Grupo>
+      <p className="ajuda">Custos de combate, proveito, técnica de recuperação e dano moral coletivo ficam em "Ver o cálculo e ajustar". O que faltar aparece como pendência na proposta.</p>
+      <ListaAvisos avisos={calc.problemas.filter((x) => x.nivel === "erro" && ["evento", "estratos", "clima", "recuperar"].includes(x.passo))} titulo="O que falta nesta etapa" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
+    </>
+  );
+}
+
+/** Etapa "Proposta" (versão 1.5.7): "Para a reunião", a memória na tela recolhida e a ficha interna separada. */
+function Proposta(p: PropsIncendio): ReactNode {
+  const { caso, calc, mudar } = p;
+  const r = useMemo(() => dadosReuniaoModulo(caso, calc), [caso, calc]);
+  const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
+  const docs = useMemo(
+    () => [
+      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
+      { id: "ficha", rotulo: "Ficha interna", sufixo: "ficha-interna", doc: gerarFichaModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
+    ],
+    [caso, calc, meta],
+  );
+  return (
+    <>
+      {calc.imputacao.permitida ? (
+        <ParaReuniaoVista r={r} />
+      ) : (
+        <section className="bloqueio" role="alert" data-proposta="bloqueada">
+          <h2>Proposta bloqueada: falta o nexo causal</h2>
+          <p>{calc.imputacao.motivo}</p>
+          <p>Diligência: fundamentar a origem do fogo, a propagação e o dever de agir, com prova técnica, na etapa "Enquadrar". A conta abaixo estima a extensão do dano, sem imputá-lo.</p>
+        </section>
+      )}
+      <details className="recolhivel" id="memoria-na-tela">
+        <summary>A conta completa, com as formas de cumprir</summary>
+        <Resultado {...p} />
+      </details>
+      <details className="recolhivel so-promotor" id="ficha-interna">
+        <summary>Ficha interna do órgão de execução</summary>
+        <p className="ajuda">{fraseFichaModulo(caso)}</p>
+        <CampoTexto campo="alternativaEscolhida" rotulo="Alternativa escolhida e motivação" valor={caso.alternativaEscolhida ?? ""} linhas={4} onChange={(v) => mudar((c) => void (c.alternativaEscolhida = v))} exemplo="Qual forma de cumprir foi escolhida e por quê. Vai só para a ficha interna." />
+      </details>
+      <Documentos itens={docs} titulo="Resumo para a reunião e ficha interna" idTitulo="titulo-documentos-reuniao" nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
+    </>
+  );
+}
+
 export interface PassoIncendio {
   id: string;
   curto: string;
@@ -609,7 +736,7 @@ export interface PassoIncendio {
   Tela: (p: PropsIncendio) => ReactNode;
 }
 
-const TELAS: Record<string, (p: PropsIncendio) => ReactNode> = { evento: Evento, nexo: Nexo, estratos: Estratos, recuperar: Recuperar, clima: Clima, combate: Combate, dano_moral: DanoMoral, rito: Rito, resultado: Resultado };
+const TELAS: Record<string, (p: PropsIncendio) => ReactNode> = { enquadrar: Enquadrar, dados: Dados, proposta: Proposta, evento: Evento, nexo: Nexo, estratos: Estratos, recuperar: Recuperar, clima: Clima, combate: Combate, dano_moral: DanoMoral, rito: Rito, resultado: Resultado };
 
 /** Tela de um passo, carregada sob demanda pelo App (versão 1.5.4, item G.2). */
 export default function TelaDoPasso(p: PropsIncendio & { id: string }): ReactNode {

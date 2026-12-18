@@ -23,6 +23,10 @@ function novoDoModulo(id: ModuloId): CasoQualquer {
   if (id === "desmatamento") {
     const d = c as ReturnType<typeof casoVazio>;
     if (d.marcos.t1 === null && d.marcos.tipoT1 === "acordo") d.marcos.t1 = hojeISO();
+  } else {
+    // 1.5.7: incêndio e mineração também começam com a data de hoje no acordo.
+    const m = c as { datas: { acordo: string | null; tipoT1: string } };
+    if (m.datas.acordo === null && m.datas.tipoT1 === "acordo") m.datas.acordo = hojeISO();
   }
   return c;
 }

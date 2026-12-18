@@ -457,8 +457,14 @@ try {
   console.log("11. Módulo de incêndio (NT 027/2026)");
   await page.getByRole("link", { name: "Meus casos" }).click();
   await page.getByRole("button", { name: /Incêndio em 10 ha de cerrado/ }).click();
-  await page.getByRole("heading", { level: 1, name: "Onde e quanto queimou?" }).waitFor();
-  await axe(page, "incêndio, evento");
+  // 1.5.7: o incêndio abre nas três etapas (Enquadrar, Dados do caso, Proposta); o cálculo detalhado fica em "Ver o cálculo e ajustar".
+  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso?" }).waitFor();
+  await axe(page, "incêndio, enquadrar");
+  await irAoPasso(page, "Dados do caso");
+  await axe(page, "incêndio, dados do caso");
+  await irAoPasso(page, "Proposta");
+  conferir("incêndio: a proposta mostra a pendência do nexo, sem esconder a conta", /Nexo causal/.test(await page.locator("#conteudo").innerText()));
+  await axe(page, "incêndio, proposta");
   await irAoPasso(page, "Quanto se perdeu");
   conferir("incêndio: 9,0 ha-ano de perda interina", (await page.locator("#conteudo").innerText()).includes("9,0 ha-ano"));
   await axe(page, "incêndio, estratos");
@@ -494,8 +500,13 @@ try {
   console.log("11b. Módulo de mineração (NT 028/2026)");
   await page.getByRole("link", { name: "Meus casos" }).click();
   await page.getByRole("button", { name: /Cascalheira de 2 ha em cerrado/ }).click();
-  await page.getByRole("heading", { level: 1, name: "Onde e quanto?" }).waitFor();
-  await axe(page, "mineração, lavra");
+  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso?" }).waitFor();
+  await axe(page, "mineração, enquadrar");
+  await irAoPasso(page, "Dados do caso");
+  await axe(page, "mineração, dados do caso");
+  await irAoPasso(page, "Proposta");
+  conferir("mineração: Para a reunião mostra o custo estimado da execução", /Custo estimado da execução/.test(await page.locator("#conteudo").innerText()));
+  await axe(page, "mineração, proposta");
   await irAoPasso(page, "Quanto se perdeu");
   const textoMin = await page.locator("#conteudo").innerText();
   conferir("mineração: 4,0 + 26,0 = 30,0 ha-ano", textoMin.includes("4,0 ha-ano") && textoMin.includes("26,0 ha-ano") && textoMin.includes("30,0 ha-ano"));

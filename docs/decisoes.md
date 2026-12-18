@@ -493,6 +493,15 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-056 — Calculadora CAOMA, versão 1.5.7: três etapas nos três módulos (18/12/2026)
+
+- Proveniência: pedido de 18/12/2026 (noite), com as NT 026 (14h20), 027 e 028/2026 da tarde.
+- Os três módulos mostram "Enquadrar", "Dados do caso" e "Proposta" em todas as faixas; o cálculo detalhado fica em "Ver o cálculo e ajustar". Na faixa 1, "Dados do caso" pede as entradas da seção 1 de cada NT, mais o município (e o nexo, no Enquadrar do incêndio); nas faixas 2 e 3, reúne os passos em blocos, sem mudar o que é exigido.
+- Incêndio e mineração ganham respostas em bloco (`aplicarRespostasEmBlocoIncendio`, `aplicarRespostasEmBlocoMineracao`), "Para a reunião", página de rosto, resumo e ficha interna (`packages/core/src/reuniaoModulos.ts`), sem conta nova. Esquemas do incêndio e da mineração 10 (`municipio`, `alternativaEscolhida`).
+- Mercúrio "não apurado": a parcela fica pendente de prova com diligência de triagem, e a perícia vem com o indício (NT 028/2026, seção 3.5). Registrada como divergência do pedido, para decisão do usuário.
+- A tela de dados da faixa 1 pede também r e formação (incêndio), técnica e formação da compensação, orçamento do plano e estoque de carbono (mineração), porque a conta depende deles.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada: aguarda autorização.
+
 ## DEC-055 — Calculadora CAOMA, versão 1.5.6: início da recuperação comprovado e documentos sem aparência de quitação (18/12/2026)
 
 - Proveniência: auditoria do Cowork sobre a 1.5.5 publicada e pedido de 18/12/2026 (fim da tarde), com a NT 026 e a NT 027 das 13h30 (NT 026: frase da seção 8.2, cabeçalho e fonte do Quadro A5, alínea "e" das recomendações; NT 027: um ponto). A NT 028 das 13h30 não veio: vale a da tarde.

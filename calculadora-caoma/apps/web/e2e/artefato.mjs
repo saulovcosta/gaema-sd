@@ -50,10 +50,12 @@ function conferir(nome, condicao, detalhe = "") {
 async function abrirIncendio(page) {
   await page.goto(BASE);
   await page.getByRole("button", { name: /Incêndio em 10 ha de cerrado/ }).click();
-  await page.getByRole("heading", { level: 1, name: "Onde e quanto queimou?" }).waitFor();
+  // 1.5.7: o incêndio abre em "Enquadrar"; o Resultado detalhado fica em "Ver o cálculo e ajustar".
+  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso?" }).waitFor();
+  await page.evaluate(() => document.querySelectorAll("details.ajustar").forEach((d) => (d.open = true)));
   // 1.5.1: fora da tela larga, os passos ficam no menu "Ver todos os passos".
   const menu = page.locator(".trilho-menu");
-  if ((await menu.isVisible()) && !(await menu.evaluate((d) => d.open))) await menu.locator("summary").click();
+  if ((await menu.isVisible()) && !(await menu.evaluate((d) => d.open))) await menu.locator(":scope > summary").click();
   await page.getByRole("navigation", { name: "Passos do cálculo" }).getByRole("link", { name: /Resultado/ }).click();
   await page.locator("[data-cenario]").first().waitFor();
 }
@@ -92,7 +94,7 @@ try {
     }
     // Voltar e Avançar
     await page.getByRole("button", { name: "Voltar" }).click();
-    await page.getByRole("heading", { level: 1, name: "Onde e quanto queimou?" }).waitFor({ timeout: 5000 });
+    await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso?" }).waitFor({ timeout: 5000 });
     conferir("Voltar leva à tela anterior", true);
     await page.getByRole("button", { name: "Avançar" }).click();
     await page.locator("[data-cenario]").first().waitFor({ timeout: 5000 });

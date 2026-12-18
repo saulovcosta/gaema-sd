@@ -298,3 +298,19 @@ Conferência feita por programa contra a NT 026 e a NT 027 das 13h30 (a NT 028 d
 | Cláusulas do Anexo IV | 9 | sem mudança frente à 1.5.5 |
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+## 14. Versão 1.5.7 (18/12/2026)
+
+Conferência feita por programa contra as NT 026 (14h20), 027 e 028/2026 da tarde de 18/12/2026, depois de normalizar espaços.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Entradas da seção 1 (NT 027: "Seis entradas iniciam a estimativa nos casos simples: ..."; NT 028: "As entradas iniciais são ...; elas não dispensam o diagnóstico.") | 2 | idênticas |
+| NT 027, seção 1: "As entradas não dispensam o diagnóstico, a prova e a conferência do enquadramento" | 1 | idêntica (substituiu o resumo "Elas não dispensam o diagnóstico") |
+| Ajuda dos dados: "o parecer pode basear-se em imagens" (NT 027, seção 5, alínea "a") e "o parecer pode basear-se em imagens e em vistoria simples" (NT 028, seção 5, alínea "a") | 2 | trechos idênticos; a ajuda é paráfrase com a fonte |
+| Margens na ficha até a celebração (NT 027, seção 2.3; NT 028, seção 2.4) | 2 | paráfrase fiel; o trecho "as margens de negociação ficam na ficha de trabalho do órgão de execução, preparatória da decisão, até a celebração do compromisso" está nas duas notas |
+| Juntada da ficha e controle do Conselho Superior (NT 026, seção 8.1) | 1 | paráfrase fiel; ajustada para "a ficha da versão do cálculo usada na decisão", como na nota |
+| Contaminação pendente de perícia, e não zero (NT 028, seção 3.5) | 1 | confere; a perícia é acionada pelo indício de tóxico |
+| Seções citadas na página de rosto (NT 027, seções 3.2 e 3.7; NT 028, seções 3.2 e 3.8) | 4 | títulos conferidos: Regeneração e recuperação, Dano moral coletivo, Recuperação pelo plano, Dano moral coletivo |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

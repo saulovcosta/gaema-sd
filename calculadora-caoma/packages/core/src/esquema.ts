@@ -562,6 +562,8 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   const c = moldar(casoIncendioVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado"), dados, "", avisos);
   c.modulo = "incendio";
   c.schemaVersion = VERSAO_ESQUEMA_INCENDIO;
+  c.municipio = typeof c.municipio === "string" && c.municipio.trim() ? c.municipio : null;
+  c.alternativaEscolhida = typeof c.alternativaEscolhida === "string" ? c.alternativaEscolhida : "";
   c.nota = NOTA_INCENDIO;
   c.estratos = lista(dados.estratos, estratoVazio, "estratos", avisos);
   for (const e of c.estratos) {
@@ -605,6 +607,8 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   const c = moldar(casoMineracaoVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado"), dados, "", avisos);
   c.modulo = "mineracao";
   c.schemaVersion = VERSAO_ESQUEMA_MINERACAO;
+  c.municipio = typeof c.municipio === "string" && c.municipio.trim() ? c.municipio : null;
+  c.alternativaEscolhida = typeof c.alternativaEscolhida === "string" ? c.alternativaEscolhida : "";
   c.nota = NOTA_MINERACAO;
   c.componentes = lista(dados.componentes, (id) => componenteVazio(id), "componentes", avisos);
   for (const k of c.componentes) {

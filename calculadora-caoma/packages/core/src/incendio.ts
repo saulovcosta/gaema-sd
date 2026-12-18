@@ -64,7 +64,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 9 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 10 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -181,6 +181,10 @@ export interface CasoIncendio {
   nota: typeof NOTA_INCENDIO;
   id: string;
   identificacao: { procedimento: string; poligono: string; versaoCalculo: string; observacoes: string };
+  /** Município do caso, com o nome oficial do IBGE (versão 1.5.7). Só identifica. */
+  municipio: string | null;
+  /** Alternativa escolhida e motivação, preenchida pelo órgão de execução; só na ficha (versão 1.5.7). */
+  alternativaEscolhida: string;
   datas: { fogo: DataISO | null; fonteFogo: string; acordo: DataISO | null; tipoT1: "acordo" | "ajuizamento"; fonteAcordo: string };
   /** Queima restrita a pastagem plantada ou palhada, sem atingir vegetação nativa. */
   queimaRestrita: Circunstancia;
@@ -264,6 +268,8 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     nota: NOTA_INCENDIO,
     id,
     identificacao: { procedimento: "", poligono: "", versaoCalculo: "1", observacoes: "" },
+    municipio: null,
+    alternativaEscolhida: "",
     datas: { fogo: null, fonteFogo: "", acordo: null, tipoT1: "acordo", fonteAcordo: "" },
     queimaRestrita: c("nao"),
     mortandadeFauna: c(),

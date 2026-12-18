@@ -317,7 +317,10 @@ export function BlocoDmcNaAcao(p: { dmc: DmcNasContas; juros: Parametro | null; 
 }
 
 /** Abas de documentos, download em PDF e DOCX e arquivo do caso. */
-export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: string, ext: string) => string; textoDoCaso: () => string }): ReactNode {
+export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: string, ext: string) => string; textoDoCaso: () => string; titulo?: string; idTitulo?: string }): ReactNode {
+  const idTitulo = p.idTitulo ?? "titulo-documentos";
+  // 1.5.7: com duas seções de documentos na mesma tela, as abas e o painel levam o prefixo da seção.
+  const pre = p.idTitulo ? `${p.idTitulo}-` : "";
   const [aberto, setAberto] = useState(p.itens[0]?.id ?? "memoria");
   const [estado, setEstado] = useState("");
   const [texto, setTexto] = useState<string | null>(null);
@@ -362,8 +365,8 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
   };
   const ids = p.itens.map((i) => i.id);
   return (
-    <section className="documentos" aria-labelledby="titulo-documentos">
-      <h2 id="titulo-documentos">Documentos do caso</h2>
+    <section className="documentos" aria-labelledby={idTitulo}>
+      <h2 id={idTitulo}>{p.titulo ?? "Documentos do caso"}</h2>
       <p className="ajuda">A memória de cálculo sai com o resultado: cada número com a fórmula, a conta, as entradas e a fonte, e cada critério com a resposta e a evidência.</p>
       <div className="abas" role="tablist" aria-label="Documento a visualizar">
         {p.itens.map((i) => (
@@ -371,9 +374,9 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
             key={i.id}
             type="button"
             role="tab"
-            id={`aba-${i.id}`}
+            id={`${pre}aba-${i.id}`}
             aria-selected={atual.id === i.id}
-            aria-controls="painel-documento"
+            aria-controls={`${pre}painel-documento`}
             tabIndex={atual.id === i.id ? 0 : -1}
             className={atual.id === i.id ? "aba ativa" : "aba"}
             onClick={() => setAberto(i.id)}
@@ -381,7 +384,7 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
               if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
               const novo = ids[(ids.indexOf(i.id) + (e.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length]!;
               setAberto(novo);
-              document.getElementById(`aba-${novo}`)?.focus();
+              document.getElementById(`${pre}aba-${novo}`)?.focus();
             }}
           >
             {i.rotulo}
@@ -414,7 +417,7 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
           </button>
         </div>
       ) : null}
-      <div className="papel" role="tabpanel" id="painel-documento" aria-labelledby={`aba-${atual.id}`} tabIndex={0}>
+      <div className="papel" role="tabpanel" id={`${pre}painel-documento`} aria-labelledby={`${pre}aba-${atual.id}`} tabIndex={0}>
         <h3 className="doc-titulo">{doc.titulo}</h3>
         <p className="doc-subtitulo">{doc.subtitulo}</p>
         <DocumentoNumerado blocos={doc.blocos} />
