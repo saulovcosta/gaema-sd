@@ -56,9 +56,11 @@ const ATIVA = (areaLesadaHa: number, areaReceptoraHa: number): RestauracaoAtiva 
   parecerGanho: "parecer técnico (exemplo)",
 });
 
+/** 1.5.9: juros de cada ano da perda passada, derivados das datas do evento e do acordo e recalculados a cada abertura do caso (`carregarAtualizacao`). */
+const JUROS_ANO = ["atualizacao.jurosAno.ini", "atualizacao.jurosAno.fim", "atualizacao.jurosAno.meio", "atualizacao.jurosAno.juros"];
 /** Só identificam o arquivo; não são entradas do cálculo. */
 /** compensacao.contabilidade: desde a versão 1.4.0 decorre da proteção permanente, sem escolha na tela. */
-const SEM_EFEITO_ESPERADO = new Set(["atualizacao.limites.fimPtax", "pacote.marcosCobertura.id", "atualizacao.jurosDmcAcao.tabela.id", "atualizacao.jurosDmcAcao.tabela.versao", "atualizacao.jurosDmcAcao.tabela.item", "orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade"]);
+const SEM_EFEITO_ESPERADO = new Set(["atualizacao.limites.fimPtax", "pacote.marcosCobertura.id", "atualizacao.jurosDmcAcao.tabela.id", "atualizacao.jurosDmcAcao.tabela.versao", "atualizacao.jurosDmcAcao.tabela.item", "orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade", ...JUROS_ANO]);
 
 function saida(caso: Caso): string {
   const c = caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso;

@@ -120,6 +120,19 @@ for (const motor of MOTORES) {
         conferir(`${onde}: opções com pelo menos 44 px de altura`, alturas.every((h) => h >= 43.5), alturas.map((h) => Math.round(h)).join(", "));
         const cursor = await grupo(f, P1).locator("label").first().evaluate((l) => getComputedStyle(l).cursor);
         conferir(`${onde}: cursor de mão`, cursor === "pointer", cursor);
+        // 1.5.9: respostas dadas antes da fonte comum passam a trazê-la; fonte própria fica; troca da fonte acompanha.
+        const evid = (p) => grupo(f, p).locator(".evidencia input");
+        await grupo(f, P5).locator("summary").click();
+        await evid(P5).fill("Vistoria própria hipotética");
+        await f.getByLabel("Fonte comum", { exact: true }).selectOption("ficha_remota");
+        await f.getByLabel("Identificação da fonte").fill("ficha 1");
+        await page.waitForTimeout(300);
+        const v1 = await Promise.all([P1, P2, P3, P4, P5].map((p) => evid(p).inputValue()));
+        conferir(`${onde}: respostas dadas antes da fonte comum recebem a fonte comum`, v1.slice(0, 4).every((v) => v.endsWith(": ficha 1")) && v1[4] === "Vistoria própria hipotética", v1.join(" | "));
+        await f.getByLabel("Identificação da fonte").fill("ficha 2");
+        await page.waitForTimeout(300);
+        const v2 = await Promise.all([P1, P2, P3, P4, P5].map((p) => evid(p).inputValue()));
+        conferir(`${onde}: troca da fonte comum acompanha; fonte própria fica`, v2.slice(0, 4).every((v) => v.endsWith(": ficha 2")) && v2[4] === "Vistoria própria hipotética", v2.join(" | "));
         await ctx.close();
       }
     }

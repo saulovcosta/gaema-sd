@@ -46,8 +46,8 @@ describe("M: regras de redação nos textos próprios", () => {
       expect(texto).not.toContain(";");
     });
   }
-  it("as regras de corte e câmbio têm até 60 palavras; termos iniciais, com o texto pedido na 1.5.8, até 110", () => {
-    expect(REGRAS_DE_APLICACAO.find((x) => x.id === "termos-iniciais")!.regra.split(/\s+/).length).toBeLessThanOrEqual(110);
+  it("as regras de corte e câmbio têm até 60 palavras; termos iniciais, com o texto pedido na 1.5.8 e a regra da perda passada da 1.5.9, até 150", () => {
+    expect(REGRAS_DE_APLICACAO.find((x) => x.id === "termos-iniciais")!.regra.split(/\s+/).length).toBeLessThanOrEqual(150);
     for (const id of ["corte-regimes", "cambio"]) {
       const r = REGRAS_DE_APLICACAO.find((x) => x.id === id);
       expect(r, id).toBeDefined();

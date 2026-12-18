@@ -2,6 +2,10 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.9 (2026-12-18)
+
+Código-fonte sincronizado com a 1.5.9 publicada pelo Cowork no pacote compilado. A fonte comum passa a valer para respostas já dadas, sem apagar fonte própria. A parte da compensação paga em dinheiro que corresponde à perda passada recebe juros por parcela anual, do meio de cada ano (NT 026/2026, seção 5.5, frase nova), nos três módulos. Exemplos das NTs sem mudança. Esquemas sem mudança. Detalhes em [`docs/Nota_de_versao_1.5.9.md`](docs/Nota_de_versao_1.5.9.md).
+
 ## 1.5.8 (2026-12-18)
 
 Casos de faixa 1 do incêndio e da mineração sem combate, proveito ou fauna fecham sem "memória parcial", com o dano moral coletivo "a arbitrar". Primeira tela com uma só lista de pendências, fonte comum da etapa e "Desfazer" nas respostas em bloco, sem etiquetas internas. Textos de regra alinhados às NTs (termos iniciais, regra simples, recuperação, afastamento, atribuição, trajetória), juros do proveito desde a realização, parcela climática em quatro linhas, recuperação por condução no incêndio, proposta com hectares e custo, documentos à vista. Esquemas: desmatamento 14, incêndio 11, mineração 11. Detalhes em [`docs/Nota_de_versao_1.5.8.md`](docs/Nota_de_versao_1.5.8.md).

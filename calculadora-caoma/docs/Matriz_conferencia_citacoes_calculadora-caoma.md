@@ -335,3 +335,15 @@ Conferência feita por programa contra as NT 026, 027 e 028/2026 desta data, dep
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
 
+
+## 16. Versão 1.5.9 (18/12/2026, noite)
+
+Conferência feita por programa contra a NT 026/2026 anexada ao pedido desta noite (arquivo da versão 14), depois de normalizar espaços. Diferenças em relação à NT 026 do fim da tarde, frase a frase: na seção 5.5, "O segundo diz respeito aos juros" passou a "O segundo cuidado diz respeito aos juros", e entrou a frase "Para a conta, a perda passada reparte-se pelos hectares-ano de cada ano [...]". As demais diferenças da extração são de formato (títulos em caixa alta e quadros). A calculadora não cita o trecho alterado.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Frase nova da NT 026, seção 5.5 ("Para a conta, a perda passada reparte-se pelos hectares-ano de cada ano, e os juros de cada parcela anual contam do meio do ano a que ela se refere, o que, em juros simples, aproxima a contagem dia a dia; na compensação paga em dinheiro, a regra alcança a fração do valor que corresponde à perda passada."), reproduzida na nota de versão 1.5.9 | 1 | idêntica |
+| Regra "Termos iniciais" na página Sobre ("Na calculadora, a perda passada reparte-se pelos hectares-ano de cada ano [...]") | 1 | paráfrase fiel da frase nova, marcada como leitura do CAOMA; acrescenta a razão 20,25 ÷ 0,9 do dano residual, que vem da regra simples da mesma seção |
+| Citação "NT 026/2026, seção 5.5" na nota do quadro de correção e juros do desmatamento | 1 | confere; nos documentos do incêndio e da mineração, a citação é "regra do módulo de desmatamento desta calculadora" |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

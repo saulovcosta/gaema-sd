@@ -11,7 +11,7 @@
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
-import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
+import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
 import { projetoAprovadoVazio, usaProjetoAprovado,
   referenciaDaCompensacao,
   avaliarRestauracaoAtiva,
@@ -477,6 +477,8 @@ export interface ResultadoEstrato {
   residualEquivalente: Numero | null;
   emissao: Numero | null;
   trajeto: Trajeto | null;
+  /** Perda acumulada do estrato até τ anos depois do fogo, pela mesma trajetória (versão 1.5.9). */
+  perdaAte?: (tau: number) => number;
 }
 
 export interface CenarioIncendio {
@@ -727,6 +729,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
         ? `${num(A, 2)} × (${ints.map((x) => `${numCurto(x.deficitMedio, 4)} × ${numCurto(x.anos, 2)}`).join(" + ")}) + ${num(A, 2)} × (${numCurto(d, 4)} + ${numCurto(r, 4)}) ÷ 2 × ${numCurto(T, 2)} = ${num(total, 2)} ha-ano`
         : `${num(A, 2)} × ${numCurto(d, 4)} × ${numCurto(te, 2)} + ${num(A, 2)} × (${numCurto(d, 4)} + ${numCurto(r, 4)}) ÷ 2 × ${numCurto(T, 2)} = ${num(total, 2)} ha-ano`;
       resultado.trajeto = traj;
+      resultado.perdaAte = (tau: number) => (ints ? perdaAteComIntervalos(A, ints, d, r, T, tau) : perdaAte(traj, tau));
       resultado.interina = numero(
         `pi.${e.id}`,
         `Perda interina, ${nome}`,
@@ -795,11 +798,14 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   // Perda total e compensação
   let perda: CalculoIncendio["perda"] = null;
   let compensacao: CalculoIncendio["compensacao"] = null;
+  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (NT 026/2026, seção 5.5).
+  let basePassada: BasePerdaPassada | null = null;
   if (todosOsEstratos) {
     const tot = soma(completos.map((e) => e.interina.valor));
     const pas = soma(completos.map((e) => e.passada.valor));
     const fut = soma(completos.map((e) => e.futura.valor));
     const res = soma(completos.map((e) => e.residualEquivalente.valor));
+    if (anosAteAcordo !== null) basePassada = { P: pas, PI: tot, R: res, ta: anosAteAcordo, cum: (tau: number) => completos.reduce((s, e) => s + (e.perdaAte ? e.perdaAte(tau) : 0), 0) };
     const lista = completos.map((e) => `${e.nome}: ${num(e.interina.valor, 2)}`).join("; ");
     perda = {
       interina: numero("pi", "Perda interina", tot, "ha-ano", "Soma da perda interina dos estratos", `${lista} = ${num(tot, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.interina.valor, 2))), S.perda),
@@ -1042,7 +1048,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
   // Cenários
   const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral });
-  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas });
+  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas, basePassada });
 
   if (caso.multaInformada !== null) {
     L.info("resultado", "multa", `Multa administrativa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não mede o dano, não abate a reparação nem serve de teto ou de piso.`, S.multa);
@@ -1102,7 +1108,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
 function montarCenarios(
   caso: CasoIncendio,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null },
 ): CenarioIncendio[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro" && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
@@ -1134,7 +1140,7 @@ function montarCenarios(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
-      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5"),
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5", x.basePassada),
     };
   };
   const semParecer = x.clima?.creditoAdicional ? [] : ["Sem parecer de ganho adicional produzido pelo termo: igual à coluna anterior."];

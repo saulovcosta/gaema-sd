@@ -8,7 +8,7 @@
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
-import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
+import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
 import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
@@ -383,6 +383,8 @@ export interface ResultadoLinha {
   usada: boolean;
   /** Fator com que a linha entra no total do componente (1, salvo regra de pesos). */
   peso: number;
+  /** Início da lavra desta linha (versão 1.5.9), para a perda acumulada ano a ano. */
+  inicio?: string | null;
 }
 
 export interface CenarioMineracao {
@@ -611,6 +613,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       continue;
     }
     res.t = t;
+    res.inicio = inicio;
     if (vazio(l.atributo)) L.aviso("perda", `linha.${l.id}.atributo`, `${nome}: diga qual atributo a linha mede (solo, relevo, vegetação).`, S.perda);
     if (vazio(l.fonte)) L.aviso("perda", `linha.${l.id}.fonte`, `${nome}: informe a fonte de d, T e r.`, S.perda);
     if (l.d === null) L.erro("perda", `linha.${l.id}.d`, `${nome}: informe d, a fração dos serviços perdida.`, S.perda);
@@ -710,12 +713,28 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const completas = usadas.every((l) => l.interina && l.passada && l.futura && l.residualEquivalente) && usadas.length > 0 && caso.componentes.every((c) => caso.linhas.some((l) => l.componenteId === c.id));
   let perda: CalculoMineracao["perda"] = null;
   let compensacao: CalculoMineracao["compensacao"] = null;
+  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (NT 026/2026, seção 5.5).
+  let basePassada: BasePerdaPassada | null = null;
   if (completas && !agregacaoBloqueada) {
     const v = (f: (l: ResultadoLinha) => Numero | null): number => soma(usadas.map((l) => l.peso * (f(l)?.valor ?? 0)));
     const pas = v((l) => l.passada);
     const fut = v((l) => l.futura);
     const tot = v((l) => l.interina);
     const res = v((l) => l.residualEquivalente);
+    const taL = dataValida(caso.datas.inicioLavra) && dataValida(caso.datas.acordo) ? anosEntre(caso.datas.inicioLavra, caso.datas.acordo) : null;
+    if (taL !== null)
+      basePassada = {
+        P: pas,
+        PI: tot,
+        R: res,
+        ta: taL,
+        cum: (tau: number) =>
+          usadas.reduce((s, l) => {
+            const tl = l.t || 0;
+            const desloc = (dataValida(caso.datas.inicioLavra) && dataValida(l.inicio) ? anosEntre(caso.datas.inicioLavra, l.inicio as string) : null) ?? 0;
+            return s + (tl > 0 ? (l.peso * (l.passada?.valor ?? 0) * Math.max(0, Math.min(tau - desloc, tl))) / tl : 0);
+          }, 0),
+      };
     const entradas = usadas.map((l) => ent(l.peso === 1 ? l.nome : `${l.nome} (peso ${numCurto(l.peso, 4)})`, haAno(l.interina?.valor ?? 0, 2)));
     perda = {
       passada: numero("pi.passada", "Perda passada, do início da lavra ao acordo", pas, "ha-ano", "Σ [peso × A × d × t]", `${num(pas, 2)} ha-ano`, entradas, S.perda),
@@ -897,7 +916,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   if (caso.multaInformada !== null) L.info("resultado", "multa", `Multa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não abate a reparação nem serve de teto ou de piso.`, S.multa);
 
   const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral });
-  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area, dmc: dmcContas });
+  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area, dmc: dmcContas, basePassada });
   const rito = ritoMineracao(caso);
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
 
@@ -934,7 +953,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
 function cenariosMineracao(
   caso: CasoMineracao,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null },
 ): CenarioMineracao[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
@@ -963,7 +982,7 @@ function cenariosMineracao(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
-      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: prov, semAtualizacao: extra }, caso.atualizacao, "NT 028/2026, seção 3.6"),
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: prov, semAtualizacao: extra }, caso.atualizacao, "NT 028/2026, seção 3.6", x.basePassada),
     };
   };
   return [

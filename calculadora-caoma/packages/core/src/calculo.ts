@@ -4,7 +4,7 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
-import { entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao } from "./atualizacao";
+import { entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao, type BasePerdaPassada } from "./atualizacao";
 import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
@@ -25,6 +25,7 @@ import {
   perdaFutura,
   perdaPassada,
   perdaPassadaPorIntervalos,
+  perdaAcumuladaIntervalos,
   precoDoSaldoNoMarco,
   proveitoEconomico,
   revisaoNoMarco,
@@ -535,6 +536,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   const tRFut = antecipado && tR !== null && td !== null ? Math.max(0, tR - (td - antecipado.s)) : tR;
 
   let perda: ResultadoPerda | null = null;
+  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (NT 026/2026, seção 5.5).
+  let basePassada: BasePerdaPassada | null = null;
   if (A !== null && d !== null && r !== null && tR !== null && td !== null && (caso.perda.intervalosPassados.length === 0 || intervalos)) {
     const entArea = ent("Área (A)", hectares(A), caso.area.fonte);
     const entD = ent("Déficit inicial (d)", porcento(d), caso.perda.fonte);
@@ -603,6 +606,18 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           "Definitiva, ressalvada a correção de erro material de área, data ou unidade: subsiste à promessa de recuperar e a revisão nos marcos não a alcança.",
         );
     const vFutura = perdaFutura(AR, dFut as number, r, tRFut as number, espera);
+    {
+      const dd = d;
+      const tdd = td;
+      const ints = intervalosEf;
+      basePassada = {
+        P: vPassada,
+        PI: vPassada + vFutura,
+        R: AR * r,
+        ta: tdd,
+        cum: (tau: number) => (ints ? AR * perdaAcumuladaIntervalos(ints, tau) : AR * dd * Math.max(0, Math.min(tau, tdd))) + (aut ? aut.Ac * dd * Math.max(0, Math.min(tau, aut.ta)) : 0),
+      };
+    }
     const futura = numero(
       "perda.futura",
       "Perda interina futura (estimada)",
@@ -1450,7 +1465,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       const esforcoTotal = numero(`cenario.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer.valor + pecunia.valor, "R$", "obrigações de fazer + pecúnia", `${num(fazer.valor, 0)} + ${num(pecunia.valor, 0)}`, [], SECOES.acordo, AVISO_SUBTOTAL);
       const esforcoPorHa = numero(`cenario.${id}.porHa`, "Subtotal por hectare, antes do dano moral coletivo", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
       const compDinheiro = comp.forma === "dinheiro" ? (compensacao.custoProjeto?.valor ?? 0) : 0;
-      const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13");
+      const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13", basePassada);
       return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas: pendenteFixacao ? [`Pendente: ${DILIGENCIA_FIXACAO}`, ...notas] : notas, atualizacao, ...(pendenteFixacao ? { pendente: DILIGENCIA_FIXACAO } : {}), ...(pendenteMedicao && !pendenteFixacao ? { pendenteMedicao } : {}) };
     };
 

@@ -207,6 +207,8 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     expect(Math.round((7734.33 / 6388.87) * 1e6) / 1e6).toBe(1.210594);
   });
 
+  // 1.5.9: a parte da compensação paga em dinheiro que corresponde à perda passada também recebe juros (NT 026, seção 5.5).
+  const PERDA_PASSADA = "Compensação paga em dinheiro: parte da perda anterior ao acordo";
   it("C.4 e B.6: nenhuma linha de correção ou juros sobre parcela cumprida em espécie; a memória traz uma linha por parcela paga em dinheiro", () => {
     const c = exemploSupressao91();
     c.marcos.t0 = "2020-03-15";
@@ -215,7 +217,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     const calc = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
     for (const cen of calc.cenarios!.lista) {
       const pars = cen.atualizacao!.linhas.map((l) => l.parcela);
-      expect(pars.every((x) => x === "Parcela climática paga em dinheiro" || x === "Proveito econômico")).toBe(true);
+      expect(pars.every((x) => x === "Parcela climática paga em dinheiro" || x === "Proveito econômico" || x === PERDA_PASSADA)).toBe(true);
       if (cen.saldoClimaReais.valor === 0) expect(pars).not.toContain("Parcela climática paga em dinheiro");
     }
     const t = JSON.stringify(gerarMemoria(c, calc, { dataEmissao: "2026-12-13", versaoAplicativo: "teste" }).blocos);
@@ -225,7 +227,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     const ri = calcularIncendio(i);
     const ti = JSON.stringify(gerarMemoriaIncendio(i, ri, { dataEmissao: "2026-12-13", versaoAplicativo: "teste" }).blocos);
     expect(ti).toContain("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais");
-    for (const cen of ri.cenarios) for (const l of cen.atualizacao?.linhas ?? []) expect(["Parcela climática paga em dinheiro", "Proveito econômico"]).toContain(l.parcela);
+    for (const cen of ri.cenarios) for (const l of cen.atualizacao?.linhas ?? []) expect(["Parcela climática paga em dinheiro", "Proveito econômico", PERDA_PASSADA]).toContain(l.parcela);
   });
 
   it("C.3: fator do IPCA igual ao da Calculadora do Cidadão (Banco Central, consulta de 13/12/2026), salvo arredondamento", () => {

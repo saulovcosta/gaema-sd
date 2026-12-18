@@ -29,6 +29,22 @@ export interface Intervalo {
 }
 
 /** Perda passada pela soma dos intervalos: PI = Σ (A × d × Δt). */
+/**
+ * Perda acumulada por hectare até t anos, pelos intervalos observados (versão 1.5.9): soma de déficit médio × duração,
+ * com o último intervalo cortado em t.
+ */
+export function perdaAcumuladaIntervalos(intervalos: readonly Intervalo[], t: number): number {
+  let acumulada = 0;
+  let inicio = 0;
+  for (const i of intervalos) {
+    const fim = inicio + i.anos;
+    if (t <= inicio) break;
+    acumulada += i.deficitMedio * (Math.min(t, fim) - inicio);
+    inicio = fim;
+  }
+  return acumulada;
+}
+
 export function perdaPassadaPorIntervalos(areaHa: number, intervalos: readonly Intervalo[]): number {
   return areaHa * intervalos.reduce((soma, i) => soma + i.deficitMedio * i.anos, 0);
 }

@@ -4,7 +4,7 @@
  */
 import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
 import type { DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
-import { useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { EtapaContexto, FonteComumContexto } from "./fonte-comum";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
@@ -59,6 +59,17 @@ export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChang
   const nome = useId();
   // 1.5.8: sem fonte própria, a resposta sim ou não recebe a fonte comum da etapa; não apurado dispensa fonte.
   const comum = useContext(FonteComumContexto);
+  // 1.5.9: quando a fonte comum muda, a resposta sim ou não sem fonte, ou ainda com a fonte comum anterior, passa a
+  // trazer a nova. A evidência própria digitada nunca é apagada.
+  const anterior = useRef(comum);
+  useEffect(() => {
+    const antes = anterior.current;
+    anterior.current = comum;
+    if (!comum || !p.valor.resposta || p.valor.resposta === "nao_apurado") return;
+    const e = (p.valor.evidencia || "").trim();
+    if ((e === "" || e === antes) && e !== comum) p.onChange({ ...p.valor, evidencia: comum });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comum, p.valor.resposta]);
   const ref = useOpcoesNativas<Resposta>(p.valor.resposta, (r) => p.onChange({ ...p.valor, resposta: r, evidencia: r !== "nao_apurado" && !p.valor.evidencia.trim() && comum ? comum : p.valor.evidencia }));
   const propria = p.valor.evidencia.trim() !== "" && p.valor.evidencia !== comum;
   return (

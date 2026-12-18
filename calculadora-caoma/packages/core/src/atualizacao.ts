@@ -18,7 +18,7 @@
  *
  * As séries entram como dado (packages/params/tabelas/series.json): o núcleo não consulta rede nem relógio.
  */
-import { dataBR, dataValida, partesDaData } from "./datas";
+import { anosEntre, dataBR, dataValida, partesDaData } from "./datas";
 import { num, numCurto, reaisCentavos } from "./formato";
 import { ent, numero } from "./apoio";
 import type { DataISO, Numero, Parametro } from "./tipos";
@@ -82,7 +82,28 @@ export interface AtualizacaoClima {
   jurosDmcAcao?: Parametro | null;
   /** Derivado (versão 1.5.8): data de início dos juros do clima (o evento) e do proveito (a data em que se realizou). */
   jurosDesde?: { clima: DataISO | null; proveito: DataISO | null } | null;
+  /**
+   * Derivado (versão 1.5.9): juros de cada ano do evento ao acordo, contados do meio do ano, para a parte da compensação
+   * paga em dinheiro que corresponde à perda passada (NT 026/2026, seção 5.5). Não é entrada do técnico.
+   */
+  jurosAno?: { ini: number; fim: number; meio: DataISO; juros: number | null }[] | null;
 }
+
+/**
+ * Perda passada de cada módulo, para os juros por parcela anual (versão 1.5.9): P, perda passada; PI, perda interina;
+ * R, dano residual em hectares equivalentes; ta, anos do evento ao acordo; cum, perda acumulada até τ anos pela
+ * trajetória do módulo.
+ */
+export interface BasePerdaPassada {
+  P: number;
+  PI: number;
+  R: number;
+  ta: number;
+  cum: (tau: number) => number;
+}
+
+/** Hectares-ano por hectare equivalente de dano residual na regra simples: 20,25 ÷ 0,9. */
+export const HA_ANO_POR_HA_RESIDUAL = 22.5;
 
 export interface AtualizacaoCombate {
   /** Identificador do item de combate no caso. */
@@ -315,7 +336,7 @@ function trocar(atual: Parametro, novo: Parametro | null): Parametro {
  * Preenche câmbio, fator do IPCA e juros a partir das séries, sem trocar o que o usuário informou à mão.
  * A correção começa no mês do câmbio (o valor convertido está em moeda dessa data); os juros, no evento.
  */
-export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; atualizacao?: AtualizacaoClima; danoMoral?: { dataBase: string | null } }>(
+export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; atualizacao?: AtualizacaoClima; danoMoral?: { dataBase: string | null }; datas?: { acordo?: string | null }; marcos?: { t1?: string | null } }>(
   c: C,
   evento: DataISO | null | undefined,
   s: SeriesEmbutidas | undefined,
@@ -364,6 +385,21 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
         juros: trocar(x?.juros ?? vazio(), r?.juros ?? null),
       };
     });
+  }
+  // Juros por parcela anual (versão 1.5.9): um ano por vez, do evento ao acordo, com juros desde o meio do ano.
+  a.jurosAno = null;
+  const acordo = c.datas?.acordo ?? c.marcos?.t1 ?? null;
+  const ta = dataValida(evento) && dataValida(acordo) ? anosEntre(evento, acordo) : null;
+  if (ta !== null && ta > 0) {
+    const lista: NonNullable<AtualizacaoClima["jurosAno"]> = [];
+    const d0 = Date.parse(`${evento}T00:00:00Z`);
+    for (let k = 0; k < ta; k++) {
+      const f = Math.min(k + 1, ta);
+      const meio = new Date(d0 + ((k + f) / 2) * 365.25 * 864e5).toISOString().slice(0, 10);
+      const g = regimesDasSeries(s, meio, fim, fim);
+      lista.push({ ini: k, fim: f, meio, juros: g ? g.juros.valor : null });
+    }
+    a.jurosAno = lista;
   }
   return c;
 }
@@ -415,6 +451,38 @@ export interface LinhaAtualizacao {
   fontes: string;
   /** Data de início dos juros desta parcela (versão 1.5.8). */
   jurosDesde: DataISO | null;
+  /** Texto da coluna "Juros desde" quando não há uma data só (versão 1.5.9: "meio de cada ano da perda"). */
+  jurosDesdeTexto?: string;
+}
+
+/**
+ * Linha da compensação paga em dinheiro que corresponde à perda passada (versão 1.5.9; NT 026/2026, seção 5.5): valor
+ * = compensação em dinheiro × P ÷ (PI + 22,5 × R); juros = média dos juros de cada ano, desde o meio do ano, ponderada
+ * pela perda acumulada em cada ano. Sem correção à parte: o custo já está em moeda da data-base.
+ */
+function linhaPerdaPassada(semAtualizacao: number, a: AtualizacaoClima, g: BasePerdaPassada | null | undefined): LinhaAtualizacao | null {
+  if (!(semAtualizacao > 0) || !g || !a.jurosAno || !a.jurosAno.length || !(g.P > 0) || !(g.PI > 0)) return null;
+  const tot = g.PI + (g.R || 0) * HA_ANO_POR_HA_RESIDUAL;
+  const cT = g.cum(g.ta);
+  if (!(tot > 0) || !(cT > 0)) return null;
+  let J = 0;
+  for (const x of a.jurosAno) {
+    if (x.juros === null || x.juros === undefined) return null;
+    J += ((g.cum(x.fim) - g.cum(x.ini)) / cT) * x.juros;
+  }
+  J = Math.round(J * 1e6) / 1e6;
+  const valor = semAtualizacao * Math.min(1, g.P / tot);
+  return {
+    parcela: "Compensação paga em dinheiro: parte da perda anterior ao acordo",
+    valor,
+    selicPercentual: 0,
+    fatorIpca: 1,
+    jurosPercentual: J,
+    total: valor * (1 + J / 100),
+    fontes: `Juros por parcela anual, do meio de cada ano da perda, com peso igual aos hectares-ano de cada ano (${a.jurosAno.map((x) => `${dataBR(x.meio)}: ${num(x.juros ?? 0, 4)}%`).join("; ")}); a fração da compensação em dinheiro que corresponde à perda passada é ${num(g.P, 2)} ÷ ${num(tot, 2)} hectares-ano, com o dano residual convertido pela razão 20,25 ÷ 0,9`,
+    jurosDesde: null,
+    jurosDesdeTexto: "meio de cada ano da perda",
+  };
 }
 
 /** Atualização da pecúnia de uma forma de cumprir: só o que é pago em dinheiro (proveito e saldo climático). */
@@ -448,6 +516,7 @@ export function numerosAtualizacao(
   partes: { clima: number; proveito: number; semAtualizacao: number; combate?: { id: string; nome: string; valor: number }[] },
   a: AtualizacaoClima | undefined,
   secao: string,
+  perdaPassada?: BasePerdaPassada | null,
 ): NumerosAtualizacao | null {
   if (!a) return null;
   const sel = (p: Parametro | undefined) => p ?? vazio();
@@ -461,8 +530,10 @@ export function numerosAtualizacao(
   });
   if ((partes.clima > 0 && !lc) || (partes.proveito > 0 && !lp) || lcs.some((k) => !k.l)) return null;
   if (partes.clima <= 0 && partes.proveito <= 0 && itensCombate.length === 0 && a.jurosPercentual.valor === null) return null;
-  const linhas = [lc, lp, ...lcs.map((k) => k.l)].filter((x): x is LinhaAtualizacao => x !== null);
-  const base = partes.clima + partes.proveito + itensCombate.reduce((s, x) => s + x.valor, 0);
+  const lpp = linhaPerdaPassada(partes.semAtualizacao, a, perdaPassada);
+  const semAtualizacao = partes.semAtualizacao - (lpp ? lpp.valor : 0);
+  const linhas = [lc, lp, ...lcs.map((k) => k.l), lpp].filter((x): x is LinhaAtualizacao => x !== null);
+  const base = partes.clima + partes.proveito + itensCombate.reduce((s, x) => s + x.valor, 0) + (lpp ? lpp.valor : 0);
   const corr = (l: LinhaAtualizacao) => l.valor * (1 + l.selicPercentual / 100) * l.fatorIpca;
   const correcao = linhas.reduce((s, l) => s + corr(l) - l.valor, 0);
   const juros = linhas.reduce((s, l) => s + l.total - corr(l), 0);
@@ -482,10 +553,10 @@ export function numerosAtualizacao(
   const contaCorr = linhas.map((l) => `${reaisCentavos(l.valor)} × (1 + ${num(l.selicPercentual, 4)}%) × ${numCurto(l.fatorIpca, 6)} − ${reaisCentavos(l.valor)}`).join(" + ") || "R$ 0,00";
   const contaJur = linhas.map((l) => `${reaisCentavos(corr(l))} × ${num(l.jurosPercentual, 4)}%`).join(" + ") || "R$ 0,00";
   return {
-    base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito + custos de combate pagos em dinheiro", contaBase, [], secao, regra),
+    base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito + custos de combate pagos em dinheiro + parte da compensação em dinheiro que corresponde à perda passada", contaBase, [], secao, regra),
     correcao: numero(`${id}.atualizacao.correcao`, `Correção até ${ate} (${forma})`, correcao, "R$", "valor × (1 + Selic até 29/08/2024) × fator do IPCA desde set/2024 − valor", contaCorr, entradas, secao, "Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA; depois, o IPCA (Código Civil, arts. 389 e 406)."),
     juros: numero(`${id}.atualizacao.juros`, `Juros de mora pela taxa legal até ${ate} (${forma})`, juros, "R$", "valor corrigido × juros acumulados", contaJur, entradas, secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
-    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + partes.semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + partes.semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, entradas, secao, "Fora dos totais, que seguem sem atualização."),
+    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, entradas, secao, "Fora dos totais, que seguem sem atualização."),
     linhas,
   };
 }

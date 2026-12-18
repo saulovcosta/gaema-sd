@@ -70,6 +70,8 @@ function procurarVedados(dados: unknown, caminho: string, avisos: string[]): voi
  * Chave desconhecida é descartada com aviso; chave ausente fica com o padrão do modelo.
  */
 /** Campos opcionais (versão 1.5.8): ausentes no caso em branco, preservados e normalizados quando presentes. */
+/** Campos derivados da atualização (séries), recalculados ao abrir o caso (versão 1.5.9). */
+const CAMPOS_DERIVADOS = new Set(["atualizacao.limites", "atualizacao.jurosDesde", "atualizacao.jurosDmcAcao", "atualizacao.jurosAno"]);
 const CAMPOS_OPCIONAIS = new Set(["recuperacao.inviavelLaudo", "proveito.dataRealizacao", "rito.area2000"]);
 
 function moldar<T>(modelo: T, dados: unknown, caminho: string, avisos: string[]): T {
@@ -104,6 +106,8 @@ function moldar<T>(modelo: T, dados: unknown, caminho: string, avisos: string[])
       saida[chave] = dados[chave];
       continue;
     }
+    // Campos derivados que a calculadora recalcula ao abrir o caso: ignorados sem aviso.
+    if (!(chave in (modelo as Objeto)) && CAMPOS_DERIVADOS.has(onde)) continue;
     if (!(chave in (modelo as Objeto)) && !CAMPO_VEDADO.test(chave)) {
       avisos.push(`Campo desconhecido "${caminho ? `${caminho}.` : ""}${chave}" ignorado.`);
     }

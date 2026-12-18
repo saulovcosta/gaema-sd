@@ -493,6 +493,16 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-058 — Calculadora CAOMA, versão 1.5.9: sincronização com a versão publicada e juros da perda passada (18/12/2026)
+
+- Proveniência: pedido de 18/12/2026 (noite), com o relato do Cowork sobre a 1.5.9 publicada no artefato (1797629574-8903) por edição do pacote compilado, e a NT 026/2026 anexada (versão 14), com frase nova na seção 5.5.
+- Antes de mudar o código, os arquivos publicados foram comparados com a compilação da 1.5.8: três arquivos mudaram (pacote principal; incêndio e mineração só no número da versão).
+- Fonte comum: ao mudar, preenche as respostas "sim" ou "não" sem fonte ou com a fonte comum anterior; fonte própria não se apaga.
+- Juros da perda passada: a parte da compensação paga em dinheiro igual a P ÷ (PI + 22,5 × R) recebe juros por parcela anual, do meio de cada ano contado do evento (do início da lavra, na mineração) até o acordo, pela mesma função dos juros do dano moral coletivo na ação, com pesos pela perda acumulada da trajetória de cada módulo. Sem correção à parte. Exemplos das NTs sem mudança.
+- Diferenças deliberadas em relação ao pacote publicado: citação por módulo na nota do quadro (incêndio e mineração não citam a NT 026); ponto final no lugar do ponto e vírgula da regra "Termos iniciais"; dados de cada módulo por tipo próprio (`BasePerdaPassada`), sem variável global; campos derivados (`atualizacao.jurosAno` e afins) aceitos na importação sem aviso.
+- Ficam para a próxima rodada, por decisão do usuário: texto "provisória" do quadro do rito e fauna em "O que fica fora da conta" na proposta do incêndio.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
 ## DEC-057 — Calculadora CAOMA, versão 1.5.8: faixa 1 que fecha e primeira tela mais leve (18/12/2026)
 
 - Proveniência: pedido de 18/12/2026 (fim da tarde), com a auditoria do Cowork sobre a 1.5.7 e a leitura crítica de duas revisões externas; NT 026, 027 e 028/2026 desta data.
