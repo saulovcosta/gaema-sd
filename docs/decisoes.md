@@ -501,7 +501,7 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Carbono previsto na faixa 1 pelas tabelas: estoque × 3,67 × 90% e fração 1 − r; proteção permanente e declaração tratadas como obrigações do termo (NT 026/2026, seção 5.1) quando o campo está em branco. Faixas 2 e 3: pendência com diligência e cenário pendente.
 - Municípios: nome oficial do IBGE, tabela `municipios-ibge-to.json` (API de localidades, 18/12/2026); a chave da Receita segue na busca do VTN.
 - Teste de coerência automático sobre os exemplos e 20 casos aleatórios de faixa 1 (`v155.test.ts`).
-- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicada em 18/12/2026, com autorização do usuário (versão 1797610182-38d2).
 
 ## DEC-053 — Calculadora CAOMA, versão 1.5.4: dano moral coletivo nas contas e rito expresso (18/12/2026)
 

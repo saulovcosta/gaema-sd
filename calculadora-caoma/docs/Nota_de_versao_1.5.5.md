@@ -25,3 +25,6 @@ R$ 67.626 e R$ 17.756; desembolso mínimo de R$ 13.465; saldo climático de R$ 4
 
 ## Não executado
 - Firefox e WebKit (não instalados), uso dentro do Claude, celular real, leitor de tela.
+
+## Publicação
+Publicada em 18/12/2026, com autorização do usuário: artefato público na versão 1797610182-38d2, 14 arquivos conferidos por hash. A 1.5.4 (1797601071-adf9) fica no histórico.
