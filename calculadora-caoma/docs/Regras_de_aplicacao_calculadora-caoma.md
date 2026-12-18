@@ -200,7 +200,7 @@ Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 0
 
 No compromisso, o dano moral coletivo vale na data do arbitramento e corrige-se desde ela, conforme a Súmula 362 do STJ. A mora só corre sobre parcela vencida e não paga. Na ação civil pública, pedem-se também juros de mora desde o evento, conforme a Súmula 54 do STJ e o Tema Repetitivo 440. A diferença favorece o acordo.
 
-Fonte: Súmulas 54 e 362 do STJ; STJ, Tema Repetitivo 440, REsp 1.114.398/PR, Segunda Seção; NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, seção 2.
+Fonte: Súmulas 54 e 362 do STJ; STJ, Tema Repetitivo 440, REsp 1.114.398/PR, Segunda Seção, julgado em 08/02/2012; STJ, AgInt no REsp 1.990.643/PR, Primeira Turma, rel. Min. Sérgio Kukina, julgado em 22/11/2022, dano moral coletivo em ação civil pública ambiental; NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, seção 2.
 
 ## Câmbio
 
