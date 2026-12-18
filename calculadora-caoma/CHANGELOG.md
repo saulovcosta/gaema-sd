@@ -2,6 +2,19 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.4 (2026-12-18)
+
+Dano moral coletivo dentro das contas, linha da ação civil pública, rito expresso da faixa 1, resultado em três camadas, opções que marcam em qualquer navegador e carga sob demanda.
+
+- Desembolso, esforço, os dois desembolsos da seção 8.1, o R1 e o R2 levam o dano moral coletivo: arbitrado, referência a arbitrar (só para simulação, com a pendência) ou afastado (R$ 0). A memória para os autos traz só o valor arbitrado.
+- Incêndio e mineração: "Subtotal antes do dano moral coletivo" e o arbitrado somado ao desembolso.
+- Linha informativa da ação civil pública, com juros desde o evento, na ficha, no resumo da reunião e na proposta do incêndio.
+- Rito expresso: "Enquadrar", "Conferir os seis dados" e "Proposta"; respostas em bloco com evidência; ficha remota com circunstâncias.
+- Resultado: "Para a reunião", memória com página de rosto, ficha interna recolhida; botões separados para memória, resumo e ficha.
+- Marcos de cobertura com indicador, limiar, método e responsável técnico; calendário de pagamento.
+- Esquemas: desmatamento 12, mineração 9 (situação do pagamento à União).
+- Quadro A13: uma célula atualizada para a NT 026 de 18/12/2026.
+
 ## 1.5.3 (2026-12-14)
 
 Faixa do topo e rodapé dos documentos sem marca de versão de teste, textos próprios sem as construções "não é" e "por si", data-base e câmbio na data certa nos três módulos, comando mensal de atualização das séries.

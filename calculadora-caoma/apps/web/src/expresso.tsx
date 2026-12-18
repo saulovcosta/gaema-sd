@@ -64,6 +64,9 @@ function ValorPronto(p: { rotulo: string; parametro: Parametro; unidade: string;
   );
 }
 
+/** Passos cujas pendências a etapa herda no menu (mesma lista do App). */
+const PASSOS_DA_ETAPA = ["onde", "quando", "perda", "recuperar", "compensacao", "clima", "proveito", "conferencia"] as const;
+
 export function SeisDados(props: PropsPasso): ReactNode {
   const { caso, calculo, extras, mudar } = props;
   const pk = extras.pacote;
@@ -110,7 +113,7 @@ export function SeisDados(props: PropsPasso): ReactNode {
         <ValorPronto caso={caso} campo="clima.preco" rotulo="Preço do carbono" unidade="US$/t" parametro={caso.clima.preco} texto={t(caso.clima.preco.valor, (v) => `US$ ${num(v, 2)}/tCO₂`)} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
         <ValorPronto caso={caso} campo="clima.cambio" rotulo="Câmbio PTAX na data do evento" unidade="R$/US$" parametro={caso.clima.cambio} texto={t(caso.clima.cambio.valor, (v) => `R$ ${num(v, 4)}`)} onChange={(n) => mudar((c) => void (c.clima.cambio = n))} />
       </Grupo>
-      <ListaProblemas problemas={[...problemasDoPasso(calculo, "onde"), ...problemasDoPasso(calculo, "quando")].filter((x) => x.nivel === "erro")} titulo="O que falta nesta etapa" />
+      <ListaProblemas problemas={PASSOS_DA_ETAPA.flatMap((id) => problemasDoPasso(calculo, id)).filter((x) => x.nivel === "erro")} titulo="O que falta nesta etapa" casoId={props.casoId} />
     </>
   );
 }

@@ -249,3 +249,18 @@ Conferência feita por programa contra as três notas técnicas na versão de 13
 | Fonte do preço do carbono (Quadro A7) | 1 | "convertido pelo câmbio PTAX da data do evento", conforme o pedido e a nota; valores de nov/2026 gerados por `scripts/atualizar-custos.mjs` |
 
 Limites: nenhuma citação jurisprudencial nova entrou na 1.5.2 além do AgInt já registrado; a Súmula 362 do STJ aparece na frase do dano moral coletivo apenas como a nota a traz, sem conferência nova no portal do STJ. Conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+
+## 11. Versão 1.5.4 (18/12/2026)
+
+Conferência feita por programa contra as três notas técnicas na versão de 18/12/2026, extraídas na sessão (as notas não ficam no repositório).
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Quadro A13 da ficha, lido da tabela do arquivo Word da NT 026 | 40 células | 39 idênticas; 1 divergente ("Atualização e juros", coluna "Limite"), atualizada para o texto de 18/12/2026 |
+| Vocabulário das notas (NT 026, 027 e 028) | 10 | 10 idênticas |
+| Convenção de compensação | 1 | idêntica |
+| Cláusulas do Anexo IV preenchidas com o exemplo 9.1 | 9 | 8 idênticas; a da conta de carbono difere só nos campos preenchidos com os números do caso |
+| REsp 1.114.398/PR (citado pela NT como Tema Repetitivo 440) | 1 | conferido no IAJUS: Segunda Seção, rel. Min. Sidnei Beneti, julgado em 08/02/2012, ementa com "juros moratórios: incidência a partir da data do evento danoso, Súmula 54/STJ". O número "Tema 440" não consta do registro do IAJUS: NÃO CONFERIDO no portal do STJ |
+
+Observação sobre a NT: as NT 027 e 028, seção 2, trazem "Ele e pode deixar de ser exigido", com um "e" sobrando. Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

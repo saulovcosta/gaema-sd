@@ -493,6 +493,16 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-053 — Calculadora CAOMA, versão 1.5.4: dano moral coletivo nas contas e rito expresso (18/12/2026)
+
+- Proveniência: pedido de 18/12/2026, com as NT 026, 027 e 028/2026 na versão de 18/12/2026.
+- O dano moral coletivo entra no desembolso, no esforço, nos dois desembolsos, no R1 e no R2, com rótulo da origem (arbitrado, referência a arbitrar, afastado). As três formas de cumprir mantêm os números da seção 9.1, rotulados como subtotal antes do dano moral coletivo, e mostram a soma logo abaixo.
+- Divergência pedido × NT, resolvida pela NT: a página de rosto da memória não traz o R1, porque a NT 026, seção 8.1, põe R1, R2 e a referência na ficha, fora dos autos até a celebração. Pelo mesmo motivo, o resumo da reunião leva só o valor arbitrado.
+- Linha da ação civil pública: juros desde o evento sobre o valor do dano moral coletivo, pela rotina do intervalo só de juros; campo derivado `atualizacao.jurosDmcAcao`, sem aumento de esquema.
+- Rito expresso quando o caso pode ser da faixa 1 (`faixaMinima` 1). Prazo de recuperação padrão = recuperação pactuada (convenção da calculadora, registrada em `conflitos.ts`).
+- Esquemas: desmatamento 12 (parcelamento, marcos de cobertura, respostas em bloco), mineração 9 (situação do pagamento à União, NT 028/2026, seção 3.7).
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
 ## DEC-052 — Calculadora CAOMA, versão 1.5.3: série na data certa e textos de uso público (14/12/2026)
 
 - Proveniência: pedido de 14/12/2026, com as NT 026, 027 e 028/2026 na versão de 14/12/2026.
