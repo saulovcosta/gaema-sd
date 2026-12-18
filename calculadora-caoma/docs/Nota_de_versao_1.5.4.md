@@ -18,3 +18,6 @@ Calculadora CAOMA de Dano Ambiental. Protótipo funcional verificado por testes 
 
 ## Não executado
 - Firefox e WebKit (motores não instalados), uso dentro do Claude, celular real, leitor de tela.
+
+## Publicação
+Publicada em 18/12/2026, com autorização do usuário: artefato público na versão 1797601071-adf9, 14 arquivos conferidos por hash. A 1.5.3 (1797271686-4631) fica no histórico.
