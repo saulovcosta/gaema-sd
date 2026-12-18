@@ -46,8 +46,9 @@ describe("M: regras de redação nos textos próprios", () => {
       expect(texto).not.toContain(";");
     });
   }
-  it("as regras de corte, termos iniciais e câmbio têm até 60 palavras", () => {
-    for (const id of ["corte-regimes", "termos-iniciais", "cambio"]) {
+  it("as regras de corte e câmbio têm até 60 palavras; termos iniciais, com o texto pedido na 1.5.8, até 110", () => {
+    expect(REGRAS_DE_APLICACAO.find((x) => x.id === "termos-iniciais")!.regra.split(/\s+/).length).toBeLessThanOrEqual(110);
+    for (const id of ["corte-regimes", "cambio"]) {
       const r = REGRAS_DE_APLICACAO.find((x) => x.id === id);
       expect(r, id).toBeDefined();
       expect(r!.regra.split(/\s+/).length, id).toBeLessThanOrEqual(60);
@@ -58,7 +59,7 @@ describe("M: regras de redação nos textos próprios", () => {
     for (const t of ["Técnicas combinadas", "Valor da Terra Nua", "Memória e ficha"]) expect(temas).not.toContain(t);
   });
   it("regras marcadas como leitura do CAOMA: pisos de 20 e 100 ha, d = 1 fora da cava, regra de juros e recuperação em espécie", () => {
-    expect(REGRAS_DE_APLICACAO.filter((r) => r.leituraCaoma).map((r) => r.id).sort()).toEqual(["corte-regimes", "mineracao-d1", "pisos-supressao", "recuperacao-especie"]);
+    expect(REGRAS_DE_APLICACAO.filter((r) => r.leituraCaoma).map((r) => r.id).sort()).toEqual(["corte-regimes", "mineracao-d1", "pisos-supressao", "recuperacao-especie", "termos-iniciais"]);
   });
   it("a frase da Selic menos o IPCA do mês cita o AgInt no AREsp 2.059.743, é leitura do CAOMA e não atribui à NT", () => {
     const r = REGRAS_DE_APLICACAO.find((x) => x.id === "corte-regimes")!;

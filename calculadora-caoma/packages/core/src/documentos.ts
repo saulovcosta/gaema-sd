@@ -328,6 +328,23 @@ export function desembolsoSemDmc(n: Numero, secao?: string): string {
   return `${reais(n.valor)} (${composicaoDoDesembolso(n)}${secao ? `; ${secao}` : ""}). O dano moral coletivo falta arbitrar.`;
 }
 
+/**
+ * Parcela climática em quatro linhas (versão 1.5.8): emissão, remoção prevista, remoção verificada (zero na data do
+ * acordo) e saldo garantido, para que a remoção prevista não pareça quitação.
+ */
+export function blocoClimaQuatroLinhas(o: { emissaoT: number | null; emissaoR: number | null; previstaT: number | null; notaPrevista: string; saldo: string; nota?: string }): Bloco[] {
+  const t = (v: number | null) => (v === null ? "não calculada" : `${num(v, 1)} tCO₂`);
+  return [
+    tabela("Parcela climática em quatro linhas", ["Linha", "Valor"], [
+      ["Emissão", `${t(o.emissaoT)}${o.emissaoR !== null ? `, ${reais(o.emissaoR)}` : ""}`],
+      ["Remoção prevista", o.previstaT !== null && o.previstaT > 0 ? `${t(o.previstaT)}, ${o.notaPrevista}` : o.notaPrevista],
+      ["Remoção verificada", "zero na data do acordo. Mede-se nos marcos, com prova."],
+      ["Saldo garantido", o.saldo],
+    ]),
+    ...(o.nota ? [p(o.nota)] : []),
+  ];
+}
+
 /** Quadro do pacote na síntese (NT 026/2026, seções 5.1, 8.1 e 8.2): totais com o dano moral coletivo arbitrado. */
 function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDesmatamento>): Bloco[] {
   const pk = ex.pacote;
@@ -347,7 +364,19 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
     ...(pk.saldoGarantido ? [["Compensação mínima e saldo garantido", `${hectares(pk.saldoGarantido.minimoHa.valor)} desde logo; saldo garantido de ${hectares(pk.saldoGarantido.saldoHa.valor)}${pk.saldoGarantido.saldoReais ? ` (${reais(pk.saldoGarantido.saldoReais.valor)})` : ""}`]] : []),
     ...(pk.tabelado ? [["Garantia e monitoramento", "Natureza propter rem, servidão ambiental averbada e vencimento antecipado do saldo, sem garantia financeira (seção 8.4); monitoramento remoto, com vistoria amostral (seção 8.2)"]] : []),
   ];
-  return [tabela("Pacote e desembolso", ["Item", "Resultado"], linhas)];
+  return [tabela("Pacote e desembolso", ["Item", "Resultado"], linhas), ...climaQuatroDesmatamento(ex)];
+}
+
+function climaQuatroDesmatamento(ex: ReturnType<typeof calcularExtrasDesmatamento>): Bloco[] {
+  const pk = ex.pacote;
+  const integral = pk.clima.pendente?.valor ?? null;
+  return blocoClimaQuatroLinhas({
+    emissaoT: pk.clima.debito?.valor ?? null,
+    emissaoR: integral,
+    previstaT: pk.clima.emEspecie ? pk.clima.creditaveis?.valor ?? null : null,
+    notaPrevista: pk.clima.emEspecie ? "pela conta de carbono, só se confirma pela medição nos marcos" : "nenhuma: a parcela climática vai em dinheiro, pela emissão integral",
+    saldo: pk.clima.emEspecie ? (pk.clima.pendente ? `${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar` : "a medir nos marcos") : "a parcela climática paga em dinheiro, sem saldo a garantir",
+  });
 }
 
 /** Notas dos cenários, no anexo, sem repetir o quadro da síntese. */
@@ -679,7 +708,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     b.push(
     tabela("Situações particulares da área e do tempo", ["Situação", "Registro"], [
       ["Área já degradada antes do evento (seção 5.1)", caso.area.jaDegradadaHa !== null ? `${hectares(caso.area.jaDegradadaHa)}; não se valora como intacta. Obrigações preexistentes, em separado: ${caso.area.obrigacoesPreexistentes || "não registradas"}` : "não informada"],
-      ["Isolamento e início da recuperação antes do acordo (seções 4, 5.3 e 8.1, i)", ia.data ? `desde ${dataBR(ia.data)}; déficit observado no acordo: ${ia.deficitNoAcordo !== null ? porcento(ia.deficitNoAcordo) : "não informado"}; prova: ${ia.prova || "não informada"}` : iniP ? `isolamento comprovado em ${dataBR(iniP.data)} (pacote da faixa 1); déficit no acordo pela trajetória pactuada: ${porcento(iniP.deficitNoAcordo)}; prova: ${caso.pacote?.isolamento.prova || "não informada"}` : "não informado"],
+      ["Isolamento e início da recuperação antes do acordo (seções 4, 5.3 e 8.1, i)", ia.data ? `desde ${dataBR(ia.data)}; déficit observado no acordo: ${ia.deficitNoAcordo !== null ? porcento(ia.deficitNoAcordo) : "não informado"}; prova: ${ia.prova || "não informada"}` : iniP ? `isolamento comprovado em ${dataBR(iniP.data)} (pacote da faixa 1); déficit no acordo pela premissa do Quadro A5, conferida no marco de cobertura: ${porcento(iniP.deficitNoAcordo)}; prova: ${caso.pacote?.isolamento.prova || "não informada"}` : "não informado"],
       ["Autorização válida posterior (seção 5.2)", au.data ? `${dataBR(au.data)}; área coberta: ${au.areaCobertaHa !== null ? hectares(au.areaCobertaHa) : "não informada"}; polígono, conversão, condições e compensações conferidos: ${NOME_RESPOSTA[au.conferida.resposta]} (${au.conferida.evidencia || "sem evidência"}); documento: ${au.documento || "não informado"}` : "não informada"],
       ["Compensação do SNUC já cumprida (seção 3.7)", sn.areaCumpridaHa !== null ? `${hectares(sn.areaCumpridaHa)} de projeto; perda que satisfez: ${sn.perdaSatisfeita || "não informada"}; prova: ${sn.prova || "não informada"}` : "não informada"],
     ]),
@@ -919,6 +948,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
     ]),
   );
   b.push(tabela("Desembolso e esforço com o dano moral coletivo", ["Total", "Valor"], linhasTotaisDuasLinhas(pk)));
+  b.push(...climaQuatroDesmatamento(ex));
   if (pk.dmc.contas.origem === "referencia") b.push({ tipo: "aviso", texto: `Pendência: ${PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.` });
   b.push(...tabelaCenarios(c));
 
@@ -1081,7 +1111,7 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
   if (!ls.length) return [];
   const ateQuando = linhaAtualizadaAte(atualizacao);
   const linhas: string[][] = [];
-  const celulas = (l: import("./atualizacao").LinhaAtualizacao) => [l.parcela, reaisCentavos(l.valor), l.selicPercentual > 0 ? `${num(l.selicPercentual, 4)}%` : "não se aplica", numCurto(l.fatorIpca, 6), `${num(l.jurosPercentual, 4)}%`, reaisCentavos(l.total)];
+  const celulas = (l: import("./atualizacao").LinhaAtualizacao) => [l.parcela, reaisCentavos(l.valor), l.selicPercentual > 0 ? `${num(l.selicPercentual, 4)}%` : "não se aplica", numCurto(l.fatorIpca, 6), l.jurosDesde ? dataBR(l.jurosDesde) : "não informado", `${num(l.jurosPercentual, 4)}%`, reaisCentavos(l.total)];
   // Parcela igual em todas as formas (o proveito, em geral) vai numa linha só.
   const chave = (l: import("./atualizacao").LinhaAtualizacao) => celulas(l).join("|");
   const comuns = new Set((ls[0]!.atualizacao!.linhas ?? []).map(chave).filter((k) => ls.every((x) => x.atualizacao!.linhas.some((l) => chave(l) === k))));
@@ -1092,12 +1122,12 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
       if (ls.length > 1 && comuns.has(chave(l))) continue;
       linhas.push([x.titulo, ...celulas(l)]);
     }
-    linhas.push([x.titulo, "Total da forma", reaisCentavos(a.atualizada.valor - a.correcao.valor - a.juros.valor), "", "", "", reaisCentavos(a.atualizada.valor)]);
+    linhas.push([x.titulo, "Total da forma", reaisCentavos(a.atualizada.valor - a.correcao.valor - a.juros.valor), "", "", "", "", reaisCentavos(a.atualizada.valor)]);
   }
   return [
     ...(ateQuando ? [{ tipo: "aviso" as const, texto: ateQuando }] : []),
-    tabela("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais", ["Forma de cumprir", "Parcela", "Total na data-base", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros", "Desembolso atualizado para a data da proposta"], linhas),
-    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
+    tabela("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais", ["Forma de cumprir", "Parcela", "Total na data-base", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros desde", "Juros", "Desembolso atualizado para a data da proposta"], linhas),
+    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde a data da coluna "Juros desde": o evento, para a emissão climática e os custos de combate, e a data em que o proveito se realizou, para o proveito (Súmula 54 do STJ). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
   ];
 }
 

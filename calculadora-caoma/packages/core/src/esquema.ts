@@ -69,6 +69,9 @@ function procurarVedados(dados: unknown, caminho: string, avisos: string[]): voi
  * Copia de `dados` só as chaves que existem em `modelo`, com o mesmo tipo.
  * Chave desconhecida é descartada com aviso; chave ausente fica com o padrão do modelo.
  */
+/** Campos opcionais (versão 1.5.8): ausentes no caso em branco, preservados e normalizados quando presentes. */
+const CAMPOS_OPCIONAIS = new Set(["recuperacao.inviavelLaudo", "proveito.dataRealizacao", "rito.area2000"]);
+
 function moldar<T>(modelo: T, dados: unknown, caminho: string, avisos: string[]): T {
   if (!ehObjeto(modelo)) return modelo;
   if (!ehObjeto(dados)) return modelo;
@@ -95,6 +98,12 @@ function moldar<T>(modelo: T, dados: unknown, caminho: string, avisos: string[])
     }
   }
   for (const chave of Object.keys(dados)) {
+    const onde = caminho ? `${caminho}.${chave}` : chave;
+    // 1.5.8: campos opcionais que o caso em branco não traz, preservados quando vêm no arquivo.
+    if (!(chave in (modelo as Objeto)) && CAMPOS_OPCIONAIS.has(onde)) {
+      saida[chave] = dados[chave];
+      continue;
+    }
     if (!(chave in (modelo as Objeto)) && !CAMPO_VEDADO.test(chave)) {
       avisos.push(`Campo desconhecido "${caminho ? `${caminho}.` : ""}${chave}" ignorado.`);
     }
@@ -140,6 +149,11 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.modulo = "desmatamento";
   c.nota = NOTA_DESMATAMENTO;
   c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
+  if ("dataRealizacao" in c.proveito) c.proveito.dataRealizacao = textoOuNulo(c.proveito.dataRealizacao);
+  if ("inviavelLaudo" in c.recuperacao) {
+    const x = ehObjeto(c.recuperacao.inviavelLaudo) ? (c.recuperacao.inviavelLaudo as unknown as Objeto) : {};
+    c.recuperacao.inviavelLaudo = { marcado: x.marcado === true, laudo: typeof x.laudo === "string" ? x.laudo : "" };
+  }
   const ref = c.danoMoral.referencia;
   ref.classes = (ref.classes as unknown[]).filter(ehObjeto).map((x, i) => {
     const k = moldar<ClasseArbitramento>({ id: `classe-${i + 1}`, areaHa: null, regime: "fora", fg: null, ff: null }, x, `danoMoral.referencia.classes[${i}]`, avisos);
@@ -165,7 +179,7 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   normalizarCircunstancias(c.rito);
   {
     const e = ehObjeto((c.rito as unknown as Objeto).emBloco) ? ((c.rito as unknown as Objeto).emBloco as Objeto) : {};
-    c.rito.emBloco = { aplicado: e.aplicado === true, fonte: escolher(e.fonte, ["ficha_remota", "auto_infracao", "laudo", "vistoria", "outra"] as const, null) ?? "", evidencia: typeof e.evidencia === "string" ? e.evidencia : "" };
+    c.rito.emBloco = { aplicado: e.aplicado === true, fonte: escolher(e.fonte, ["ficha_remota", "car", "auto_infracao", "vistoria", "declaracao", "laudo", "outra"] as const, null) ?? "", evidencia: typeof e.evidencia === "string" ? e.evidencia : "" };
   }
   c.viabilidade.caixaDocumentado = normalizarParametro(c.viabilidade.caixaDocumentado);
   c.viabilidade.limiteAlterado = numeroOuNulo(c.viabilidade.limiteAlterado);
@@ -467,6 +481,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   11: (v11: Objeto): Objeto => ({ ...v11 }),
   // 12 → 13 (versão 1.5.6): prova do início da recuperação depois do isolamento ("não apurado") e alternativa escolhida (vazia); o molde as preenche.
   12: (v12: Objeto): Objeto => ({ ...v12 }),
+  // 13 → 14 (versão 1.5.8): data de realização do proveito e recuperação inviável por laudo, campos opcionais.
+  13: (v13: Objeto): Objeto => ({ ...v13 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -585,7 +601,9 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");
   normalizarCompensacaoModulo(c.compensacao, avisos);
   c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
+  if ("dataRealizacao" in c.proveito) c.proveito.dataRealizacao = textoOuNulo(c.proveito.dataRealizacao);
   numerosOuNulo(c.recuperacao, ["areaIntervencaoHa"]);
+  c.recuperacao.referencia = escolher(c.recuperacao.referencia, ["conducao", ""] as const, "");
   numerosOuNulo(c.rito, ["areaCumulativaHa"]);
   numerosOuNulo(c.clima.ganhoAdicional, ["tCO2"]);
   numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
@@ -635,9 +653,11 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");
   normalizarCompensacaoModulo(c.compensacao, avisos);
   c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
+  if ("dataRealizacao" in c.proveito) c.proveito.dataRealizacao = textoOuNulo(c.proveito.dataRealizacao);
   c.proveito.medida = escolher(c.proveito.medida, ["lucro_venda", "custos_evitados"] as const, null);
   c.proveito.origemPreco = escolher(c.proveito.origemPreco, ["nota_venda", "preco_oficial"] as const, null);
   numerosOuNulo(c.reconformacao, ["DAnos"]);
+  c.reconformacao.dataConclusao = textoOuNulo(c.reconformacao.dataConclusao);
   numerosOuNulo(c.volumes, ["movimentadoM3", "aproveitavelM3", "vendidoM3"]);
   numerosOuNulo(c.clima.contaCarbono, ["fixacaoPrevistaTCO2"]);
   numerosOuNulo(c.atribuicao, ["supressaoAppHa", "supressaoSemAutorizacaoHa"]);

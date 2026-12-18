@@ -205,7 +205,8 @@ describe("C: página de rosto, resumo, incêndio e mineração", () => {
     const calc = calcularCaso(c);
     const pk = calcularExtrasDesmatamento(c, calc).pacote;
     const r = txt(gerarResumoReuniao(c, calc, META));
-    expect(r).toContain(`Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(pk.doisDesembolsos!.dinheiro.valor)}.`);
+    // 1.5.8, item E.3: as formas lado a lado substituem a linha "Se o responsável preferir pagar em dinheiro".
+    expect(r).toContain(`Pagar em dinheiro o que admite espécie: ${reais(pk.doisDesembolsos!.dinheiro.valor)} em dinheiro`);
     expect(r).toContain("Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR).");
     expect(FRASE_CORRECAO_DMC).toContain("(Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR).");
   });

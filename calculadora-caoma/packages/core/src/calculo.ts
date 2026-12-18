@@ -8,6 +8,7 @@ import { entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao } from "./atua
 import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
+import { ERRO_RECUPERACAO_DINHEIRO } from "./comum";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { carbonoPrevisto, DILIGENCIA_FIXACAO, FONTE_CARBONO_PACOTE, pacoteA5 } from "./desmatamento";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
@@ -464,7 +465,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       L.info(
         "perda",
         "isolamento.pacote",
-        `Recuperação contada do isolamento comprovado (${dataBR(pa5.dataIsolamento)}): a perda vai com déficit de ${porcento(d)} até o isolamento e segue a trajetória pactuada de ${numCurto(tR, 2)} anos daí em diante.`,
+        `Recuperação contada do isolamento comprovado (${dataBR(pa5.dataIsolamento)}): a perda vai com déficit de ${porcento(d)} até o isolamento e segue a trajetória observada daí em diante. Sem medição do déficit na data do acordo, vale a premissa do Quadro A5, de queda até o déficit residual em ${numCurto(tR, 2)} anos, conferida no marco de cobertura.`,
         "NT 026/2026, seção 5.3",
       );
     }
@@ -571,7 +572,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           "A × d × (tI − tE) + A × (d + dObs)/2 × (tA − tI)",
           `${numCurto(AR)} × ${numCurto(d)} × ${numCurto(antecipado.s, 2)} + ${numCurto(AR)} × (${numCurto(d)} + ${numCurto(antecipado.dAc)})/2 × ${numCurto(td - antecipado.s, 2)}`,
           isolamentoDoPacote
-            ? [entArea, entD, entTd, ent("Isolamento comprovado (tI)", dataBR(pa5?.dataIsolamento ?? null), caso.pacote?.isolamento.prova ?? ""), ent("Déficit no acordo pela trajetória pactuada (dObs)", porcento(antecipado.dAc), `de ${porcento(d)} a ${porcento(r)} em ${numCurto(tR, 2)} anos, contados do isolamento (NT 026/2026, Quadro A5)`)]
+            ? [entArea, entD, entTd, ent("Isolamento comprovado (tI)", dataBR(pa5?.dataIsolamento ?? null), caso.pacote?.isolamento.prova ?? ""), ent("Déficit no acordo pela premissa do Quadro A5, conferida no marco de cobertura (dObs)", porcento(antecipado.dAc), `de ${porcento(d)} a ${porcento(r)} em ${numCurto(tR, 2)} anos, contados do isolamento (NT 026/2026, Quadro A5)`)]
             : [entArea, entD, entTd, ent("Início comprovado da recuperação (tI)", dataBR(ia.data), ia.prova), ent("Déficit observado no acordo (dObs)", porcento(antecipado.dAc), ia.prova)],
           SECOES.perda,
           isolamentoDoPacote
@@ -694,7 +695,14 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 4: como recuperar
   if (!caso.recuperacao.tecnica) L.erro("recuperar", "tecnica.falta", "Escolha a técnica de recuperação indicada pelo diagnóstico.");
-  if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", "A recuperação da área atingida não se cumpre em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Desmarque a opção e informe a recuperação em espécie.");
+  if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", ERRO_RECUPERACAO_DINHEIRO);
+  if (caso.recuperacao.inviavelLaudo?.marcado)
+    L.aviso(
+      "recuperar",
+      "recuperacao.inviavel",
+      `Hipótese registrada: recuperação no local inviável, demonstrada em laudo (${caso.recuperacao.inviavelLaudo.laudo || "laudo não identificado"}). A substituição pecuniária é excepcional e depende de decisão motivada do órgão de execução. A calculadora não calcula valor substitutivo, e o caso sai da faixa 1.`,
+      "NT 026/2026, seção 5.4",
+    );
   const proj = caso.recuperacao.projetoAprovado;
   const comProjeto = usaProjetoAprovado(proj);
   if (proj?.existe === "sim" && !comProjeto) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 026/2026, seção 2).");

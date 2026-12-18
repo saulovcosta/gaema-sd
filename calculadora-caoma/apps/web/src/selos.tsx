@@ -21,7 +21,15 @@ export function efeitoDoCampo(modulo: ModuloId, campo: string): { classe: "conta
   return null;
 }
 
-export function Selo({ campo }: { campo?: string }): ReactNode {
+/**
+ * 1.5.8, item B.6: as etiquetas internas ("entra na conta", "condiciona", "só registra") saíram da tela; a classificação
+ * continua no inventário (docs/CAMPOS.md) e em `efeitoDoCampo`.
+ */
+export function Selo(_p: { campo?: string }): ReactNode {
+  return null;
+}
+
+export function SeloInterno({ campo }: { campo?: string }): ReactNode {
   const modulo = useContext(ModuloDoCaso);
   if (!modulo || !campo) return null;
   const e = efeitoDoCampo(modulo, campo);

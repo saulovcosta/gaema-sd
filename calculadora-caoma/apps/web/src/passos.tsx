@@ -1264,7 +1264,7 @@ export function GrupoUsoLugar({ caso, mudar }: { caso: Caso; mudar: PropsPasso["
 }
 
 /** Circunstâncias do rito, com o botão de respostas em bloco (versão 1.5.4, item C.2). */
-export function GrupoCircunstancias({ caso, mudar, aposPrimeira }: { caso: Caso; mudar: PropsPasso["mudar"]; aposPrimeira?: ReactNode }): ReactNode {
+export function GrupoCircunstancias({ caso, mudar, aposPrimeira, semBloco }: { caso: Caso; mudar: PropsPasso["mudar"]; aposPrimeira?: ReactNode; semBloco?: boolean }): ReactNode {
   const r = caso.rito;
   type ChaveC = "appEmNascente" | "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
   const perguntas: [ChaveC, string][] = [
@@ -1281,8 +1281,8 @@ export function GrupoCircunstancias({ caso, mudar, aposPrimeira }: { caso: Caso;
   ];
   return (
     <>
-      <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
-        <RespostasEmBloco caso={caso} mudar={mudar} />
+      <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado. A fonte comum vale para cada resposta, e cada item aceita fonte própria. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
+        {semBloco ? null : <RespostasEmBloco caso={caso} mudar={mudar} />}
         {perguntas.map(([k, rotulo], i) => (
           <Fragment key={k}>
             <CampoResposta campo={`rito.${k}`} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />

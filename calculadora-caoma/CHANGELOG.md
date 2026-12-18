@@ -2,6 +2,10 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.8 (2026-12-18)
+
+Casos de faixa 1 do incêndio e da mineração sem combate, proveito ou fauna fecham sem "memória parcial", com o dano moral coletivo "a arbitrar". Primeira tela com uma só lista de pendências, fonte comum da etapa e "Desfazer" nas respostas em bloco, sem etiquetas internas. Textos de regra alinhados às NTs (termos iniciais, regra simples, recuperação, afastamento, atribuição, trajetória), juros do proveito desde a realização, parcela climática em quatro linhas, recuperação por condução no incêndio, proposta com hectares e custo, documentos à vista. Esquemas: desmatamento 14, incêndio 11, mineração 11. Detalhes em [`docs/Nota_de_versao_1.5.8.md`](docs/Nota_de_versao_1.5.8.md).
+
 ## 1.5.7 (2026-12-18)
 
 Três etapas iguais nos três módulos ("Enquadrar", "Dados do caso", "Proposta"), em todas as faixas; cálculo detalhado em "Ver o cálculo e ajustar". Incêndio e mineração com respostas em bloco, entradas da seção 1 das notas na faixa 1, "Para a reunião", página de rosto, resumo e ficha interna com a alternativa escolhida. Esquemas do incêndio e da mineração 10. Nenhum número dos exemplos das notas muda. Detalhes em [`docs/Nota_de_versao_1.5.7.md`](docs/Nota_de_versao_1.5.7.md).

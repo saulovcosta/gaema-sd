@@ -34,14 +34,15 @@ import { coerenciaIncendioSupressao,
   AJUDA_DADOS_INCENDIO,
 } from "@caoma/core";
 import type { CalculoIncendio, CasoIncendio, Confianca, EstratoIncendio, ItemCombate } from "@caoma/core";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
 import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
-import { BlocosDosPassos, CampoMunicipio, RespostasEmBlocoModulo } from "./etapas-modulos";
+import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
+import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
 import { ParaReuniaoVista } from "./reuniao-ui";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -64,6 +65,8 @@ import { NOMES_PASSOS_INCENDIO } from "./passos-modulos";
 export { NOMES_PASSOS_INCENDIO };
 
 function Avisos({ calc, passo, casoId }: { calc: CalculoIncendio; passo: string; casoId: string }): ReactNode {
+  const naEtapa = useContext(EtapaContexto) !== null;
+  if (naEtapa) return null;
   return <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === passo)} casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />;
 }
 
@@ -109,7 +112,7 @@ function Evento({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
             <CampoTexto campo="queimaAutorizada.excedente" rotulo="Qual foi o dano excedente" valor={caso.queimaAutorizada.excedente} onChange={(v) => mudar((c) => void (c.queimaAutorizada.excedente = v))} linhas={2} ajuda="Os estratos do passo seguinte devem conter só esse excedente." />
           </>
         ) : null}
-        <p className="ajuda">O fogo veio de desmatamento? A área sobreposta ao polígono de desmatamento segue a conta da supressão (NT 026/2026) e não gera segunda emissão. Informe essa área em cada estrato, no passo seguinte.</p>
+        <p className="ajuda">O fogo veio de desmatamento? A área sobreposta ao polígono de desmatamento segue a conta da supressão, no módulo de desmatamento desta calculadora, e não gera segunda emissão. Informe essa área em cada estrato, no passo seguinte.</p>
       </Grupo>
       <Avisos calc={calc} passo="evento" casoId={casoId} />
     </>
@@ -509,7 +512,7 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
 }
 
 function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
-  type Chave = Exclude<keyof CasoIncendio["rito"], "areaCumulativaHa" | "fonteAreaCumulativa">;
+  type Chave = Exclude<keyof CasoIncendio["rito"], "areaCumulativaHa" | "fonteAreaCumulativa" | "area2000">;
   const perguntas: [Chave, string][] = [
     ["savanicaOuCampestre", "A formação atingida é savânica ou campestre?"],
     ["vereda", "O fogo atingiu vereda?"],
@@ -527,10 +530,14 @@ function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   return (
     <>
       <Grupo titulo="Área para os critérios" ajuda="Vegetação nativa a partir de 2.000 ha, isolada ou cumulativamente na mesma propriedade ou em área contígua, leva à faixa 3 e à Promotoria Regional.">
-        <CampoNumero campo="rito.areaCumulativaHa" rotulo="Vegetação nativa queimada, somadas a mesma propriedade e as áreas contíguas" unidade="ha" valor={caso.rito.areaCumulativaHa} onChange={(v) => mudar((c) => void (c.rito.areaCumulativaHa = v))} ajuda={`Soma dos estratos deste caso: ${hectares(calc.areaQueimada)}.`} />
-        <CampoTexto campo="rito.fonteAreaCumulativa" rotulo="Fonte da área" valor={caso.rito.fonteAreaCumulativa} onChange={(v) => mudar((c) => void (c.rito.fonteAreaCumulativa = v))} />
+        <CampoResposta campo="rito.area2000" rotulo="A vegetação nativa queimada, somadas as áreas contíguas e da mesma propriedade, chega a 2.000 ha?" valor={caso.rito.area2000 ?? { resposta: "nao_apurado", evidencia: "" }} onChange={(v) => mudar((c) => void (c.rito.area2000 = v))} ajuda={calc.areaQueimada > 0 ? `A soma dos estratos deste caso, ${hectares(calc.areaQueimada)}, confere a resposta.` : "A soma dos estratos, informada em Dados do caso, confere a resposta."} />
+        <details className="recolhivel">
+          <summary>Registrar a área somada (opcional)</summary>
+          <CampoNumero campo="rito.areaCumulativaHa" rotulo="Vegetação nativa queimada, somadas a mesma propriedade e as áreas contíguas" unidade="ha" valor={caso.rito.areaCumulativaHa} onChange={(v) => mudar((c) => void (c.rito.areaCumulativaHa = v))} />
+          <CampoTexto campo="rito.fonteAreaCumulativa" rotulo="Fonte da área" valor={caso.rito.fonteAreaCumulativa} onChange={(v) => mudar((c) => void (c.rito.fonteAreaCumulativa = v))} />
+        </details>
       </Grupo>
-      <Grupo titulo="Circunstâncias" ajuda="Sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível até a diligência.">
+      <Grupo titulo="Circunstâncias" ajuda="Sim, não ou não apurado. A fonte comum vale para cada resposta, e cada item aceita fonte própria. Não apurado nunca vale não: a faixa fica na mais exigente possível até a diligência.">
         {perguntas.map(([k, rotulo]) => (
           <CampoResposta campo="rito[k]" key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
         ))}
@@ -560,6 +567,8 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
     [caso, calc, meta, coerencia],
   );
   const erros = calc.problemas.filter((p) => p.nivel === "erro");
+  // 1.5.8, item E.1: na etapa "Proposta", os documentos ficam visíveis fora do bloco recolhido.
+  const naEtapa = useContext(EtapaContexto) !== null;
   return (
     <>
       {erros.length ? (
@@ -605,7 +614,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       </div>
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
       <QuadroSensibilidadeBloco calcularQuadro={quadroInc} />
-      <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
+      {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />}
     </>
   );
 }
@@ -613,33 +622,57 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
 
 /** Etapa "Enquadrar" (versão 1.5.7): circunstâncias da faixa com respostas em bloco, área somada e nexo causal. */
 function Enquadrar(p: PropsIncendio): ReactNode {
-  const { caso, calc, mudar } = p;
-  const rt = calc.rito;
+  const { caso, calc, mudar, casoId } = p;
+  const avisos = calc.problemas.filter((x) => x.passo === "rito" || x.passo === "nexo");
   return (
-    <>
-      <p className={`nota-lateral faixa-topo${rt.faixa === 1 ? " ok" : ""}`} role="status" aria-live="polite" data-faixa={rt.faixa}>
-        <strong>
-          Faixa {rt.faixa}
-          {rt.definitiva ? "" : " (provisória)"}
-        </strong>
-        {rt.faixa === 1 ? ": rito simplificado; o parecer pode basear-se em imagens." : rt.faixa === 2 ? ": rito com diagnóstico." : ": protocolo completo."}{" "}
-        {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
-      </p>
-      <RespostasEmBlocoModulo
-        descricao="Marca sim em formação savânica ou campestre, rebrota indicada e imagem que distingue a formação, e não em vereda, mata de galeria, unidade de conservação de proteção integral, área de preservação permanente, reserva legal, fogo nos três anos anteriores e gramíneas exóticas. A área somada vem do campo abaixo."
-        aplicar={(fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBlocoIncendio(c, fonte, evidencia)))}
-      />
-      <Rito {...p} />
-      <h2 className="subtitulo-etapa">Nexo causal</h2>
-      <p className="ajuda">Sem o nexo fundamentado, a proposta não se faz: a memória estima a extensão do dano, sem imputá-lo.</p>
-      <Nexo {...p} />
-    </>
+    <EtapaContexto.Provider value="enquadrar">
+      <FaixaTopo rito={calc.rito} respostas={caso.rito} texto={{ 1: ": rito simplificado; o parecer pode basear-se em imagens.", 2: ": rito com diagnóstico.", 3: ": protocolo completo." }} />
+      <FonteComum
+        casoId={casoId}
+        etapa="enquadrar"
+        bloco={{
+          descricao: "O botão marca sim em formação savânica ou campestre, rebrota indicada e imagem que distingue a formação, e não em vereda, mata de galeria, unidade de conservação de proteção integral, área de preservação permanente, reserva legal, fogo nos três anos anteriores, gramíneas exóticas e 2.000 ha. A soma dos estratos confere a resposta dos 2.000 ha.",
+          aplicar: (fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBlocoIncendio(c, fonte, evidencia))),
+          instantaneo: () => JSON.parse(JSON.stringify(caso)) as CasoIncendio,
+          restaurar: (antes) => mudar((c) => void Object.assign(c, antes as CasoIncendio)),
+          mudancas: (antes) => respostasAlteradas((antes as CasoIncendio).rito, caso.rito, ROTULOS_RITO_INCENDIO),
+        }}
+      >
+        <Rito {...p} />
+        <h2 className="subtitulo-etapa">Nexo causal</h2>
+        <p className="ajuda">Necessário para imputar responsabilidade. Sem o nexo fundamentado, a memória estima a extensão do dano, sem imputá-lo.</p>
+        <Nexo {...p} />
+      </FonteComum>
+      <ListaPendenciasEtapa rito={calc.rito} avisos={avisos} modulo="incendio" etapa="enquadrar" casoId={casoId} />
+    </EtapaContexto.Provider>
   );
 }
+
+const ROTULOS_RITO_INCENDIO: Record<string, string> = {
+  savanicaOuCampestre: "Formação savânica ou campestre",
+  vereda: "Vereda",
+  mataGaleria: "Mata de galeria",
+  ucProtecaoIntegral: "Unidade de conservação de proteção integral",
+  appCursoPrincipal: "Preservação permanente de curso d’água principal",
+  outraApp: "Outra área de preservação permanente",
+  reservaLegal: "Reserva legal",
+  fogoTresAnos: "Fogo nos três anos anteriores",
+  rebrotaIndicada: "Rebrota indicada",
+  imagemDistingue: "Imagem que distingue a formação",
+  gramineasExoticas: "Gramíneas exóticas",
+  area2000: "Vegetação nativa queimada chega a 2.000 ha",
+  sobrepostoDesmatamento: "Sobreposição a desmatamento",
+};
 
 /** Etapa "Dados do caso" (versão 1.5.7): na faixa 1, as seis entradas da NT 027/2026, seção 1; nas demais, os passos em blocos. */
 function Dados(p: PropsIncendio): ReactNode {
   const { caso, calc, mudar, casoId } = p;
+  // 1.5.8, item B.7: a formação respondida em "Enquadrar" preenche a do estrato, que continua editável.
+  const savanica = caso.rito.savanicaOuCampestre.resposta === "sim";
+  const semFormacao = caso.estratos.some((e) => e.formacao === null);
+  useEffect(() => {
+    if (savanica && semFormacao) mudar((c) => void c.estratos.forEach((e) => (e.formacao = e.formacao ?? "savanica")));
+  }, [savanica, semFormacao, mudar]);
   if (calc.rito.faixaMinima !== 1) {
     const falta = (id: string) => calc.problemas.some((x) => x.passo === id && x.nivel === "erro");
     return (
@@ -652,7 +685,8 @@ function Dados(p: PropsIncendio): ReactNode {
     );
   }
   return (
-    <>
+    <EtapaContexto.Provider value="dados">
+    <FonteComum casoId={casoId} etapa="dados">
       <p className="ajuda">{ENTRADAS_NT027} As entradas não dispensam o diagnóstico, a prova e a conferência do enquadramento (NT 027/2026, seção 1). A nota não traz tabela para esses dados: cada um vem do parecer.</p>
       <Grupo titulo="Datas">
         <CampoData campo="datas.fogo" rotulo="Data do fogo" valor={caso.datas.fogo} onChange={(v) => mudar((c) => void (c.datas.fogo = v))} ajuda={AJUDA_DADOS_INCENDIO} />
@@ -670,24 +704,54 @@ function Dados(p: PropsIncendio): ReactNode {
               { valor: "savanica", rotulo: "Savânica ou campestre", detalhe: "FC 0,73 e FE 1.613 g/kg" },
               { valor: "florestal", rotulo: "Florestal", detalhe: "FC 0,32 e FE 1.580 g/kg" },
             ]}
-            ajuda="Define os fatores da emissão (NT 027/2026, Quadro 3). O nome Cerrado não basta."
+            ajuda="Define os fatores da emissão (NT 027/2026, seção 3.5). O nome Cerrado não basta."
           />
           <CampoNumero campo="estratos.d" rotulo="Fração dos serviços perdida logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudar((c) => void (c.estratos[i]!.d = v))} />
           <CampoNumero campo="estratos.T" rotulo="Tempo de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudar((c) => void (c.estratos[i]!.T = v))} />
-          <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda="A seção 1 da nota não lista este dado, e a conta o exige: zero só se o diagnóstico confirmar o retorno do atributo à referência." />
+          <CampoNumero campo="estratos.esperaAnos" rotulo="Tempo até o início efetivo da recuperação (tₑ)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudar((c) => void (c.estratos[i]!.esperaAnos = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico assim indicar." />
+          <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico confirmar o retorno do atributo à referência." />
           <CampoParametro campo="estratos.material" rotulo="Massa de material combustível (M)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />
           <CampoTexto campo="estratos.fonte" rotulo="Fonte (parecer)" valor={e.fonte} onChange={(v) => mudar((c) => void (c.estratos[i]!.fonte = v))} />
         </Grupo>
       ))}
-      <Grupo titulo="Custo de referência da compensação" ajuda={'Para orçar o projeto que compensa a perda, escolha a técnica e a formação: o custo vem da Portaria Ibama nº 118/2022, corrigida pelo IPCA, salvo orçamento do caso. A recuperação da própria área segue o orçamento do caso, em "Ver o cálculo e ajustar".'}>
+      <Grupo titulo="Recuperação da área queimada" ajuda="Usado na conta (NT 027/2026, seção 3.2). Com a condução da regeneração natural, o custo de referência é a área queimada vezes o custo da Portaria Ibama nº 118/2022, corrigida pelo IPCA, para a formação atingida. O orçamento do caso prevalece.">
+        <Escolha campo="recuperacao.referencia"
+          rotulo="Técnica indicada pelo diagnóstico"
+          valor={caso.recuperacao.referencia ?? ""}
+          onChange={(v) => mudar((c) => {
+            c.recuperacao.referencia = v as "conducao" | "";
+            if (v === "conducao" && !c.recuperacao.tecnica.trim()) c.recuperacao.tecnica = "Proteção contra novo fogo e condução da regeneração natural, com aceiros e manejo do material combustível";
+          })}
+          opcoes={[
+            { valor: "conducao", rotulo: "Proteção contra novo fogo e condução da regeneração natural", detalhe: "custo de referência da Portaria, que se pode alterar em Ver o cálculo e ajustar" },
+            { valor: "", rotulo: "Outra técnica, com orçamento do caso" },
+          ]}
+        />
+        {caso.recuperacao.referencia !== "conducao" ? (
+          <CampoParametro campo="recuperacao.orcamentoTotal" rotulo="Orçamento da recuperação" unidade="R$" modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
+        ) : null}
+      </Grupo>
+      <Grupo titulo="Custo de referência da compensação" ajuda="Usado na conta (NT 027/2026, seções 3.2 e 3.3). Escolha a técnica e a formação do projeto que compensa a perda: o custo vem da Portaria Ibama nº 118/2022, corrigida pelo IPCA, salvo orçamento do caso.">
         <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
+      </Grupo>
+      <Grupo titulo="Combate, vantagem econômica e fauna" ajuda="Sem indício, a parcela fica fora da conta, registrada e sem quitação. Não apurado: fica pendente de prova, com a diligência.">
+        <CampoResposta campo="combate.houve" rotulo="Houve gasto de combate comprovado?" valor={caso.combate.houve} onChange={(v) => mudar((c) => void (c.combate.houve = v))} />
+        {caso.combate.houve.resposta === "sim" ? <details className="recolhivel" open><summary>Itens do combate</summary><Combate {...p} /></details> : null}
+        <CampoResposta campo="proveito.estado" rotulo="O fogo trouxe vantagem econômica com indício nos autos?"
+          valor={{ resposta: caso.proveito.estado === "comprovado" ? "sim" : caso.proveito.estado === "inexistente" ? "nao" : "nao_apurado", evidencia: caso.proveito.prova }}
+          onChange={(v) => mudar((c) => void ((c.proveito.estado = v.resposta === "sim" ? "comprovado" : v.resposta === "nao" ? "inexistente" : "nao_apurado"), (c.proveito.prova = v.evidencia)))} />
+        {caso.proveito.estado === "comprovado" ? (
+          <CampoParametro campo="proveito.valor" rotulo="Proveito provado" unidade="R$" modo="completo" parametro={caso.proveito.valor} onChange={(n) => mudar((c) => void (c.proveito.valor = n))} />
+        ) : null}
+        <CampoResposta campo="mortandadeFauna" rotulo="Há mortandade expressiva de fauna constatada?" valor={caso.mortandadeFauna} onChange={(v) => mudar((c) => void (c.mortandadeFauna = v))} ajuda="Com mortandade constatada em campo, a fauna recebe avaliação própria, e o cálculo da vegetação não lhe dá quitação (NT 027/2026, seção 1)." />
       </Grupo>
       <Grupo titulo="Município">
         <CampoMunicipio valor={caso.municipio} onChange={(v) => mudar((c) => void (c.municipio = v))} ajuda="Só identifica o caso." />
       </Grupo>
-      <p className="ajuda">Custos de combate, proveito, técnica de recuperação e dano moral coletivo ficam em "Ver o cálculo e ajustar". O que faltar aparece como pendência na proposta.</p>
-      <ListaAvisos avisos={calc.problemas.filter((x) => x.nivel === "erro" && ["evento", "estratos", "clima", "recuperar"].includes(x.passo))} titulo="O que falta nesta etapa" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
-    </>
+      <p className="ajuda">O dano moral coletivo é arbitrado pelo órgão de execução, com motivação, em "Ver o cálculo e ajustar". O que faltar aparece como pendência na proposta.</p>
+    </FonteComum>
+      <ListaPendenciasEtapa avisos={calc.problemas.filter((x) => ["evento", "estratos", "clima", "recuperar", "combate"].includes(x.passo) && x.nivel === "erro")} modulo="incendio" etapa="dados" casoId={casoId} aberta />
+    </EtapaContexto.Provider>
   );
 }
 
@@ -696,15 +760,19 @@ function Proposta(p: PropsIncendio): ReactNode {
   const { caso, calc, mudar } = p;
   const r = useMemo(() => dadosReuniaoModulo(caso, calc), [caso, calc]);
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
+  const coerencia = useMemo(() => coerenciaIncendioSupressao(caso, calc, TABELAS), [caso, calc]);
   const docs = useMemo(
     () => [
+      { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaIncendio(caso, calc, meta, { coerencia }) },
+      { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("incendio", caso, meta) },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaIncendio(caso, calc, meta) },
       { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
       { id: "ficha", rotulo: "Ficha interna", sufixo: "ficha-interna", doc: gerarFichaModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
     ],
-    [caso, calc, meta],
+    [caso, calc, meta, coerencia],
   );
   return (
-    <>
+    <EtapaContexto.Provider value="proposta">
       {calc.imputacao.permitida ? (
         <ParaReuniaoVista r={r} />
       ) : (
@@ -723,8 +791,8 @@ function Proposta(p: PropsIncendio): ReactNode {
         <p className="ajuda">{fraseFichaModulo(caso)}</p>
         <CampoTexto campo="alternativaEscolhida" rotulo="Alternativa escolhida e motivação" valor={caso.alternativaEscolhida ?? ""} linhas={4} onChange={(v) => mudar((c) => void (c.alternativaEscolhida = v))} exemplo="Qual forma de cumprir foi escolhida e por quê. Vai só para a ficha interna." />
       </details>
-      <Documentos itens={docs} titulo="Resumo para a reunião e ficha interna" idTitulo="titulo-documentos-reuniao" nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
-    </>
+      <Documentos itens={docs} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
+    </EtapaContexto.Provider>
   );
 }
 

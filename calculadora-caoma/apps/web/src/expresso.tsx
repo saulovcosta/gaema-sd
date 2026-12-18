@@ -3,7 +3,7 @@
  * cálculo continuam acessíveis em "Ver o cálculo e ajustar". Na faixa 1, o custo por hectare e o fator de
  * compensação vêm dos Quadros A5 e A7, sem exigir fonte do usuário (NT 026/2026, seção 5.1).
  */
-import { carbonoPrevisto, dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
+import { aplicarRespostasEmBloco, carbonoPrevisto, dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
 import { useState, type ReactNode } from "react";
 import { CampoParametro, Escolha, Grupo } from "./campos";
 import { ListaAvisos } from "./comum-ui";
@@ -14,40 +14,61 @@ import { irPara, NO_ARTEFATO } from "./rota";
 const ENDERECO_ARTEFATO = "https://claude.ai/artifact/3an5xFW9wFuDzgJ5EU12hT";
 import { GrupoAreas, GrupoCircunstancias, GrupoDatas, GrupoFitofisionomia, GrupoUsoLugar, ImportarFichaRemota, PASSOS, type PropsPasso } from "./passos";
 import { BlocosDosPassos } from "./etapas-modulos";
+import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
 
 export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNode {
   const rt = extras.rito;
   return (
-    <>
-      <p className={`nota-lateral faixa-topo${rt.faixa === 1 ? " ok" : ""}`} role="status" aria-live="polite" data-faixa={rt.faixa}>
-        <strong>
-          Faixa {rt.faixa}
-          {rt.definitiva ? "" : " (provisória)"}
-        </strong>
-        {rt.faixa === 1 ? ": rito simplificado, pacote fechado pelos Quadros A5 e A7." : rt.faixa === 2 ? ": rito tabelado com diagnóstico." : ": protocolo completo."}{" "}
-        {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
-      </p>
+    <EtapaContexto.Provider value="enquadrar">
+      <FaixaTopo rito={rt} respostas={caso.rito} texto={{ 1: ": rito simplificado, pacote fechado pelos Quadros A5 e A7.", 2: ": rito tabelado com diagnóstico.", 3: ": protocolo completo." }} />
       <ImportarFichaRemota caso={caso} mudar={mudar} aoImportar={() => (casoId ? setTimeout(() => irPara(casoId, "seis"), 0) : undefined)} />
       <GrupoAreas caso={caso} mudar={mudar} />
-      <GrupoCircunstancias
-        caso={caso}
-        mudar={mudar}
-        aposPrimeira={
-          NO_ARTEFATO ? (
-            <p className="ajuda aviso-aba" data-aviso="outra-aba">
-              Se a escolha não ficar marcada, abra a calculadora em outra aba do navegador:{" "}
-              <a href={ENDERECO_ARTEFATO} target="_blank" rel="noopener noreferrer">
-                {ENDERECO_ARTEFATO}
-              </a>
-              .
-            </p>
-          ) : null
-        }
-      />
-      <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "rito")} />
-    </>
+      <FonteComum
+        casoId={casoId ?? "caso"}
+        etapa="enquadrar"
+        inicial={{ tipo: caso.rito.emBloco?.fonte ?? "", texto: caso.rito.emBloco?.evidencia ?? "" }}
+        bloco={{
+          descricao: "O botão marca a resposta do padrão da faixa 1 nas circunstâncias, sem tocar nas áreas.",
+          aplicar: (fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBloco(c, fonte, evidencia))),
+          instantaneo: () => JSON.parse(JSON.stringify(caso)) as Caso,
+          restaurar: (antes) => mudar((c) => void Object.assign(c, antes as Caso)),
+          mudancas: (antes) => respostasAlteradas((antes as Caso).rito, caso.rito, ROTULOS_RITO_DESMATAMENTO),
+        }}
+      >
+        <GrupoCircunstancias
+          caso={caso}
+          mudar={mudar}
+          semBloco
+          aposPrimeira={
+            NO_ARTEFATO ? (
+              <p className="ajuda aviso-aba" data-aviso="outra-aba">
+                Se a escolha não ficar marcada, abra a calculadora em outra aba do navegador:{" "}
+                <a href={ENDERECO_ARTEFATO} target="_blank" rel="noopener noreferrer">
+                  {ENDERECO_ARTEFATO}
+                </a>
+                .
+              </p>
+            ) : null
+          }
+        />
+      </FonteComum>
+      <ListaPendenciasEtapa rito={rt} avisos={extras.problemas.filter((x) => x.passo === "rito")} modulo="desmatamento" etapa="enquadrar" casoId={casoId} />
+    </EtapaContexto.Provider>
   );
 }
+
+const ROTULOS_RITO_DESMATAMENTO: Record<string, string> = {
+  appEmNascente: "Nascente ou seu entorno",
+  veredaAreaUmida: "Vereda ou área úmida",
+  reincidencia: "Reincidência",
+  fraudeDocumental: "Fraude documental",
+  quebraEmbargo: "Quebra de embargo ou de compromisso",
+  potencialRegeneracao: "Potencial de regeneração",
+  lavouraSemRegenerantes: "Lavoura ou sem regenerantes",
+  imovelAcima1000ha: "Imóvel acima de 1.000 ha",
+  maisDeUmaComarca: "Mais de uma comarca",
+  fogoAssociado: "Fogo associado",
+};
 
 /** Valor que a tabela da nota preenche: pronto, com a fonte, e "alterar" abre a edição (item C.4). */
 function ValorPronto(p: { rotulo: string; parametro: Parametro; unidade: string; texto: string; caso: Caso; onChange: (n: Parametro) => void; campo: string; percentual?: boolean }): ReactNode {
@@ -131,7 +152,7 @@ export function SeisDados(props: PropsPasso): ReactNode {
         <ValorPronto caso={caso} campo="clima.preco" rotulo="Preço do carbono" unidade="US$/t" parametro={caso.clima.preco} texto={t(caso.clima.preco.valor, (v) => `US$ ${num(v, 2)}/tCO₂`)} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
         <ValorPronto caso={caso} campo="clima.cambio" rotulo="Câmbio PTAX na data do evento" unidade="R$/US$" parametro={caso.clima.cambio} texto={t(caso.clima.cambio.valor, (v) => `R$ ${num(v, 4)}`)} onChange={(n) => mudar((c) => void (c.clima.cambio = n))} />
       </Grupo>
-      <ListaProblemas problemas={PASSOS_DA_ETAPA.flatMap((id) => problemasDoPasso(calculo, id)).filter((x) => x.nivel === "erro")} titulo="O que falta nesta etapa" casoId={props.casoId} />
+      <ListaPendenciasEtapa avisos={PASSOS_DA_ETAPA.flatMap((id) => problemasDoPasso(calculo, id)).filter((x) => x.nivel === "erro")} modulo="desmatamento" etapa="seis" casoId={props.casoId} aberta />
     </>
   );
 }

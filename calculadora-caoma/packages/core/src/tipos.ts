@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 13 as const;
+export const VERSAO_ESQUEMA = 14 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -159,7 +159,13 @@ export interface Caso {
      */
     inicioAntecipado: { data: DataISO | null; deficitNoAcordo: number | null; prova: string };
   };
-  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[]; projetoAprovado: import("./apoio").ProjetoAprovado; /** Marcar isto bloqueia o cálculo: a recuperação da área atingida não se paga em dinheiro. */ emDinheiro: boolean };
+  recuperacao: { tecnica: Tecnica | null; custoPorHa: Parametro; monitoramento: Parametro; tecnicas: import("./apoio").ParteTecnica[]; projetoAprovado: import("./apoio").ProjetoAprovado; /** Marcar isto bloqueia o cálculo: a recuperação da área atingida não se paga em dinheiro. */ emDinheiro: boolean;
+    /**
+     * Versão 1.5.8: recuperação no local inviável, demonstrada em laudo (NT 026/2026, seção 5.4). Marcada, o caso sai da
+     * faixa 1 e a memória registra a hipótese de substituição pecuniária excepcional, sem valor calculado.
+     */
+    inviavelLaudo?: { marcado: boolean; laudo: string };
+  };
   /**
    * Autorização válida posterior à supressão (NT 026/2026, seção 5.2): na parte coberta, a perda passada
    * conta-se até a autorização e a futura deixa de correr; o proveito abrange os custos evitados do
@@ -235,6 +241,8 @@ export interface Caso {
   proveito: {
     /** Proveito inexistente, não apurado ou comprovado (sem prova, não se presume). */
     estado: "inexistente" | "nao_apurado" | "comprovado";
+    /** Data em que o proveito se realizou (versão 1.5.8): início dos juros. Vazia: a data do evento. */
+    dataRealizacao?: string | null;
     rendaPorHaAno: Parametro;
     anos: number | null;
     medida: string;
@@ -331,7 +339,7 @@ export interface RitoDesmatamento {
 }
 
 /** Fonte da evidência das respostas em bloco (versão 1.5.4). */
-export type FonteEmBloco = "ficha_remota" | "auto_infracao" | "laudo" | "vistoria" | "outra";
+export type FonteEmBloco = "ficha_remota" | "car" | "auto_infracao" | "vistoria" | "declaracao" | "laudo" | "outra";
 
 // ---------------------------------------------------------------------------
 // Resultado

@@ -5,7 +5,7 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
-import { blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
+import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
 import { blocosPaginaDeRostoModulo } from "./reuniaoModulos";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
@@ -14,7 +14,7 @@ import { dataBR } from "./datas";
 import { avisoDoDocumento, fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, numCurto, porcento, reais } from "./formato";
 import { CIRCUNSTANCIAS_DM_INCENDIO, type CalculoIncendio, type CasoIncendio, type CircunstanciaDanoMoral, type DanoMoral } from "./incendio";
-import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, type CalculoMineracao, type CasoMineracao } from "./mineracao";
+import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, prazoReconformacao, type CalculoMineracao, type CasoMineracao } from "./mineracao";
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
 import { blocosLinguagemSimplesModulo } from "./simplesmemoria";
 import type { Numero } from "./tipos";
@@ -257,6 +257,31 @@ export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: R
   return b;
 }
 
+/** Parcela climática em quatro linhas no incêndio e na mineração (versão 1.5.8). */
+export function climaQuatroModulo(caso: CasoIncendio | CasoMineracao, c: CalculoIncendio | CalculoMineracao): Bloco[] {
+  if (caso.modulo === "incendio") {
+    const k = (c as CalculoIncendio).clima;
+    if (!k) return [];
+    return blocoClimaQuatroLinhas({
+      emissaoT: k.emissaoTotal.valor,
+      emissaoR: k.valorIntegral.valor,
+      previstaT: k.creditoAdicional?.valor ?? null,
+      notaPrevista: k.creditoAdicional ? "ganho adicional produzido por medida do termo, com parecer, só para o CO₂" : "nenhuma: a rebrota espontânea não gera crédito",
+      saldo: `${reais(k.valorIntegral.valor)} da emissão integral, em dinheiro${k.creditoAdicional ? ", com a parte do ganho adicional cumprida em espécie se a medição confirmar" : ""}`,
+      nota: "A rebrota espontânea ocorreria sem o acordo e não gera crédito climático (NT 027/2026, seção 3.5).",
+    });
+  }
+  const k = (c as CalculoMineracao).clima;
+  if (!k) return [];
+  return blocoClimaQuatroLinhas({
+    emissaoT: k.emissao.valor,
+    emissaoR: k.valorIntegral.valor,
+    previstaT: k.creditoPrevisto?.valor ?? null,
+    notaPrevista: k.creditoPrevisto ? "pela conta de carbono, só se confirma pela medição nos marcos" : "nenhuma",
+    saldo: `${reais(k.valorIntegral.valor)} da emissão integral${k.creditoPrevisto ? ", exigível em dinheiro na parte que a medição não confirmar" : ", em dinheiro"}`,
+  });
+}
+
 export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento, opcoes: { coerencia?: import("./coerencia").ResultadoCoerencia | null } = {}): Documento {
   const b: Bloco[] = [...blocosPaginaDeRostoModulo(caso, c), ...blocosSintese({
     identificacao: [
@@ -345,6 +370,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       ...c.parcelas.map((x) => x.valor),
     ], undefined, c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.atualizada] : []))),
   );
+  b.push(...climaQuatroModulo(caso, c));
   b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 027/2026, seção 3.5", caso.atualizacao));
   if (c.combate.recusados.length) b.push(tabela("Itens de combate fora da soma", ["Item", "Valor", "Motivo"], c.combate.recusados.map((r) => [r.item.item || "item", reais(r.item.valor ?? 0), r.motivo])));
   if (c.combate.aceitos.length)
@@ -387,16 +413,69 @@ export function gerarQuesitos(modulo: "incendio" | "mineracao", caso: { identifi
 
 /** Proposta de compromisso: atribui responsabilidade, por isso exige o nexo fundamentado. */
 export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, meta: MetaDocumento): Documento {
-  const base = { id: "proposta" as const, titulo: "Proposta de compromisso (atribui responsabilidade)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta) };
-  if (!c.imputacao.permitida) return fechar({ ...base, blocos: [aviso(`Documento bloqueado. ${c.imputacao.motivo}`)] }, meta);
+  return gerarPropostaModulo(caso, c, meta);
+}
+
+export function gerarPropostaMineracao(caso: CasoMineracao, c: CalculoMineracao, meta: MetaDocumento): Documento {
+  return gerarPropostaModulo(caso, c, meta);
+}
+
+/**
+ * Proposta de compromisso do incêndio e da mineração (versão 1.5.8, item E.2): cada obrigação de fazer com os
+ * hectares, a técnica e o custo estimado; o dano residual com proteção permanente, averbada; as parcelas em dinheiro;
+ * o que fica fora da conta sem quitação; o dano moral coletivo a arbitrar, com motivação.
+ */
+export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: CalculoIncendio | CalculoMineracao, meta: MetaDocumento): Documento {
+  const inc = caso.modulo === "incendio";
+  const nota = inc ? "NT 027/2026" : "NT 028/2026";
+  const base = { id: "proposta" as const, titulo: inc ? "Proposta de compromisso (atribui responsabilidade)" : "Proposta de compromisso", subtitulo: cabecalho(caso, meta), rodape: rodape(nota, meta) };
+  if (inc && !(c as CalculoIncendio).imputacao.permitida) return fechar({ ...base, blocos: [aviso(`Documento bloqueado. ${(c as CalculoIncendio).imputacao.motivo}`)] }, meta);
+  const parcelas = c.parcelas as Parcela[];
+  const custo = (id: string) => parcelas.find((x) => x.id === id)?.valor ?? null;
+  const entreParenteses = (v: Numero | null) => (v ? ` (custo estimado de ${reais(v.valor)})` : " (custo a orçar)");
+  const area = inc ? (c as CalculoIncendio).areaEfetiva : (c as CalculoMineracao).areaDegradada;
+  const tecnica = inc ? caso.recuperacao.tecnica || "proteção contra novo fogo e condução da regeneração natural" : (caso as CasoMineracao).recuperacao.plano || "plano de recuperação de área degradada";
+  const comp = c.compensacao;
+  const fazer: string[] = [
+    `Recuperar ${area ? hectares(area) : "a área atingida"}, pela técnica indicada no diagnóstico: ${tecnica}${entreParenteses(custo("recuperacao"))}.`,
+  ];
+  if (comp && comp.areaTotal.valor > 0) {
+    const residuo = comp.areaResiduo.valor;
+    fazer.push(
+      `Implantar ${hectares(comp.areaTotal.valor)} de restauração adicional${caso.compensacao.forma === "dinheiro" ? ", convertida em dinheiro pelo custo do projeto" : ", em área equivalente"}${entreParenteses(comp.custo ?? null)}${residuo > 0 ? `, dos quais ${hectares(residuo)} pelo dano residual, com proteção permanente, averbada` : ""}.`,
+    );
+  }
+  const dinheiro = parcelas.filter((x) => x.natureza === "dinheiro" && x.id !== "dano_moral" && x.valor && x.valor.valor > 0).map((x) => `${x.nome}: ${reais(x.valor!.valor)}, em dinheiro.`);
+  const semIndicio = parcelas.filter((x) => x.estado === "sem_indicio").map((x) => `${x.nome}: sem indício, fora da conta e sem quitação.`);
+  const abertas = parcelas.filter((x) => x.estado === "pendente_prova" || x.estado === "exige_pericia").filter((x) => x.id !== "recuperacao" || !custo("recuperacao")).map((x) => `${x.nome}: ${NOME_ESTADO[x.estado]}, sem quitação.${x.diligencia ? ` Diligência: ${x.diligencia}` : ""}`);
+  const dm = parcelas.find((x) => x.id === "dano_moral");
+  const dmc = dm?.estado === "quantificada" && dm.valor ? `Dano moral coletivo: ${reais(dm.valor.valor)}, arbitrado com motivação.` : dm?.estado === "nao_aplicavel" ? "Dano moral coletivo: afastado por decisão motivada." : "Dano moral coletivo: a arbitrar, com motivação.";
   const b: Bloco[] = [p("Ponto de partida para a negociação, a adaptar ao caso. Os valores vêm da memória de cálculo anexa.")];
-  b.push({
-    tipo: "lista",
-    itens: c.parcelas.map((x) => `${x.nome}: ${rotuloParcela(x)}; ${x.natureza === "fazer" ? "em espécie" : x.natureza === "dinheiro" ? "em dinheiro" : "em separado"}.`),
-  });
-  b.push(...blocosCenarios(c.cenarios));
-  if (c.cenarios[0]) b.push(...blocosDmcNaAcao(c.cenarios[0].comDmc.dmc, caso.atualizacao?.jurosDmcAcao, caso.datas.fogo, "NT 027/2026, seção 2"));
+  b.push(h(2, "1. Obrigações de fazer"));
+  b.push({ tipo: "lista", itens: fazer });
+  b.push(h(2, "2. Pagamentos em dinheiro"));
+  b.push(dinheiro.length ? { tipo: "lista", itens: [...dinheiro, dmc] } : { tipo: "lista", itens: [dmc] });
+  if (semIndicio.length || abertas.length) {
+    b.push(h(2, "3. O que fica fora da conta"));
+    b.push({ tipo: "lista", itens: [...semIndicio, ...abertas] });
+  }
+  b.push(h(2, `${semIndicio.length || abertas.length ? 4 : 3}. Formas de cumprir`));
+  // Forma igual à anterior (ganho adicional sem parecer) sai do quadro da proposta, com uma frase.
+  const lista = c.cenarios as { id: string; fazer: Numero; dinheiro: Numero; titulo: string }[];
+  const unicos = lista.filter((x, i) => i === 0 || !(Math.abs(x.fazer.valor - lista[i - 1]!.fazer.valor) < 0.5 && Math.abs(x.dinheiro.valor - lista[i - 1]!.dinheiro.valor) < 0.5));
+  const cens = unicos as unknown as { titulo: string; fazer: Numero; dinheiro: Numero; esforco: Numero; comDmc: { dinheiroComDmc: Numero | null; esforcoComDmc: Numero | null } }[];
+  const arbitrado = cens.length > 0 && cens.every((x) => x.comDmc.dinheiroComDmc !== null);
+  if (unicos.length < lista.length) b.push(p(`${lista.filter((x) => !unicos.includes(x)).map((x) => x.titulo).join(" e ")}: igual à forma anterior, sem parecer de ganho adicional produzido pelo termo.`));
+  if (c.cenarios[0]) b.push(...blocosDmcNaAcao(c.cenarios[0].comDmc.dmc, caso.atualizacao?.jurosDmcAcao, inc ? caso.datas.fogo : (caso as CasoMineracao).datas.inicioLavra, `${nota}, seção 2`));
   b.push(p("A multa administrativa não abate a reparação. A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória."));
+  // O quadro fica por último: se faltar espaço, as últimas linhas descem com o Encerramento.
+  b.push(
+    tabela(
+      `Formas de cumprir, ${arbitrado ? "com o dano moral coletivo arbitrado" : "antes do dano moral coletivo, que falta arbitrar"} (o quadro completo está na memória de cálculo)`,
+      ["Forma de cumprir", "Obrigações de fazer (custo estimado)", "Em dinheiro", "Esforço total"],
+      cens.map((x) => [x.titulo, reais(x.fazer.valor), reais(arbitrado ? x.comDmc.dinheiroComDmc!.valor : x.dinheiro.valor), reais(arbitrado ? x.comDmc.esforcoComDmc!.valor : x.esforco.valor)]),
+    ),
+  );
   return fechar({ ...base, blocos: b }, meta);
 }
 
@@ -432,7 +511,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Condição infringida", caso.atividade.condicaoInfringida || "não informada"],
       ["Início da lavra", `${dataBR(caso.datas.inicioLavra)} (${caso.datas.fonteInicio || "fonte não informada"})`],
       [caso.datas.tipoT1 === "acordo" ? "Acordo" : "Ajuizamento", `${dataBR(caso.datas.acordo)} (${caso.datas.fonteAcordo || "fonte não informada"})`],
-      ["D (acordo ao fim da reconformação)", caso.reconformacao.DAnos === null ? "não informado" : `${numCurto(caso.reconformacao.DAnos, 2)} anos (${caso.reconformacao.fonte || "fonte não informada"})`],
+      ["D (acordo ao fim da reconformação)", prazoReconformacao(caso) === null ? "não informado" : `${numCurto(prazoReconformacao(caso) as number, 2)} anos${caso.reconformacao.dataConclusao ? `, até a conclusão prevista em ${dataBR(caso.reconformacao.dataConclusao)}` : ""} (${caso.reconformacao.fonte || "fonte não informada"})`],
     ]),
   );
   b.push(tabela("Componentes", ["Componente", "Tipo", "Área (ha)", "Vegetação suprimida (ha)", "Fonte"], caso.componentes.map((k) => [k.nome || NOME_COMPONENTE[k.tipo], NOME_COMPONENTE[k.tipo], k.areaHa === null ? "não informado" : numCurto(k.areaHa, 4), k.vegetacaoSuprimidaHa === null ? "não informado" : numCurto(k.vegetacaoSuprimidaHa, 4), k.fonte || "não informada"])));
@@ -473,6 +552,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       c.proveito.exigivel,
     ], undefined, c.cenarios.flatMap((x) => (x.atualizacao ? [x.atualizacao.atualizada] : []))),
   );
+  b.push(...climaQuatroModulo(caso, c));
   b.push(...blocosAtualizacaoPorParcela(c.cenarios, "NT 028/2026, seção 3.6", caso.atualizacao));
   if (caso.proveito.pagamentosFederais.length)
     b.push(tabela("Pagamentos na esfera federal (guardados à parte)", ["Tipo", "Objeto", "Período", "Quantidade", "Valor", "Documento", "Abatido?"], caso.proveito.pagamentosFederais.map((pg) => {

@@ -120,13 +120,36 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda }: { r: DadosReuni
               Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: <strong>{reais(r.pagar.emDinheiro)}</strong>.
             </p>
           ) : null}
+          {r.alternativas && r.alternativas.length > 1 ? (
+            <table className="numeros-tabela compacta" data-tabela="alternativas">
+              <caption>Formas de cumprir lado a lado, {r.pagar.com}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Forma</th>
+                  <th scope="col">Pecúnia</th>
+                  <th scope="col">Custo estimado de campo</th>
+                  <th scope="col">Esforço total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.alternativas.map((x) => (
+                  <tr key={x.titulo}>
+                    <th scope="row">{x.titulo}</th>
+                    <td>{reais(x.pecunia)}</td>
+                    <td>{reais(x.campo)}</td>
+                    <td>{reais(x.esforco)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
           {ref ? (
             <p className="nota-lateral" data-aviso="arbitrar" role="note">
               Falta: {PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.
             </p>
           ) : r.pagar.pendenteDmc ? (
             <p className="nota-lateral" data-aviso="arbitrar" role="note">
-              O dano moral coletivo ainda falta arbitrar. O valor arbitrado soma-se a este desembolso.
+              Dano moral coletivo: a arbitrar, com motivação. O valor arbitrado soma-se a este desembolso.
             </p>
           ) : null}
           {calendario ?? <p className="ajuda">Calendário: a combinar, com o número de parcelas, o primeiro vencimento e a periodicidade.</p>}

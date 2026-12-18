@@ -35,6 +35,7 @@ import {
   reais,
   type Caso,
   type Documento,
+  VERSAO_ESQUEMA,
 } from "../src/index";
 
 const r0 = (v: number | null | undefined): number => Math.round(v ?? NaN);
@@ -122,7 +123,7 @@ describe("H.2: sem valor arbitrado, os totais usam a referência a arbitrar e a 
     const r = txt(gerarResumoReuniao(c, calcularCaso(c), META));
     expect(r).not.toContain(reais(8756));
     expect(r).not.toMatch(/\bR1\b|\bR2\b|Quadro A13|margem|sensibilidade/i);
-    expect(r).toContain("ainda falta arbitrar");
+    expect(r).toContain("a arbitrar, com motivação");
   });
 });
 
@@ -296,7 +297,7 @@ describe("E.1 e E.6: calendário, marcos de cobertura e esquema atual", () => {
     expect(m).toContain("Vistoria de campo amostral");
     const volta = importarCaso(exportarCaso(c)).caso;
     expect(volta.pacote.marcosCobertura[0]?.limiar).toBe("70% (hipotético)");
-    expect(volta.schemaVersion).toBe(13);
+    expect(volta.schemaVersion).toBe(VERSAO_ESQUEMA);
   });
 });
 

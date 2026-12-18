@@ -8,6 +8,7 @@ import { rotuloParcela, type Parcela } from "./apoio";
 import type { ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
 import { dmcNaAcao, maisDmcAArbitrar, PENDENCIA_ARBITRAR, type CenarioComDmc } from "./dmcContas";
+import { climaQuatroModulo } from "./docmodulos";
 import { fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, reais } from "./formato";
 import type { CalculoIncendio, CasoIncendio } from "./incendio";
@@ -26,7 +27,9 @@ export const ENTRADAS_NT028 =
 
 const NOME_FONTE: Record<FonteEmBloco, string> = {
   ficha_remota: "Ficha remota do Radar Ambiental",
+  car: "CAR",
   auto_infracao: "Auto de infração",
+  declaracao: "Declaração sujeita a conferência",
   laudo: "Laudo",
   vistoria: "Vistoria",
   outra: "Outra",
@@ -72,6 +75,7 @@ export function aplicarRespostasEmBlocoIncendio(caso: CasoIncendio, fonte: Fonte
   const c = JSON.parse(JSON.stringify(caso)) as CasoIncendio;
   const texto = `${NOME_FONTE[fonte]}: ${ev}`;
   for (const p of PADRAO_FAIXA1_INCENDIO) (c.rito[p.campo] as { resposta: string; evidencia: string }) = { resposta: p.resposta, evidencia: texto };
+  c.rito.area2000 = { resposta: "nao", evidencia: texto };
   return c;
 }
 
@@ -163,6 +167,12 @@ export function dadosReuniaoModulo(caso: CasoModulo, c: CalcModulo): DadosReunia
     semAcordo: pendenteDmc ? null : dmcNaAcao(d, juros, evento(caso), sec),
     dmc: d,
     pendencias: pendenciasDoModulo(caso, c),
+    alternativas: (c.cenarios as CenarioModulo[])
+      .filter((x, i, l) => i === 0 || x.id === "tudo_dinheiro" || l.findIndex((y) => y.dinheiro.valor === x.dinheiro.valor && y.fazer.valor === x.fazer.valor) === i)
+      .map((x) => {
+        const pec = pendenteDmc ? x.dinheiro.valor : x.comDmc.dinheiroComDmc?.valor ?? x.dinheiro.valor;
+        return { titulo: x.titulo, pecunia: pec, campo: x.fazer.valor, esforco: pec + x.fazer.valor };
+      }),
   };
 }
 
@@ -242,11 +252,11 @@ export function blocosPaginaDeRostoModulo(caso: CasoModulo, c: CalcModulo): Bloc
 
 /**
  * Frase da ficha nos módulos (versão 1.5.7). A primeira parte vem das NT 027 e 028 (seção 2.3 e 2.4, "Limites da
- * negociação"); a juntada com a motivação e o controle do Conselho Superior vêm da NT 026/2026, seção 8.1.
+ * negociação"); a juntada com a motivação e o controle do Conselho Superior seguem a regra do módulo de desmatamento (NT 026/2026, seção 8.1), sem citá-la no documento do módulo.
  */
 export function fraseFichaModulo(caso: CasoModulo): string {
   const sec = caso.modulo === "incendio" ? "NT 027/2026, seção 2.3" : "NT 028/2026, seção 2.4";
-  return `Documento de trabalho do órgão de execução, preparatório da decisão, com as margens de negociação. Fica fora dos autos até a celebração do compromisso (${sec}). Celebrado o compromisso, a ficha da versão do cálculo usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público, como prevê a NT 026/2026, seção 8.1.`;
+  return `Documento de trabalho do órgão de execução, preparatório da decisão, com as margens de negociação. Fica fora dos autos até a celebração do compromisso (${sec}). Celebrado o compromisso, a ficha da versão do cálculo usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público, como no módulo de desmatamento desta calculadora.`;
 }
 
 /** Ficha interna do incêndio e da mineração: formas lado a lado, ação civil pública, calendário e alternativa escolhida. */
@@ -260,6 +270,7 @@ export function gerarFichaModulo(caso: CasoModulo, c: CalcModulo, meta: MetaDocu
     linhas: (c.cenarios as CenarioModulo[]).map((x) => [x.titulo, reais(x.fazer.valor), linhaDesembolso(x), linhaEsforco(x)]),
   });
   const r = dadosReuniaoModulo(caso, c);
+  b.push(...climaQuatroModulo(caso, c));
   b.push({ tipo: "titulo", nivel: 2, texto: "2. Se não houver acordo" });
   b.push(r.semAcordo ? p(`${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}. No compromisso: ${reais(r.semAcordo.valor.valor)}. Diferença: ${reais(r.semAcordo.diferenca.valor)}.`) : p("O dano moral coletivo ainda falta arbitrar: a linha da ação civil pública aparece depois do arbitramento."));
   b.push({ tipo: "titulo", nivel: 2, texto: "3. Calendário de desembolsos" });

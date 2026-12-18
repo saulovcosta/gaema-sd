@@ -4,7 +4,8 @@
  */
 import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
 import type { DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { EtapaContexto, FonteComumContexto } from "./fonte-comum";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { baixarArquivo } from "./armazenamento";
@@ -56,7 +57,10 @@ const OPCOES: { valor: Resposta; rotulo: string }[] = [
 /** Circunstância em três estados, com o campo de evidência. "Não apurado" nunca vale "não". */
 export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChange: (c: Circunstancia) => void; ajuda?: string; campo?: string }): ReactNode {
   const nome = useId();
-  const ref = useOpcoesNativas<Resposta>(p.valor.resposta, (r) => p.onChange({ ...p.valor, resposta: r }));
+  // 1.5.8: sem fonte própria, a resposta sim ou não recebe a fonte comum da etapa; não apurado dispensa fonte.
+  const comum = useContext(FonteComumContexto);
+  const ref = useOpcoesNativas<Resposta>(p.valor.resposta, (r) => p.onChange({ ...p.valor, resposta: r, evidencia: r !== "nao_apurado" && !p.valor.evidencia.trim() && comum ? comum : p.valor.evidencia }));
+  const propria = p.valor.evidencia.trim() !== "" && p.valor.evidencia !== comum;
   return (
     <fieldset className="resposta">
       <legend>
@@ -73,16 +77,20 @@ export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChang
             </label>
           ))}
         </div>
-        <label className="evidencia">
-          <span>Evidência</span>
-          <input type="text" value={p.valor.evidencia} placeholder="Imagem, vistoria, documento, parecer" onChange={(e) => p.onChange({ ...p.valor, evidencia: e.target.value })} />
-        </label>
+        <details className="fonte-propria" open={propria || undefined}>
+          <summary>{p.valor.evidencia && p.valor.evidencia === comum ? "Fonte comum da etapa (trocar por fonte própria)" : "+ fonte própria deste item"}</summary>
+          <label className="evidencia">
+            <span>Evidência</span>
+            <input type="text" value={p.valor.evidencia} placeholder="Imagem, vistoria, documento, parecer" onChange={(e) => p.onChange({ ...p.valor, evidencia: e.target.value })} />
+          </label>
+        </details>
       </div>
     </fieldset>
   );
 }
 
 export function BlocoRito({ rito }: { rito: ResultadoRito }): ReactNode {
+  const naEtapa = useContext(EtapaContexto) !== null;
   return (
     <section className="rito" aria-labelledby="titulo-rito" data-faixa={rito.faixa}>
       <h2 id="titulo-rito">Rito técnico (faixa)</h2>
@@ -100,7 +108,7 @@ export function BlocoRito({ rito }: { rito: ResultadoRito }): ReactNode {
           ))}
         </ul>
       ) : null}
-      {rito.pendencias.length ? (
+      {rito.pendencias.length && !naEtapa ? (
         <>
           <h3>Dados pendentes e diligências</h3>
           <ul className="lista-curta">
@@ -935,7 +943,7 @@ export function CamposAtualizacao(p: {
 export function CampoRecuperacaoEmDinheiro(p: { valor: boolean; onChange: (v: boolean) => void }): ReactNode {
   return (
     <Marcar campo="recuperacao.emDinheiro" rotulo="Pagar em dinheiro no lugar de recuperar a área atingida" valor={p.valor} onChange={p.onChange}
-      ajuda="A recuperação da área atingida não se paga em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Se marcar, o cálculo para e mostra o motivo." />
+      ajuda="A calculadora não converte a recuperação da área atingida em dinheiro. A substituição pecuniária é excepcional e depende de laudo de inviabilidade e de decisão motivada. Se marcar, o cálculo para e mostra o motivo." />
   );
 }
 

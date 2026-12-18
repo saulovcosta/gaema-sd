@@ -493,6 +493,17 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-057 — Calculadora CAOMA, versão 1.5.8: faixa 1 que fecha e primeira tela mais leve (18/12/2026)
+
+- Proveniência: pedido de 18/12/2026 (fim da tarde), com a auditoria do Cowork sobre a 1.5.7 e a leitura crítica de duas revisões externas; NT 026, 027 e 028/2026 desta data.
+- Estados novos de parcela: "sem indício: fora da conta, sem quitação" (resposta "não" com fonte para combate, proveito e fauna) e "a arbitrar pelo órgão de execução" (dano moral coletivo). Nenhum deixa a memória parcial.
+- Fonte comum por etapa, guardada no aparelho; respostas em bloco com a lista do que mudou e "Desfazer"; uma só lista de pendências por tela; selos internos fora da tela.
+- Termos iniciais por parcela como leitura do CAOMA; data em que o proveito se realizou (padrão: o evento); coluna "Juros desde". O motor não aplica juros à perda passada convertida em dinheiro: a contagem por parcela anual fica para decisão do usuário.
+- Decisões do usuário aplicadas: mercúrio "não se aplica" na extração de agregados sem garimpo e pendente de perícia no garimpo; campos além da seção 1 com "Usado na conta"; reconformação por data prevista.
+- Recuperação por condução no incêndio pelo custo de referência da Portaria corrigida (NT 027/2026, seção 3.2); o exemplo da NT 027 não muda.
+- Esquemas: desmatamento 14, incêndio 11, mineração 11 (campos opcionais preservados pelo importador).
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada: aguarda autorização.
+
 ## DEC-056 — Calculadora CAOMA, versão 1.5.7: três etapas nos três módulos (18/12/2026)
 
 - Proveniência: pedido de 18/12/2026 (noite), com as NT 026 (14h20), 027 e 028/2026 da tarde.

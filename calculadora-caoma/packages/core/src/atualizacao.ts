@@ -80,6 +80,8 @@ export interface AtualizacaoClima {
    * (Súmula 54 do STJ). Só informa a ficha e o resumo da reunião. Não é entrada do técnico.
    */
   jurosDmcAcao?: Parametro | null;
+  /** Derivado (versão 1.5.8): data de início dos juros do clima (o evento) e do proveito (a data em que se realizou). */
+  jurosDesde?: { clima: DataISO | null; proveito: DataISO | null } | null;
 }
 
 export interface AtualizacaoCombate {
@@ -319,6 +321,7 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   s: SeriesEmbutidas | undefined,
   inicioProveito?: DataISO | null,
   itensCombate?: { id: string; data: DataISO | null }[],
+  realizacaoProveito?: DataISO | null,
 ): C {
   if (!s) return c;
   const a = c.atualizacao ?? atualizacaoVazia();
@@ -335,7 +338,10 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   a.jurosPercentual = trocar(a.jurosPercentual, rc?.juros ?? null);
   // Proveito: moeda da data-base do valor provado (ou do evento, na falta dela).
   const moedaP = dataValida(inicioProveito) ? inicioProveito.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
-  const rp = dataValida(evento) && moedaP ? regimesDasSeries(s, evento, moedaP, fim) : null;
+  // Juros do proveito desde a data em que se realizou (versão 1.5.8); sem ela, ou antes do evento, desde o evento.
+  const desdeP = dataValida(realizacaoProveito) && dataValida(evento) && realizacaoProveito > evento ? realizacaoProveito : dataValida(evento) ? evento : null;
+  const rp = desdeP && moedaP ? regimesDasSeries(s, desdeP, moedaP, fim) : null;
+  a.jurosDesde = { clima: dataValida(evento) ? evento : null, proveito: desdeP };
   a.selicPreCorteProveito = trocar(a.selicPreCorteProveito ?? vazio(), rp?.selic ?? null);
   a.fatorIpcaProveito = trocar(a.fatorIpcaProveito ?? vazio(), rp?.fator ?? null);
   a.jurosProveito = trocar(a.jurosProveito ?? vazio(), rp?.juros ?? null);
@@ -407,6 +413,8 @@ export interface LinhaAtualizacao {
   jurosPercentual: number;
   total: number;
   fontes: string;
+  /** Data de início dos juros desta parcela (versão 1.5.8). */
+  jurosDesde: DataISO | null;
 }
 
 /** Atualização da pecúnia de uma forma de cumprir: só o que é pago em dinheiro (proveito e saldo climático). */
@@ -418,13 +426,13 @@ export interface NumerosAtualizacao {
   linhas: LinhaAtualizacao[];
 }
 
-function linha(parcela: string, valor: number, selic: Parametro, fator: Parametro, juros: Parametro): LinhaAtualizacao | null {
+function linha(parcela: string, valor: number, selic: Parametro, fator: Parametro, juros: Parametro, jurosDesde: DataISO | null = null): LinhaAtualizacao | null {
   if (fator.valor === null || juros.valor === null) return null;
   const sP = selic.valor ?? 0;
   const corrigido = valor * (1 + sP / 100) * fator.valor;
   const total = corrigido * (1 + juros.valor / 100);
   const fontes = [sP > 0 ? `Selic: ${selic.fonte}` : "", `IPCA: ${fator.fonte}`, `Juros: ${juros.fonte}`].filter(Boolean).join(" | ");
-  return { parcela, valor, selicPercentual: sP, fatorIpca: fator.valor, jurosPercentual: juros.valor, total, fontes };
+  return { parcela, valor, selicPercentual: sP, fatorIpca: fator.valor, jurosPercentual: juros.valor, total, fontes, jurosDesde };
 }
 
 /**
@@ -443,13 +451,13 @@ export function numerosAtualizacao(
 ): NumerosAtualizacao | null {
   if (!a) return null;
   const sel = (p: Parametro | undefined) => p ?? vazio();
-  const lc = partes.clima > 0 ? linha("Parcela climática paga em dinheiro", partes.clima, sel(a.selicPreCorte), a.fatorIpca, a.jurosPercentual) : null;
+  const lc = partes.clima > 0 ? linha("Parcela climática paga em dinheiro", partes.clima, sel(a.selicPreCorte), a.fatorIpca, a.jurosPercentual, a.jurosDesde?.clima ?? null) : null;
   const jP = a.jurosProveito && a.jurosProveito.valor !== null ? a.jurosProveito : a.jurosPercentual;
-  const lp = partes.proveito > 0 ? linha("Proveito econômico", partes.proveito, sel(a.selicPreCorteProveito), a.fatorIpcaProveito ?? vazio(), jP) : null;
+  const lp = partes.proveito > 0 ? linha("Proveito econômico", partes.proveito, sel(a.selicPreCorteProveito), a.fatorIpcaProveito ?? vazio(), jP, a.jurosDesde?.proveito ?? null) : null;
   const itensCombate = (partes.combate ?? []).filter((x) => x.valor > 0);
   const lcs = itensCombate.map((x) => {
     const c = (a.combate ?? []).find((y) => y.id === x.id);
-    return { x, c, l: c ? linha(`Custo de combate: ${x.nome}`, x.valor, c.selic, c.fator, c.juros) : null };
+    return { x, c, l: c ? linha(`Custo de combate: ${x.nome}`, x.valor, c.selic, c.fator, c.juros, a.jurosDesde?.clima ?? null) : null };
   });
   if ((partes.clima > 0 && !lc) || (partes.proveito > 0 && !lp) || lcs.some((k) => !k.l)) return null;
   if (partes.clima <= 0 && partes.proveito <= 0 && itensCombate.length === 0 && a.jurosPercentual.valor === null) return null;

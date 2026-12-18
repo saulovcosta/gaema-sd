@@ -30,7 +30,9 @@ const COR_ESTADO: Record<string, string> = {
   "zero comprovado": "#E2EFDA",
   "pendente de prova": "#FFF2CC",
   "exige perícia": "#FCE4D6",
-  "não aplicável": "#EDEDED",
+  "não se aplica": "#EDEDED",
+  "sem indício": "#EDEDED",
+  "a arbitrar pelo órgão de execução": "#DDEBF7",
 };
 
 /** Larguras em pontos, somando a largura útil; a primeira coluna é mais larga. */

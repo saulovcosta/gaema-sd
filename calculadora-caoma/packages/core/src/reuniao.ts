@@ -62,6 +62,22 @@ export interface DadosReuniao {
   dmc: DmcNasContas;
   /** Incêndio e mineração (versão 1.5.7): parcelas pendentes de prova ou de perícia e o nexo bloqueado. */
   pendencias?: string[];
+  /**
+   * Formas de cumprir lado a lado (versão 1.5.8, item E.3): pecúnia, custo estimado de campo e esforço total, para que a
+   * alternativa de menor pecúnia não pareça a de menor custo.
+   */
+  alternativas?: { titulo: string; pecunia: number; campo: number; esforco: number }[];
+}
+
+/** Desmatamento: as duas formas da seção 8.1 (executar em espécie ou pagar em dinheiro o que admite espécie). */
+function alternativasDesmatamento(dois: { dinheiro: Numero; especie: Numero } | null, custo: DadosReuniao["fazer"]["custo"]): DadosReuniao["alternativas"] {
+  if (!dois || !custo) return undefined;
+  const compensacao = custo.partes.filter((x) => x.id === "compensacao.custo").reduce((s, x) => s + x.valor, 0);
+  const campoDinheiro = custo.total - compensacao;
+  return [
+    { titulo: "Executar em espécie o que admite espécie", pecunia: dois.especie.valor, campo: custo.total, esforco: dois.especie.valor + custo.total },
+    { titulo: "Pagar em dinheiro o que admite espécie", pecunia: dois.dinheiro.valor, campo: campoDinheiro, esforco: dois.dinheiro.valor + campoDinheiro },
+  ];
 }
 
 /**
@@ -116,6 +132,7 @@ export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, par
     },
     semAcordo: dAcao,
     dmc: d,
+    alternativas: alternativasDesmatamento(t.dois, c.cenarios ? { total: c.cenarios.fazer.valor, partes: c.cenarios.fazerParcelas.map((n) => ({ id: n.id, valor: n.valor })) } : null),
   };
 }
 
@@ -157,15 +174,19 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
     ],
   });
   b.push(h(2, "2. Quanto pagar e quando"));
-  // 1.5.7: com uma parcela só, o quadro repetiria o valor do parágrafo seguinte; o nome vai no parágrafo.
-  if (r.pagar.itens.length > 1) b.push({ tipo: "tabela", legenda: "Parcelas pagas em dinheiro", cabecalho: ["Parcela", "Valor"], linhas: r.pagar.itens.map((x) => [x.nome, reais(x.valor)]) });
-  const linhaUnica = r.pagar.itens.length === 1 ? `Parcela paga em dinheiro: ${r.pagar.itens[0]!.nome.toLocaleLowerCase("pt-BR")}. ` : "";
+  // 1.5.8: as parcelas pagas em dinheiro vão numa frase logo depois do desembolso, para o resumo caber em uma página.
+  const nomes = r.pagar.itens.map((x) => `${x.nome.toLocaleLowerCase("pt-BR")}, ${reais(x.valor)}`);
+  const unicoIgual = nomes.length === 1 && r.pagar.total !== null && Math.abs(r.pagar.itens[0]!.valor - r.pagar.total.valor) < 0.5;
+  const composicao = nomes.length === 0 || unicoIgual ? (unicoIgual ? ` Parcela paga em dinheiro: ${r.pagar.itens[0]!.nome.toLocaleLowerCase("pt-BR")}.` : "") : nomes.length === 1 ? ` Compõe o desembolso: ${nomes[0]}.` : ` Compõem o desembolso: ${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}.`;
   // Um parágrafo só (versão 1.5.6): pagamento, calendário sem parcelas e a opção de pagar em dinheiro o que admite espécie.
   const linhaPagar = r.pagar.total ? (r.pagar.pendenteDmc ? `Pagamento em dinheiro, antes do dano moral coletivo: ${reais(r.pagar.total.valor)}.` : `Desembolso em dinheiro, ${r.pagar.com}: ${reais(r.pagar.total.valor)}.`) : "Desembolso em dinheiro: não calculado.";
   const linhaCalendario = r.pagar.calendario ? "" : " Calendário: a combinar (parcelas, primeiro vencimento e periodicidade).";
-  const linhaDinheiro = r.pagar.emDinheiro !== null ? ` Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(r.pagar.emDinheiro)}.` : "";
-  b.push(p(`${linhaUnica}${linhaPagar}${linhaCalendario}${linhaDinheiro}`));
-  if (r.pagar.pendenteDmc) b.push({ tipo: "aviso", texto: "O dano moral coletivo ainda falta arbitrar. O valor arbitrado, com motivação, soma-se a este desembolso." });
+  const alts = r.alternativas && r.alternativas.length > 1 ? r.alternativas : null;
+  const linhaDinheiro = !alts && r.pagar.emDinheiro !== null ? ` Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(r.pagar.emDinheiro)}.` : "";
+  const linhaDmc = r.pagar.pendenteDmc ? " Dano moral coletivo: a arbitrar, com motivação, e o valor arbitrado soma-se a este desembolso." : "";
+  b.push(p(`${linhaPagar}${composicao}${linhaCalendario}${linhaDinheiro}${linhaDmc}`));
+  if (alts)
+    b.push({ tipo: "lista", itens: alts.map((x) => `${x.titulo}: ${reais(x.pecunia)} em dinheiro, ${reais(x.campo)} em campo, esforço total de ${reais(x.esforco)}.`) });
   if (r.pagar.calendario) {
     b.push({ tipo: "tabela", legenda: `Calendário de pagamento, ${r.pagar.periodicidade}, em parcelas iguais`, cabecalho: ["Parcela", "Vencimento", "Valor"], linhas: r.pagar.calendario.map((x) => [String(x.numero), dataBR(x.vencimento), reaisCentavos(x.valor)]) });
     b.push(p("A mora só corre sobre parcela vencida e não paga."));
@@ -193,8 +214,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
 export function gerarResumoReuniao(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const ex = calcularExtrasDesmatamento(caso, c);
   const r = dadosReuniao(caso, c, ex, true);
-  const b: Bloco[] = [p("Os números vêm da memória de cálculo do procedimento, com a fórmula, a conta e a fonte de cada valor.")];
-  b.push(...blocosReuniao(r));
+  const b: Bloco[] = [...blocosReuniao(r)];
   return fechar(
     {
       id: "resumo",

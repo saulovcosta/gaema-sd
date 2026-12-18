@@ -61,7 +61,7 @@ describe("1.5.5, C.3: resumo em uma página", () => {
     const c = caso91();
     const { paginas, texto } = await pdfEmTexto(gerarResumoReuniao(c, calcularCaso(c), META));
     expect(paginas).toBe(1);
-    expect(texto.replace(/\s+/g, " ")).toContain("admitem espécie: R$ 67.626.");
+    expect(texto.replace(/\s+/g, " ")).toContain("Pagar em dinheiro o que admite espécie: R$ 67.626 em dinheiro");
     expect(texto).toContain("ENCERRAMENTO");
   }, 60000);
   it.skipIf(!temPdftotext)("memória do caso de 6 ha: a última página não traz só o encerramento", async () => {

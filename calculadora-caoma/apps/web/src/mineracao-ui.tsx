@@ -14,6 +14,7 @@ import {
   exportarQualquer,
   fichaHidricaVazia,
   gerarComunicacaoMineracao,
+  gerarPropostaMineracao,
   gerarMemoriaMineracao,
   gerarQuesitos,
   linhaVazia,
@@ -31,18 +32,21 @@ import {
   gerarFichaModulo,
   fraseFichaModulo,
   ENTRADAS_NT028,
+  toxicoEfetivo,
+  TOXICO_NAO_SE_APLICA,
   AJUDA_DADOS_MINERACAO,
 } from "@caoma/core";
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
 import { CamposAfastamentoDmc, CampoRecuperacaoEmDinheiro } from "./comum-ui";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useContext, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
 import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
-import { BlocosDosPassos, CampoMunicipio, RespostasEmBlocoModulo } from "./etapas-modulos";
+import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
+import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
 import { ParaReuniaoVista } from "./reuniao-ui";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -57,6 +61,7 @@ import { NOMES_PASSOS_MINERACAO } from "./passos-modulos";
 export { NOMES_PASSOS_MINERACAO };
 
 function Avisos({ calc, passo, casoId }: { calc: CalculoMineracao; passo: string; casoId: string }): ReactNode {
+  if (useContext(EtapaContexto) !== null) return null;
   return <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === passo)} casoId={casoId} nomes={NOMES_PASSOS_MINERACAO} />;
 }
 
@@ -337,7 +342,11 @@ function Agua({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
       </Grupo>
       <Grupo titulo="Contaminação e rejeitos" ajuda="Indício de mercúrio, cianeto ou outro tóxico, ou estrutura de rejeitos, aciona a perícia: a parcela fica pendente de perícia, nunca zero, e o caso vai à faixa 3.">
         <CampoResposta campo="agua.atingida" rotulo="Houve carreamento de sedimentos, assoreamento ou alteração do leito?" valor={caso.agua.atingida} onChange={(v) => mudar((c) => void (c.agua.atingida = v))} />
-        <CampoResposta campo="agua.toxico" rotulo="Há indício de mercúrio, cianeto ou outro produto tóxico?" valor={caso.agua.toxico} onChange={(v) => mudar((c) => void (c.agua.toxico = v))} />
+        {toxicoEfetivo(caso).naoSeAplica ? (
+          <p className="ajuda">Mercúrio, cianeto ou outro produto tóxico: {TOXICO_NAO_SE_APLICA}. Se houver indício, marque garimpo ou responda em “Ver o cálculo e ajustar”.</p>
+        ) : (
+          <CampoResposta campo="agua.toxico" rotulo="Há indício de mercúrio, cianeto ou outro produto tóxico?" valor={caso.agua.toxico} onChange={(v) => mudar((c) => void (c.agua.toxico = v))} ajuda={caso.rito.garimpo.resposta === "sim" ? "No garimpo, não apurado fica pendente de perícia e impede a faixa 1." : undefined} />
+        )}
         <CampoResposta campo="agua.rejeitos" rotulo="Há barragem ou bacia de rejeitos?" valor={caso.agua.rejeitos} onChange={(v) => mudar((c) => void (c.agua.rejeitos = v))} />
         <CampoResposta campo="agua.contaminacao" rotulo="Há contaminação de água ou de solo?" valor={caso.agua.contaminacao} onChange={(v) => mudar((c) => void (c.agua.contaminacao = v))} />
       </Grupo>
@@ -528,7 +537,7 @@ function Rito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   const a = caso.atribuicao;
   return (
     <>
-      <Grupo titulo="Circunstâncias do rito" ajuda="Sim, não ou não apurado, com a evidência. O rito simplificado só se adota quando o diagnóstico documentar os requisitos da faixa 1. Os dados de contaminação vêm do passo da água.">
+      <Grupo titulo="Circunstâncias do rito" ajuda="Sim, não ou não apurado. A fonte comum vale para cada resposta, e cada item aceita fonte própria. O rito simplificado só se adota quando o diagnóstico documentar os requisitos da faixa 1. Os dados de contaminação vêm do passo da água.">
         {perguntas.map(([k, rotulo]) => (
           <CampoResposta campo="rito[k]" key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
         ))}
@@ -578,11 +587,13 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaMineracao(caso, calc, meta) },
       { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("mineracao", caso, meta) },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaMineracao(caso, calc, meta) },
       { id: "comunicacao", rotulo: "Comunicação à ANM e ao MPF", sufixo: "comunicacao-anm-mpf", doc: gerarComunicacaoMineracao(caso, calc, meta) },
     ],
     [caso, calc, meta],
   );
   const erros = calc.problemas.filter((p) => p.nivel === "erro");
+  const naEtapa = useContext(EtapaContexto) !== null;
   return (
     <>
       {erros.length ? (
@@ -636,7 +647,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
       </div>
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
       <QuadroSensibilidadeBloco calcularQuadro={quadroMin} />
-      <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
+      {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />}
     </>
   );
 }
@@ -652,32 +663,60 @@ export interface PassoMineracao {
 
 /** Etapa "Enquadrar" (versão 1.5.7): circunstâncias da faixa com respostas em bloco e as perguntas da água que mudam a faixa. */
 function Enquadrar(p: PropsMineracao): ReactNode {
-  const { caso, calc, mudar } = p;
+  const { caso, calc, mudar, casoId } = p;
   const rt = calc.rito;
+  const avisos = calc.problemas.filter((x) => x.passo === "rito" || x.passo === "agua");
   return (
-    <>
-      <p className={`nota-lateral faixa-topo${rt.faixa === 1 ? " ok" : ""}`} role="status" aria-live="polite" data-faixa={rt.faixa}>
-        <strong>
-          Faixa {rt.faixa}
-          {rt.definitiva ? "" : " (provisória)"}
-        </strong>
-        {rt.faixa === 1 ? ": rito simplificado; o parecer pode basear-se em imagens e em vistoria simples." : rt.faixa === 2 ? ": rito com diagnóstico." : ": protocolo completo."}{" "}
-        {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
-        {!rt.definitiva && rt.pendencias.some((x) => x.id === "area2") ? " A área de cada componente entra em “Dados do caso”, a etapa seguinte." : ""}
-      </p>
-      <RespostasEmBlocoModulo
-        descricao="Marca sim em extração a céu aberto de agregados em terra firme, e não em garimpo, área de preservação permanente, reserva legal, leito, explosivo, produto químico, afloramento do lençol, talude instável ou erosão ativa, efeito fora do polígono, unidade de conservação, território tradicional, estudo de impacto, carreamento ou alteração do leito, mercúrio ou outro tóxico, barragem ou bacia de rejeitos e contaminação. A área de até 2 ha sai dos componentes, na etapa seguinte."
-        aplicar={(fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBlocoMineracao(c, fonte, evidencia)))}
+    <EtapaContexto.Provider value="enquadrar">
+      <FaixaTopo
+        rito={rt}
+        respostas={{ rito: caso.rito, agua: { atingida: caso.agua.atingida, toxico: caso.agua.toxico, rejeitos: caso.agua.rejeitos, contaminacao: caso.agua.contaminacao } }}
+        texto={{ 1: ": rito simplificado; o parecer pode basear-se em imagens e em vistoria simples.", 2: ": rito com diagnóstico.", 3: ": protocolo completo." }}
+        extra={!rt.definitiva && rt.pendencias.some((x) => x.id === "area2") ? " A área de cada componente entra em “Dados do caso”, a etapa seguinte." : null}
       />
-      <Grupo titulo="Água, tóxicos e rejeitos" ajuda="Com indício de mercúrio, cianeto ou outro tóxico, a contaminação fica pendente de perícia (NT 028/2026, seção 3.5). Sem resposta, fica pendente da triagem do método de beneficiamento. Nas duas situações, a parcela nunca vale R$ 0.">
+      <FonteComum
+        casoId={casoId}
+        etapa="enquadrar"
+        bloco={{
+          descricao: "O botão marca sim em extração a céu aberto de agregados em terra firme, e não em garimpo, área de preservação permanente, reserva legal, leito, explosivo, produto químico, afloramento do lençol, talude instável ou erosão ativa, efeito fora do polígono, unidade de conservação, território tradicional, estudo de impacto, carreamento ou alteração do leito, mercúrio ou outro tóxico, barragem ou bacia de rejeitos e contaminação. A área de até 2 ha sai dos componentes, na etapa seguinte.",
+          aplicar: (fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBlocoMineracao(c, fonte, evidencia))),
+          instantaneo: () => JSON.parse(JSON.stringify(caso)) as CasoMineracao,
+          restaurar: (antes) => mudar((c) => void Object.assign(c, antes as CasoMineracao)),
+          mudancas: (antes) => respostasAlteradas({ rito: (antes as CasoMineracao).rito, agua: (antes as CasoMineracao).agua }, { rito: caso.rito, agua: caso.agua }, ROTULOS_MINERACAO),
+        }}
+      >
+      <Grupo titulo="Água, tóxicos e rejeitos" ajuda="Com indício de mercúrio, cianeto ou outro tóxico, a contaminação fica pendente de perícia (NT 028/2026, seção 3.5). Na extração de agregados em terra firme, sem garimpo, a pergunta do mercúrio não se aplica. No garimpo, não apurado fica pendente de perícia. A parcela nunca vale R$ 0.">
         <CampoResposta campo="agua.toxico" rotulo="Há indício de mercúrio, cianeto ou outro produto tóxico?" valor={caso.agua.toxico} onChange={(v) => mudar((c) => void (c.agua.toxico = v))} />
         <CampoResposta campo="agua.rejeitos" rotulo="Há barragem ou bacia de rejeitos?" valor={caso.agua.rejeitos} onChange={(v) => mudar((c) => void (c.agua.rejeitos = v))} />
         <CampoResposta campo="agua.contaminacao" rotulo="Há contaminação de água ou de solo?" valor={caso.agua.contaminacao} onChange={(v) => mudar((c) => void (c.agua.contaminacao = v))} />
       </Grupo>
       <Rito {...p} />
-    </>
+      </FonteComum>
+      <ListaPendenciasEtapa rito={rt} avisos={avisos} modulo="mineracao" etapa="enquadrar" casoId={casoId} />
+    </EtapaContexto.Provider>
   );
 }
+
+const ROTULOS_MINERACAO: Record<string, string> = {
+  "rito.agregadosCeuAberto": "Extração de agregados a céu aberto em terra firme",
+  "rito.garimpo": "Garimpo",
+  "rito.beneficiamentoDocumentado": "Beneficiamento documentado",
+  "rito.app": "Área de preservação permanente",
+  "rito.reservaLegal": "Reserva legal",
+  "rito.leito": "Leito de curso d’água",
+  "rito.explosivo": "Explosivo",
+  "rito.quimico": "Produto químico",
+  "rito.lencol": "Afloramento do lençol",
+  "rito.taludeErosao": "Talude instável ou erosão ativa",
+  "rito.efeitoExterno": "Efeito fora do polígono",
+  "rito.uc": "Unidade de conservação",
+  "rito.territorioTradicional": "Território tradicional",
+  "rito.eia": "Estudo de impacto ambiental",
+  "agua.atingida": "Carreamento ou alteração do leito",
+  "agua.toxico": "Mercúrio ou outro tóxico",
+  "agua.rejeitos": "Barragem ou bacia de rejeitos",
+  "agua.contaminacao": "Contaminação de água ou de solo",
+};
 
 /** Etapa "Dados do caso" (versão 1.5.7): na faixa 1, as entradas da NT 028/2026, seção 1; nas demais, os passos em blocos. */
 function Dados(p: PropsMineracao): ReactNode {
@@ -696,12 +735,13 @@ function Dados(p: PropsMineracao): ReactNode {
   const mudarC = (i: number, f: (x: ComponenteLavra) => void): void => mudar((c) => f(c.componentes[i]!));
   const mudarL = (i: number, f: (x: LinhaPerda) => void): void => mudar((c) => f(c.linhas[i]!));
   return (
-    <>
+    <EtapaContexto.Provider value="dados">
+    <FonteComum casoId={casoId} etapa="dados">
       <p className="ajuda">{ENTRADAS_NT028.replace(/\.$/, "")} (NT 028/2026, seção 1). A nota não traz tabela para esses dados: cada um vem do parecer.</p>
       <Grupo titulo="Datas" ajuda={AJUDA_DADOS_MINERACAO}>
         <CampoData campo="datas.inicioLavra" rotulo="Início da lavra" valor={caso.datas.inicioLavra} onChange={(v) => mudar((c) => void (c.datas.inicioLavra = v))} />
         <CampoData campo="datas.acordo" rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} ajuda="Data provável do acordo. Ajuste se for outra." />
-        <CampoNumero campo="reconformacao.DAnos" rotulo="Anos do acordo à conclusão da reconformação do terreno (D)" unidade="anos" valor={caso.reconformacao.DAnos} onChange={(v) => mudar((c) => void (c.reconformacao.DAnos = v))} ajuda="Zero se a reconformação ocorre logo após o acordo." />
+        <CampoData campo="reconformacao.dataConclusao" rotulo="Data prevista de conclusão da reconformação do terreno" valor={caso.reconformacao.dataConclusao ?? null} onChange={(v) => mudar((c) => void (c.reconformacao.dataConclusao = v))} ajuda="Se a reconformação ocorre logo após o acordo, use a data do acordo. A calculadora conta D, em anos, do acordo até esta data." />
         <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteInicio} onChange={(v) => mudar((c) => void ((c.datas.fonteInicio = v), (c.datas.fonteAcordo = v), (c.reconformacao.fonte = v)))} />
       </Grupo>
       {caso.componentes.map((k, i) => (
@@ -713,8 +753,8 @@ function Dados(p: PropsMineracao): ReactNode {
             l.componenteId === k.id ? (
               <div className="parametro-grade" key={l.id}>
                 <CampoNumero campo="linhas.T" rotulo="Tempo de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(j, (x) => void (x.T = v))} />
-                <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(j, (x) => void (x.d = v))} />
-                <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(j, (x) => void (x.r = v))} ajuda="A seção 1 da nota não lista este dado, e a conta o exige." />
+                <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(j, (x) => void (x.d = v))} ajuda="Usado na conta (NT 028/2026, seções 3.3 e 3.4)." />
+                <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(j, (x) => void (x.r = v))} ajuda="Usado na conta (NT 028/2026, seções 3.3 e 3.4)." />
               </div>
             ) : null,
           )}
@@ -724,18 +764,38 @@ function Dados(p: PropsMineracao): ReactNode {
       <Grupo titulo="Volume extraído e vegetação" ajuda={AJUDA_DADOS_MINERACAO}>
         <CampoNumero campo="volumes.movimentadoM3" rotulo="Volume extraído (movimentado)" unidade="m³" valor={caso.volumes.movimentadoM3} onChange={(x) => mudar((c) => void (c.volumes.movimentadoM3 = x))} />
         <CampoTexto campo="volumes.metodo" rotulo="Método do volume" valor={caso.volumes.metodo} onChange={(x) => mudar((c) => void (c.volumes.metodo = x))} exemplo="Topografia da cava, imagens, notas de venda" />
-        <CampoParametro campo="clima.estoqueC" rotulo="Carbono da vegetação que havia (C)" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} />
+        <CampoParametro campo="clima.estoqueC" rotulo="Carbono da vegetação que havia (C)" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="Usado na conta (NT 028/2026, seção 3.6), de preferência pela calculadora de carbono do IPAM." />
       </Grupo>
-      <Grupo titulo="Orçamento do plano e custo de referência da compensação" ajuda="O plano de recuperação vem com o orçamento do caso (NT 028/2026, seção 3.2). Para o projeto que compensa a perda, escolha a técnica e a formação: o custo vem da Portaria Ibama nº 118/2022, corrigida pelo IPCA, salvo orçamento do caso.">
+      <Grupo titulo="Orçamento do plano e custo de referência da compensação" ajuda="Usado na conta: orçamento do plano de recuperação (NT 028/2026, seção 3.2) e custo do projeto que compensa a perda (seção 3.3), com a técnica e a formação. O custo vem da Portaria Ibama nº 118/2022, corrigida pelo IPCA, salvo orçamento do caso.">
         <CampoParametro campo="recuperacao.orcamentoPorHa" rotulo="Orçamento do plano por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
         <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
       </Grupo>
       <Grupo titulo="Município">
         <CampoMunicipio valor={caso.municipio} onChange={(v) => mudar((c) => void (c.municipio = v))} ajuda="Só identifica o caso." />
       </Grupo>
-      <p className="ajuda">Proveito, pagamentos à União, água e dano moral coletivo ficam em "Ver o cálculo e ajustar". O que faltar aparece como pendência na proposta.</p>
-      <ListaAvisos avisos={calc.problemas.filter((x) => x.nivel === "erro" && ["lavra", "volumes", "perda", "clima", "recuperar"].includes(x.passo))} titulo="O que falta nesta etapa" casoId={casoId} nomes={NOMES_PASSOS_MINERACAO} />
-    </>
+      <Grupo titulo="Vantagem econômica" ajuda="Sem indício, a parcela fica fora da conta, registrada e sem quitação. Não apurado: fica pendente de prova, com a diligência.">
+        <CampoResposta campo="proveito.estado" rotulo="A lavra trouxe vantagem econômica com indício nos autos?"
+          valor={{ resposta: caso.proveito.estado === "comprovado" ? "sim" : caso.proveito.estado === "inexistente" ? "nao" : "nao_apurado", evidencia: caso.proveito.prova }}
+          onChange={(v) => mudar((c) => {
+            c.proveito.estado = v.resposta === "sim" ? "comprovado" : v.resposta === "nao" ? "inexistente" : "nao_apurado";
+            c.proveito.prova = v.evidencia;
+            if (v.resposta === "sim" && !c.proveito.medida) c.proveito.medida = "lucro_venda";
+            if (v.resposta === "sim" && !c.proveito.origemPreco) c.proveito.origemPreco = "nota_venda";
+          })} />
+        {caso.proveito.estado === "comprovado" && caso.proveito.medida === "lucro_venda" ? (
+          <>
+            <CampoNumero campo="volumes.vendidoM3" rotulo="Volume vendido" unidade="m³" valor={caso.volumes.vendidoM3} onChange={(x) => mudar((c) => void (c.volumes.vendidoM3 = x))} />
+            <CampoResposta campo="proveito.volumeVendidoProvado" rotulo="O volume vendido está demonstrado?" valor={caso.proveito.volumeVendidoProvado} onChange={(v) => mudar((c) => void (c.proveito.volumeVendidoProvado = v))} />
+            <CampoParametro campo="proveito.precoPorM3" rotulo="Preço por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={caso.proveito.precoPorM3} onChange={(n) => mudar((c) => void (c.proveito.precoPorM3 = n))} />
+            <CampoParametro campo="proveito.custoPorM3" rotulo="Custo operacional comprovado por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={caso.proveito.custoPorM3} onChange={(n) => mudar((c) => void (c.proveito.custoPorM3 = n))} />
+            <p className="ajuda">Medida: lucro com a venda do minério. Para os custos evitados, use “Ver o cálculo e ajustar”.</p>
+          </>
+        ) : caso.proveito.estado === "comprovado" ? <details className="recolhivel" open><summary>Proveito</summary><Proveito {...p} /></details> : null}
+      </Grupo>
+      <p className="ajuda">Pagamentos à União, dano hídrico e dano moral coletivo ficam em "Ver o cálculo e ajustar". O dano moral coletivo é arbitrado pelo órgão de execução, com motivação. O que faltar aparece como pendência na proposta.</p>
+    </FonteComum>
+      <ListaPendenciasEtapa avisos={calc.problemas.filter((x) => x.nivel === "erro" && ["lavra", "volumes", "perda", "clima", "recuperar", "proveito"].includes(x.passo))} modulo="mineracao" etapa="dados" casoId={casoId} aberta />
+    </EtapaContexto.Provider>
   );
 }
 
@@ -746,13 +806,17 @@ function Proposta(p: PropsMineracao): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const docs = useMemo(
     () => [
+      { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaMineracao(caso, calc, meta) },
+      { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("mineracao", caso, meta) },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaMineracao(caso, calc, meta) },
       { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
       { id: "ficha", rotulo: "Ficha interna", sufixo: "ficha-interna", doc: gerarFichaModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
+      { id: "comunicacao", rotulo: "Comunicação à ANM e ao MPF", sufixo: "comunicacao-anm-mpf", doc: gerarComunicacaoMineracao(caso, calc, meta) },
     ],
     [caso, calc, meta],
   );
   return (
-    <>
+    <EtapaContexto.Provider value="proposta">
       <ParaReuniaoVista r={r} />
       <details className="recolhivel" id="memoria-na-tela">
         <summary>A conta completa, com as formas de cumprir</summary>
@@ -763,8 +827,8 @@ function Proposta(p: PropsMineracao): ReactNode {
         <p className="ajuda">{fraseFichaModulo(caso)}</p>
         <CampoTexto campo="alternativaEscolhida" rotulo="Alternativa escolhida e motivação" valor={caso.alternativaEscolhida ?? ""} linhas={4} onChange={(v) => mudar((c) => void (c.alternativaEscolhida = v))} exemplo="Qual forma de cumprir foi escolhida e por quê. Vai só para a ficha interna." />
       </details>
-      <Documentos itens={docs} titulo="Resumo para a reunião e ficha interna" idTitulo="titulo-documentos-reuniao" nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
-    </>
+      <Documentos itens={docs} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
+    </EtapaContexto.Provider>
   );
 }
 

@@ -99,6 +99,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
         1,
         "Verificar o uso atual e a presença de regenerantes.",
       ),
+      crit("inviavel", "A recuperação no local é inviável, demonstrada em laudo?", caso.recuperacao.inviavelLaudo?.marcado ? "sim" : "nao", caso.recuperacao.inviavelLaudo?.marcado ? caso.recuperacao.inviavelLaudo.laudo || "laudo não identificado" : "", 2, 1, "Juntar o laudo que demonstre a inviabilidade da recuperação no local."),
       crit("potencial", "O diagnóstico mínimo indica potencial de regeneração?", r.potencialRegeneracao.resposta, r.potencialRegeneracao.evidencia, 1, 2, "Registrar o potencial de regeneração no diagnóstico mínimo."),
       // 1.5.6: o Quadro A5 vai até 10 anos; acima disso o fator se calcula com as premissas do quadro (nota do Quadro A5).
       (() => {
@@ -108,7 +109,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
         return { ...crit("a5", "O tempo entre o evento e o início da recuperação passa de 10 anos, além do Quadro A5?", resp, anos === null ? "" : `${numCurto(anos, 2)} anos`, 2, 1, "Informar a data do evento e a do acordo (ou a do isolamento, com o início da recuperação comprovado)."), fonte: "NT 026/2026, nota do Quadro A5" };
       })(),
     ],
-    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa trata do rito e deixa a atribuição como estava.",
+    "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa define o rito. A atribuição se apura por critérios próprios, e um resultado não determina o outro.",
     S.rito,
   );
 }
@@ -418,12 +419,12 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   parcelas.push({
     id: "proveito",
     nome: "Proveito econômico ilícito",
-    estado: calculo.proveito ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "zero_comprovado") : "pendente_prova",
+    estado: calculo.proveito ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "sem_indicio") : "pendente_prova",
     valor: calculo.proveito,
     fisico: [],
     natureza: "dinheiro",
-    motivo: calculo.proveito ? "Vantagem provada, em dinheiro." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Inexistência declarada sem prova." : "Inexistência comprovada.") : "Não apurado: sem prova, não se presume.",
-    diligencia: calculo.proveito ? "" : "Provar a vantagem e sua relação com a supressão (quesitos do Anexo II).",
+    motivo: calculo.proveito ? "Vantagem provada, em dinheiro." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Informado que não há indício de vantagem, sem a fonte." : `Sem indício de vantagem econômica (${pv.prova}). Fica fora da conta, sem quitação.`) : "Não apurado: sem prova, não se presume.",
+    diligencia: calculo.proveito || (pv.estado === "inexistente" && !vazio(pv.prova)) ? "" : "Provar a vantagem e sua relação com a supressão (quesitos do Anexo II).",
     secao: "NT 026/2026, seção 5.8",
   });
   const dm = caso.danoMoral;
@@ -432,7 +433,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   parcelas.push({
     id: "dano_moral",
     nome: "Dano moral coletivo",
-    estado: afast.estado === "afastado" ? "nao_aplicavel" : dm.valorArbitrado !== null ? "quantificada" : "pendente_prova",
+    estado: afast.estado === "afastado" ? "nao_aplicavel" : dm.valorArbitrado !== null ? "quantificada" : "a_arbitrar",
     valor: afast.estado === "afastado" ? null : dm.valorArbitrado !== null ? numero("dmc", "Dano moral coletivo arbitrado", dm.valorArbitrado, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado), [], S.dmc) : null,
     fisico: [],
     natureza: "dinheiro",
@@ -518,7 +519,9 @@ export const PADRAO_FAIXA1_EM_BLOCO: { campo: "veredaAreaUmida" | "reincidencia"
 
 export const NOME_FONTE_EM_BLOCO: Record<import("./tipos").FonteEmBloco, string> = {
   ficha_remota: "Ficha remota do Radar Ambiental",
+  car: "CAR",
   auto_infracao: "Auto de infração",
+  declaracao: "Declaração sujeita a conferência",
   laudo: "Laudo",
   vistoria: "Vistoria",
   outra: "Outra",

@@ -57,6 +57,8 @@ import {
   type Resposta,
   type ResultadoAtribuicao,
   type ResultadoRito,
+  ERRO_RECUPERACAO_DINHEIRO,
+  fontePrecoDoModulo,
 } from "./comum";
 import { ACRESCIMO_DEMAIS_GASES, GRAMAS_POR_QUILO_PARA_TONELADA } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
@@ -64,7 +66,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 10 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 11 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -168,7 +170,12 @@ export interface RitoIncendio {
   rebrotaIndicada: Circunstancia;
   imagemDistingue: Circunstancia;
   gramineasExoticas: Circunstancia;
-  /** Vegetação nativa queimada, somadas as áreas da mesma propriedade e as contíguas (ha). */
+  /**
+   * Versão 1.5.8: "A vegetação nativa queimada, somadas as áreas contíguas e da mesma propriedade, chega a 2.000 ha?".
+   * A soma dos estratos confere a resposta; o número abaixo é opcional.
+   */
+  area2000?: Circunstancia;
+  /** Vegetação nativa queimada, somadas as áreas da mesma propriedade e as contíguas (ha), opcional. */
   areaCumulativaHa: number | null;
   fonteAreaCumulativa: string;
   /** Fogo sobreposto ou contíguo a polígono de desmatamento, no mesmo ano da supressão ou no seguinte. */
@@ -192,7 +199,20 @@ export interface CasoIncendio {
   mortandadeFauna: Circunstancia;
   nexo: { origem: OrigemIgnicao | null; fundamentacao: string; propagacao: string; deverDeAgir: string; provasPrevencao: string };
   estratos: EstratoIncendio[];
-  recuperacao: { tecnica: string; areaIntervencaoHa: number | null; custoPorHa: Parametro; orcamentoTotal: Parametro; emDinheiro: boolean; projetoAprovado: import("./apoio").ProjetoAprovado };
+  recuperacao: {
+    tecnica: string;
+    /**
+     * Versão 1.5.8: com "conducao", o custo de referência da recuperação é a área queimada × a condução da regeneração
+     * natural da formação atingida, pela Portaria Ibama nº 118/2022 corrigida (NT 027/2026, seção 3.2). O orçamento
+     * do caso prevalece. Vazio: o custo vem do orçamento ou da área de intervenção × custo por hectare.
+     */
+    referencia?: "conducao" | "";
+    areaIntervencaoHa: number | null;
+    custoPorHa: Parametro;
+    orcamentoTotal: Parametro;
+    emDinheiro: boolean;
+    projetoAprovado: import("./apoio").ProjetoAprovado;
+  };
   compensacao: CompensacaoModulo;
   clima: {
     preco: Parametro;
@@ -206,7 +226,8 @@ export interface CasoIncendio {
     ganhoAdicional: { tCO2: number | null; medidaDoTermo: string; parecer: string };
   };
   combate: { houve: Circunstancia; itens: ItemCombate[] };
-  proveito: { estado: EstadoProveito; valor: Parametro; medida: string; prova: string };
+  /** dataRealizacao (versão 1.5.8): início dos juros do proveito; vazia, a data do fogo. */
+  proveito: { estado: EstadoProveito; valor: Parametro; medida: string; prova: string; dataRealizacao?: string | null };
   danoMoral: DanoMoral & { poluicaoAtmosferica: Circunstancia };
   rito: RitoIncendio;
   /** Multa administrativa: só registro. */
@@ -275,7 +296,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     mortandadeFauna: c(),
     nexo: { origem: null, fundamentacao: "", propagacao: "", deverDeAgir: "", provasPrevencao: "" },
     estratos: [estratoVazio("e1")],
-    recuperacao: { tecnica: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), emDinheiro: false, projetoAprovado: projetoAprovadoVazio() },
+    recuperacao: { tecnica: "", referencia: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), emDinheiro: false, projetoAprovado: projetoAprovadoVazio() },
     compensacao: compensacaoVazia(),
     clima: {
       preco: par(),
@@ -362,7 +383,7 @@ export function exemploIncendioNT027(): CasoIncendio {
       unidadeMaterial: "materia_seca",
     },
   ];
-  caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), emDinheiro: false, projetoAprovado: projetoAprovadoVazio() };
+  caso.recuperacao = { tecnica: "Proteção contra novo fogo e monitoramento da rebrota, com aceiros e manejo do material combustível", referencia: "", areaIntervencaoHa: null, custoPorHa: par(), orcamentoTotal: par(), emDinheiro: false, projetoAprovado: projetoAprovadoVazio() };
   caso.compensacao = { ...compensacaoVazia(), forma: "especie", tecnica: "conducao", formacao: "savanica" };
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 027/2026, seção 3.5");
   caso.clima.cambio = par(5.5, "NT 027/2026, Quadro 3: câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros", "2026-09-30");
@@ -426,9 +447,18 @@ export function aplicarReferenciasIncendio(caso: CasoIncendio, tabelas: TabelasT
     const outraReferencia = atual !== null && ref !== null && (atual.id !== ref.tabela?.id || atual.item !== ref.tabela?.item || atual.versao !== ref.tabela?.versao);
     if ((vazioP(c.compensacao.custoPorHa) || outraReferencia) && ref) c.compensacao.custoPorHa = ref;
   }
+  // Recuperação por condução (versão 1.5.8): custo de referência da Portaria corrigida para a formação atingida, com
+  // a mesma correção da compensação. Valor digitado à mão não é trocado.
+  if (c.recuperacao.referencia === "conducao") {
+    const formacoes = [...new Set(c.estratos.map((e) => e.formacao).filter((f): f is NonNullable<typeof f> => !!f))];
+    const ref = formacoes.length === 1 ? custoPortariaCorrigido(tabelas.custos as unknown as TabelaCustosIpca, `conducao.${formacoes[0]}`, c.compensacao.correcao ?? null) : null;
+    const atual = c.recuperacao.custoPorHa;
+    if (vazioP(atual) || (atual.tabela !== null && ref && (atual.tabela.item !== ref.tabela?.item || atual.tabela.versao !== ref.tabela?.versao))) c.recuperacao.custoPorHa = ref ?? (atual.tabela ? par() : atual);
+  }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (vazioP(c.clima.preco) && preco) c.clima.preco = preco;
-  carregarAtualizacao(c, c.datas.fogo, tabelas.series, c.proveito.valor.dataBase, c.combate.itens.filter((i) => i.natureza === "combate").map((i) => ({ id: i.id, data: i.data })));
+  c.clima.preco = fontePrecoDoModulo(c.clima.preco, "NT 027/2026, seção 3.5");
+  carregarAtualizacao(c, c.datas.fogo, tabelas.series, c.proveito.valor.dataBase, c.combate.itens.filter((i) => i.natureza === "combate").map((i) => ({ id: i.id, data: i.data })), c.proveito.dataRealizacao);
   return c;
 }
 
@@ -548,6 +578,8 @@ function respostaArea2000(caso: CasoIncendio): { resposta: Resposta; evidencia: 
   const temTodas = caso.estratos.length > 0 && caso.estratos.every((e) => e.areaHa !== null);
   const cumul = caso.rito.areaCumulativaHa;
   if (temTodas && somaEstratos >= 2000) return { resposta: "sim", evidencia: `Soma dos estratos: ${hectares(somaEstratos)}.` };
+  const q = caso.rito.area2000;
+  if (q && q.resposta !== "nao_apurado") return { resposta: q.resposta, evidencia: [q.evidencia, cumul !== null ? `área somada registrada: ${hectares(cumul)}` : ""].filter((x) => x.trim()).join("; ") };
   if (cumul !== null) return { resposta: limiteTres(cumul, 2000, ">="), evidencia: `${hectares(cumul)}. ${caso.rito.fonteAreaCumulativa}`.trim() };
   return { resposta: "nao_apurado", evidencia: temTodas ? `Soma dos estratos do caso: ${hectares(somaEstratos)}; falta a área somada da mesma propriedade e das contíguas.` : "" };
 }
@@ -578,7 +610,7 @@ export function atribuicaoIncendio(caso: CasoIncendio): ResultadoAtribuicao {
     { regra: "Incêndios abaixo dos critérios regionais", fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, e 7º, §§ 1º e 2º" },
     [
       "O incêndio em vereda ou mata de galeria abaixo dos critérios regionais segue o protocolo completo sob condução da Promotoria local, com apoio técnico do CAOMA (NT 027/2026, seção 5).",
-      "A área desmatada segue a conta da supressão (NT 026/2026); a área queimada fora dela, este roteiro (NT 027/2026, Quadro 2).",
+      "A área desmatada segue a conta da supressão, no módulo de desmatamento desta calculadora. A área queimada fora dela segue este roteiro (NT 027/2026, Quadro 2).",
       `O CAOMA presta apoio técnico (Sistema Contra Fogo, peças de informação técnica, relatório geoespacial) e não exerce atividade de órgão de execução (Portaria GAEMA nº 001/2026, art. 10; Resolução CPJ nº 003/2026, art. 4º, §§ 1º e 2º).`,
     ],
   );
@@ -789,10 +821,12 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   let recuperacaoValor: Numero | null = null;
   {
     const orc = caso.recuperacao.orcamentoTotal;
-    const area = caso.recuperacao.areaIntervencaoHa;
+    const conducao = caso.recuperacao.referencia === "conducao";
+    const area = caso.recuperacao.areaIntervencaoHa ?? (conducao && areaEfetiva > 0 ? areaEfetiva : null);
     const cph = caso.recuperacao.custoPorHa;
+    if (conducao && cph.valor === null) L.erro("recuperar", "rec.conducao", "Condução da regeneração natural: informe a formação atingida de cada estrato (uma só formação) para usar a referência da Portaria Ibama nº 118/2022, corrigida pelo IPCA, ou informe o orçamento do caso.", S.recuperacao);
     if (vazio(caso.recuperacao.tecnica)) L.aviso("recuperar", "rec.tecnica", "Descreva a técnica de recuperação indicada pelo diagnóstico (proteção e regeneração natural, condução ou intervenção ativa).", S.recuperacao);
-    if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", "A recuperação da área atingida não se cumpre em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Desmarque a opção e informe a recuperação em espécie.");
+    if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", ERRO_RECUPERACAO_DINHEIRO);
     const proj = caso.recuperacao.projetoAprovado;
     if (proj?.existe === "sim" && !usaProjetoAprovado(proj)) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 027/2026, seção 3.2).", S.recuperacao);
     if (usaProjetoAprovado(proj)) {
@@ -801,7 +835,18 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       recuperacaoValor = numero("rec", "Recuperação da área queimada (obrigação de fazer)", orc.valor, "R$", "Orçamento do caso", reais(orc.valor), [entP("Orçamento", orc, reais(orc.valor))], S.recuperacao, "O orçamento do caso prevalece sobre as referências.");
     } else if (area !== null && cph.valor !== null) {
       const v = area * cph.valor;
-      recuperacaoValor = numero("rec", "Recuperação da área queimada (obrigação de fazer)", v, "R$", "Área que precisa de intervenção × custo por hectare", `${num(area, 2)} ha × ${reais(cph.valor)} = ${reais(v)}`, [ent("Área que precisa de intervenção", hectares(area)), entP("Custo por hectare", cph, reais(cph.valor))], S.recuperacao);
+      const porConducao = conducao && caso.recuperacao.areaIntervencaoHa === null;
+      recuperacaoValor = numero(
+        "rec",
+        "Recuperação da área queimada (obrigação de fazer)",
+        v,
+        "R$",
+        porConducao ? "Área queimada × custo de condução da regeneração natural (custo de referência)" : "Área que precisa de intervenção × custo por hectare",
+        `${num(area, 2)} ha × ${reais(cph.valor)} = ${reais(v)}`,
+        [ent(porConducao ? "Área queimada (fora do desmatamento)" : "Área que precisa de intervenção", hectares(area)), entP("Custo por hectare", cph, reais(cph.valor))],
+        S.recuperacao,
+        porConducao ? "Custo de referência da proteção e da condução da regeneração natural; o orçamento do caso prevalece sobre as referências (NT 027/2026, seção 3.2)." : undefined,
+      );
     }
   }
 
@@ -935,11 +980,11 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   P({
     id: "combate",
     nome: "Custos de combate",
-    estado: combateTotal ? "quantificada" : houve.resposta === "nao" ? (vazio(houve.evidencia) ? "pendente_prova" : "zero_comprovado") : "pendente_prova",
+    estado: combateTotal ? "quantificada" : houve.resposta === "nao" ? (vazio(houve.evidencia) ? "pendente_prova" : "sem_indicio") : "pendente_prova",
     valor: combateTotal,
     natureza: "dinheiro",
-    motivo: combateTotal ? "Gasto comprovado para debelar o fogo." : houve.resposta === "nao" ? (vazio(houve.evidencia) ? "Informada a ausência de gasto, sem a prova." : "Ausência de gasto comprovada.") : houve.resposta === "sim" ? "Há gasto informado, mas nenhum item comprovado." : "Sem comprovação de quem suportou o custo.",
-    diligencia: combateTotal ? "" : "Juntar a comprovação dos gastos de combate e de quem os suportou (quesito i do Anexo I).",
+    motivo: combateTotal ? "Gasto comprovado para debelar o fogo." : houve.resposta === "nao" ? (vazio(houve.evidencia) ? "Informado que não houve gasto de combate, sem a fonte." : `Sem indício de gasto de combate (${houve.evidencia}). Fica fora da conta, sem quitação.`) : houve.resposta === "sim" ? "Há gasto informado, mas nenhum item comprovado." : "Sem comprovação de quem suportou o custo.",
+    diligencia: combateTotal || (houve.resposta === "nao" && !vazio(houve.evidencia)) ? "" : "Juntar a comprovação dos gastos de combate e de quem os suportou (quesito i do Anexo I).",
     secao: S.combate,
   });
   const pv = caso.proveito;
@@ -953,11 +998,11 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   P({
     id: "proveito",
     nome: "Proveito econômico ilícito",
-    estado: proveitoNum ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "zero_comprovado") : "pendente_prova",
+    estado: proveitoNum ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "sem_indicio") : "pendente_prova",
     valor: proveitoNum,
     natureza: "dinheiro",
-    motivo: proveitoNum ? "Vantagem provada." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Inexistência declarada sem prova." : "Inexistência comprovada.") : "Proveito não apurado: sem prova, a parcela não se presume.",
-    diligencia: proveitoNum ? "" : "Verificar se o fogo foi usado para obter vantagem e se há alternativa lícita comparável (quesito j do Anexo I).",
+    motivo: proveitoNum ? "Vantagem provada." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Informado que não há indício de vantagem, sem a fonte." : `Sem indício de vantagem econômica (${pv.prova}). Fica fora da conta, sem quitação.`) : "Proveito não apurado: sem prova, a parcela não se presume.",
+    diligencia: proveitoNum || (pv.estado === "inexistente" && !vazio(pv.prova)) ? "" : "Verificar se o fogo foi usado para obter vantagem e se há alternativa lícita comparável (quesito j do Anexo I).",
     secao: S.proveito,
   });
   const dm = caso.danoMoral;
@@ -975,7 +1020,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   P({
     id: "dano_moral",
     nome: "Dano moral coletivo",
-    estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "pendente_prova",
+    estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "pendente_prova" : "a_arbitrar",
     valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado as number), [ent("Data-base", dataBR(dm.dataBase))], S.danoMoral) : null,
     natureza: "dinheiro",
     motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dmOk ? "Arbitrado com motivação própria. Soma-se ao desembolso." : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "Exige demonstração de poluição atmosférica relevante." : "A arbitrar, com motivação.",
@@ -1023,6 +1068,15 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   });
 
   const rito = ritoIncendio(caso);
+  {
+    // 1.5.8: a soma dos estratos e a área somada registrada conferem a resposta sobre os 2.000 ha.
+    const q = caso.rito.area2000;
+    const somaE = soma(caso.estratos.map((e) => e.areaHa ?? 0));
+    const cumul = caso.rito.areaCumulativaHa;
+    if (q?.resposta === "nao" && (somaE >= 2000 || (cumul !== null && cumul >= 2000)))
+      L.aviso("rito", "rito.area2000", `Resposta "não" para os 2.000 ha, mas ${somaE >= 2000 ? `a soma dos estratos dá ${hectares(somaE)}` : `a área somada registrada é de ${hectares(cumul as number)}`}. Confira a resposta.`, S.rito);
+    if (q?.resposta === "sim" && cumul !== null && cumul < 2000) L.aviso("rito", "rito.area2000", `Resposta "sim" para os 2.000 ha, mas a área somada registrada é de ${hectares(cumul)}. Confira a resposta.`, S.rito);
+  }
   const atribuicao = atribuicaoIncendio(caso);
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
 

@@ -327,7 +327,7 @@ export function calcularPacote(
   const permanente = caso.compensacao.permanencia === "permanente";
   const convencao = permanente
     ? "Contabilidade com ponderação temporal de 3% ao ano e projeto permanente, com proteção permanente da área compensatória (NT 026/2026, seção 5.5 e Quadro A5)."
-    : "Regra simples, sem proteção permanente da área compensatória: 20,25 hectares-ano por hectare de projeto e resíduo ÷ 0,9 (NT 026/2026, seção 5.5 e Quadro A5, entre parênteses).";
+    : "Regra simples, usada sem proteção permanente da área compensatória da perda interina: a perda interina se compensa com 20,25 hectares-ano por hectare de projeto em 30 anos. O dano residual exige projeto com proteção permanente, na razão de 1 ÷ 0,9 (NT 026/2026, seção 5.5 e Quadro A5).";
 
   // Tempo até o início da recuperação: isolamento com prova do início da recuperação; senão, o acordo (versão 1.5.6).
   const t0 = caso.marcos.t0;

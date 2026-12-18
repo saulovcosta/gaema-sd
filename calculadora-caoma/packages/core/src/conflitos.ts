@@ -20,7 +20,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "estados-parcela",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Estados das parcelas",
-    regra: "Cada parcela fica em um de cinco estados: quantificada, não aplicável, zero comprovado, pendente de prova ou exige perícia. A parcela sem prova mantém o estado dela e nunca vale R$ 0.",
+    regra: "Cada parcela fica em um destes estados: quantificada, não se aplica, sem indício, pendente de prova, exige perícia ou, no dano moral coletivo, a arbitrar pelo órgão de execução. A parcela sem indício fica fora da conta e sem quitação. A parcela sem prova mantém o estado dela e nunca vale R$ 0. Só pendente de prova e exige perícia deixam a memória parcial.",
     fonte: "NT 027/2026 e NT 028/2026, Anexo III, item d",
   },
   {
@@ -48,7 +48,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "incendio-faixa3",
     modulos: ["incendio"],
     tema: "Faixa 3 do incêndio",
-    regra: "Unidade de conservação de proteção integral, área de preservação permanente de curso d'água principal da bacia, vereda, mata de galeria ou vegetação nativa a partir de 2.000 ha levam à faixa 3. Atribuição: a faixa muda o rito e deixa a atribuição como estava.",
+    regra: "Unidade de conservação de proteção integral, área de preservação permanente de curso d'água principal da bacia, vereda, mata de galeria ou vegetação nativa a partir de 2.000 ha levam à faixa 3. A faixa define o rito. A atribuição se apura por critérios próprios, no Quadro 2, e um resultado não determina o outro.",
     fonte: "NT 027/2026, seção 5, c",
   },
   {
@@ -76,8 +76,8 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "dmc-afastamento",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Afastamento do dano moral coletivo",
-    regra: "O afastamento exige hipótese de baixo impacto ou de menor lesividade, documento técnico, as três negativas e motivação escrita. Fica indisponível na faixa 3.",
-    fonte: "NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, dano moral coletivo",
+    regra: "O afastamento exige hipótese de baixo impacto ou de menor lesividade, documento técnico, as três negativas e motivação escrita. No desmatamento, fica indisponível na faixa 3. No incêndio e na mineração, segue as condições das notas desses módulos, sem a trava da faixa 3.",
+    fonte: "NT 026/2026, seção 5.9; NT 027/2026, seção 2.3; NT 028/2026, seção 2.4",
   },
   {
     id: "vtn-r1",
@@ -141,8 +141,8 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "recuperacao-especie",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Recuperação da área atingida",
-    regra: "A recuperação da área atingida se cumpre em espécie, em todas as faixas. A calculadora bloqueia qualquer forma em dinheiro no lugar dela. Só a compensação e a parcela climática podem ser pagas em dinheiro.",
-    fonte: "orientação do CAOMA para a calculadora; a recuperação é obrigação de fazer (NT 026/2026, seção 5.4; NT 027/2026, seção 3.2; NT 028/2026, seção 3.2)",
+    regra: "A recuperação da área atingida se cumpre em espécie, em todas as faixas, e a calculadora não a converte em dinheiro por conta própria. A substituição pecuniária é excepcional, depende de laudo que demonstre a inviabilidade da recuperação e de decisão motivada, e não alcança o proveito provado. Proveito, dano moral coletivo, custos de combate e as formas em dinheiro da compensação e da parcela climática seguem as regras próprias.",
+    fonte: "orientação do CAOMA para a calculadora; a recuperação é obrigação de fazer e a substituição pecuniária é excepcional, reservada à inviabilidade demonstrada da recuperação (NT 026/2026, seção 5.4; NT 027/2026, seção 3.2; NT 028/2026, seção 3.2)",
     leituraCaoma: true,
   },
   {
@@ -185,8 +185,9 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "termos-iniciais",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Termos iniciais",
-    regra: "Correção e juros correm desde o evento, conforme as Súmulas 43 e 54 do STJ. A obrigação cumprida em espécie não recebe atualização. O valor que a substitui em dinheiro, se pago em parcelas ou com atraso, é atualizado desde o vencimento.",
-    fonte: "Súmulas 43 e 54 do STJ; NT 026/2026, seção 3.5",
+    regra: "O termo inicial de correção e de juros se define por parcela. Valor já em moeda da data-base não se corrige de novo. A perda passada convertida em dinheiro recebe juros por parcela anual, a partir do ano em que ocorreu. A emissão climática conta juros do evento. O proveito conta juros da data em que se realizou. Parcelas futuras atualizam-se da data-base, com juros do vencimento ou da mora. A obrigação cumprida em espécie não recebe atualização. Na calculadora, a perda passada convertida em dinheiro entra pelo custo do projeto na data-base, sem correção, e os juros por parcela anual ainda não são calculados.",
+    fonte: "NT 026/2026, seções 3.5 e 5.5, na leitura que o CAOMA propõe para as Súmulas 43 e 54 do STJ",
+    leituraCaoma: true,
   },
   {
     id: "dano-moral-juros",
@@ -199,8 +200,8 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "isolamento-pacote",
     modulos: ["desmatamento"],
     tema: "Isolamento comprovado e pacote da faixa 1",
-    regra: "Com o isolamento e o início da recuperação comprovados antes do acordo, a recuperação conta-se do isolamento em toda a memória. Sem a prova de regenerantes ou de outro sinal de início da recuperação depois do isolamento, a recuperação conta-se do acordo, e a calculadora pede a diligência. A perda vai com o déficit inicial até o isolamento e segue a trajetória pactuada daí em diante. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. A contabilidade detalhada fica como conferência, com a data-base no isolamento, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.",
-    fonte: "NT 026/2026, seções 5.1, 5.3, 5.7 e 8.2, e Quadros A5 (cabeçalho e fonte), A7 e A12",
+    regra: "Com o isolamento e o início da recuperação comprovados antes do acordo, a recuperação conta-se do isolamento em toda a memória. Sem a prova de regenerantes ou de outro sinal de início da recuperação depois do isolamento, a recuperação conta-se do acordo, e a calculadora pede a diligência. A perda vai com o déficit inicial até o isolamento e segue a trajetória observada daí em diante. Sem medição do déficit na data do acordo, vale a premissa do Quadro A5, conferida no marco de cobertura, e o déficit medido informado no parecer prevalece sobre ela. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. A contabilidade detalhada fica como conferência, com a data-base no isolamento, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.",
+    fonte: "NT 026/2026, seções 4, 5.1, 5.3, 5.7 e 8.2, e Quadros A5 (cabeçalho e fonte), A7 e A12",
   },
   {
     id: "cambio",

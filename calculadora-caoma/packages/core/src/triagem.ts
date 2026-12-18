@@ -133,7 +133,7 @@ function aplicar(atual: Parametro, novo: Parametro | null): Parametro {
  */
 export function aplicarTriagem(caso: Caso, tabelas: TabelasTriagem): Caso {
   const c = clonarCaso(caso);
-  carregarAtualizacao(c, c.marcos.t0, tabelas.series, c.proveito.rendaPorHaAno.dataBase);
+  carregarAtualizacao(c, c.marcos.t0, tabelas.series, c.proveito.rendaPorHaAno.dataBase, undefined, c.proveito.dataRealizacao);
   const formacao = c.fitofisionomia.formacao;
 
   const cr = c.correcaoCustos ?? null;

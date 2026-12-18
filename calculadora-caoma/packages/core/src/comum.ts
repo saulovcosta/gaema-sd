@@ -259,7 +259,7 @@ export function sugerirAtribuicao(
   return {
     sugestoes,
     observacoes: [
-      "A faixa do rito indica a profundidade do diagnóstico e deixa a atribuição como estava.",
+      "A faixa define o rito e a profundidade do diagnóstico. A atribuição se apura por critérios próprios, e um resultado não determina o outro.",
       "A complexidade técnica do cálculo não justifica declínio de atribuição da Promotoria local para a Regional (Resolução CPJ nº 003/2026, art. 4º, § 2º); nesses casos, aciona-se o apoio técnico do CAOMA.",
       "Os conflitos de atribuição são resolvidos pelo Procurador-Geral de Justiça, e os órgãos podem atuar em conjunto, com ciência e anuência recíprocas (Resolução CPJ nº 003/2026, art. 9º).",
       ...observacoes,
@@ -276,15 +276,37 @@ export function sugerirAtribuicao(
  * Estado de cada parcela da memória. Parcela sem prova nunca vira R$ 0: fica com o rótulo do estado,
  * e a memória sai parcial.
  */
-export type EstadoParcela = "quantificada" | "nao_aplicavel" | "zero_comprovado" | "pendente_prova" | "exige_pericia";
+/**
+ * Estados da parcela. Versão 1.5.8: "sem indício" (resposta "não" com fonte: fora da conta, sem quitação) e "a arbitrar"
+ * (dano moral coletivo, decisão do órgão de execução) não deixam a memória parcial.
+ */
+export type EstadoParcela = "quantificada" | "nao_aplicavel" | "zero_comprovado" | "sem_indicio" | "a_arbitrar" | "pendente_prova" | "exige_pericia";
 
 export const NOME_ESTADO: Record<EstadoParcela, string> = {
   quantificada: "quantificada",
-  nao_aplicavel: "não aplicável",
+  nao_aplicavel: "não se aplica",
   zero_comprovado: "zero comprovado",
+  sem_indicio: "sem indício: fora da conta, sem quitação",
+  a_arbitrar: "a arbitrar pelo órgão de execução",
   pendente_prova: "pendente de prova",
   exige_pericia: "exige perícia",
 };
+
+/**
+ * Recuperação em dinheiro (versão 1.5.8): a calculadora não converte a recuperação da área atingida por conta própria.
+ * A substituição pecuniária é excepcional, com laudo de inviabilidade e decisão motivada, e não tem conta aqui.
+ */
+export const ERRO_RECUPERACAO_DINHEIRO =
+  "A calculadora não converte a recuperação da área atingida em dinheiro por conta própria, em nenhuma faixa. A substituição pecuniária é excepcional, depende de laudo que demonstre a inviabilidade da recuperação e de decisão motivada, e não tem valor calculado aqui. Desmarque a opção e informe a recuperação em espécie.";
+
+/**
+ * Autonomia das notas (versão 1.5.8): no incêndio e na mineração, a fonte do preço do carbono vinda da tabela comum
+ * cita a seção do próprio módulo, e não a NT 026/2026.
+ */
+export function fontePrecoDoModulo(p: import("./tipos").Parametro, secao: string): import("./tipos").Parametro {
+  if (!p.fonte.includes("NT 026/2026")) return p;
+  return { ...p, fonte: p.fonte.replace(/NT 026\/2026, seção 3\.5 e Quadro A7/g, secao).replace(/NT 026\/2026[^;]*/g, secao) };
+}
 
 /** Estado que deixa a memória parcial. */
 export function estadoEmAberto(e: EstadoParcela): boolean {

@@ -314,3 +314,24 @@ Conferência feita por programa contra as NT 026 (14h20), 027 e 028/2026 da tard
 | Seções citadas na página de rosto (NT 027, seções 3.2 e 3.7; NT 028, seções 3.2 e 3.8) | 4 | títulos conferidos: Regeneração e recuperação, Dano moral coletivo, Recuperação pelo plano, Dano moral coletivo |
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+## 15. Versão 1.5.8 (18/12/2026, fim da tarde)
+
+Conferência feita por programa contra as NT 026, 027 e 028/2026 desta data, depois de normalizar espaços. Diferenças em relação às da tarde: NT 026, frase nova na seção 4 e signatários; NT 027, frase nova na seção 1; NT 028, frase nova na seção 1 e signatários.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Frases da seção 1 já usadas (`ENTRADAS_NT027`, `ENTRADAS_NT028` e "As entradas não dispensam o diagnóstico...") | 3 | idênticas |
+| Seções citadas em "Usado na conta" (NT 027: 3.3 e 3.4 para tₑ e r; NT 028: 3.3 e 3.4, 3.6 e 3.2) | 2 | conferem com as frases novas da seção 1 de cada nota |
+| "substituição pecuniária excepcional, reservada à inviabilidade demonstrada da recuperação" (NT 026, seção 5.4), na fonte da regra da recuperação | 1 | idêntica |
+| Trajetória antes do acordo (NT 026, seção 4, frase nova) | 1 | paráfrase fiel |
+| Termos iniciais por parcela (NT 026, seção 5.5) | 1 | paráfrase fiel; a nota apresenta os juros por parcela anual como leitura do CAOMA, e a regra leva essa marca |
+| Regra simples e dano residual com projeto permanente (NT 026, seção 5.5 e exemplo 9.1, "1,11 ha de projeto permanente") | 1 | paráfrase fiel |
+| Fatores de emissão na NT 027, seção 3.5 | 1 | confere |
+| Mortandade de fauna constatada em campo (NT 027, seção 1) e rebrota espontânea sem crédito (NT 027, seção 3.5) | 2 | paráfrases fiéis |
+| Condução da regeneração natural pela Portaria Ibama nº 118/2022 como custo de referência da recuperação (NT 027, seção 3.2) | 1 | confere; o orçamento do caso prevalece |
+| Afastamento do dano moral coletivo sem trava de faixa 3 nas NT 027 (seção 2.3) e 028 (seção 2.4) | 2 | conferem; a trava está só na NT 026, seção 5.9 |
+| Contaminação pelo indício de tóxico (NT 028, seção 3.5) | 1 | confere com a decisão do usuário sobre o mercúrio |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+

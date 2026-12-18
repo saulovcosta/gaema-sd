@@ -11,7 +11,7 @@ describe("recuperação em dinheiro: erro bloqueante nos três módulos", () => 
     c.recuperacao.emDinheiro = true;
     const r = calcularCaso(c);
     expect(erros(r)).toContain("recuperacao.dinheiro");
-    expect(r.problemas.find((p) => p.codigo === "recuperacao.dinheiro")?.mensagem).toContain("não se cumpre em dinheiro, em nenhuma faixa");
+    expect(r.problemas.find((p) => p.codigo === "recuperacao.dinheiro")?.mensagem).toContain("não converte a recuperação da área atingida em dinheiro por conta própria, em nenhuma faixa");
   });
   it("desmatamento: vale também com projeto aprovado e na faixa 1", () => {
     const c = exemploSupressao91();

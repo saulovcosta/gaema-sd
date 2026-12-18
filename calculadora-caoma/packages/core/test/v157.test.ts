@@ -132,7 +132,7 @@ describe("E.2: caso novo de faixa 1 em cada módulo, coerente entre tela, resumo
         expect(mem, `memória sem ${reais(v)}`).toContain(reais(v));
       }
       expect(ficha).toContain(reais(cen.fazer.valor));
-      expect(resumo).toContain("falta arbitrar");
+      expect(resumo).toContain("a arbitrar, com motivação");
     });
   }
   it("incêndio novo: os números do navegador (3,70 ha, R$ 7.065 de execução e R$ 13.511 de clima)", () => {
@@ -168,15 +168,25 @@ describe("E.3: incêndio sem nexo", () => {
 });
 
 describe("E.4: mineração com mercúrio não apurado", () => {
-  it("a contaminação fica em aberto com diligência, nunca R$ 0, e a faixa fica provisória", () => {
+  it("1.5.8, decisão do usuário: na extração de agregados sem garimpo, o mercúrio não apurado não se aplica e não segura a faixa 1", () => {
     const caso = mineracaoNovo();
     caso.agua.toxico = { resposta: "nao_apurado", evidencia: "" };
     const k = calcularMineracao(caso);
+    expect(k.parcelas.find((x) => x.id === "contaminacao")?.estado).toBe("nao_aplicavel");
+    expect(k.rito.faixa).toBe(1);
+    expect(k.rito.definitiva).toBe(true);
+  });
+  it("no garimpo, o mercúrio não apurado fica pendente de perícia, nunca R$ 0, e impede a faixa 1", () => {
+    const caso = mineracaoNovo();
+    caso.rito.agregadosCeuAberto = { resposta: "nao", evidencia: "hipotético" };
+    caso.rito.garimpo = { resposta: "sim", evidencia: "hipotético" };
+    caso.rito.beneficiamentoDocumentado = { resposta: "sim", evidencia: "hipotético" };
+    caso.agua.toxico = { resposta: "nao_apurado", evidencia: "" };
+    const k = calcularMineracao(caso);
     const p = k.parcelas.find((x) => x.id === "contaminacao")!;
-    expect(p.estado).toBe("pendente_prova");
+    expect(p.estado).toBe("exige_pericia");
     expect(p.valor).toBeNull();
-    expect(p.diligencia).not.toBe("");
-    expect(k.rito.definitiva).toBe(false);
+    expect(k.rito.faixaMinima).toBeGreaterThan(1);
     expect(pendenciasDoModulo(caso, k).some((l) => l.startsWith("Contaminação ou rejeitos"))).toBe(true);
   });
   it("com mercúrio \"sim\", exige perícia e a faixa é 3", () => {
@@ -225,9 +235,9 @@ describe("Ficha, rosto e esquemas", () => {
       expect(s).not.toMatch(/margem|Quadro A13/i);
     }
   });
-  it("esquemas 10, com município e alternativa; caso de esquema 9 migra", () => {
-    expect(VERSAO_ESQUEMA_INCENDIO).toBe(10);
-    expect(VERSAO_ESQUEMA_MINERACAO).toBe(10);
+  it("esquemas 11 (1.5.8), com município e alternativa; caso de esquema 9 migra", () => {
+    expect(VERSAO_ESQUEMA_INCENDIO).toBe(11);
+    expect(VERSAO_ESQUEMA_MINERACAO).toBe(11);
     for (const c of [exemploIncendioNT027(), exemploMineracaoNT028()]) {
       const velho = JSON.parse(JSON.stringify(c)) as Record<string, unknown>;
       delete velho.municipio;
@@ -235,7 +245,7 @@ describe("Ficha, rosto e esquemas", () => {
       velho.schemaVersion = 9;
       const ida = importarQualquer(JSON.stringify({ aplicativo: "calculadora-caoma-dano-ambiental", schemaVersion: 9, caso: velho }));
       const novo = ida.caso as CasoIncendio | CasoMineracao;
-      expect(novo.schemaVersion).toBe(10);
+      expect(novo.schemaVersion).toBe(11);
       expect(novo.municipio).toBeNull();
       expect(novo.alternativaEscolhida).toBe("");
     }

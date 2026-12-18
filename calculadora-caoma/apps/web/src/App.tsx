@@ -108,7 +108,7 @@ const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
     agrega: { enquadrar: ["rito"], seis: ["onde", "quando", "perda", "recuperar", "compensacao", "clima", "proveito", "conferencia"], proposta: ["resultado"] },
   },
   passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
-  preparar: (c) => { const T = tabelasDeHoje(); return c.modo === "triagem" ? aplicarPadroesDasNotas(c, T) : carregarAtualizacao(carregarQuadroA5(c, T), c.marcos.t0, T.series, c.proveito.rendaPorHaAno.dataBase); },
+  preparar: (c) => { const T = tabelasDeHoje(); return c.modo === "triagem" ? aplicarPadroesDasNotas(c, T) : carregarAtualizacao(carregarQuadroA5(c, T), c.marcos.t0, T.series, c.proveito.rendaPorHaAno.dataBase, undefined, c.proveito.dataRealizacao); },
   padroes: (c) => aplicarPadroesDasNotas(c, tabelasDeHoje()),
   calcular: (c) => {
     const calculo = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
@@ -191,7 +191,7 @@ function situacao(avisos: Aviso[], passo: string): "falta" | "atencao" | "ok" {
   return "ok";
 }
 
-const TEXTO_SITUACAO = { falta: "falta preencher", atencao: "há avisos", ok: "sem pendências" } as const;
+const TEXTO_SITUACAO = { falta: "falta preencher", atencao: "há avisos", ok: "nenhum campo obrigatório em aberto" } as const;
 
 /** Lista dos passos com a situação de cada um: no trilho da tela larga e no menu "Ver todos os passos" do celular. */
 function ListaPassos({ passos, avisos, casoId, atual, situacao: sit, className }: { passos: { id: string; curto: string; depois?: boolean }[]; avisos: Aviso[]; casoId: string; atual: string; situacao: typeof situacao; className?: string }): ReactNode {
@@ -313,7 +313,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
               <summary>Ver todos os passos</summary>
               {menu("")}
               <p className="trilho-legenda">
-                <span className="marca ok" aria-hidden="true" /> sem pendência
+                <span className="marca ok" aria-hidden="true" /> nenhum campo obrigatório em aberto
                 <span className="marca atencao" aria-hidden="true" /> com aviso
                 <span className="marca falta" aria-hidden="true" /> falta preencher
               </p>
@@ -321,7 +321,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
           </div>
           <div className="trilho-largo">{menu("largo")}</div>
           <p className="trilho-legenda trilho-largo">
-            <span className="marca ok" aria-hidden="true" /> sem pendência
+            <span className="marca ok" aria-hidden="true" /> nenhum campo obrigatório em aberto
             <span className="marca atencao" aria-hidden="true" /> com aviso
             <span className="marca falta" aria-hidden="true" /> falta preencher
           </p>

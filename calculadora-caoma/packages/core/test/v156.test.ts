@@ -26,6 +26,7 @@ import {
   hectares,
   reais,
   type Caso,
+  VERSAO_ESQUEMA,
 } from "../src/index";
 import { CASO6, casoExpresso, divergencias, META, r0, T, txt } from "./apoio-coerencia";
 
@@ -144,7 +145,7 @@ describe("A: linha do isolamento só com o início da recuperação comprovado (
   it("o botão em bloco não responde à pergunta, e o arquivo guarda a resposta (esquema 13)", () => {
     const c = casoExpresso({ ...CASO6, inicio: "nao" });
     const volta = importarCaso(exportarCaso(c)).caso;
-    expect(volta.schemaVersion).toBe(13);
+    expect(volta.schemaVersion).toBe(VERSAO_ESQUEMA);
     expect(volta.pacote.isolamento.inicioRecuperacao).toEqual({ resposta: "nao", evidencia: "vistoria hipotética" });
     const antigo = JSON.parse(exportarCaso(c));
     delete antigo.caso.pacote.isolamento.inicioRecuperacao;

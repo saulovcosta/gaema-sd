@@ -23,15 +23,17 @@ import {
   type Resposta,
   type ResultadoAtribuicao,
   type ResultadoRito,
+  ERRO_RECUPERACAO_DINHEIRO,
+  fontePrecoDoModulo,
 } from "./comum";
 import { FATOR_C_PARA_CO2 } from "./constantes";
-import { anosEntre, dataValida } from "./datas";
+import { anosEntre, dataBR, dataValida } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
 import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, type EstadoProveito, type Confianca } from "./incendio";
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 10 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 11 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -119,7 +121,11 @@ export interface CasoMineracao {
   alternativaEscolhida: string;
   datas: { inicioLavra: DataISO | null; fonteInicio: string; acordo: DataISO | null; tipoT1: "acordo" | "ajuizamento"; fonteAcordo: string };
   /** D: anos entre o acordo e a conclusão da reconformação com a implantação da revegetação. */
-  reconformacao: { DAnos: number | null; fonte: string };
+  /**
+   * Versão 1.5.8: a data prevista de conclusão da reconformação calcula D (anos do acordo até ela). Sem a data, vale
+   * D informado em anos (arquivos antigos e exemplo da NT 028).
+   */
+  reconformacao: { DAnos: number | null; dataConclusao?: string | null; fonte: string };
   atividade: { descricao: string; licenca: Circunstancia; tituloMinerario: Circunstancia; condicaoInfringida: string; substancia: "agregados" | "ouro" | "outra" | null };
   componentes: ComponenteLavra[];
   linhas: LinhaPerda[];
@@ -143,6 +149,8 @@ export interface CasoMineracao {
   };
   proveito: {
     estado: EstadoProveito;
+    /** Data em que o proveito se realizou (versão 1.5.8): início dos juros. Vazia: a data do início da lavra. */
+    dataRealizacao?: string | null;
     medida: "lucro_venda" | "custos_evitados" | null;
     volumeVendidoProvado: Circunstancia;
     origemPreco: "nota_venda" | "preco_oficial" | null;
@@ -228,7 +236,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     municipio: null,
     alternativaEscolhida: "",
     datas: { inicioLavra: null, fonteInicio: "", acordo: null, tipoT1: "acordo", fonteAcordo: "" },
-    reconformacao: { DAnos: null, fonte: "" },
+    reconformacao: { DAnos: null, dataConclusao: null, fonte: "" },
     atividade: { descricao: "", licenca: c(), tituloMinerario: c(), condicaoInfringida: "", substancia: null },
     componentes: [componenteVazio("c1", "cava")],
     linhas: [linhaVazia("l1", "c1", "cava")],
@@ -286,7 +294,7 @@ export function exemploMineracaoNT028(): CasoMineracao {
   const nao = (e: string): Circunstancia => circunstancia("nao", e);
   caso.identificacao = { procedimento: "EXEMPLO NT 028 (hipotético)", poligono: "P-01", versaoCalculo: "1", observacoes: "Exemplo da seção 6 da NT 028/2026, com valores hipotéticos. As datas são do aplicativo (dois anos de lavra até o acordo)." };
   caso.datas = { inicioLavra: "2024-09-01", fonteInicio: "Data hipotética do aplicativo", acordo: "2026-09-01", tipoT1: "acordo", fonteAcordo: "Data hipotética do aplicativo" };
-  caso.reconformacao = { DAnos: 0, fonte: "NT 028/2026, seção 6: reconformação logo após o acordo (D = 0)" };
+  caso.reconformacao = { DAnos: 0, dataConclusao: null, fonte: "NT 028/2026, seção 6: reconformação logo após o acordo (D = 0)" };
   caso.atividade = { descricao: "Cascalheira aberta sem licença, cava de 1,5 m de profundidade média (exemplo)", licenca: nao("Sem licença (exemplo)"), tituloMinerario: nao("Exemplo hipotético"), condicaoInfringida: "Lavra sem licença", substancia: "agregados" };
   caso.componentes = [{ id: "c1", tipo: "cava", nome: "Cava da cascalheira", areaHa: 2, vegetacaoSuprimidaHa: 2, fonte: HIP }];
   caso.linhas = [{ id: "l1", componenteId: "c1", atributo: "Serviços da vegetação e do solo (exemplo)", d: 1, T: 20, r: 0.3, peso: null, inicioLavra: null, confianca: "media", fonte: HIP }];
@@ -352,7 +360,8 @@ export function aplicarReferenciasMineracao(caso: CasoMineracao, tabelas: Tabela
   }
   const preco = parametroDaTabela(tabelas.preco, "preco_minimo_usd");
   if (c.clima.preco.valor === null && preco) c.clima.preco = preco;
-  carregarAtualizacao(c, c.datas.inicioLavra, tabelas.series, (c.proveito.medida === "custos_evitados" ? c.proveito.custosEvitados : c.proveito.precoPorM3).dataBase);
+  c.clima.preco = fontePrecoDoModulo(c.clima.preco, "NT 028/2026, seção 3.6");
+  carregarAtualizacao(c, c.datas.inicioLavra, tabelas.series, (c.proveito.medida === "custos_evitados" ? c.proveito.custosEvitados : c.proveito.precoPorM3).dataBase, undefined, c.proveito.dataRealizacao);
   return c;
 }
 
@@ -439,8 +448,24 @@ function areaDegradada(caso: CasoMineracao): number | null {
   return soma(caso.componentes.map((c) => c.areaHa ?? 0));
 }
 
+/** Texto do mercúrio quando a pergunta não se aplica (decisão do usuário na versão 1.5.8). */
+export const TOXICO_NAO_SE_APLICA = "não se aplica (extração de agregados, sem garimpo)";
+
+/**
+ * Mercúrio ou outro tóxico (versão 1.5.8, decisão do usuário): na extração de agregados em terra firme sem garimpo,
+ * "não apurado" vale "não se aplica" e não segura a faixa 1; no garimpo, "não apurado" fica pendente de perícia e
+ * impede a faixa 1. A resposta "sim" vale sempre.
+ */
+export function toxicoEfetivo(caso: CasoMineracao): { resposta: Resposta; evidencia: string; naoSeAplica: boolean; garimpoSemApurar: boolean } {
+  const t = caso.agua.toxico;
+  const agregadosSemGarimpo = caso.rito.agregadosCeuAberto.resposta === "sim" && caso.rito.garimpo.resposta === "nao";
+  if (t.resposta === "nao_apurado" && agregadosSemGarimpo) return { resposta: "nao", evidencia: TOXICO_NAO_SE_APLICA, naoSeAplica: true, garimpoSemApurar: false };
+  return { resposta: t.resposta, evidencia: t.evidencia, naoSeAplica: false, garimpoSemApurar: t.resposta === "nao_apurado" && caso.rito.garimpo.resposta === "sim" };
+}
+
 export function ritoMineracao(caso: CasoMineracao): ResultadoRito {
   const r = caso.rito;
+  const tox = toxicoEfetivo(caso);
   const area = areaDegradada(caso);
   const acima2: { resposta: Resposta; evidencia: string } = { resposta: limiteTres(area, 2, ">"), evidencia: area === null ? "" : `Soma dos componentes: ${hectares(area)}.` };
   const garimpoDesconhecido: { resposta: Resposta; evidencia: string } = {
@@ -450,7 +475,8 @@ export function ritoMineracao(caso: CasoMineracao): ResultadoRito {
   const crit = (id: string, pergunta: string, x: { resposta: Resposta; evidencia: string }, seSim: 1 | 2 | 3, seNao: 1 | 2 | 3, diligencia: string): CriterioFaixa => ({ id, pergunta, resposta: x.resposta, evidencia: x.evidencia, seSim, seNao, diligencia, fonte: S.rito });
   return enquadrar(
     [
-      crit("toxico", "Há indício de mercúrio, cianeto ou outro produto tóxico?", caso.agua.toxico, 3, 1, "Triagem documentada do método de beneficiamento e, havendo indício, perícia."),
+      crit("toxico", "Há indício de mercúrio, cianeto ou outro produto tóxico?", { resposta: tox.resposta, evidencia: tox.evidencia }, 3, 1, "Triagem documentada do método de beneficiamento e, havendo indício, perícia."),
+      crit("garimpo_mercurio", "No garimpo, o uso de mercúrio ou de outro tóxico ficou sem apurar?", { resposta: tox.garimpoSemApurar ? "sim" : "nao", evidencia: tox.garimpoSemApurar ? "Garimpo com mercúrio não apurado: pendente de perícia." : "" }, 2, 1, "Perícia do método de beneficiamento e dos meios atingidos."),
       crit("rejeitos", "Há barragem ou bacia de rejeitos?", caso.agua.rejeitos, 3, 1, "Vistoria e consulta ao cadastro de barragens."),
       crit("contaminacao", "Há contaminação de água ou de solo?", caso.agua.contaminacao, 3, 1, "Avaliação especializada, com coleta."),
       crit("uc", "A lavra está em unidade de conservação?", r.uc, 3, 1, "Cruzar o polígono com os limites das unidades de conservação."),
@@ -528,13 +554,25 @@ export function atribuicaoMineracao(caso: CasoMineracao): ResultadoAtribuicao {
   return res;
 }
 
+/** D: anos do acordo à conclusão prevista da reconformação (pela data, quando houver), nunca negativo. */
+export function prazoReconformacao(caso: CasoMineracao): number | null {
+  const r = caso.reconformacao;
+  if (dataValida(r.dataConclusao) && dataValida(caso.datas.acordo)) {
+    const a = anosEntre(caso.datas.acordo, r.dataConclusao);
+    return a === null ? r.DAnos : Math.max(0, a);
+  }
+  return r.DAnos;
+}
+
 export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const L = new Registro();
 
   // Datas e espera
   if (!dataValida(caso.datas.inicioLavra)) L.erro("lavra", "data.inicio", "Informe a data do início da lavra.", S.perda);
   if (!dataValida(caso.datas.acordo)) L.erro("lavra", "data.acordo", "Informe a data do acordo ou do ajuizamento.", S.perda);
-  const D = caso.reconformacao.DAnos;
+  const D = prazoReconformacao(caso);
+  if (dataValida(caso.reconformacao.dataConclusao) && dataValida(caso.datas.acordo) && (anosEntre(caso.datas.acordo, caso.reconformacao.dataConclusao) ?? 0) < 0)
+    L.erro("perda", "D.data", "A conclusão prevista da reconformação não pode ser anterior ao acordo. Se a reconformação ocorre logo após o acordo, use a data do acordo.", S.perda);
   if (D === null) L.erro("perda", "D", "Informe o prazo D entre o acordo e a conclusão da reconformação com a implantação da revegetação (zero se for logo após o acordo).", S.perda);
   else if (D < 0) L.erro("perda", "D.negativo", "O prazo D não pode ser negativo.", S.perda);
   else if (vazio(caso.reconformacao.fonte)) L.aviso("perda", "D.fonte", "Informe a fonte do prazo D (cronograma do plano de recuperação).", S.perda);
@@ -595,7 +633,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       ent("A", hectares(A), comp.fonte),
       ent("d", porcento(l.d, 1), l.fonte),
       ent("t (anos da lavra ao acordo)", numCurto(t, 3), caso.datas.fonteInicio),
-      ent("D (anos do acordo ao fim da reconformação)", numCurto(D, 2), caso.reconformacao.fonte),
+      ent("D (anos do acordo ao fim da reconformação)", dataValida(caso.reconformacao.dataConclusao) ? `${numCurto(D, 2)} (do acordo à conclusão prevista em ${dataBR(caso.reconformacao.dataConclusao)})` : numCurto(D, 2), caso.reconformacao.fonte),
       ent("T", `${numCurto(l.T, 2)} anos`, l.fonte),
       ent("r", porcento(l.r, 1), l.fonte),
     ];
@@ -697,7 +735,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   }
 
   // Recuperação pelo plano
-  if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", "A recuperação da área atingida não se cumpre em dinheiro, em nenhuma faixa. Só a compensação e a parcela climática podem ser pagas em dinheiro. Desmarque a opção e informe a recuperação em espécie.");
+  if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", ERRO_RECUPERACAO_DINHEIRO);
   let recuperacao: Numero | null = null;
   const orc = caso.recuperacao.orcamentoTotal;
   const orcHa = caso.recuperacao.orcamentoPorHa;
@@ -794,7 +832,8 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const ag = caso.agua;
   if (ag.atingida.resposta === "sim" && ag.fichas.length === 0) L.aviso("agua", "agua.fichas", "Houve dano a curso d’água: preencha a ficha por trecho e atributo.", S.agua);
   for (const f of ag.fichas) if (vazio(f.trecho)) L.aviso("agua", `agua.${f.id}`, "Ficha hídrica sem identificação do trecho.", S.agua);
-  const contam = [ag.toxico.resposta, ag.rejeitos.resposta, ag.contaminacao.resposta];
+  const tox = toxicoEfetivo(caso);
+  const contam = [tox.garimpoSemApurar ? "sim" : tox.resposta, ag.rejeitos.resposta, ag.contaminacao.resposta];
 
   // União
   const alertaUniao: string[] = [];
@@ -840,11 +879,11 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   P({
     id: "proveito",
     nome: "Proveito econômico ilícito",
-    estado: exigivel ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "zero_comprovado") : "pendente_prova",
+    estado: exigivel ? "quantificada" : pv.estado === "inexistente" ? (vazio(pv.prova) ? "pendente_prova" : "sem_indicio") : "pendente_prova",
     valor: exigivel,
     natureza: "dinheiro",
-    motivo: exigivel ? "Vantagem provada; a restituição à União pelo mesmo objeto fica guardada à parte." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Inexistência declarada sem prova." : "Inexistência comprovada.") : "Sem prova da vantagem, a parcela fica não quantificada e não se presume.",
-    diligencia: exigivel ? "" : "Provar volume vendido, preço e custos, ou os custos evitados (quesito j do Anexo I).",
+    motivo: exigivel ? "Vantagem provada; a restituição à União pelo mesmo objeto fica guardada à parte." : pv.estado === "inexistente" ? (vazio(pv.prova) ? "Informado que não há indício de vantagem, sem a fonte." : `Sem indício de vantagem econômica (${pv.prova}). Fica fora da conta, sem quitação.`) : "Sem prova da vantagem, a parcela fica não quantificada e não se presume.",
+    diligencia: exigivel || (pv.estado === "inexistente" && !vazio(pv.prova)) ? "" : "Provar volume vendido, preço e custos, ou os custos evitados (quesito j do Anexo I).",
     secao: S.proveito,
   });
   const dm = caso.danoMoral;
@@ -853,7 +892,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const afast = avaliarAfastamento(dm.afastamento, false);
   for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("dano_moral", "dm.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.danoMoral);
   const dmOk = afast.estado !== "afastado" && dm.valorArbitrado !== null && !crit.some(vazio);
-  P({ id: "dano_moral", nome: "Dano moral coletivo", estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "pendente_prova", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "dinheiro", motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dmOk ? "Arbitrado com motivação própria. Soma-se ao desembolso." : "A arbitrar, com motivação.", diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
+  P({ id: "dano_moral", nome: "Dano moral coletivo", estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "a_arbitrar", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "dinheiro", motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dmOk ? "Arbitrado com motivação própria. Soma-se ao desembolso." : "A arbitrar, com motivação.", diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
 
   if (caso.multaInformada !== null) L.info("resultado", "multa", `Multa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não abate a reparação nem serve de teto ou de piso.`, S.multa);
 
