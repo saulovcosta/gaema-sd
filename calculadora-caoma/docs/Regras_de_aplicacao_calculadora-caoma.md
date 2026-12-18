@@ -202,6 +202,14 @@ No compromisso, o dano moral coletivo vale na data do arbitramento e corrige-se 
 
 Fonte: Súmulas 54 e 362 do STJ; STJ, Tema Repetitivo 440, REsp 1.114.398/PR, Segunda Seção, julgado em 08/02/2012; STJ, AgInt no REsp 1.990.643/PR, Primeira Turma, rel. Min. Sérgio Kukina, julgado em 22/11/2022, dano moral coletivo em ação civil pública ambiental; NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, seção 2.
 
+## Isolamento comprovado e pacote da faixa 1
+
+Módulos: desmatamento (NT 026/2026).
+
+Com o isolamento comprovado antes do acordo, a recuperação conta-se dessa data em toda a memória. A perda vai com o déficit inicial até o isolamento e segue a trajetória pactuada daí em diante. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. A contabilidade detalhada fica como conferência, com a data-base no isolamento, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.
+
+Fonte: NT 026/2026, seções 5.1, 5.3, 5.7 e 8.2, e Quadros A5, A7 e A12.
+
 ## Câmbio
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).

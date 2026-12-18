@@ -265,7 +265,7 @@ try {
   conferir("configuração mais onerosa: R$ 464.370", textoResultado.includes("R$ 464.370"));
   conferir("valor em destaque é o que se paga em dinheiro: R$ 9.000 no 1º cenário", cen.conta_duas_areas?.pecunia === "R$ 9.000", JSON.stringify(cen.conta_duas_areas));
   const resumo = await page.locator("[data-resumo]").allInnerTexts();
-  conferir("resumo em poucas palavras com cinco itens", resumo.length === 5 && resumo.join(" ").includes("5,03 ha") && resumo.join(" ").includes("R$ 9.000"), resumo.join(" | ").slice(0, 200));
+  conferir("resumo em poucas palavras com cinco itens (5,00 ha do Quadro A5, versão 1.5.5)", resumo.length === 5 && resumo.join(" ").includes("5,00 ha") && resumo.join(" ").includes("R$ 9.000"), resumo.join(" | ").slice(0, 200));
   conferir("figura da perda ao longo do tempo desenhada", (await page.locator(".figura svg .fig-linha").count()) === 1);
   await page.locator(".figura-quadro").focus();
   await page.keyboard.press("End");

@@ -130,4 +130,4 @@ export function normalizarReducao(x: unknown): ReducaoMotivada {
  * Frase da correção e dos juros do dano moral coletivo (NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, seção 2): no compromisso, valor presente corrigido desde o arbitramento; na ação, também juros desde o evento.
  */
 export const FRASE_CORRECAO_DMC =
-  "No compromisso, o dano moral coletivo é arbitrado em valor presente e corrigido desde o arbitramento (Súmula 362 do STJ). A mora só corre sobre parcela vencida e não paga. Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440).";
+  "No compromisso, o dano moral coletivo é arbitrado em valor presente e corrigido desde o arbitramento (Súmula 362 do STJ). A mora só corre sobre parcela vencida e não paga. Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR).";

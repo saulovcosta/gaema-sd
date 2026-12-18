@@ -24,6 +24,7 @@ import {
   trajetoriaSimples,
   valorFormatado,
   FRASE_CORRECAO_DMC,
+  maisDmcAArbitrar,
 } from "@caoma/core";
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
 import { CamposAfastamentoDmc, CampoRecuperacaoEmDinheiro } from "./comum-ui";
@@ -608,8 +609,8 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
             { rotulo: "Clima, a pagar em dinheiro", numero: c.climaDinheiro },
             { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.dinheiro, campo: "dinheiro" },
             { rotulo: "Subtotal antes do dano moral coletivo", numero: c.esforco, campo: "esforco" },
-            { rotulo: `Desembolso em dinheiro ${c.comDmc.dmc.com}`, numero: c.comDmc.dinheiroComDmc, classe: "total" as const, campo: "dinheiro-dmc", vazio: "falta arbitrar o dano moral coletivo" },
-            { rotulo: `Esforço total ${c.comDmc.dmc.com}`, numero: c.comDmc.esforcoComDmc, classe: "soma" as const, campo: "esforco-dmc", vazio: "falta arbitrar o dano moral coletivo" },
+            { rotulo: `Desembolso em dinheiro ${c.comDmc.dmc.com}`, numero: c.comDmc.dinheiroComDmc, classe: "total" as const, campo: "dinheiro-dmc", vazio: maisDmcAArbitrar(c.dinheiro.valor) },
+            { rotulo: `Esforço total ${c.comDmc.dmc.com}`, numero: c.comDmc.esforcoComDmc, classe: "soma" as const, campo: "esforco-dmc", vazio: maisDmcAArbitrar(c.esforco.valor) },
             { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.esforcoPorHa },
           ],
           notas: c.notas,

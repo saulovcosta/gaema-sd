@@ -2,7 +2,7 @@
  * Resultado do desmatamento em três camadas (versão 1.5.4, item E): "Para a reunião" em uma tela; a memória de cálculo
  * para os autos; a ficha interna, recolhida e em documento separado. Nada se esconde: cada parte abre em um clique.
  */
-import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
+import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Numero, Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
@@ -85,18 +85,22 @@ export function Resultado(props: PropsPasso): ReactNode {
               descricao: c.descricao,
               linhas: [
                 { rotulo: "Serviço executado pelo responsável (custo estimado)", numero: cen.fazer },
-                { rotulo: "Clima, a pagar em dinheiro", numero: c.saldoClimaReais, menor: `${Math.round(c.saldoClimaTCO2.valor).toLocaleString("pt-BR")} ${c.saldoClimaTCO2.unidade === "tCO2e" ? "tCO₂e" : "tCO₂"}` },
-                { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.pecunia, campo: "pecunia" },
-                { rotulo: "Subtotal antes do dano moral coletivo", numero: c.esforcoTotal, campo: "esforco" },
-                { rotulo: `Desembolso em dinheiro ${d.com}`, numero: comDmc(c.id)?.desembolso ?? null, classe: "total" as const, campo: "desembolso-dmc", vazio: "falta arbitrar o dano moral coletivo" },
-                { rotulo: `Esforço total ${d.com}`, numero: comDmc(c.id)?.esforco ?? null, classe: "soma" as const, campo: "esforco-dmc", vazio: "falta arbitrar o dano moral coletivo" },
-                { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.esforcoPorHa },
+                c.pendente
+                  ? { rotulo: "Clima, a pagar em dinheiro", numero: null, vazio: `pendente: ${c.pendente}` }
+                  : { rotulo: "Clima, a pagar em dinheiro", numero: c.saldoClimaReais, menor: `${Math.round(c.saldoClimaTCO2.valor).toLocaleString("pt-BR")} ${c.saldoClimaTCO2.unidade === "tCO2e" ? "tCO₂e" : "tCO₂"}` },
+                { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.pendente ? null : c.pecunia, campo: "pecunia", vazio: "pendente" },
+                { rotulo: "Subtotal antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoTotal, campo: "esforco", vazio: "pendente" },
+                { rotulo: `Desembolso em dinheiro ${d.com}`, numero: comDmc(c.id)?.desembolso ?? null, classe: "total" as const, campo: "desembolso-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.pecunia.valor) },
+                { rotulo: `Esforço total ${d.com}`, numero: comDmc(c.id)?.esforco ?? null, classe: "soma" as const, campo: "esforco-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.esforcoTotal.valor) },
+                { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoPorHa, vazio: "pendente" },
               ],
               notas: c.notas,
-              origem: [
-                { numero: c.pecunia, nome: "a pecúnia" },
-                { numero: c.esforcoTotal, nome: "o subtotal" },
-              ],
+              origem: c.pendente
+                ? []
+                : [
+                    { numero: c.pecunia, nome: "a pecúnia" },
+                    { numero: c.esforcoTotal, nome: "o subtotal" },
+                  ],
             }))}
           />
         ) : null}

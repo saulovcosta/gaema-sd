@@ -59,6 +59,11 @@ export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): React
             <span>Desembolso em dinheiro, {r.pagar.com}</span>
             <strong>{r.pagar.total ? reais(r.pagar.total.valor) : "não calculado"}</strong>
           </p>
+          {r.pagar.emDinheiro !== null ? (
+            <p className="ajuda" data-campo="em-dinheiro">
+              Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: <strong>{reais(r.pagar.emDinheiro)}</strong>.
+            </p>
+          ) : null}
           {ref ? (
             <p className="nota-lateral" data-aviso="arbitrar" role="note">
               Falta: {PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.

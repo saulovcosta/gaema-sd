@@ -2,7 +2,8 @@
  * D4: nenhuma parcela material recebe percentual de redução em nenhum caminho. A varredura procura, no código
  * do núcleo, multiplicação por fator menor que 1; só ficam as permitidas: a referência do dano moral coletivo
  * (Fi × (1 − r), com a trava de 0,65), a soma geométrica da contabilidade com desconto (fator de compensação),
- * a variação do quadro de sensibilidade e a margem do desenho do gráfico.
+ * a variação do quadro de sensibilidade, a margem do desenho do gráfico e a fração do estoque recomposta na
+ * conta de carbono prevista da faixa 1 (1 − déficit residual, premissa do Quadro A5), que mede crédito e não reduz parcela.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,7 @@ const DIR = fileURLToPath(new URL("../src/", import.meta.url));
 const SUSPEITO = /\(1 ?- ?[a-zA-Z_.]+\)|\* ?0\.[0-9]|\* ?\(1 ?-/;
 const PERMITIDOS: [string, string][] = [
   ["desmatamento.ts", "const ajuste = fi * (1 - rr);"],
+  ["desmatamento.ts", "Math.round((1 - r) * 1e6) / 1e6"],
   ["formulas.ts", "return Math.pow(q, n + 0.5) / (1 - q);"],
   ["sensibilidade.ts", "const menos = rodar(1 - v);"],
   ["trajetoria.ts", "Math.ceil(fim * 0.12)"],

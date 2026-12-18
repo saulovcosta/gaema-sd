@@ -6,7 +6,7 @@
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
 import { blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
-import type { CenarioComDmc } from "./dmcContas";
+import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
@@ -82,7 +82,7 @@ export function blocosEntradas(numeros: Numero[], legenda = "Entradas: fonte, da
   for (const n of numeros)
     for (const e of n.entradas) {
       if (jaMostrado?.(e.valor, e.fonte)) continue;
-      const fonte = `${e.fonte || "fonte não informada"}${e.tabela ? `; tabela ${e.tabela}` : ""}`;
+      const fonte = `${(e.fonte || "fonte não informada").replace(/\.\s*$/, "")}${e.tabela ? `; tabela ${e.tabela}` : ""}`;
       // Data-base só em valor em reais.
       const item = /R\$/.test(e.valor) ? `${e.nome} = ${e.valor} (data-base: ${e.dataBase ? dataBR(e.dataBase) : "não informada"})` : `${e.nome} = ${e.valor}`;
       if (!grupos.has(fonte)) grupos.set(fonte, new Set());
@@ -185,8 +185,8 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
         c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado",
         reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""),
         `${reais(c.esforco.valor)}${c.esforcoPorHa ? ` (${reais(c.esforcoPorHa.valor)} por hectare)` : ""}`,
-        c.comDmc.dinheiroComDmc ? reais(c.comDmc.dinheiroComDmc.valor) : "falta arbitrar o dano moral coletivo",
-        c.comDmc.esforcoComDmc ? reais(c.comDmc.esforcoComDmc.valor) : "falta arbitrar o dano moral coletivo",
+        c.comDmc.dinheiroComDmc ? reais(c.comDmc.dinheiroComDmc.valor) : maisDmcAArbitrar(c.dinheiro.valor),
+        c.comDmc.esforcoComDmc ? reais(c.comDmc.esforcoComDmc.valor) : maisDmcAArbitrar(c.esforco.valor),
         c.notas.join(" ") || "nenhuma",
       ]),
     ),

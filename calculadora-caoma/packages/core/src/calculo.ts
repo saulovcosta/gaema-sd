@@ -9,6 +9,7 @@ import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecn
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
+import { carbonoPrevisto, DILIGENCIA_FIXACAO, FONTE_CARBONO_PACOTE, pacoteA5 } from "./desmatamento";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
 import {
   areaExigida,
@@ -34,6 +35,7 @@ import {
 } from "./formulas";
 import type {
   AreaCarbono,
+  DataISO,
   Calculo,
   Caso,
   Cenario,
@@ -212,9 +214,13 @@ function condicoesDoCredito(
   area: AreaCarbono,
   tipo: "projeto" | "area_recuperada",
   caso: Caso,
+  pacote = false,
 ): { atendidas: boolean; motivos: string[] } {
   const motivos: string[] = [];
-  if (!area.declaracaoNaoComercializacao) {
+  // Faixa 1: proteção permanente e declaração são obrigações do termo do pacote (NT 026/2026, seção 5.1). Só o campo em
+  // branco segue o pacote; "nenhum" informado pelo técnico continua sem crédito.
+  const doPacote = pacote && area.regimeProtecao === null;
+  if (!area.declaracaoNaoComercializacao && !doPacote) {
     motivos.push(
       `${tipo === "projeto" ? "Projeto de compensação" : "Área recuperada"}: falta a declaração de que as toneladas não serão vendidas como crédito de carbono nem usadas em outro compromisso. Sem ela, nenhum crédito é aceito.`,
     );
@@ -228,11 +234,11 @@ function condicoesDoCredito(
     if (caso.compensacao.permanencia !== "permanente") {
       motivos.push("O projeto é garantido por apenas 30 anos. O crédito do projeto exige permanência.");
     }
-    if (area.regimeProtecao === null || area.regimeProtecao === "nenhum") {
+    if ((area.regimeProtecao === null && !doPacote) || area.regimeProtecao === "nenhum") {
       motivos.push("O projeto não tem instrumento de proteção permanente indicado (servidão ambiental averbada ou equivalente).");
     }
   } else {
-    if (area.regimeProtecao === null || area.regimeProtecao === "nenhum") {
+    if ((area.regimeProtecao === null && !doPacote) || area.regimeProtecao === "nenhum") {
       motivos.push(
         "A área recuperada não está sob proteção permanente (reserva legal, área de preservação permanente ou servidão averbada). Sem ela, o crédito vale zero: credita-se apenas o projeto.",
       );
@@ -251,6 +257,10 @@ function condicoesDoCredito(
   }
   return { atendidas: motivos.length === 0, motivos };
 }
+
+/** Frase da conferência do pacote na memória (versão 1.5.5). */
+export const TEXTO_CONFERENCIA_PACOTE =
+  "O pacote da faixa 1 usa o fator do Quadro A5 para a linha do isolamento comprovado e a coluna pactuada (NT 026/2026, seções 5.1 e 8.2); a conta abaixo mostra de onde vem o fator.";
 
 export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo {
   const L = new Leitor(caso);
@@ -437,6 +447,26 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     }
   }
 
+  // Faixa 1 (e faixa 2 pré-precificada): o isolamento comprovado do pacote marca o início da recuperação na memória
+  // inteira (NT 026/2026, seção 5.3, e seção 8.2). Sem vistoria no acordo, o déficit do intervalo segue a trajetória
+  // pactuada do Quadro A5, de d a r no prazo da recuperação pactuada (versão 1.5.5).
+  const pa5 = caso.evento === "supressao" ? pacoteA5(caso) : null;
+  let isolamentoDoPacote = false;
+  if (!antecipado && ia.data === null && ia.deficitNoAcordo === null && vazio(ia.prova) && pa5?.tabelado && pa5.anosAteIsolamento !== null && td !== null && d !== null && r !== null && tR !== null && tR > 0 && espera === 0 && caso.perda.intervalosPassados.length === 0) {
+    const s = pa5.anosAteIsolamento;
+    if (s < td - 1e-9) {
+      const decorrido = Math.min(td - s, tR);
+      antecipado = { s, dAc: d - ((d - r) * decorrido) / tR };
+      isolamentoDoPacote = true;
+      L.info(
+        "perda",
+        "isolamento.pacote",
+        `Recuperação contada do isolamento comprovado (${dataBR(pa5.dataIsolamento)}): a perda vai com déficit de ${porcento(d)} até o isolamento e segue a trajetória pactuada de ${numCurto(tR, 2)} anos daí em diante.`,
+        "NT 026/2026, seção 5.3",
+      );
+    }
+  }
+
   // Autorização válida posterior (NT 026/2026, seção 5.2): na parte coberta, a perda passada vai até a
   // autorização e a futura deixa de correr.
   const au = caso.autorizacaoPosterior ?? { data: null, areaCobertaHa: null, conferida: { resposta: "nao_apurado", evidencia: "" }, documento: "" };
@@ -486,13 +516,19 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   const intervalosEf: Intervalo[] | null = intervalos
     ? intervalos
     : antecipado && td !== null && d !== null
-      ? [
-          ...(antecipado.s > 1e-9 ? [{ anos: antecipado.s, deficitMedio: d }] : []),
-          ...(td - antecipado.s > 1e-9 ? [{ anos: td - antecipado.s, deficitMedio: (d + antecipado.dAc) / 2 }] : []),
-        ]
+      ? isolamentoDoPacote && r !== null && tR !== null && td - antecipado.s > tR
+        ? [
+            ...(antecipado.s > 1e-9 ? [{ anos: antecipado.s, deficitMedio: d }] : []),
+            { anos: tR, deficitMedio: (d + r) / 2 },
+            { anos: td - antecipado.s - tR, deficitMedio: r },
+          ]
+        : [
+            ...(antecipado.s > 1e-9 ? [{ anos: antecipado.s, deficitMedio: d }] : []),
+            ...(td - antecipado.s > 1e-9 ? [{ anos: td - antecipado.s, deficitMedio: (d + antecipado.dAc) / 2 }] : []),
+          ]
       : null;
   const dFut = antecipado ? antecipado.dAc : d;
-  const tRFut = antecipado && tR !== null && td !== null ? tR - (td - antecipado.s) : tR;
+  const tRFut = antecipado && tR !== null && td !== null ? Math.max(0, tR - (td - antecipado.s)) : tR;
 
   let perda: ResultadoPerda | null = null;
   if (A !== null && d !== null && r !== null && tR !== null && td !== null && (caso.perda.intervalosPassados.length === 0 || intervalos)) {
@@ -531,9 +567,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
           "ha-ano",
           "A × d × (tI − tE) + A × (d + dObs)/2 × (tA − tI)",
           `${numCurto(AR)} × ${numCurto(d)} × ${numCurto(antecipado.s, 2)} + ${numCurto(AR)} × (${numCurto(d)} + ${numCurto(antecipado.dAc)})/2 × ${numCurto(td - antecipado.s, 2)}`,
-          [entArea, entD, entTd, ent("Início comprovado da recuperação (tI)", dataBR(ia.data), ia.prova), ent("Déficit observado no acordo (dObs)", porcento(antecipado.dAc), ia.prova)],
+          isolamentoDoPacote
+            ? [entArea, entD, entTd, ent("Isolamento comprovado (tI)", dataBR(pa5?.dataIsolamento ?? null), caso.pacote?.isolamento.prova ?? ""), ent("Déficit no acordo pela trajetória pactuada (dObs)", porcento(antecipado.dAc), `de ${porcento(d)} a ${porcento(r)} em ${numCurto(tR, 2)} anos, contados do isolamento (NT 026/2026, Quadro A5)`)]
+            : [entArea, entD, entTd, ent("Início comprovado da recuperação (tI)", dataBR(ia.data), ia.prova), ent("Déficit observado no acordo (dObs)", porcento(antecipado.dAc), ia.prova)],
           SECOES.perda,
-          "Recuperação iniciada e comprovada antes do acordo: a perda do intervalo segue a trajetória observada (NT 026/2026, seção 4).",
+          isolamentoDoPacote
+            ? "Isolamento comprovado antes do acordo: a recuperação conta-se dessa data e a perda do intervalo segue a trajetória (NT 026/2026, seção 5.3)."
+            : "Recuperação iniciada e comprovada antes do acordo: a perda do intervalo segue a trajetória observada (NT 026/2026, seção 4).",
         )
       : intervalos
       ? numero(
@@ -564,13 +604,19 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       "Perda interina futura (estimada)",
       vFutura,
       "ha-ano",
-      espera > 0 ? "A × [d × D + (d − r) × Tr/2 + r × Tr]" : "A × (d + r)/2 × Tr, que é a fórmula da nota com espera zero: A × [d × D + (d − r) × Tr/2 + r × Tr]",
-      espera > 0
+      antecipado
+        ? "A × (dObs + r)/2 × [Tr − (tA − tI)]: o restante da trajetória, contada do início da recuperação"
+        : espera > 0 ? "A × [d × D + (d − r) × Tr/2 + r × Tr]" : "A × (d + r)/2 × Tr, que é a fórmula da nota com espera zero: A × [d × D + (d − r) × Tr/2 + r × Tr]",
+      antecipado && td !== null
+        ? `${numCurto(AR)} × (${numCurto(dFut as number, 3)} + ${numCurto(r)})/2 × (${numCurto(tR, 2)} − ${numCurto(td - antecipado.s, 2)})`
+        : espera > 0
         ? `${numCurto(A)} × [${numCurto(d)} × ${numCurto(espera, 2)} + ${numCurto(d - r)} × ${numCurto(tR, 2)}/2 + ${numCurto(r)} × ${numCurto(tR, 2)}]`
         : `${numCurto(A)} × (${numCurto(d)} + ${numCurto(r)})/2 × ${numCurto(tR, 2)}`,
       espera > 0 ? [entArea, entD, entR, entEspera, entTR] : [entArea, entD, entR, entTR],
       SECOES.perda,
-      "Estimativa pela trajetória pactuada ou de referência; sujeita a revisão nos marcos de verificação.",
+      antecipado
+        ? "Estimativa pela trajetória pactuada, contada do início da recuperação; sujeita a revisão nos marcos de verificação."
+        : "Estimativa pela trajetória pactuada ou de referência; sujeita a revisão nos marcos de verificação.",
     );
     const total = numero(
       "perda.total",
@@ -630,7 +676,17 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         );
       }
     }
-    perda = { td: nTd, passada, futura, total, residualHaEquivalente, referencia, diferencaReferencia };
+    const dataInicio = isolamentoDoPacote ? pa5?.dataIsolamento ?? null : ia.data;
+    perda = {
+      td: nTd,
+      passada,
+      futura,
+      total,
+      residualHaEquivalente,
+      referencia,
+      diferencaReferencia,
+      ...(antecipado && dataInicio ? { inicio: { data: dataInicio as DataISO, anosAteInicio: antecipado.s, deficitNoAcordo: antecipado.dAc, origem: isolamentoDoPacote ? ("isolamento" as const) : ("informado" as const) } } : {}),
+    };
   }
 
   // ------------------------------------------------------------------ Passo 4: como recuperar
@@ -709,7 +765,14 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   let compensacao: ResultadoCompensacao | null = null;
   if (perda && A !== null && d !== null && r !== null && tR !== null && td !== null && g !== null && tp !== null) {
-    const base = { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) };
+    // Isolamento do pacote: a conferência do fator segue as premissas do Quadro A5, com a recuperação contada do
+    // isolamento e a data-base nele (NT 026/2026, seções 5.3 e 8.2). A soma dos hectares-ano é a mesma da perda acima.
+    const tdConta = isolamentoDoPacote && antecipado ? antecipado.s : td;
+    const dataBaseConta = isolamentoDoPacote ? "o isolamento comprovado" : "a data do acordo";
+    const base =
+      isolamentoDoPacote && antecipado
+        ? { d, r, td: antecipado.s, tR, g, tp, espera: 0 }
+        : { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) };
     // Parte coberta por autorização posterior: só a perda passada até a autorização, sem futura nem resíduo.
     const baseCoberta = aut
       ? { d, r: 0, td, tR: 0, g, tp, espera: 0, intervalosPassados: [{ anos: aut.ta, deficitMedio: d }, ...(td - aut.ta > 1e-9 ? [{ anos: td - aut.ta, deficitMedio: 0 }] : [])] }
@@ -752,9 +815,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const taxaTexto = porcento(TAXA_DESCONTO);
     const desconto: ResultadoFator = {
       memoria: [
-        numero("desconto.passada", "Perda passada, capitalizada até a data do acordo", fd.passada, "ha-ano/ha", "soma de d × 1,03^(k − 0,5), k = 1..(tA − tE)", `déficit dos ${numCurto(td, 2)} anos anteriores ao acordo, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.futura", "Perda futura, ponderada a 3% ao ano", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, ponderado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.residuo", "Dano residual, ponderado a 3% ao ano", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(espera + tR, 2)} anos, ponderado`, [], SECOES.fatorDesconto),
+        numero("desconto.passada", `Perda passada, capitalizada até ${dataBaseConta}`, fd.passada, "ha-ano/ha", isolamentoDoPacote ? "soma de d × 1,03^(k − 0,5), k = 1..(tI − tE)" : "soma de d × 1,03^(k − 0,5), k = 1..(tA − tE)", `déficit dos ${numCurto(tdConta, 2)} anos anteriores ${isolamentoDoPacote ? "ao isolamento" : "ao acordo"}, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
+        numero("desconto.futura", "Perda futura, ponderada a 3% ao ano", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos${isolamentoDoPacote ? ", contados do isolamento" : ""}, ponderado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
+        numero("desconto.residuo", "Dano residual, ponderado a 3% ao ano", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto((isolamentoDoPacote ? 0 : espera) + tR, 2)} anos, ponderado`, [], SECOES.fatorDesconto),
         numero("desconto.ganho", permanente ? "Ganho do projeto permanente" : "Ganho do projeto garantido por 30 anos", fd.ganho, "ha-ano/ha", permanente ? "ganho linear de 0 a g em tp anos e g depois, sem termo final, ponderado" : "ganho linear de 0 a g em tp anos e g até o 30º ano, ponderado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} ${permanente ? "nos anos seguintes" : "até o 30º ano"}`, [entG, entTp], SECOES.fatorDesconto),
         ...(permanente
           ? []
@@ -765,11 +828,11 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       fatorTotal: numero("desconto.fatorTotal", "Fator de compensação (com ponderação temporal)", fd.total, "fator", "fator da perda interina + fator do resíduo", `${num(fd.interina, 3)} + ${num(fd.residuo, 3)}`, [], SECOES.fatorDesconto),
       areaInterina: numero("desconto.areaInterina", "Projeto para a perda interina (com ponderação temporal)", areaExigida(A, fd.interina), "ha", "A × fator da perda interina", `${numCurto(A)} × ${num(fd.interina, 3)}`, [entArea], SECOES.fatorDesconto),
       areaResiduo: numero("desconto.areaResiduo", "Projeto permanente para o resíduo (com ponderação temporal)", areaExigida(A, fd.residuo), "ha", "A × fator do resíduo", `${numCurto(A)} × ${num(fd.residuo, 3)}`, [entArea], SECOES.fatorDesconto),
-      areaTotal: numero("desconto.areaTotal", "Área de projeto exigida (com ponderação temporal)", areaExigida(A, fd.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fd.total, 3)}`, [entArea], SECOES.fatorDesconto, `Taxa de ${taxaTexto} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio.`),
+      areaTotal: numero("desconto.areaTotal", "Área de projeto exigida (com ponderação temporal)", areaExigida(A, fd.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fd.total, 3)}`, [entArea], SECOES.fatorDesconto, `Taxa de ${taxaTexto} ao ano, data-base n${isolamentoDoPacote ? "o isolamento comprovado" : "a data do acordo"}, cada ano contado pelo ponto médio.`),
       residuoSatisfeito: fd.residuoSatisfeito,
     };
 
-    if (!Number.isInteger(td) || !Number.isInteger(tR) || !Number.isInteger(tp) || !Number.isInteger(espera)) {
+    if (!Number.isInteger(tdConta) || !Number.isInteger(tR) || !Number.isInteger(tp) || !Number.isInteger(espera)) {
       L.info(
         "compensacao",
         "desconto.fracao",
@@ -811,6 +874,24 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         ? `Contabilidade com ponderação temporal de ${taxaTexto} ao ano e projeto ${permanente ? "permanente" : "garantido por 30 anos"}.`
         : "Contabilidade simples, sem ponderação temporal, com ganho contado por 30 anos.",
     );
+
+    // Faixa 1 e faixa 2 pré-precificada: o pacote do Quadro A5 é a conta que vale; a contabilidade acima é a conferência
+    // do fator (NT 026/2026, seções 5.1 e 8.2; versão 1.5.5).
+    if (pa5?.tabelado && pa5.fator !== null && pa5.linha !== null) {
+      const fConta = escolhido.fatorTotal.valor;
+      const difHa = A * (pa5.fator - fConta);
+      areaEx = numero(
+        "compensacao.areaExigida",
+        "Área de projeto exigida (pacote da faixa 1, Quadro A5)",
+        A * pa5.fator,
+        "ha",
+        "A × fator do Quadro A5 (linha do isolamento comprovado, coluna da recuperação pactuada)",
+        `${numCurto(A)} × ${num(pa5.fator, 2)}`,
+        [entArea, ent("Fator do Quadro A5", num(pa5.fator, 2), `linha de ${pa5.linha} ${pa5.linha === 1 ? "ano" : "anos"} até o isolamento; recuperação em ${pa5.coluna} anos`)],
+        "NT 026/2026, seções 5.1 e 8.2, e Quadro A5",
+        `${TEXTO_CONFERENCIA_PACOTE} Fator da conta: ${num(fConta, 3)}; fator do quadro: ${num(pa5.fator, 2)}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${Math.abs((tdConta ?? 0) - pa5.linha) > 0.01 ? ` e linha seguinte à do tempo até o isolamento (${numCurto(tdConta, 2)} anos)` : ""}.`,
+      );
+    }
 
     // Compensação do SNUC já cumprida (NT 026/2026, seção 3.7): só o efetivamente cumprido, com a perda que satisfez.
     const snuc = comp.snuc ?? { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" };
@@ -1048,7 +1129,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const valorDemaisGases = numDemais
       ? numero("clima.valorDemaisGases", "Demais gases, em dinheiro", valorClima(demaisGases, preco, cambio), "R$", "toneladas × preço × câmbio", `${num(demaisGases, 1)} × ${num(preco, 2)} × ${num(cambio, 2)}`, [entPreco, entCambio], SECOES.clima)
       : null;
-    const fix = caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa.valor;
+    const fixP = carbonoPrevisto(caso).fixacao;
+    const fix = fixP.valor;
     const projetoAdicionalHa =
       fix !== null && fix > 0
         ? numero(
@@ -1058,7 +1140,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
             "ha",
             "emissão ÷ fixação por hectare de projeto",
             `${num(emissaoCO2, 0)} ÷ ${numCurto(fix)}`,
-            [entP("Fixação por hectare de projeto", caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa, `${numCurto(fix)} tCO₂/ha`)],
+            [entP("Fixação por hectare de projeto", fixP, `${numCurto(fix)} tCO₂/ha`)],
             SECOES.clima,
             "Informativo: medida de mitigação em massa equivalente, sujeita a demonstração de adicionalidade, permanência e monitoramento.",
           )
@@ -1068,12 +1150,18 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   // ------------------------------------------------------------------ Passo 6 (continuação): conta de carbono
   let conta: ResultadoContaCarbono | null = null;
+  // Faixas 2 e 3: sem a fixação prevista, os cenários da conta de carbono ficam pendentes, nunca com crédito zero.
+  const fixacaoPendente = carbonoPrevisto(caso).faltaFixacao && caso.compensacao.forma !== "dinheiro";
   let aceitoProjeto = 0;
   let aceitoArea = 0;
   if (clima && emissaoCO2 !== null && precoReais !== null) {
     const cc = caso.contaCarbono;
-    const fix = cc.projeto.fixacaoPrevistaTCO2PorHa;
-    const frac = cc.areaRecuperada.fracaoEstoqueRecomposta;
+    const cp = carbonoPrevisto(caso);
+    const fix = cp.fixacao;
+    const frac = cp.fracao;
+    const pacoteClima = !!pa5?.tabelado;
+    if (cp.doPacote) L.info("clima", "carbono.pacote", `Carbono previsto pelas tabelas da nota: ${numCurto(fix.valor ?? 0)} tCO₂ por hectare de projeto e ${porcento(frac.valor ?? 0)} do estoque recomposto na área recuperada (${FONTE_CARBONO_PACOTE}). Para outro valor, use "alterar".`, "NT 026/2026, seção 5.7, e Quadros A5 e A7");
+    if (fixacaoPendente) L.aviso("clima", "fixacao.falta", `Fixação prevista pelo projeto não informada: o cenário da conta de carbono fica pendente. Diligência: ${DILIGENCIA_FIXACAO}`, "NT 026/2026, seção 5.7");
     const areaParaCredito = comp.forma === "especie" && areaProjeto !== null && areaProjeto > 0 ? areaProjeto : 0;
     if (fix.valor !== null && fix.valor > 0 && !fix.tabela) L.fonte("clima", "fixacao", "fixação prevista por hectare de projeto", fix.fonte);
     if (frac.valor !== null && frac.valor > 0 && !frac.tabela) L.fonte("clima", "fracaoEstoque", "fração do estoque que a área recuperada recompõe", frac.fonte);
@@ -1087,8 +1175,11 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       fracaoEstoqueRecomposta: fracValida,
       emissaoCO2,
     });
-    const condProjeto = condicoesDoCredito(cc.projeto, "projeto", caso);
-    const condArea = condicoesDoCredito(cc.areaRecuperada, "area_recuperada", caso);
+    const condProjeto = condicoesDoCredito(cc.projeto, "projeto", caso, pacoteClima);
+    const condArea = condicoesDoCredito(cc.areaRecuperada, "area_recuperada", caso, pacoteClima);
+    if (pacoteClima && ((cc.projeto.regimeProtecao === null && !cc.projeto.declaracaoNaoComercializacao) || (cc.areaRecuperada.regimeProtecao === null && !cc.areaRecuperada.declaracaoNaoComercializacao))) {
+      L.info("clima", "carbono.condicoesPacote", "Na faixa 1, a previsão conta com a proteção permanente da área recomposta e do projeto e com a declaração de não comercialização como obrigações do termo (NT 026/2026, seção 5.1). O crédito só se confirma pela medição nos marcos.", "NT 026/2026, seções 5.1 e 5.7");
+    }
     aceitoProjeto = condProjeto.atendidas ? previstos.projeto : 0;
     aceitoArea = condArea.atendidas ? previstos.areaRecuperada : 0;
     if (cc.projeto.regimeProtecao === "reserva_legal" || cc.projeto.regimeProtecao === "app") {
@@ -1322,7 +1413,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const somaComum = pecuniaComum.reduce((s, n) => s + n.valor, 0);
     const unidadeClima: Unidade = demaisGases > 0 ? "tCO2e" : "tCO2";
 
-    const montar = (id: Cenario["id"], titulo: string, descricao: string, saldoCO2: number, contaSaldo: string, notas: string[]): Cenario => {
+    const montar = (id: Cenario["id"], titulo: string, descricao: string, saldoCO2: number, contaSaldo: string, notas: string[], pendenteFixacao = false): Cenario => {
       const tons = saldoCO2 + demaisGases;
       const saldoClimaTCO2 = numero(`cenario.${id}.saldoT`, "Saldo climático a pagar em dinheiro", tons, unidadeClima, demaisGases > 0 ? "saldo de CO₂ + demais gases" : "débito − créditos aceitos; mínimo zero", demaisGases > 0 ? `${contaSaldo} + ${num(demaisGases, 1)}` : contaSaldo, [], SECOES.contaCarbono);
       const saldoClimaReais = numero(`cenario.${id}.saldoR`, "Saldo climático em dinheiro", tons * precoReais!, "R$", "saldo em toneladas × preço por tonelada em reais", `${num(tons, demaisGases > 0 ? 1 : 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono);
@@ -1341,7 +1432,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       const esforcoPorHa = numero(`cenario.${id}.porHa`, "Subtotal por hectare, antes do dano moral coletivo", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
       const compDinheiro = comp.forma === "dinheiro" ? (compensacao.custoProjeto?.valor ?? 0) : 0;
       const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13");
-      return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas, atualizacao };
+      return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas: pendenteFixacao ? [`Pendente: ${DILIGENCIA_FIXACAO}`, ...notas] : notas, atualizacao, ...(pendenteFixacao ? { pendente: DILIGENCIA_FIXACAO } : {}) };
     };
 
     const SEM_CONTA = "Conta de carbono não informada: o cenário sai sem crédito de carbono, com a emissão integral em dinheiro. Preencha a conta de carbono para ver o crédito previsto.";
@@ -1354,6 +1445,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         conta ? conta.saldoPrevistoDuasAreas.valor : emissaoCO2,
         conta ? conta.saldoPrevistoDuasAreas.conta : num(emissaoCO2, 0),
         conta ? [notasPrevisao, ...conta.projeto.motivos, ...conta.areaRecuperada.motivos] : [SEM_CONTA],
+        fixacaoPendente,
       ),
       montar(
         "so_projeto",
@@ -1362,6 +1454,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         conta ? conta.saldoPrevistoSoProjeto.valor : emissaoCO2,
         conta ? conta.saldoPrevistoSoProjeto.conta : num(emissaoCO2, 0),
         conta ? [notasPrevisao, ...conta.projeto.motivos] : [SEM_CONTA],
+        fixacaoPendente,
       ),
       montar("clima_dinheiro", "Clima em dinheiro", "A parcela climática é paga toda em dinheiro, pela emissão integral.", emissaoCO2, num(emissaoCO2, 0), []),
     ];

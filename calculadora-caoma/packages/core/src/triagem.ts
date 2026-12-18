@@ -48,6 +48,47 @@ export interface TabelasTriagem {
   preco: Tabela;
   fogo: Tabela;
   premissas: Tabela;
+  /** Nomes oficiais dos municípios do IBGE, só para exibição (versão 1.5.5). */
+  municipios?: { fonte: string; versao: string; apelidos: Record<string, number>; municipios: { codigo: number; nome: string }[] };
+}
+
+/** Chave sem acento, em maiúsculas, para comparar nomes de município com a tabela da Receita. */
+export function chaveMunicipio(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/['\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * Nome oficial do IBGE para o município (com acentos e maiúsculas iniciais). A chave da Receita continua servindo à
+ * busca do Valor da Terra Nua; sem a tabela do IBGE, devolve o nome recebido.
+ */
+export function nomeOficialMunicipio(tabelas: TabelasTriagem, municipio: string | null): string | null {
+  if (!municipio) return null;
+  const t = tabelas.municipios;
+  if (!t) return municipio;
+  const k = chaveMunicipio(municipio);
+  const cod = t.apelidos[k];
+  const m = cod !== undefined ? t.municipios.find((x) => x.codigo === cod) : t.municipios.find((x) => chaveMunicipio(x.nome) === k);
+  return m?.nome ?? municipio;
+}
+
+/** Linha da tabela da Receita para o município, pela chave sem acento (aceita o nome do IBGE ou a chave antiga). */
+function linhaVtn(tabelas: TabelasTriagem, municipio: string | null): TabelaVtnTriagem["linhas"][number] | undefined {
+  const t = tabelas.vtn;
+  if (!t || !municipio) return undefined;
+  const k = chaveMunicipio(municipio);
+  const direto = t.linhas.find((l) => chaveMunicipio(l.municipio) === k);
+  if (direto) return direto;
+  // Nome do IBGE diferente do da Receita (Tabocão × FORTALEZA DO TABOCAO): pelo código do apelido.
+  const ap = tabelas.municipios?.apelidos ?? {};
+  const cod = tabelas.municipios?.municipios.find((x) => chaveMunicipio(x.nome) === k)?.codigo;
+  const chaveReceita = Object.keys(ap).find((a) => ap[a] === cod);
+  return chaveReceita ? t.linhas.find((l) => chaveMunicipio(l.municipio) === chaveReceita) : undefined;
 }
 
 export function itemDaTabela(tabela: Tabela, itemId: string): ItemTabela | null {
@@ -144,18 +185,18 @@ export function editarParametro(atual: Parametro, mudanca: Partial<Pick<Parametr
   return { ...atual, ...mudanca };
 }
 
-/** Municípios da tabela de Valores de Terra Nua, na ordem alfabética. */
+/** Municípios da tabela de Valores de Terra Nua, com o nome oficial do IBGE, na ordem alfabética. */
 export function municipiosVtn(tabelas: TabelasTriagem): string[] {
-  return (tabelas.vtn?.linhas ?? []).map((l) => l.municipio).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  return (tabelas.vtn?.linhas ?? []).map((l) => nomeOficialMunicipio(tabelas, l.municipio) ?? l.municipio).sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 /** Valor da Terra Nua do município na aptidão escolhida; fora da tabela, a média estadual da NT 026/2026 (seção 7.2). */
 export function valorTerraDoMunicipio(tabelas: TabelasTriagem, municipio: string | null, aptidao: string): { param: Parametro; foraDaTabela: boolean } | null {
   const t = tabelas.vtn;
   if (!t) return null;
-  const linha = municipio ? t.linhas.find((l) => l.municipio === municipio) : undefined;
+  const linha = linhaVtn(tabelas, municipio);
   const v = linha ? linha[aptidao] : undefined;
-  if (typeof v === "number") return { param: { valor: v, fonte: `${t.fonte}; ${municipio}, aptidão ${NOME_APTIDAO[aptidao] ?? aptidao}`, dataBase: t.dataBase, tabela: { id: t.id, versao: t.versao, item: `${municipio}.${aptidao}` } }, foraDaTabela: false };
+  if (linha && typeof v === "number") return { param: { valor: v, fonte: `${t.fonte}; ${nomeOficialMunicipio(tabelas, linha.municipio)}, aptidão ${NOME_APTIDAO[aptidao] ?? aptidao}`, dataBase: t.dataBase, tabela: { id: t.id, versao: t.versao, item: `${linha.municipio}.${aptidao}` } }, foraDaTabela: false };
   const media = (t.mediaEstadualNt026 as Record<string, number | string>)[aptidao];
   const m = typeof media === "number" ? media : t.mediaEstadualNt026.pastagem_plantada;
   return {
@@ -190,6 +231,7 @@ export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Cas
   c.compensacao.forma = c.compensacao.forma ?? "especie";
   carregarQuadroA5(c, tabelas);
   if (c.pacote) {
+    c.pacote.municipio = nomeOficialMunicipio(tabelas, c.pacote.municipio);
     const vtn = valorTerraDoMunicipio(tabelas, c.pacote.municipio, c.pacote.aptidao);
     if (vtn) c.conferencia.valorTerra = aplicar(c.conferencia.valorTerra, vtn.param);
   }

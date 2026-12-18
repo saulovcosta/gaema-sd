@@ -10,7 +10,7 @@ import { nomeTecnica } from "./calculo";
 import { dataBR, dataValida } from "./datas";
 import { calcularExtrasDesmatamento, type ExtrasDesmatamento } from "./desmatamento";
 import { dmcNaAcao, PENDENCIA_ARBITRAR, type DmcNaAcao, type DmcNasContas } from "./dmcContas";
-import { fechar, totaisDaMemoria, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
+import { desembolsoSemDmc, fechar, totaisDaMemoria, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, reais, reaisCentavos } from "./formato";
 import type { Parcelamento, Periodicidade } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero } from "./tipos";
@@ -56,7 +56,7 @@ export function calendarioPagamentos(total: number, p: Parcelamento | undefined)
 
 export interface DadosReuniao {
   fazer: { recuperarHa: number | null; tecnica: string; restauracaoHa: number | null; restauracaoEmDinheiro: boolean; marcos: { rotulo: string; data: string }[] };
-  pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string };
+  pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string; emDinheiro: number | null };
   garantido: { saldoHa: number | null; saldoReais: number | null; climaPendente: number | null; provisorios: { rotulo: string; diferenca: number }[]; leitura: string | null };
   semAcordo: DmcNaAcao | null;
   dmc: DmcNasContas;
@@ -70,9 +70,9 @@ export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, par
   const pk = ex.pacote;
   const d = pk.dmc.contas;
   const usaRef = !paraProprietario && d.origem === "referencia";
-  const t = usaRef ? { desembolso: pk.desembolso, com: d.com, pendente: false } : (() => {
+  const t = usaRef ? { desembolso: pk.desembolso, com: d.com, pendente: false, dois: pk.doisDesembolsos } : (() => {
     const m = totaisDaMemoria(pk);
-    return { desembolso: m.desembolso, com: m.com, pendente: m.pendente };
+    return { desembolso: m.desembolso, com: m.com, pendente: m.pendente, dois: m.doisDesembolsos };
   })();
   const itens: { nome: string; valor: number }[] = [];
   if (c.proveito) itens.push({ nome: "Proveito econômico provado", valor: c.proveito.valor });
@@ -99,6 +99,7 @@ export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, par
       com: t.com,
       pendenteDmc: t.pendente || d.origem === "pendente",
       calendario: t.desembolso ? calendarioPagamentos(t.desembolso.valor, caso.pacote.parcelamento) : null,
+      emDinheiro: t.dois && t.desembolso && t.dois.dinheiro.valor > t.desembolso.valor + 0.5 ? t.dois.dinheiro.valor : null,
       periodicidade: NOME_PERIODICIDADE[caso.pacote.parcelamento?.periodicidade ?? "anual"],
     },
     garantido: {
@@ -135,6 +136,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
   b.push(h(2, "2. Quanto pagar e quando"));
   if (r.pagar.itens.length) b.push({ tipo: "tabela", legenda: "Parcelas pagas em dinheiro", cabecalho: ["Parcela", "Valor"], linhas: r.pagar.itens.map((x) => [x.nome, reais(x.valor)]) });
   b.push(p(r.pagar.total ? `Desembolso em dinheiro, ${r.pagar.com}: ${reais(r.pagar.total.valor)}.` : "Desembolso em dinheiro: não calculado."));
+  if (r.pagar.emDinheiro !== null) b.push(p(`Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(r.pagar.emDinheiro)}.`));
   if (r.pagar.pendenteDmc) b.push({ tipo: "aviso", texto: "O dano moral coletivo ainda falta arbitrar. O valor arbitrado, com motivação, soma-se a este desembolso." });
   if (r.pagar.calendario) {
     b.push({ tipo: "tabela", legenda: `Calendário de pagamento, ${r.pagar.periodicidade}, em parcelas iguais`, cabecalho: ["Parcela", "Vencimento", "Valor"], linhas: r.pagar.calendario.map((x) => [String(x.numero), dataBR(x.vencimento), reaisCentavos(x.valor)]) });
@@ -148,9 +150,8 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
   b.push(g.length ? { tipo: "lista", itens: g } : p("Nada fica pendente além das obrigações acima."));
   b.push(h(2, "4. Se não houver acordo"));
   if (r.semAcordo) {
-    b.push(p(`${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}. No compromisso: ${reais(r.semAcordo.valor.valor)}, corrigido desde o arbitramento. Diferença: ${reais(r.semAcordo.diferenca.valor)}.`));
-    b.push(p("No compromisso, o dano moral coletivo é arbitrado em valor presente e corrigido desde o arbitramento (Súmula 362 do STJ). Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440)."));
-  } else b.push(p("Na ação civil pública, pede-se a reparação integral, e o dano moral coletivo recebe também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440). O valor depende do arbitramento."));
+    b.push(p(`${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}. No compromisso: ${reais(r.semAcordo.valor.valor)}, valor presente corrigido desde o arbitramento (Súmula 362 do STJ). Diferença: ${reais(r.semAcordo.diferenca.valor)}. Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR).`));
+  } else b.push(p("Na ação civil pública, pede-se a reparação integral, e o dano moral coletivo recebe também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR). O valor depende do arbitramento."));
   return b;
 }
 
@@ -169,6 +170,7 @@ export function gerarResumoReuniao(caso: Caso, c: Calculo, meta: MetaDocumento):
       blocos: b,
     },
     meta,
+    { curto: true },
   );
 }
 
@@ -185,8 +187,13 @@ export function blocosPaginaDeRosto(caso: Caso, c: Calculo, ex: ExtrasDesmatamen
   const linhas: string[][] = [
     ["Faixa", `${rito.faixa}${rito.definitiva ? "" : " (provisória)"}. ${rito.motivos.length ? rito.motivos.join(" ") : "Nenhuma circunstância leva a faixa acima de 1."} (${rito.fonte})`],
     ["O que o responsável faz", `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de restauração adicional` : ""}. Obrigação de fazer (NT 026/2026, seções 5.4 e 5.5).`],
-    [`Desembolso em dinheiro, ${t.com}`, t.desembolso ? `${valorFormatado(t.desembolso)} = ${t.desembolso.conta} (${t.desembolso.secao})` : "não calculado"],
-    ...(t.esforco ? [[`Esforço total, ${t.com}`, `${valorFormatado(t.esforco)} (${t.esforco.secao})`]] : []),
+    t.pendente
+      ? ["Desembolso em dinheiro, antes do dano moral coletivo", t.desembolso ? desembolsoSemDmc(t.desembolso, t.desembolso.secao) : "não calculado"]
+      : [`Desembolso em dinheiro, ${t.com}`, t.desembolso ? `${valorFormatado(t.desembolso)} = ${t.desembolso.conta} (${t.desembolso.secao})` : "não calculado"],
+    ...(t.doisDesembolsos
+      ? [["Dois desembolsos (seção 8.1)", `${reais(t.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro, contra ${reais(t.doisDesembolsos.especie.valor)} com elas em espécie${t.pendente ? ", antes do dano moral coletivo, que falta arbitrar" : ""} (${t.doisDesembolsos.dinheiro.secao})`]]
+      : []),
+    ...(t.esforco ? [[t.pendente ? "Esforço total, antes do dano moral coletivo" : `Esforço total, ${t.com}`, `${valorFormatado(t.esforco)} (${t.esforco.secao})`]] : []),
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar (${pk.clima.pendente.secao})`]] : []),
   ];
   const pend: string[] = [];

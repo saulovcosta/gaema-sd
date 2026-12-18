@@ -7,7 +7,7 @@ describe("Tabelas de triagem", () => {
   });
 
   it("valores conferem com o Quadro A7 da NT 026/2026", () => {
-    const valor = (tabela: Exclude<keyof typeof TABELAS, "vtn" | "series">, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
+    const valor = (tabela: Exclude<keyof typeof TABELAS, "vtn" | "series" | "municipios">, id: string): number | null => TABELAS[tabela].itens.find((i) => i.id === id)?.valor ?? null;
     // Portaria Ibama nº 118/2022 corrigida pelo IPCA até o último mês da série (nov/2026: 7.734,33 ÷ 6.407,93); a NT 026/2026 arredonda ao real (Quadro A7).
     const fator = 7734.33 / 6407.93;
     const base: [string, number, number][] = [["plantio.savanica", 16132.5, 19472], ["semeadura.savanica", 15561, 18782], ["conducao.savanica", 1580.5, 1908], ["plantio.florestal", 15106, 18233], ["semeadura.florestal", 17948.5, 21664], ["conducao.florestal", 2905, 3506]];

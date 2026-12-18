@@ -85,7 +85,7 @@ export function resumoSimples(caso: Caso, calculo: Calculo): ItemResumo[] {
         : `A compensação do tempo de perda${perda} é paga em dinheiro: o custo do projeto de cerca de ${hectares(area)}${custo !== null ? `, ${reais(custo)}` : ""}.`,
   });
 
-  const saldos = cen.lista.map((c) => c.saldoClimaReais.valor);
+  const saldos = cen.lista.filter((c) => !c.pendente).map((c) => c.saldoClimaReais.valor);
   const menor = Math.min(...saldos);
   const maior = Math.max(...saldos);
   const emissao = calculo.clima.emissaoTotal;

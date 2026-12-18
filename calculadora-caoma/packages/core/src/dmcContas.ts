@@ -57,6 +57,11 @@ export const COM_DMC: Record<OrigemDmc, string> = {
 /** Frase do passo do dano moral coletivo e da memória (NT 026/2026, seção 5.9). */
 export const TEXTO_JUROS_DMC = FRASE_CORRECAO_DMC;
 
+/** Total sem o dano moral coletivo ainda não arbitrado, com o número que já existe (versão 1.5.5). */
+export function maisDmcAArbitrar(valor: number): string {
+  return `${reais(valor)}, mais o dano moral coletivo, que falta arbitrar`;
+}
+
 export function dmcNasContas(x: { origem: OrigemDmc; valor: number | null; dataBase?: DataISO | null; fundamentoAfastamento?: string; secao: string }): DmcNasContas {
   const origem = x.origem === "afastado" ? "afastado" : x.valor === null ? "pendente" : x.origem;
   const v = origem === "afastado" ? 0 : x.valor;

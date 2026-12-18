@@ -2,7 +2,7 @@
 import { casoIncendioVazio, casoMineracaoVazio, casoVazio, dataBR, ErroDeImportacao, exemploIncendioNT027, exemploIncendioResidual, exemploMineracaoComProveito, exemploMineracaoNT028, exemploRevisao92, exemploSupressao91, importarQualquer, LISTA_MODULOS, MODULOS } from "@caoma/core";
 import type { CasoQualquer, ModuloId } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { apagarCaso, gravarCaso, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, nomeDoCaso, novoId, type Registro } from "./armazenamento";
+import { apagarCaso, gravarCaso, hojeISO, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, nomeDoCaso, novoId, type Registro } from "./armazenamento";
 import { InstalarComoAplicativo } from "./instalar";
 import { NO_ARTEFATO } from "./rota";
 
@@ -16,6 +16,16 @@ const EXEMPLOS: { modulo: ModuloId; rotulo: string; detalhe: string; criar: () =
 ];
 
 const VAZIOS: Record<ModuloId, (id: string) => CasoQualquer> = { desmatamento: casoVazio, incendio: casoIncendioVazio, mineracao: casoMineracaoVazio };
+
+/** Caso novo. No desmatamento, a data do acordo começa com a data de hoje, que o técnico ajusta (versão 1.5.5). */
+function novoDoModulo(id: ModuloId): CasoQualquer {
+  const c = VAZIOS[id]("");
+  if (id === "desmatamento") {
+    const d = c as ReturnType<typeof casoVazio>;
+    if (d.marcos.t1 === null && d.marcos.tipoT1 === "acordo") d.marcos.t1 = hojeISO();
+  }
+  return c;
+}
 
 export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
   const [casos, setCasos] = useState<Registro[] | null>(null);
@@ -57,7 +67,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
         <ul className="modulos">
           {LISTA_MODULOS.map((m) => (
             <li key={m.id}>
-              <button type="button" className="modulo-abrir" data-modulo={m.id} onClick={() => void criar(VAZIOS[m.id](""))}>
+              <button type="button" className="modulo-abrir" data-modulo={m.id} onClick={() => void criar(novoDoModulo(m.id))}>
                 <span className="modulo-nota">{m.nota}</span>
                 <span className="modulo-titulo">{m.titulo}</span>
                 <span className="modulo-resumo">{m.resumo}</span>

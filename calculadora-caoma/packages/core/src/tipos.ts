@@ -393,6 +393,8 @@ export interface ResultadoPerda {
   referencia: Numero | null;
   /** Diferença entre o cenário de referência e a trajetória pactuada, em horizonte comum (informativa). */
   diferencaReferencia: Numero | null;
+  /** Início da recuperação antes do acordo (versão 1.5.5): isolamento do pacote da faixa 1 ou início comprovado informado. */
+  inicio?: { data: DataISO; anosAteInicio: number; deficitNoAcordo: number; origem: "isolamento" | "informado" };
 }
 
 export interface ResultadoFator {
@@ -491,6 +493,8 @@ export interface Cenario {
   notas: string[];
   /** Correção e juros só sobre o que é pago em dinheiro nesta forma (NT 026/2026, seção 3.5); fora dos totais. */
   atualizacao: import("./atualizacao").NumerosAtualizacao | null;
+  /** Faixas 2 e 3 sem a fixação prevista: o cenário fica pendente, com a diligência (versão 1.5.5). */
+  pendente?: string;
 }
 
 export interface ResultadoCenarios {

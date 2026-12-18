@@ -141,13 +141,17 @@ export function avisoDoDocumento(rodape: string, versao: string): string {
  * Encerramento (versão 1.3.1): todo documento termina em prosa, com a versão, a data de emissão e o aviso
  * e do aviso de que a nota não tem caráter normativo. Nunca termina em quadro ou título.
  */
-export function fechar(doc: Documento, meta: MetaDocumento): Documento {
+export function fechar(doc: Documento, meta: MetaDocumento, opcoes: { curto?: boolean } = {}): Documento {
   const linhas = (meta.orgao ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  // Resumo da reunião (versão 1.5.5): encerramento curto, para caber numa página.
+  const texto = opcoes.curto
+    ? `Documento emitido em ${dataBR(meta.dataEmissao)}. ${doc.rodape}`
+    : `Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape, meta.versaoAplicativo)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`;
   return {
     ...doc,
     subtitulo: linhas[0] ? `${linhas[0]} · ${doc.subtitulo}` : doc.subtitulo,
     rodapeLinhas: linhas.length ? linhas : [`${NOME_APLICATIVO}, versão ${meta.versaoAplicativo}`],
-    blocos: [...doc.blocos, h(2, "Encerramento"), p(`Documento emitido em ${dataBR(meta.dataEmissao)}. ${avisoDoDocumento(doc.rodape, meta.versaoAplicativo)} Salvo indicação própria, os quadros foram elaborados pela calculadora com os dados do caso.`)],
+    blocos: [...doc.blocos, h(2, "Encerramento"), p(texto)],
   };
 }
 
@@ -164,7 +168,8 @@ function tabela(legenda: string, cabecalho: string[], linhas: string[][]): Bloco
 /** Fonte do parâmetro; a data-base só aparece em valor em reais (com "não informada" quando falta). */
 function fonteDe(par: Parametro, emReais = true): string {
   const partes: string[] = [];
-  if (par.fonte) partes.push(par.fonte);
+  // Fonte que termina em ponto, seguida de "; ...": sem pontuação dupla (versão 1.5.5).
+  if (par.fonte) partes.push(par.fonte.replace(/\.\s*$/, ""));
   if (par.tabela) partes.push(`tabela ${par.tabela.id}, versão ${par.tabela.versao}`);
   if (emReais) partes.push(`data-base: ${par.dataBase ? dataBR(par.dataBase) : "não informada"}`);
   return partes.join("; ");
@@ -174,7 +179,7 @@ function linhaNumero(n: Numero): string[] {
   const entradas = n.entradas.length
     ? n.entradas
         .map((e) => {
-          const extras = [e.fonte ? `fonte: ${e.fonte}` : "fonte não informada", e.dataBase ? `data-base: ${dataBR(e.dataBase)}` : "", e.tabela ? `tabela: ${e.tabela}` : ""].filter(Boolean);
+          const extras = [e.fonte ? `fonte: ${e.fonte.replace(/\.\s*$/, "")}` : "fonte não informada", e.dataBase ? `data-base: ${dataBR(e.dataBase)}` : "", e.tabela ? `tabela: ${e.tabela}` : ""].filter(Boolean);
           return `${e.nome} = ${e.valor} (${extras.join("; ")})`;
         })
         .join("\n")
@@ -264,7 +269,7 @@ function tabelaCenarios(c: Calculo, marcar?: Set<Numero>): Bloco[] {
     const ns = cen.lista.map(f);
     const n0 = ns[0] as Numero;
     const mesma = ns.every((n) => n.formula === n0.formula);
-    linhas.push([mesma ? `${n0.rotulo}: ${n0.formula}` : n0.rotulo, ...ns.map((n) => `${mesma ? "" : `${n.formula}\n`}${n.conta} = ${valorFormatado(n)}`)]);
+    linhas.push([mesma ? `${n0.rotulo}: ${n0.formula}` : n0.rotulo, ...ns.map((n, i) => (cen.lista[i]?.pendente ? `pendente: ${cen.lista[i]?.pendente}` : `${mesma ? "" : `${n.formula}\n`}${n.conta} = ${valorFormatado(n)}`))]);
     for (const n of ns) {
       marcar?.add(n);
       if (n.observacao) obs.add(n.observacao);
@@ -305,6 +310,20 @@ export function totaisDaMemoria(pk: ExtrasDesmatamento["pacote"]): { desembolso:
   return { desembolso: a.desembolso, esforco: a.esforco, desembolsoClimaDinheiro: a.desembolsoClimaDinheiro, esforcoClimaDinheiro: a.esforcoClimaDinheiro, doisDesembolsos: a.doisDesembolsos, com: "antes do dano moral coletivo, pendente de arbitramento", pendente: true };
 }
 
+/**
+ * Composição do desembolso sem a conta repetida (versão 1.5.5): "R$ 0 (proveito) = R$ 0" vira "proveito: R$ 0".
+ * A conta do número é "R$ x (nome) + R$ y (nome) = R$ total".
+ */
+export function composicaoDoDesembolso(n: Numero): string {
+  const partes = n.conta.split(" = ")[0]!.split(" + ").map((t) => /^(R\$ [\d.,]+) \((.+)\)$/.exec(t.trim()));
+  return partes.every((m) => m) ? partes.map((m) => `${m![2]}: ${m![1]}`).join("; ") : n.conta;
+}
+
+/** Linha do desembolso antes do dano moral coletivo, sem conta repetida (versão 1.5.5). */
+export function desembolsoSemDmc(n: Numero, secao?: string): string {
+  return `${reais(n.valor)} (${composicaoDoDesembolso(n)}${secao ? `; ${secao}` : ""}). O dano moral coletivo falta arbitrar.`;
+}
+
 /** Quadro do pacote na síntese (NT 026/2026, seções 5.1, 8.1 e 8.2): totais com o dano moral coletivo arbitrado. */
 function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDesmatamento>): Bloco[] {
   const pk = ex.pacote;
@@ -317,7 +336,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
     ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas (projeção)` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
     ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral, afast)],
-    [`Desembolso em dinheiro, ${s.com}`, `${reais(s.desembolso.valor)} (${s.desembolso.conta})`],
+    s.pendente ? ["Desembolso em dinheiro, antes do dano moral coletivo", desembolsoSemDmc(s.desembolso)] : [`Desembolso em dinheiro, ${s.com}`, `${reais(s.desembolso.valor)} (${s.desembolso.conta})`],
     [`Esforço total (executar + pagar), ${s.com}`, s.esforco ? reais(s.esforco.valor) : "não calculado"],
     ...(s.desembolsoClimaDinheiro && pk.clima.emEspecie ? [[`Com o clima em dinheiro, ${s.com}`, `desembolso de ${reais(s.desembolsoClimaDinheiro.valor)}${s.esforcoClimaDinheiro ? `, esforço de ${reais(s.esforcoClimaDinheiro.valor)}` : ""}`]] : []),
     ...(s.doisDesembolsos ? [[`Dois desembolsos (seção 8.1), ${s.com}`, `${reais(s.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro (${s.doisDesembolsos.dinheiro.conta}), contra ${reais(s.doisDesembolsos.especie.valor)} com elas em espécie; a recomposição da própria área (${ex.hectaresFazer.recomposicao === null ? "área não informada" : hectares(ex.hectaresFazer.recomposicao)}) é sempre obrigação de fazer`]] : []),
@@ -388,12 +407,20 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Imóvel, CAR, matrícula e responsáveis", "A calculadora não guarda dado pessoal: o caso se identifica por procedimento e polígono. Esses dados constam dos autos."],
     ]),
   );
+  const ini = c.perda?.inicio ?? null;
   b.push(
     tabela("Marcos temporais", ["Marco", "Data", "Fonte"], [
       ["tE (evento)", dataBR(caso.marcos.t0), caso.marcos.fonteT0 || "não informada"],
       [`tA (${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"})`, dataBR(caso.marcos.t1), caso.marcos.fonteT1 || "não informada"],
-      ["Espera até o início da recuperação (D)", `${numCurto(caso.perda.esperaAnos ?? 0, 2)} anos depois de tA`, caso.perda.fonte || "não informada"],
-      ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto((caso.perda.esperaAnos ?? 0) + caso.perda.prazoRecuperacaoAnos, 2)} anos depois de tA (duração da recuperação, Tr: ${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos)` : "não informado", caso.perda.fonte || "não informada"],
+      ...(ini
+        ? [
+            [ini.origem === "isolamento" ? "tI, isolamento comprovado" : "tI, início comprovado da recuperação", dataBR(ini.data), ini.origem === "isolamento" ? caso.pacote?.isolamento.prova || "não informada" : caso.perda.inicioAntecipado.prova || "não informada"],
+            ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos depois de tI (duração da recuperação, Tr, contada do isolamento: NT 026/2026, seção 5.3)` : "não informado", caso.perda.fonte || "não informada"],
+          ]
+        : [
+            ["Espera até o início da recuperação (D)", `${numCurto(caso.perda.esperaAnos ?? 0, 2)} anos depois de tA`, caso.perda.fonte || "não informada"],
+            ["tR (fim da recuperação, estimado)", caso.perda.prazoRecuperacaoAnos !== null ? `${numCurto((caso.perda.esperaAnos ?? 0) + caso.perda.prazoRecuperacaoAnos, 2)} anos depois de tA (duração da recuperação, Tr: ${numCurto(caso.perda.prazoRecuperacaoAnos, 2)} anos)` : "não informado", caso.perda.fonte || "não informada"],
+          ]),
     ]),
   );
 
@@ -408,7 +435,9 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         "Trajetória adotada",
         caso.perda.intervalosPassados.length
           ? "Perda passada pela soma dos intervalos informados; depois do acordo, queda uniforme até o déficit residual"
-          : "Déficit constante entre o evento e o acordo; depois do acordo, queda uniforme até o déficit residual, com início em tA",
+          : ini
+            ? `Déficit constante entre o evento e ${ini.origem === "isolamento" ? "o isolamento comprovado" : "o início comprovado da recuperação"} (${dataBR(ini.data)}); daí em diante, queda uniforme até o déficit residual, com ${porcento(ini.deficitNoAcordo)} na data do acordo`
+            : "Déficit constante entre o evento e o acordo; depois do acordo, queda uniforme até o déficit residual, com início em tA",
         SECOES.perda,
       ],
       ["Déficit residual (r)", caso.perda.deficitResidual !== null ? porcento(caso.perda.deficitResidual) : "não informado", caso.perda.fonte || "não informada"],
@@ -637,13 +666,14 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   const ia = caso.perda.inicioAntecipado;
   const au = caso.autorizacaoPosterior;
   const sn = caso.compensacao.snuc;
-  if (caso.area.jaDegradadaHa === null && !ia.data && !au.data && sn.areaCumpridaHa === null) {
+  const iniP = c.perda?.inicio?.origem === "isolamento" ? c.perda.inicio : null;
+  if (caso.area.jaDegradadaHa === null && !ia.data && !iniP && !au.data && sn.areaCumpridaHa === null) {
     b.push(p("Situações particulares (área já degradada antes do evento, isolamento antes do acordo, autorização posterior e compensação do SNUC já cumprida): nenhuma informada (NT 026/2026, seções 3.7, 4, 5.1, 5.2 e 8.1)."));
   } else {
     b.push(
     tabela("Situações particulares da área e do tempo", ["Situação", "Registro"], [
       ["Área já degradada antes do evento (seção 5.1)", caso.area.jaDegradadaHa !== null ? `${hectares(caso.area.jaDegradadaHa)}; não se valora como intacta. Obrigações preexistentes, em separado: ${caso.area.obrigacoesPreexistentes || "não registradas"}` : "não informada"],
-      ["Isolamento e início da recuperação antes do acordo (seções 4 e 8.1, i)", ia.data ? `desde ${dataBR(ia.data)}; déficit observado no acordo: ${ia.deficitNoAcordo !== null ? porcento(ia.deficitNoAcordo) : "não informado"}; prova: ${ia.prova || "não informada"}` : "não informado"],
+      ["Isolamento e início da recuperação antes do acordo (seções 4, 5.3 e 8.1, i)", ia.data ? `desde ${dataBR(ia.data)}; déficit observado no acordo: ${ia.deficitNoAcordo !== null ? porcento(ia.deficitNoAcordo) : "não informado"}; prova: ${ia.prova || "não informada"}` : iniP ? `isolamento comprovado em ${dataBR(iniP.data)} (pacote da faixa 1); déficit no acordo pela trajetória pactuada: ${porcento(iniP.deficitNoAcordo)}; prova: ${caso.pacote?.isolamento.prova || "não informada"}` : "não informado"],
       ["Autorização válida posterior (seção 5.2)", au.data ? `${dataBR(au.data)}; área coberta: ${au.areaCobertaHa !== null ? hectares(au.areaCobertaHa) : "não informada"}; polígono, conversão, condições e compensações conferidos: ${NOME_RESPOSTA[au.conferida.resposta]} (${au.conferida.evidencia || "sem evidência"}); documento: ${au.documento || "não informado"}` : "não informada"],
       ["Compensação do SNUC já cumprida (seção 3.7)", sn.areaCumpridaHa !== null ? `${hectares(sn.areaCumpridaHa)} de projeto; perda que satisfez: ${sn.perdaSatisfeita || "não informada"}; prova: ${sn.prova || "não informada"}` : "não informada"],
     ]),

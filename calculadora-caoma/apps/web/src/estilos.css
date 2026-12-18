@@ -3168,3 +3168,9 @@ summary {
   font: inherit;
   cursor: pointer;
 }
+
+/* Aviso de outra aba no artefato: abaixo da primeira pergunta, em texto menor (versão 1.5.5). */
+.ajuda.aviso-aba {
+  font-size: 0.85em;
+  margin: 0.25rem 0 0.75rem;
+}

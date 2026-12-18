@@ -11,10 +11,10 @@
 import { conciliarDeducoes, ent, entP, numero, Registro, vazio, type Aviso, type Parcela, type ResultadoDeducoes } from "./apoio";
 import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { avaliarAfastamento, avaliarReducao, LIMITE_CONDUTA, PISO_DA_REFERENCIA } from "./danoMoral";
-import { dataBR, dataValida } from "./datas";
+import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
-import { TEXTO_EXCEDENTE, calcularPacote, COMPONENTES_CONDUTA, somaConduta, type ResultadoPacote } from "./pacote";
-import type { Calculo, Caso, Numero } from "./tipos";
+import { TEXTO_EXCEDENTE, calcularPacote, COMPONENTES_CONDUTA, linhaDoQuadroA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
+import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 
 export const DATA_MARCO_2008 = "2008-07-22";
 
@@ -104,6 +104,71 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
     "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa trata do rito e deixa a atribuição como estava.",
     S.rito,
   );
+}
+
+/**
+ * Pacote da faixa 1 (NT 026/2026, seções 5.1 e 8.2): linha do Quadro A5 pelo tempo até o isolamento comprovado e
+ * coluna da recuperação pactuada. Na faixa 1, e na faixa 2 pré-precificada, o fator do quadro é a conta que vale
+ * para a área de compensação; a contabilidade detalhada fica como conferência (versão 1.5.5).
+ */
+export interface PacoteA5 {
+  tabelado: boolean;
+  linha: LinhaA5 | null;
+  coluna: ColunaA5;
+  fator: number | null;
+  /** Anos do evento ao isolamento comprovado (nulo se não informado ou se a área não foi isolada). */
+  anosAteIsolamento: number | null;
+  dataIsolamento: string | null;
+}
+
+export function pacoteA5(caso: Caso): PacoteA5 | null {
+  const pc = caso.pacote;
+  if (!pc || caso.evento !== "supressao") return null;
+  const rito = ritoDesmatamento(caso);
+  const tabelado = rito.faixa === 1 || (rito.faixa === 2 && pc.prePrecificar);
+  const coluna = pc.recuperacaoPactuada ?? 15;
+  const t0 = caso.marcos.t0;
+  const fim = pc.isolamento.naoIsolada ? caso.marcos.t1 : pc.isolamento.data;
+  const anos = dataValida(t0) && dataValida(fim) ? anosEntre(t0 as DataISO, fim as DataISO) : null;
+  const linha = anos !== null && anos >= 0 ? linhaDoQuadroA5(anos) : null;
+  const linhasA5 = Array.isArray(pc.quadroA5?.linhas) ? pc.quadroA5.linhas : [];
+  const lin = linha !== null ? linhasA5.find((x) => x?.linha === linha) : undefined;
+  const permanente = caso.compensacao.permanencia === "permanente";
+  const f = lin ? (permanente ? lin.desconto?.[coluna] : lin.simples?.[coluna]) : null;
+  const fator = f !== null && f !== undefined && Number.isFinite(f) ? f : null;
+  const isolado = !pc.isolamento.naoIsolada && anos !== null && anos >= 0;
+  return { tabelado, linha, coluna, fator, anosAteIsolamento: isolado ? anos : null, dataIsolamento: isolado ? (pc.isolamento.data as string) : null };
+}
+
+/** Fonte do carbono previsto no pacote da faixa 1 (versão 1.5.5). */
+export const FONTE_CARBONO_PACOTE = "NT 026/2026, Quadros A5 e A7: estoque de referência e meta de 90% do pacote da faixa 1";
+/** Meta do projeto no Quadro A5: 90% da função de referência. */
+export const META_PROJETO_A5 = 0.9;
+/** Diligência das faixas 2 e 3 sem a fixação prevista (versão 1.5.5). */
+export const DILIGENCIA_FIXACAO = "Informar a fixação prevista pelo projeto, com parecer.";
+
+/**
+ * Carbono previsto da conta de carbono. Na faixa 1 (e na faixa 2 pré-precificada), o campo em branco usa as tabelas da
+ * nota: fixação por hectare de projeto = estoque × 3,67 × 90% (meta do Quadro A5) e fração recomposta = 1 − déficit
+ * residual. Valor informado pelo técnico prevalece.
+ */
+export function carbonoPrevisto(caso: Caso): { fixacao: Parametro; fracao: Parametro; doPacote: boolean; faltaFixacao: boolean } {
+  const cc = caso.contaCarbono;
+  const fix = cc.projeto.fixacaoPrevistaTCO2PorHa;
+  const frac = cc.areaRecuperada.fracaoEstoqueRecomposta;
+  const pa = caso.evento === "supressao" ? pacoteA5(caso) : null;
+  const tab = !!pa?.tabelado;
+  const C = caso.clima.supressao.estoqueCarbono.valor;
+  const r = caso.perda.deficitResidual;
+  const fixacao: Parametro =
+    fix.valor === null && tab && C !== null && Number.isFinite(C) && C > 0
+      ? { valor: Math.round(C * 3.67 * META_PROJETO_A5 * 10) / 10, fonte: `${FONTE_CARBONO_PACOTE} (${num(C, 2)} tC/ha × 3,67 × 90%)`, dataBase: null, tabela: null }
+      : fix;
+  const fracao: Parametro =
+    frac.valor === null && tab && r !== null && Number.isFinite(r) && r >= 0 && r <= 1
+      ? { valor: Math.round((1 - r) * 1e6) / 1e6, fonte: `${FONTE_CARBONO_PACOTE} (1 − déficit residual de ${porcento(r)})`, dataBase: null, tabela: null }
+      : frac;
+  return { fixacao, fracao, doPacote: fixacao !== fix || fracao !== frac, faltaFixacao: !tab && fix.valor === null };
 }
 
 export function atribuicaoDesmatamento(caso: Caso): ResultadoAtribuicao {
@@ -385,7 +450,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     ? numero("viab.limite", "Limite de viabilidade adotado (alterado)", alt, "R$", "Informado, com justificativa", reais(alt), [ent("Justificativa", caso.viabilidade.justificativa || "não registrada")], S.viabilidade, `Referência padrão: ${limitePadrao ? reais(limitePadrao.valor) : "não calculada"}.`)
     : limitePadrao;
   const custoUnit = caso.compensacao.custoPorHa.valor;
-  const porCenario: ViabilidadeCenario[] = (cen?.lista ?? []).map((c) => {
+  const porCenario: ViabilidadeCenario[] = (cen?.lista ?? []).filter((c) => !c.pendente).map((c) => {
     const desembolso = c.pecunia.valor;
     const excedente = limite ? Math.max(0, desembolso - limite.valor) : 0;
     return {
@@ -403,7 +468,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
 
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
   const semProv = referenciaDmc ? referenciaArbitramento(caso, rito.faixaMinima === 3, undefined, true) : null;
-  const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L });
+  const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L, carbono: carbonoPrevisto(caso) });
   const pdm = parcelas.find((x) => x.id === "dano_moral");
   if (pdm && dm.valorArbitrado === null && pacote.dmc.valor) pdm.motivo = "A arbitrar pelo órgão de execução, com motivação pelos critérios do REsp 2.200.069/MT.";
   const deducoes = conciliarDeducoes(

@@ -2,7 +2,8 @@
  * Casos guardados só neste aparelho (IndexedDB). Sem servidor, sem login, sem telemetria.
  * Aqui não há conta: só leitura e gravação.
  */
-import type { CasoQualquer } from "@caoma/core";
+import { nomeOficialMunicipio, type CasoQualquer } from "@caoma/core";
+import { TABELAS } from "@caoma/params";
 import { NO_ARTEFATO } from "./rota";
 
 export interface Registro {
@@ -34,7 +35,7 @@ export function nomeDoCaso(r: { caso: CasoQualquer; atualizadoEm: string; criado
   const dois = (n: number): string => String(n).padStart(2, "0");
   const data = Number.isNaN(quando.getTime()) ? "" : `${dois(quando.getDate())}/${dois(quando.getMonth() + 1)}/${quando.getFullYear()} ${quando.getHours()}h${dois(quando.getMinutes())}`;
   const area = areaDoCaso(r.caso);
-  return [NOME_MODULO[c.modulo ?? "desmatamento"] ?? "Caso", c.pacote?.municipio || null, area !== null ? `${String(Math.round(area * 100) / 100).replace(".", ",")} ha` : null, data || null].filter(Boolean).join(", ");
+  return [NOME_MODULO[c.modulo ?? "desmatamento"] ?? "Caso", nomeOficialMunicipio(TABELAS, c.pacote?.municipio ?? null), area !== null ? `${String(Math.round(area * 100) / 100).replace(".", ",")} ha` : null, data || null].filter(Boolean).join(", ");
 }
 
 const BANCO = "calculadora-caoma";

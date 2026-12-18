@@ -266,3 +266,19 @@ Conferência feita por programa contra as três notas técnicas na versão de 18
 | Distinção registrada | 1 | Tema Repetitivo 1.221 (REsp 2.090.538, Primeira Seção, julgado em 27/11/2024): juros desde a citação quando a responsabilidade é contratual (serviço público de esgoto). Não alcança o dano ambiental extracontratual |
 
 Observação sobre a NT: as NT 027 e 028, seção 2, trazem "Ele e pode deixar de ser exigido", com um "e" sobrando. Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+
+## 12. Versão 1.5.5 (18/12/2026)
+
+Conferência feita por programa contra as três notas técnicas na versão de 18/12/2026, tarde, extraídas na sessão (as notas não ficam no repositório).
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Diferenças entre as NTs da manhã e da tarde | 3 notas | só o AgInt no REsp 1.990.643/PR (texto, ementa e referências) e a correção de "Ele e pode" nas NT 027 e 028 |
+| Vocabulário das notas e convenção | 11 | 11 idênticas |
+| Cláusulas do Anexo IV preenchidas com o exemplo 9.1 | 9 | sem mudança frente à 1.5.4 (8 idênticas; a da conta de carbono difere só nos campos preenchidos) |
+| Frase da ação civil pública ("Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR") | 1 | redação do pedido, igual à citação das NTs desta tarde. Dados do julgado conferidos pelo usuário no SCON: Primeira Turma, rel. Min. Sérgio Kukina, julgado em 22/11/2022, DJe 25/11/2022, ementa "AÇÃO CIVIL PÚBLICA AMBIENTAL. DANOS MORAIS COLETIVOS" |
+| Quadro A12 da NT 026 | 12 células | 12 reproduzidas pela calculadora (10 ha, custo de condução corrigido pelo IPCA até setembro de 2026, R$ 1.898,15/ha) |
+| Nomes de municípios | 139 | API de localidades do IBGE, consultada em 18/12/2026; 73 dos 74 municípios da tabela da Receita casam pelo nome sem acento; FORTALEZA DO TABOCAO casa com Tabocão (código 1708254) |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

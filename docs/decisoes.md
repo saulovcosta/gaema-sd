@@ -493,6 +493,16 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-054 — Calculadora CAOMA, versão 1.5.5: isolamento na memória e pacote como conta que vale (18/12/2026)
+
+- Proveniência: auditoria do Cowork sobre a 1.5.4 publicada e pedido de 18/12/2026 (tarde), com as NT 026, 027 e 028/2026 na versão desta tarde (AgInt no REsp 1.990.643/PR acrescentado; "Ele e pode" corrigido; demais textos sem mudança, conferido por programa).
+- Isolamento comprovado antes do acordo (NT 026/2026, seção 5.3): na faixa 1 e na faixa 2 pré-precificada, o isolamento do pacote é o início da recuperação em toda a memória. Sem vistoria, o déficit no acordo segue a trajetória pactuada (de d a r no prazo da coluna). Campo derivado `perda.inicio`, sem aumento de esquema.
+- Na faixa 1, a área e o custo da compensação saem do Quadro A5 (linha do isolamento, coluna pactuada). A contabilidade detalhada fica como conferência, com data-base no isolamento (convenção da calculadora, registrada em `conflitos.ts`, regra "isolamento-pacote"). Efeito visível no exemplo 9.1: área exigida 5,00 ha em vez de 5,03 ha; nenhum valor em reais muda.
+- Carbono previsto na faixa 1 pelas tabelas: estoque × 3,67 × 90% e fração 1 − r; proteção permanente e declaração tratadas como obrigações do termo (NT 026/2026, seção 5.1) quando o campo está em branco. Faixas 2 e 3: pendência com diligência e cenário pendente.
+- Municípios: nome oficial do IBGE, tabela `municipios-ibge-to.json` (API de localidades, 18/12/2026); a chave da Receita segue na busca do VTN.
+- Teste de coerência automático sobre os exemplos e 20 casos aleatórios de faixa 1 (`v155.test.ts`).
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Não publicada.
+
 ## DEC-053 — Calculadora CAOMA, versão 1.5.4: dano moral coletivo nas contas e rito expresso (18/12/2026)
 
 - Proveniência: pedido de 18/12/2026, com as NT 026, 027 e 028/2026 na versão de 18/12/2026.

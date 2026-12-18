@@ -4,11 +4,11 @@
  */
 import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
-import { aplicarRespostasEmBloco, areaDoEventoPelosRegimes, NOME_FONTE_EM_BLOCO, marcoCoberturaVazio, FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
+import { aplicarRespostasEmBloco, areaDoEventoPelosRegimes, NOME_FONTE_EM_BLOCO, marcoCoberturaVazio, FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, nomeOficialMunicipio, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { FonteEmBloco, MudancaFicha, AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
 import { CampoRecuperacaoEmDinheiro, CamposAfastamentoDmc, CamposReducaoMotivada, CamposOrcamentoFonte, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { novoId } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, type Opcao } from "./campos";
 import { FiguraDaPerda } from "./figura";
@@ -1180,7 +1180,7 @@ export function GrupoDatas({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mud
             { valor: "ajuizamento", rotulo: "Ajuizamento" },
           ]}
         />
-        <CampoData campo="marcos.t1" rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva." />
+        <CampoData campo="marcos.t1" rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda={`${caso.marcos.tipoT1 === "acordo" ? "Data provável do acordo. Ajuste se for outra. " : ""}A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva.`} />
       </Grupo>
       <FonteProva rotulo="Fonte e prova das datas" valor={caso.marcos.fonteT0} onChange={(v) => mudar((c) => void ((c.marcos.fonteT0 = v), (c.marcos.fonteT1 = v)))} />
       <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o isolamento comprovado (NT 026/2026, seção 8.2). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
@@ -1242,7 +1242,7 @@ export function GrupoUsoLugar({ caso, mudar }: { caso: Caso; mudar: PropsPasso["
         />
         <Selecao campo="pacote.municipio"
           rotulo="Município"
-          valor={caso.pacote.municipio ?? ""}
+          valor={nomeOficialMunicipio(TABELAS, caso.pacote.municipio) ?? ""}
           opcoes={[{ valor: "", rotulo: "Escolha" }, ...municipiosVtn(TABELAS).map((m) => ({ valor: m, rotulo: m }))]}
           onChange={(v) => mudar((c) => void (c.pacote.municipio = v || null))}
           ajuda={`${TABELAS.vtn.linhas.length} municípios do Tocantins na tabela de 2026 da Receita Federal. Fora dela, vale a média estadual citada na NT 026/2026, seção 7.2.`}
@@ -1258,7 +1258,7 @@ export function GrupoUsoLugar({ caso, mudar }: { caso: Caso; mudar: PropsPasso["
 }
 
 /** Circunstâncias do rito, com o botão de respostas em bloco (versão 1.5.4, item C.2). */
-export function GrupoCircunstancias({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+export function GrupoCircunstancias({ caso, mudar, aposPrimeira }: { caso: Caso; mudar: PropsPasso["mudar"]; aposPrimeira?: ReactNode }): ReactNode {
   const r = caso.rito;
   type ChaveC = "appEmNascente" | "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
   const perguntas: [ChaveC, string][] = [
@@ -1277,8 +1277,11 @@ export function GrupoCircunstancias({ caso, mudar }: { caso: Caso; mudar: PropsP
     <>
       <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
         <RespostasEmBloco caso={caso} mudar={mudar} />
-        {perguntas.map(([k, rotulo]) => (
-          <CampoResposta key={k} campo={`rito.${k}`} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
+        {perguntas.map(([k, rotulo], i) => (
+          <Fragment key={k}>
+            <CampoResposta campo={`rito.${k}`} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
+            {i === 0 ? aposPrimeira : null}
+          </Fragment>
         ))}
       </Grupo>
     </>

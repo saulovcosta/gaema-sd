@@ -219,7 +219,7 @@ function valorParametro(p: Parametro | null | undefined): number | null {
 export function calcularPacote(
   caso: Caso,
   calculo: Calculo,
-  e: { rito: ResultadoRito; dmcReferencia: Numero | null; dmcSemProvisorios: number | null; L: Registro },
+  e: { rito: ResultadoRito; dmcReferencia: Numero | null; dmcSemProvisorios: number | null; L: Registro; carbono: { fixacao: Parametro; fracao: Parametro } },
 ): ResultadoPacote {
   const L = e.L;
   const pc = caso.pacote ?? pacoteVazio();
@@ -324,14 +324,15 @@ export function calcularPacote(
 
   // Clima: em espécie pela conta de carbono no pacote; em dinheiro só por escolha.
   const debito = calculo.clima?.emissaoTotal ?? calculo.clima?.emissaoCO2 ?? null;
-  const fix = valorParametro(caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa);
-  const frac = valorParametro(caso.contaCarbono.areaRecuperada.fracaoEstoqueRecomposta);
+  const cp = e.carbono;
+  const fix = valorParametro(cp.fixacao);
+  const frac = valorParametro(cp.fracao);
   const estoque = valorParametro(caso.clima.supressao.estoqueCarbono);
   let creditaveis: Numero | null = null;
   if (compensacaoHa && fix !== null && frac !== null && estoque !== null && A !== null && caso.evento === "supressao") {
     const proj = compensacaoHa.valor * fix;
     const rec = A * estoque * 3.67 * frac;
-    creditaveis = numero("pacote.creditaveis", "Toneladas creditáveis previstas (projeto e área recuperada)", proj + rec, "tCO2", "hectares de projeto × fixação por hectare + A × C × 3,67 × fração recomposta", `${num(compensacaoHa.valor, 2)} × ${num(fix, 0)} + ${num(A, 2)} × ${num(estoque, 2)} × 3,67 × ${num(frac, 2)} = ${num(proj + rec, 0)} tCO₂`, [ent("Fixação por hectare de projeto", `${num(fix, 0)} tCO₂/ha`, caso.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa.fonte), ent("Fração do estoque recomposta", num(frac, 2), caso.contaCarbono.areaRecuperada.fracaoEstoqueRecomposta.fonte)], S.clima, "Previsão: o crédito só se confirma pela medição nos marcos, com proteção permanente; a garantia cobre a emissão ainda não creditada.");
+    creditaveis = numero("pacote.creditaveis", "Toneladas creditáveis previstas (projeto e área recuperada)", proj + rec, "tCO2", "hectares de projeto × fixação por hectare + A × C × 3,67 × fração recomposta", `${num(compensacaoHa.valor, 2)} × ${num(fix, 1)} + ${num(A, 2)} × ${num(estoque, 2)} × 3,67 × ${num(frac, 2)} = ${num(proj + rec, 0)} tCO₂`, [ent("Fixação por hectare de projeto", `${num(fix, 1)} tCO₂/ha`, cp.fixacao.fonte), ent("Fração do estoque recomposta", num(frac, 2), cp.fracao.fonte)], S.clima, "Previsão: o crédito só se confirma pela medição nos marcos, com proteção permanente; a garantia cobre a emissão ainda não creditada.");
   }
   const climaEmEspecie = !pc.climaEmDinheiro && (tabelado || caso.compensacao.forma === "especie");
   const climaReais = calculo.clima?.valorIntegral ?? null;
@@ -521,8 +522,8 @@ export function calcularPacote(
     r2ClimaDinheiro,
     cenariosComDmc: (calculo.cenarios?.lista ?? []).map((x) => ({
       id: x.id,
-      desembolso: somarDmc(`pacote.cen.${x.id}.desembolso`, "Desembolso em dinheiro", x.pecunia, contas, S.desembolsos),
-      esforco: somarDmc(`pacote.cen.${x.id}.esforco`, "Esforço total (executar + pagar)", x.esforcoTotal, contas, S.desembolsos),
+      desembolso: x.pendente ? null : somarDmc(`pacote.cen.${x.id}.desembolso`, "Desembolso em dinheiro", x.pecunia, contas, S.desembolsos),
+      esforco: x.pendente ? null : somarDmc(`pacote.cen.${x.id}.esforco`, "Esforço total (executar + pagar)", x.esforcoTotal, contas, S.desembolsos),
     })),
     limite,
     excedente,

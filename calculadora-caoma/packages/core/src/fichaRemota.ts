@@ -10,7 +10,7 @@
 import type { Caso, DataISO } from "./tipos";
 import { dataBR } from "./datas";
 import { numCurto } from "./formato";
-import type { TabelasTriagem } from "./triagem";
+import { nomeOficialMunicipio, type TabelasTriagem } from "./triagem";
 import type { UsoAtual } from "./pacote";
 
 /**
@@ -175,7 +175,7 @@ export function lerFichaRemota(texto: string, tabelas: TabelasTriagem): LeituraF
   let municipio: string | null = null;
   if (munBruto) {
     const linha = tabelas.vtn?.linhas.find((l) => semAcento(l.municipio) === semAcento(munBruto));
-    if (linha) municipio = linha.municipio;
+    if (linha) municipio = nomeOficialMunicipio(tabelas, linha.municipio);
     else erros.push(`Município "${munBruto}" não está na tabela de Valores de Terra Nua embutida: escolha na tela.`);
   }
   const circunstancias: FichaRemota["circunstancias"] = {};

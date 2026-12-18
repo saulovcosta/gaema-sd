@@ -12,12 +12,12 @@ describe("1.5.1, H: ficha remota", () => {
   it("lê o CSV com vírgula decimal e data brasileira, e preenche os seis dados da faixa 1", () => {
     const { ficha, erros } = lerFichaRemota(CSV, TABELAS);
     expect(erros).toEqual([]);
-    expect(ficha).toMatchObject({ areaAppHa: 0, areaReservaLegalHa: 2.5, areaSemAutorizacaoHa: 7.5, dataEvento: "2023-12-10", dataIsolamento: "2024-01-15", fitofisionomia: "cerrado_denso_tipico_ralo", usoAtual: "pastagem", municipio: "ARAGUAINA" });
+    expect(ficha).toMatchObject({ areaAppHa: 0, areaReservaLegalHa: 2.5, areaSemAutorizacaoHa: 7.5, dataEvento: "2023-12-10", dataIsolamento: "2024-01-15", fitofisionomia: "cerrado_denso_tipico_ralo", usoAtual: "pastagem", municipio: "Araguaína" });
     const { caso, mudancas } = aplicarFichaRemota(casoVazio("x"), ficha, TABELAS);
     expect(caso.area.hectares).toBe(10);
     expect(caso.marcos.t0).toBe("2023-12-10");
     expect(caso.pacote.isolamento.data).toBe("2024-01-15");
-    expect(caso.pacote.municipio).toBe("ARAGUAINA");
+    expect(caso.pacote.municipio).toBe("Araguaína");
     expect(caso.fitofisionomia.id).toBe("cerrado_denso_tipico_ralo");
     expect(caso.marcos.fonteT0).toBe("Ficha remota: ficha hipotética de teste");
     expect(mudancas.map((m) => m.campo)).toEqual(expect.arrayContaining(["rito.areaReservaLegalHa", "area.hectares", "marcos.t0", "pacote.isolamento.data", "fitofisionomia.id", "pacote.usoAtual", "pacote.municipio"]));

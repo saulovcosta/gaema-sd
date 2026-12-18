@@ -2,6 +2,16 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.5 (2026-12-18)
+
+Um só número para cada coisa no caso novo de faixa 1. Detalhes em [`docs/Nota_de_versao_1.5.5.md`](docs/Nota_de_versao_1.5.5.md).
+
+- Isolamento comprovado conta na memória inteira (NT 026/2026, seção 5.3); na faixa 1, o pacote do Quadro A5 é a conta que vale e a contabilidade detalhada fica como conferência.
+- Carbono previsto pelas tabelas da nota na faixa 1; pendência com diligência nas faixas 2 e 3.
+- Página de rosto sem conta repetida e com os dois desembolsos; resumo em uma página; incêndio e mineração com o subtotal antes do arbitramento.
+- Nome oficial do IBGE para os municípios; fonte sem pontuação dupla; data do acordo inicial igual a hoje; AgInt no REsp 1.990.643/PR na frase da ação civil pública.
+- Sem mudança de esquema, de fórmula das notas, do Quadro A13 nem da regra de juros.
+
 ## 1.5.4 (2026-12-18)
 
 Dano moral coletivo dentro das contas, linha da ação civil pública, rito expresso da faixa 1, resultado em três camadas, opções que marcam em qualquer navegador e carga sob demanda.

@@ -11,6 +11,7 @@ import premissas from "../tabelas/premissas-triagem.json";
 import quadroA5 from "../tabelas/quadro-a5.json";
 import vtn from "../tabelas/vtn-receita-2026-to.json";
 import series from "../tabelas/series.json";
+import municipios from "../tabelas/municipios-ibge-to.json";
 
 export interface ItemTabela {
   id: string;
@@ -48,6 +49,18 @@ export interface Tabela {
   correcao?: CorrecaoTabela;
 }
 
+/** Nomes oficiais dos municípios (IBGE), só para exibição (versão 1.5.5). */
+export interface TabelaMunicipios {
+  id: string;
+  titulo: string;
+  versao: string;
+  dataBase: string | null;
+  fonte: string;
+  observacoes: string;
+  apelidos: Record<string, number>;
+  municipios: { codigo: number; nome: string }[];
+}
+
 /** Aptidões da tabela de Valores de Terra Nua da Receita Federal. */
 export type AptidaoVtn = "lavoura_boa" | "lavoura_regular" | "lavoura_restrita" | "pastagem_plantada" | "silvicultura_pastagem_natural" | "preservacao";
 
@@ -72,6 +85,7 @@ export interface Tabelas {
   fogo: Tabela;
   premissas: Tabela;
   series: SeriesEmbutidas;
+  municipios: TabelaMunicipios;
 }
 
 /** Séries diárias e mensais (PTAX, IPCA, taxa legal, Selic), cada uma com fonte e "atualizado até". */
@@ -105,6 +119,7 @@ export const TABELAS: Tabelas = {
   fogo: fogo as Tabela,
   premissas: premissas as Tabela,
   series: series as SeriesEmbutidas,
+  municipios: municipios as TabelaMunicipios,
 };
 
 export const LISTA_DE_TABELAS: Tabela[] = [TABELAS.quadroA5, TABELAS.custos, TABELAS.estoques, TABELAS.preco, TABELAS.fogo, TABELAS.premissas];

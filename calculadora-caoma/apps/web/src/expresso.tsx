@@ -3,7 +3,7 @@
  * cálculo continuam acessíveis em "Ver o cálculo e ajustar". Na faixa 1, o custo por hectare e o fator de
  * compensação vêm dos Quadros A5 e A7, sem exigir fonte do usuário (NT 026/2026, seção 5.1).
  */
-import { dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
+import { carbonoPrevisto, dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
 import { useState, type ReactNode } from "react";
 import { CampoParametro, Escolha, Grupo } from "./campos";
 import { ListaAvisos } from "./comum-ui";
@@ -26,18 +26,23 @@ export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNod
         {rt.faixa === 1 ? ": rito simplificado, pacote fechado pelos Quadros A5 e A7." : rt.faixa === 2 ? ": rito tabelado com diagnóstico." : ": protocolo completo."}{" "}
         {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
       </p>
-      {NO_ARTEFATO ? (
-        <p className="ajuda" data-aviso="outra-aba">
-          Se a escolha não ficar marcada, abra a calculadora em outra aba do navegador:{" "}
-          <a href={ENDERECO_ARTEFATO} target="_blank" rel="noopener noreferrer">
-            {ENDERECO_ARTEFATO}
-          </a>
-          .
-        </p>
-      ) : null}
       <ImportarFichaRemota caso={caso} mudar={mudar} aoImportar={() => (casoId ? setTimeout(() => irPara(casoId, "seis"), 0) : undefined)} />
       <GrupoAreas caso={caso} mudar={mudar} />
-      <GrupoCircunstancias caso={caso} mudar={mudar} />
+      <GrupoCircunstancias
+        caso={caso}
+        mudar={mudar}
+        aposPrimeira={
+          NO_ARTEFATO ? (
+            <p className="ajuda aviso-aba" data-aviso="outra-aba">
+              Se a escolha não ficar marcada, abra a calculadora em outra aba do navegador:{" "}
+              <a href={ENDERECO_ARTEFATO} target="_blank" rel="noopener noreferrer">
+                {ENDERECO_ARTEFATO}
+              </a>
+              .
+            </p>
+          ) : null
+        }
+      />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "rito")} />
     </>
   );
@@ -71,6 +76,7 @@ export function SeisDados(props: PropsPasso): ReactNode {
   const { caso, calculo, extras, mudar } = props;
   const pk = extras.pacote;
   const t = (v: number | null, f: (x: number) => string): string => (v === null ? "falta" : f(v));
+  const cp = carbonoPrevisto(caso);
   return (
     <>
       <p className="ajuda">Confira cada dado. Os valores das tabelas da nota já estão preenchidos, com a fonte. Use "alterar" só se houver prova diferente.</p>
@@ -110,6 +116,8 @@ export function SeisDados(props: PropsPasso): ReactNode {
         <ValorPronto caso={caso} campo="recuperacao.custoPorHa" rotulo="Custo da recuperação por hectare" unidade="R$/ha" parametro={caso.recuperacao.custoPorHa} texto={t(caso.recuperacao.custoPorHa.valor, (v) => `${reais(v)}/ha`)} onChange={(n) => mudar((c) => void (c.recuperacao.custoPorHa = n))} />
         <ValorPronto caso={caso} campo="compensacao.custoPorHa" rotulo="Custo da compensação por hectare" unidade="R$/ha" parametro={caso.compensacao.custoPorHa} texto={t(caso.compensacao.custoPorHa.valor, (v) => `${reais(v)}/ha`)} onChange={(n) => mudar((c) => void (c.compensacao.custoPorHa = n))} />
         <ValorPronto caso={caso} campo="clima.supressao.estoqueCarbono" rotulo="Estoque de carbono" unidade="tC/ha" parametro={caso.clima.supressao.estoqueCarbono} texto={t(caso.clima.supressao.estoqueCarbono.valor, (v) => `${numCurto(v, 2)} tC/ha`)} onChange={(n) => mudar((c) => void (c.clima.supressao.estoqueCarbono = n))} />
+        <ValorPronto caso={caso} campo="contaCarbono.projeto.fixacaoPrevistaTCO2PorHa" rotulo="Carbono fixado por hectare de projeto (previsto)" unidade="tCO₂/ha" parametro={cp.fixacao} texto={t(cp.fixacao.valor, (v) => `${numCurto(v, 1)} tCO₂/ha`)} onChange={(n) => mudar((c) => void (c.contaCarbono.projeto.fixacaoPrevistaTCO2PorHa = n))} />
+        <ValorPronto caso={caso} campo="contaCarbono.areaRecuperada.fracaoEstoqueRecomposta" rotulo="Estoque recomposto na área recuperada (previsto)" unidade="%" percentual parametro={cp.fracao} texto={t(cp.fracao.valor, (v) => `${numCurto(v * 100, 1)}%`)} onChange={(n) => mudar((c) => void (c.contaCarbono.areaRecuperada.fracaoEstoqueRecomposta = n))} />
         <ValorPronto caso={caso} campo="clima.preco" rotulo="Preço do carbono" unidade="US$/t" parametro={caso.clima.preco} texto={t(caso.clima.preco.valor, (v) => `US$ ${num(v, 2)}/tCO₂`)} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
         <ValorPronto caso={caso} campo="clima.cambio" rotulo="Câmbio PTAX na data do evento" unidade="R$/US$" parametro={caso.clima.cambio} texto={t(caso.clima.cambio.valor, (v) => `R$ ${num(v, 4)}`)} onChange={(n) => mudar((c) => void (c.clima.cambio = n))} />
       </Grupo>
