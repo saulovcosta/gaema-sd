@@ -11,7 +11,7 @@ import { deducaoVazia, TIPOS_DEDUCAO, type DeducaoOutraEsfera, type TipoDeducao 
 import { casoVazio, marcoCarbonoVazio, parametroVazio, revisaoVazia } from "./exemplos";
 import type { Caso, ClasseArbitramento, IntervaloPassado, Parametro } from "./tipos";
 import type { CompensacaoModulo, CorrecaoIpca, ParteTecnica, RestauracaoAtiva } from "./apoio";
-import type { PacoteCaso } from "./pacote";
+import { marcoCoberturaVazio, type PacoteCaso } from "./pacote";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { normalizarAfastamento, normalizarReducao } from "./danoMoral";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
@@ -163,6 +163,10 @@ function normalizarV2(dados: Objeto, avisos: string[]): Caso {
   c.rito.outrasNoImovel = { resposta: escolher(c.rito.outrasNoImovel?.resposta, ["sim", "nao", "nao_apurado"] as const, "nao_apurado"), areaHa: numeroOuNulo(c.rito.outrasNoImovel?.areaHa) };
   if (!ehObjeto((c.rito as unknown as Objeto).appEmNascente)) (c.rito as unknown as Objeto).appEmNascente = { resposta: "nao_apurado", evidencia: "" };
   normalizarCircunstancias(c.rito);
+  {
+    const e = ehObjeto((c.rito as unknown as Objeto).emBloco) ? ((c.rito as unknown as Objeto).emBloco as Objeto) : {};
+    c.rito.emBloco = { aplicado: e.aplicado === true, fonte: escolher(e.fonte, ["ficha_remota", "auto_infracao", "laudo", "vistoria", "outra"] as const, null) ?? "", evidencia: typeof e.evidencia === "string" ? e.evidencia : "" };
+  }
   c.viabilidade.caixaDocumentado = normalizarParametro(c.viabilidade.caixaDocumentado);
   c.viabilidade.limiteAlterado = numeroOuNulo(c.viabilidade.limiteAlterado);
   {
@@ -459,6 +463,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   9: (v9: Objeto): Objeto => ({ ...v9 }),
   // 10 → 11 (versão 1.5.2): redução motivada e afastamento do dano moral coletivo; fonte do orçamento; excedente por parcela.
   10: (v10: Objeto): Objeto => ({ ...v10 }),
+  // 11 → 12 (versão 1.5.4): parcelamento, marcos de cobertura e respostas em bloco; o molde os preenche.
+  11: (v11: Objeto): Objeto => ({ ...v11 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -508,6 +514,7 @@ function normalizarAtualizacao(c: { atualizacao: import("./atualizacao").Atualiz
     ...(ehObjeto(a.limites) && typeof a.limites.mesBase === "string" && typeof a.limites.fimSeries === "string" && typeof a.limites.fimPtax === "string"
       ? { limites: { mesBase: a.limites.mesBase, fimSeries: a.limites.fimSeries, fimPtax: a.limites.fimPtax } }
       : {}),
+    ...(ehObjeto(a.jurosDmcAcao) && typeof a.jurosDmcAcao.valor === "number" ? { jurosDmcAcao: normalizarParametro(a.jurosDmcAcao as unknown as Parametro) } : {}),
   };
 }
 
@@ -682,6 +689,18 @@ function normalizarPacote(x: PacoteCaso): PacoteCaso {
   x.marcoCobertura = escolher(x.marcoCobertura, ["nao_verificado", "atingido", "nao_atingido", "lenta"] as const, "nao_verificado");
   for (const k of ["alegaIncapacidade", "prePrecificar", "climaEmDinheiro"] as const) x[k] = x[k] === true;
   if (x.quadroA5 !== null && !(ehObjeto(x.quadroA5) && Array.isArray((x.quadroA5 as unknown as Objeto).linhas))) x.quadroA5 = null;
+  // 1.5.4: parcelamento e marcos de cobertura.
+  const pc = x.parcelamento;
+  const n = numeroOuNulo(pc.parcelas);
+  pc.parcelas = n !== null && Number.isInteger(n) && n >= 1 && n <= 240 ? n : null;
+  pc.primeiroVencimento = textoOuNulo(pc.primeiroVencimento);
+  pc.periodicidade = escolher(pc.periodicidade, ["mensal", "trimestral", "semestral", "anual", "safra"] as const, "anual");
+  const lista = (Array.isArray(x.marcosCobertura) ? (x.marcosCobertura as unknown[]) : []).filter(ehObjeto);
+  x.marcosCobertura = lista.map((m, i) => {
+    const t = (k: string): string => (typeof m[k] === "string" ? (m[k] as string) : "");
+    return { id: t("id") || `cobertura-${i + 1}`, data: textoOuNulo(m.data), indicador: t("indicador"), limiar: t("limiar"), metodo: t("metodo"), responsavelTecnico: t("responsavelTecnico") };
+  });
+  if (x.marcosCobertura.length === 0) x.marcosCobertura = [marcoCoberturaVazio("cobertura-1")];
   return x;
 }
 

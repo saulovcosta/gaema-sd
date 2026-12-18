@@ -8,7 +8,33 @@ import { NO_ARTEFATO } from "./rota";
 export interface Registro {
   id: string;
   atualizadoEm: string;
+  /** Data e hora da primeira gravação (versão 1.5.4). Registro antigo: vale a da última alteração. */
+  criadoEm?: string;
   caso: CasoQualquer;
+}
+
+const NOME_MODULO = { desmatamento: "Desmatamento", incendio: "Incêndio", mineracao: "Mineração" } as const;
+
+function areaDoCaso(c: CasoQualquer): number | null {
+  const x = c as unknown as { modulo?: string; area?: { hectares?: number | null }; estratos?: { areaHa: number | null }[]; componentes?: { areaHa: number | null }[] };
+  if (x.modulo === "incendio") return x.estratos?.some((e) => e.areaHa !== null) ? x.estratos.reduce((s, e) => s + (e.areaHa ?? 0), 0) : null;
+  if (x.modulo === "mineracao") return x.componentes?.some((e) => e.areaHa !== null) ? x.componentes.reduce((s, e) => s + (e.areaHa ?? 0), 0) : null;
+  return x.area?.hectares ?? null;
+}
+
+/**
+ * Nome do caso na lista: o número do procedimento; sem ele, módulo, município, área e data e hora de criação
+ * (por exemplo, "Desmatamento, Araguaína, 10 ha, 18/12/2026 9h40").
+ */
+export function nomeDoCaso(r: { caso: CasoQualquer; atualizadoEm: string; criadoEm?: string }): string {
+  const proc = r.caso.identificacao.procedimento.trim();
+  if (proc) return proc;
+  const c = r.caso as unknown as { modulo?: keyof typeof NOME_MODULO; pacote?: { municipio?: string | null } };
+  const quando = new Date(r.criadoEm ?? r.atualizadoEm);
+  const dois = (n: number): string => String(n).padStart(2, "0");
+  const data = Number.isNaN(quando.getTime()) ? "" : `${dois(quando.getDate())}/${dois(quando.getMonth() + 1)}/${quando.getFullYear()} ${quando.getHours()}h${dois(quando.getMinutes())}`;
+  const area = areaDoCaso(r.caso);
+  return [NOME_MODULO[c.modulo ?? "desmatamento"] ?? "Caso", c.pacote?.municipio || null, area !== null ? `${String(Math.round(area * 100) / 100).replace(".", ",")} ha` : null, data || null].filter(Boolean).join(", ");
 }
 
 const BANCO = "calculadora-caoma";
@@ -79,8 +105,15 @@ export function lerCaso(id: string): Promise<Registro | undefined> {
   );
 }
 
-export function gravarCaso(caso: CasoQualquer): Promise<void> {
-  const registro: Registro = { id: caso.id, atualizadoEm: new Date().toISOString(), caso };
+const criacao = new Map<string, string>();
+
+export async function gravarCaso(caso: CasoQualquer): Promise<void> {
+  const agora = new Date().toISOString();
+  if (!criacao.has(caso.id)) {
+    const antes = await lerCaso(caso.id).catch(() => undefined);
+    criacao.set(caso.id, antes?.criadoEm ?? antes?.atualizadoEm ?? agora);
+  }
+  const registro: Registro = { id: caso.id, atualizadoEm: agora, criadoEm: criacao.get(caso.id), caso };
   return comReserva(
     () => operar("readwrite", (l) => l.put(registro)).then(() => undefined),
     (m) => void m.set(registro.id, registro),

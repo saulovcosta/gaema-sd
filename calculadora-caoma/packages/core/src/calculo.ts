@@ -1328,7 +1328,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       const saldoClimaReais = numero(`cenario.${id}.saldoR`, "Saldo climático em dinheiro", tons * precoReais!, "R$", "saldo em toneladas × preço por tonelada em reais", `${num(tons, demaisGases > 0 ? 1 : 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono);
       const pecunia = numero(
         `cenario.${id}.pecunia`,
-        "Pecúnia",
+        "Pecúnia, antes do dano moral coletivo",
         somaComum + saldoClimaReais.valor,
         "R$",
         "saldo climático em dinheiro + proveito" + (comp.forma === "dinheiro" ? " + compensação convertida em dinheiro" : ""),
@@ -1337,8 +1337,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         SECOES.acordo,
         "Não inclui o dano moral coletivo, arbitrado à parte.",
       );
-      const esforcoTotal = numero(`cenario.${id}.esforco`, "Esforço total", fazer.valor + pecunia.valor, "R$", "obrigações de fazer + pecúnia", `${num(fazer.valor, 0)} + ${num(pecunia.valor, 0)}`, [], SECOES.acordo, AVISO_SUBTOTAL);
-      const esforcoPorHa = numero(`cenario.${id}.porHa`, "Esforço total por hectare", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
+      const esforcoTotal = numero(`cenario.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer.valor + pecunia.valor, "R$", "obrigações de fazer + pecúnia", `${num(fazer.valor, 0)} + ${num(pecunia.valor, 0)}`, [], SECOES.acordo, AVISO_SUBTOTAL);
+      const esforcoPorHa = numero(`cenario.${id}.porHa`, "Subtotal por hectare, antes do dano moral coletivo", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
       const compDinheiro = comp.forma === "dinheiro" ? (compensacao.custoProjeto?.valor ?? 0) : 0;
       const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13");
       return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas, atualizacao };

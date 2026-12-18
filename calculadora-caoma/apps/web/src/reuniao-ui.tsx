@@ -1,0 +1,158 @@
+/** "Para a reunião" (versão 1.5.4, item E.1): o que fazer, quanto pagar e quando, o que fica garantido, e sem acordo. */
+import { dadosReuniao, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type Periodicidade } from "@caoma/core";
+import type { ReactNode } from "react";
+import { CampoData, CampoNumero, Selecao } from "./campos";
+import type { PropsPasso } from "./passos";
+
+export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
+  const r = dadosReuniao(caso, calculo, extras, false);
+  const pc = caso.pacote.parcelamento;
+  const ref = r.dmc.origem === "referencia";
+  return (
+    <section className="reuniao" aria-labelledby="titulo-reuniao">
+      <h2 id="titulo-reuniao">Para a reunião</h2>
+      <p className="ajuda">O que o responsável faz, quanto paga e quando, o que fica garantido e o que acontece sem acordo. O resumo em PDF leva só o dano moral coletivo arbitrado.</p>
+
+      <div className="reuniao-grade">
+        <section className="reuniao-bloco" aria-labelledby="r-fazer" data-reuniao="fazer">
+          <h3 id="r-fazer">O que fazer na área</h3>
+          <dl>
+            <div className="par">
+              <dt>Recuperar a área atingida</dt>
+              <dd>{r.fazer.recuperarHa === null ? "área não informada" : hectares(r.fazer.recuperarHa)}, {r.fazer.tecnica}</dd>
+            </div>
+            <div className="par">
+              <dt>Restauração adicional</dt>
+              <dd>{r.fazer.restauracaoHa === null ? "não calculada" : `${hectares(r.fazer.restauracaoHa)}${r.fazer.restauracaoEmDinheiro ? ", convertida em dinheiro" : ", em área equivalente"}`}</dd>
+            </div>
+          </dl>
+          <h4>Marcos</h4>
+          {r.fazer.marcos.length ? (
+            <ul>
+              {r.fazer.marcos.map((m) => (
+                <li key={`${m.rotulo}-${m.data}`}>
+                  {m.rotulo}: {m.data}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ajuda">A fixar no termo. Informe as datas em "Acompanhar os marcos".</p>
+          )}
+        </section>
+
+        <section className="reuniao-bloco destaque" aria-labelledby="r-pagar" data-reuniao="pagar">
+          <h3 id="r-pagar">Quanto pagar e quando</h3>
+          {r.pagar.itens.length ? (
+            <table className="numeros-tabela compacta">
+              <caption>Parcelas pagas em dinheiro</caption>
+              <tbody>
+                {r.pagar.itens.map((x) => (
+                  <tr key={x.nome}>
+                    <th scope="row">{x.nome}</th>
+                    <td>{reais(x.valor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+          <p className="reuniao-total" data-campo="desembolso-com">
+            <span>Desembolso em dinheiro, {r.pagar.com}</span>
+            <strong>{r.pagar.total ? reais(r.pagar.total.valor) : "não calculado"}</strong>
+          </p>
+          {ref ? (
+            <p className="nota-lateral" data-aviso="arbitrar" role="note">
+              Falta: {PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.
+            </p>
+          ) : r.pagar.pendenteDmc ? (
+            <p className="nota-lateral" data-aviso="arbitrar" role="note">
+              O dano moral coletivo ainda falta arbitrar. O valor arbitrado soma-se a este desembolso.
+            </p>
+          ) : null}
+          <details className="parcelamento" open={pc.parcelas !== null}>
+            <summary>Calendário de pagamento</summary>
+            <div className="linha-campos">
+              <CampoNumero campo="pacote.parcelamento.parcelas" rotulo="Número de parcelas" valor={pc.parcelas} onChange={(v) => mudar((c) => void (c.pacote.parcelamento.parcelas = v === null ? null : Math.max(1, Math.round(v))))} />
+              <CampoData campo="pacote.parcelamento.primeiroVencimento" rotulo="Primeiro vencimento" valor={pc.primeiroVencimento} onChange={(v) => mudar((c) => void (c.pacote.parcelamento.primeiroVencimento = v))} />
+              <Selecao
+                campo="pacote.parcelamento.periodicidade"
+                rotulo="Periodicidade"
+                valor={pc.periodicidade}
+                opcoes={(Object.keys(NOME_PERIODICIDADE) as Periodicidade[]).map((k) => ({ valor: k, rotulo: NOME_PERIODICIDADE[k] }))}
+                onChange={(v) => mudar((c) => void (c.pacote.parcelamento.periodicidade = v as Periodicidade))}
+              />
+            </div>
+            {r.pagar.calendario ? (
+              <div className="rolagem" tabIndex={0} role="group" aria-label="Calendário de pagamento">
+                <table className="numeros-tabela" data-campo="calendario">
+                  <caption>Parcelas iguais, {r.pagar.periodicidade}. A mora só corre sobre parcela vencida e não paga.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Parcela</th>
+                      <th scope="col">Vencimento</th>
+                      <th scope="col">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.pagar.calendario.map((x) => (
+                      <tr key={x.numero}>
+                        <td>{x.numero}</td>
+                        <td>{dataBR(x.vencimento)}</td>
+                        <td>{reaisCentavos(x.valor)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="ajuda">Informe o número de parcelas e o primeiro vencimento para ver as datas e os valores. As parcelas iguais são convenção da calculadora.</p>
+            )}
+          </details>
+        </section>
+
+        <section className="reuniao-bloco" aria-labelledby="r-garantido" data-reuniao="garantido">
+          <h3 id="r-garantido">O que fica garantido e o que pode ficar devido</h3>
+          <ul>
+            {r.garantido.saldoHa !== null ? (
+              <li>
+                Saldo garantido: <strong>{hectares(r.garantido.saldoHa)}</strong>
+                {r.garantido.saldoReais !== null ? `, ou ${reais(r.garantido.saldoReais)}` : ""}. {r.garantido.leitura}
+              </li>
+            ) : null}
+            {r.garantido.climaPendente !== null ? (
+              <li data-campo="clima-pendente">
+                Saldo climático pendente: <strong>{reais(r.garantido.climaPendente)}</strong>, exigível em dinheiro se o marco falhar.
+              </li>
+            ) : null}
+            {r.garantido.provisorios.map((x) => (
+              <li key={x.rotulo}>
+                {x.rotulo}: {reais(x.diferenca)}.
+              </li>
+            ))}
+            {r.garantido.saldoHa === null && r.garantido.climaPendente === null && r.garantido.provisorios.length === 0 ? <li>Nada fica pendente além das obrigações acima.</li> : null}
+          </ul>
+        </section>
+
+        <section className="reuniao-bloco" aria-labelledby="r-sem" data-reuniao="sem-acordo">
+          <h3 id="r-sem">Se não houver acordo</h3>
+          {r.semAcordo ? (
+            <>
+              <p data-campo="dmc-acao">
+                {r.semAcordo.acao.rotulo}: <strong>{reais(r.semAcordo.acao.valor)}</strong>. No compromisso: {reais(r.semAcordo.valor.valor)}, corrigido desde o arbitramento. Diferença: {reais(r.semAcordo.diferenca.valor)}.
+              </p>
+              <details>
+                <summary>Ver a conta</summary>
+                <ol className="passos-conta">
+                  {r.semAcordo.passos.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ol>
+              </details>
+            </>
+          ) : (
+            <p className="ajuda">Na ação civil pública, o dano moral coletivo recebe também juros de mora desde o evento. A linha aparece quando houver o valor do dano moral coletivo e a data do evento.</p>
+          )}
+        </section>
+      </div>
+    </section>
+  );
+}

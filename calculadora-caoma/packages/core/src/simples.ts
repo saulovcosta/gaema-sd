@@ -108,8 +108,8 @@ export function resumoSimples(caso: Caso, calculo: Calculo): ItemResumo[] {
     titulo: "Dano moral coletivo",
     texto:
       caso.danoMoral.valorArbitrado !== null
-        ? `${reais(caso.danoMoral.valorArbitrado)}, arbitrados à parte, com motivação. Fica fora dos subtotais das três formas de cumprir. A referência de arbitramento está na ficha, e os totais abaixo mostram as duas linhas.`
-        : "Fica fora dos subtotais das três formas de cumprir. A referência de arbitramento está na ficha, e os totais abaixo mostram as duas linhas.",
+        ? `${reais(caso.danoMoral.valorArbitrado)}, arbitrados com motivação. O valor entra no desembolso e no R1, como na seção 8.1 da nota.`
+        : "Falta arbitrar, com motivação. Até o arbitramento, a tela e a ficha simulam os totais com a referência da seção 5.9, e a memória registra a parcela como pendente.",
   });
   return itens;
 }

@@ -32,7 +32,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { LinhaNumero, Razao } from "./numeros";
 
@@ -477,7 +477,7 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   const dm = caso.danoMoral;
   return (
     <>
-      <Grupo titulo="Há dano moral coletivo?" ajuda="Arbitrado com motivação própria, pelos critérios do REsp 2.200.069/MT. Fica fora dos subtotais.">
+      <Grupo titulo="Há dano moral coletivo?" ajuda="Arbitrado com motivação própria, pelos critérios do REsp 2.200.069/MT. O valor arbitrado soma-se ao desembolso.">
         <CampoTexto campo="danoMoral.contribuicaoCausal" rotulo="Contribuição causal" valor={dm.contribuicaoCausal} onChange={(v) => mudar((c) => void (c.danoMoral.contribuicaoCausal = v))} linhas={2} />
         <CampoTexto campo="danoMoral.situacaoSocioeconomica" rotulo="Situação socioeconômica" valor={dm.situacaoSocioeconomica} onChange={(v) => mudar((c) => void (c.danoMoral.situacaoSocioeconomica = v))} linhas={2} />
         <CampoTexto campo="danoMoral.extensaoPerenidade" rotulo="Extensão e perenidade do dano" valor={dm.extensaoPerenidade} onChange={(v) => mudar((c) => void (c.danoMoral.extensaoPerenidade = v))} linhas={2} />
@@ -607,15 +607,18 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
           linhas: [
             { rotulo: "Serviço executado pelo responsável (custo estimado)", numero: c.fazer },
             { rotulo: "Clima, a pagar em dinheiro", numero: c.climaDinheiro },
-            { rotulo: "A pagar em dinheiro", numero: c.dinheiro, classe: "total" as const, campo: "dinheiro" },
-            { rotulo: "Esforço total (executar + pagar)", numero: c.esforco, classe: "soma" as const, campo: "esforco" },
-            { rotulo: "Esforço por hectare atingido", numero: c.esforcoPorHa },
+            { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.dinheiro, campo: "dinheiro" },
+            { rotulo: "Subtotal antes do dano moral coletivo", numero: c.esforco, campo: "esforco" },
+            { rotulo: `Desembolso em dinheiro ${c.comDmc.dmc.com}`, numero: c.comDmc.dinheiroComDmc, classe: "total" as const, campo: "dinheiro-dmc", vazio: "falta arbitrar o dano moral coletivo" },
+            { rotulo: `Esforço total ${c.comDmc.dmc.com}`, numero: c.comDmc.esforcoComDmc, classe: "soma" as const, campo: "esforco-dmc", vazio: "falta arbitrar o dano moral coletivo" },
+            { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.esforcoPorHa },
           ],
           notas: c.notas,
           origem: c.climaDinheiro ? [{ numero: c.climaDinheiro, nome: "o clima em dinheiro" }] : [],
         }))}
       />
       )}
+      {calc.cenarios[0] ? <BlocoDmcNaAcao dmc={calc.cenarios[0].comDmc.dmc} juros={caso.atualizacao?.jurosDmcAcao ?? null} evento={caso.datas.inicioLavra} secao="NT 028/2026, seção 2" /> : null}
       <ListaParcelas parcelas={calc.parcelas} />
       <div className="rito-atribuicao">
         <BlocoRito rito={calc.rito} />

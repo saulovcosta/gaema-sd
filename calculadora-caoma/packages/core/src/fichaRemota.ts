@@ -13,6 +13,24 @@ import { numCurto } from "./formato";
 import type { TabelasTriagem } from "./triagem";
 import type { UsoAtual } from "./pacote";
 
+/**
+ * Circunstâncias do rito que a ficha pode trazer (versão 1.5.4, colunas opcionais): sim, nao ou nao_apurado. A
+ * evidência vem da coluna evidencia_circunstancias e se copia para cada resposta.
+ */
+export const COLUNAS_CIRCUNSTANCIAS = [
+  { coluna: "vereda_area_umida", campo: "veredaAreaUmida" },
+  { coluna: "reincidencia", campo: "reincidencia" },
+  { coluna: "fraude_documental", campo: "fraudeDocumental" },
+  { coluna: "quebra_embargo", campo: "quebraEmbargo" },
+  { coluna: "lavoura_sem_regenerantes", campo: "lavouraSemRegenerantes" },
+  { coluna: "imovel_acima_1000ha", campo: "imovelAcima1000ha" },
+  { coluna: "mais_de_uma_comarca", campo: "maisDeUmaComarca" },
+  { coluna: "fogo_associado", campo: "fogoAssociado" },
+  { coluna: "potencial_regeneracao", campo: "potencialRegeneracao" },
+] as const;
+
+export type CampoCircunstanciaFicha = (typeof COLUNAS_CIRCUNSTANCIAS)[number]["campo"];
+
 /** Nome das colunas (CSV) e das chaves (JSON) do formato da calculadora. */
 export const COLUNAS_FICHA_REMOTA = [
   "poligono",
@@ -25,6 +43,8 @@ export const COLUNAS_FICHA_REMOTA = [
   "uso_atual",
   "municipio",
   "fonte",
+  ...COLUNAS_CIRCUNSTANCIAS.map((c) => c.coluna),
+  "evidencia_circunstancias",
 ] as const;
 
 export interface FichaRemota {
@@ -38,6 +58,9 @@ export interface FichaRemota {
   usoAtual: UsoAtual | null;
   municipio: string | null;
   fonte: string;
+  /** Circunstâncias trazidas pela ficha (versão 1.5.4); ausente = não trazida. */
+  circunstancias: Partial<Record<CampoCircunstanciaFicha, "sim" | "nao" | "nao_apurado">>;
+  evidenciaCircunstancias: string;
 }
 
 export interface LeituraFicha {
@@ -155,6 +178,15 @@ export function lerFichaRemota(texto: string, tabelas: TabelasTriagem): LeituraF
     if (linha) municipio = linha.municipio;
     else erros.push(`Município "${munBruto}" não está na tabela de Valores de Terra Nua embutida: escolha na tela.`);
   }
+  const circunstancias: FichaRemota["circunstancias"] = {};
+  for (const k of COLUNAS_CIRCUNSTANCIAS) {
+    const v = semAcento(String(r[k.coluna] ?? "")).toLowerCase().replace(/ /g, "_");
+    if (!v) continue;
+    if (v === "sim" || v === "nao" || v === "nao_apurado") circunstancias[k.campo] = v;
+    else erros.push(`${k.coluna}: "${String(r[k.coluna])}" fora da lista (sim, nao, nao_apurado).`);
+  }
+  const evidenciaCircunstancias = String(r.evidencia_circunstancias ?? "").trim();
+  if (Object.keys(circunstancias).length && !evidenciaCircunstancias) erros.push("Circunstâncias sem a coluna evidencia_circunstancias: ficaram de fora. Responda na tela, com a evidência.");
   return {
     ficha: {
       poligono: String(r.poligono ?? "").trim(),
@@ -167,6 +199,8 @@ export function lerFichaRemota(texto: string, tabelas: TabelasTriagem): LeituraF
       usoAtual,
       municipio,
       fonte: String(r.fonte ?? "").trim(),
+      circunstancias: evidenciaCircunstancias ? circunstancias : {},
+      evidenciaCircunstancias,
     },
     erros,
   };
@@ -226,5 +260,13 @@ export function aplicarFichaRemota(caso: Caso, ficha: FichaRemota, tabelas: Tabe
   }
   por("pacote.usoAtual", "Uso atual", c.pacote.usoAtual, ficha.usoAtual, () => void (c.pacote.usoAtual = ficha.usoAtual));
   por("pacote.municipio", "Município", c.pacote.municipio, ficha.municipio, () => void (c.pacote.municipio = ficha.municipio));
+  const ev = ficha.evidenciaCircunstancias ? `${fonte}. ${ficha.evidenciaCircunstancias}` : "";
+  for (const k of COLUNAS_CIRCUNSTANCIAS) {
+    const r = ficha.circunstancias?.[k.campo];
+    if (!r || !ev) continue;
+    const antes = c.rito[k.campo];
+    if (antes.resposta !== r) m.push({ campo: `rito.${k.campo}`, rotulo: `Circunstância: ${k.coluna.replace(/_/g, " ")}`, antes: antes.resposta.replace("_", " "), depois: r.replace("_", " ") });
+    c.rito[k.campo] = { resposta: r, evidencia: ev };
+  }
   return { caso: c, mudancas: m };
 }

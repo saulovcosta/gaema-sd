@@ -2,7 +2,7 @@
 import { casoIncendioVazio, casoMineracaoVazio, casoVazio, dataBR, ErroDeImportacao, exemploIncendioNT027, exemploIncendioResidual, exemploMineracaoComProveito, exemploMineracaoNT028, exemploRevisao92, exemploSupressao91, importarQualquer, LISTA_MODULOS, MODULOS } from "@caoma/core";
 import type { CasoQualquer, ModuloId } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { apagarCaso, gravarCaso, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, novoId, type Registro } from "./armazenamento";
+import { apagarCaso, gravarCaso, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, nomeDoCaso, novoId, type Registro } from "./armazenamento";
 import { InstalarComoAplicativo } from "./instalar";
 import { NO_ARTEFATO } from "./rota";
 
@@ -10,7 +10,7 @@ const EXEMPLOS: { modulo: ModuloId; rotulo: string; detalhe: string; criar: () =
   { modulo: "desmatamento", rotulo: "Supressão de 10 ha de cerrado", detalhe: "NT 026/2026, seção 9.1, com valores hipotéticos.", criar: exemploSupressao91 },
   { modulo: "desmatamento", rotulo: "O mesmo caso, com revisão no marco", detalhe: "NT 026/2026, seção 9.2: medição três anos depois do acordo.", criar: exemploRevisao92 },
   { modulo: "incendio", rotulo: "Incêndio em 10 ha de cerrado", detalhe: "NT 027/2026, seção 6: 9 hectares-ano e 235,5 tCO₂.", criar: exemploIncendioNT027 },
-  { modulo: "incendio", rotulo: "O mesmo incêndio, com 20% que não voltam", detalhe: "NT 027/2026, seção 6: 12 hectares-ano e 2,22 ha de projeto permanente.", criar: exemploIncendioResidual },
+  { modulo: "incendio", rotulo: "O mesmo incêndio, com 20% que não voltam", detalhe: "NT 027/2026, seção 6: 12 hectares-ano e 2,81 ha de compensação no total.", criar: exemploIncendioResidual },
   { modulo: "mineracao", rotulo: "Cascalheira de 2 ha em cerrado", detalhe: "NT 028/2026, seção 6: 30 hectares-ano e 293,6 tCO₂.", criar: exemploMineracaoNT028 },
   { modulo: "mineracao", rotulo: "A mesma cascalheira, com proveito provado", detalhe: "NT 028/2026, seção 6: R$ 120.000 se provados volume vendido, preço e custos.", criar: exemploMineracaoComProveito },
 ];
@@ -116,7 +116,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
         <h2 id="titulo-casos">Casos neste aparelho</h2>
         <p className="ajuda">
           {NO_ARTEFATO
-            ? "Nesta página do Claude, os casos ficam no navegador deste aparelho e podem não ser guardados de uma visita para a outra. Nada é enviado a servidor. Antes de sair, use “Salvar o caso em arquivo”, no último passo."
+            ? "Os casos ficam guardados só neste navegador e podem se perder. Antes de sair, use ‘Salvar o caso em arquivo’. Nada é enviado a servidor."
             : "Os casos ficam guardados só neste aparelho. Nada é enviado pela internet. Para levar um caso a outro aparelho, use “Salvar o caso em arquivo”, no último passo."}
           {guardaSoNaMemoria() ? " Atenção: este navegador não permitiu guardar dados; os casos somem ao fechar a página. Salve o caso em arquivo antes de sair." : ""}
         </p>
@@ -127,7 +127,7 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
         ) : (
           <ul className="lista-casos">
             {casos.map((r) => {
-              const nome = r.caso.identificacao.procedimento.trim() || "Caso sem número de procedimento";
+              const nome = nomeDoCaso(r);
               return (
                 <li key={r.id}>
                   <button type="button" className="caso-abrir" onClick={() => abrir(r.id)}>

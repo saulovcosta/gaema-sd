@@ -1,0 +1,214 @@
+/**
+ * Resultado em três camadas (versão 1.5.4): "Para a reunião", página de rosto da memória e ficha interna.
+ *
+ * Fontes: NT 026/2026, seções 5.1, 5.9, 7.2, 8.1 e 8.2 e Anexo IV (cláusula do saldo garantido). O resumo da reunião
+ * leva só o valor arbitrado do dano moral coletivo: a referência da seção 5.9, o R1, o R2, as margens e o Quadro A13
+ * ficam na ficha interna, fora dos autos até a celebração do compromisso (NT 026/2026, seção 8.1). O calendário de
+ * pagamento é convenção da calculadora: parcelas iguais, na periodicidade que o técnico informar, sem juros.
+ */
+import { nomeTecnica } from "./calculo";
+import { dataBR, dataValida } from "./datas";
+import { calcularExtrasDesmatamento, type ExtrasDesmatamento } from "./desmatamento";
+import { dmcNaAcao, PENDENCIA_ARBITRAR, type DmcNaAcao, type DmcNasContas } from "./dmcContas";
+import { fechar, totaisDaMemoria, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
+import { hectares, reais, reaisCentavos } from "./formato";
+import type { Parcelamento, Periodicidade } from "./pacote";
+import type { Calculo, Caso, DataISO, Numero } from "./tipos";
+import { NOTA_DESMATAMENTO } from "./tipos";
+
+export const NOME_PERIODICIDADE: Record<Periodicidade, string> = {
+  mensal: "mensal",
+  trimestral: "trimestral",
+  semestral: "semestral",
+  anual: "anual",
+  safra: "por safra, uma vez por ano no mês da primeira parcela",
+};
+
+const MESES: Record<Periodicidade, number> = { mensal: 1, trimestral: 3, semestral: 6, anual: 12, safra: 12 };
+
+function somarMeses(d: DataISO, meses: number): DataISO {
+  const [a, m, dia] = d.split("-").map(Number) as [number, number, number];
+  const total = a * 12 + (m - 1) + meses;
+  const ano = Math.floor(total / 12);
+  const mes = (total % 12) + 1;
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return `${ano}-${String(mes).padStart(2, "0")}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
+}
+
+export interface ParcelaCalendario {
+  numero: number;
+  vencimento: DataISO;
+  valor: number;
+}
+
+/** Parcelas iguais, em centavos; a última absorve a sobra do arredondamento. Null sem número, data ou total. */
+export function calendarioPagamentos(total: number, p: Parcelamento | undefined): ParcelaCalendario[] | null {
+  if (!p || p.parcelas === null || p.parcelas < 1 || !dataValida(p.primeiroVencimento) || !(total > 0)) return null;
+  const n = p.parcelas;
+  const centavos = Math.round(total * 100);
+  const base = Math.floor(centavos / n);
+  return Array.from({ length: n }, (_, i) => ({
+    numero: i + 1,
+    vencimento: somarMeses(p.primeiroVencimento as DataISO, MESES[p.periodicidade] * i),
+    valor: (i === n - 1 ? centavos - base * (n - 1) : base) / 100,
+  }));
+}
+
+export interface DadosReuniao {
+  fazer: { recuperarHa: number | null; tecnica: string; restauracaoHa: number | null; restauracaoEmDinheiro: boolean; marcos: { rotulo: string; data: string }[] };
+  pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string };
+  garantido: { saldoHa: number | null; saldoReais: number | null; climaPendente: number | null; provisorios: { rotulo: string; diferenca: number }[]; leitura: string | null };
+  semAcordo: DmcNaAcao | null;
+  dmc: DmcNasContas;
+}
+
+/**
+ * Dados da reunião. Com `paraProprietario`, o dano moral coletivo entra só se arbitrado ou afastado: a referência a
+ * arbitrar fica na ficha interna. Sem esse indicador (tela interna), a referência entra com o rótulo próprio.
+ */
+export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, paraProprietario: boolean): DadosReuniao {
+  const pk = ex.pacote;
+  const d = pk.dmc.contas;
+  const usaRef = !paraProprietario && d.origem === "referencia";
+  const t = usaRef ? { desembolso: pk.desembolso, com: d.com, pendente: false } : (() => {
+    const m = totaisDaMemoria(pk);
+    return { desembolso: m.desembolso, com: m.com, pendente: m.pendente };
+  })();
+  const itens: { nome: string; valor: number }[] = [];
+  if (c.proveito) itens.push({ nome: "Proveito econômico provado", valor: c.proveito.valor });
+  if (!pk.clima.emEspecie && c.clima) itens.push({ nome: "Parcela climática em dinheiro", valor: c.clima.valorIntegral.valor });
+  if (!pk.tabelado && caso.compensacao.forma === "dinheiro" && pk.compensacaoReais) itens.push({ nome: "Compensação convertida em dinheiro", valor: pk.compensacaoReais.valor });
+  if (d.valor && (d.origem === "arbitrado" || d.origem === "afastado" || usaRef)) itens.push({ nome: d.nome, valor: d.valor.valor });
+  const marcos: { rotulo: string; data: string }[] = [];
+  for (const m of caso.pacote.marcosCobertura ?? []) if (m.data || m.indicador) marcos.push({ rotulo: `Marco de cobertura${m.indicador ? `: ${m.indicador}${m.limiar ? `, limiar ${m.limiar}` : ""}` : ""}`, data: m.data ? dataBR(m.data) : "data a fixar" });
+  for (const m of caso.contaCarbono.marcos) marcos.push({ rotulo: `Marco da conta de carbono ${m.rotulo || ""}`.trim(), data: m.data ? dataBR(m.data) : "data a fixar" });
+  const sg = pk.saldoGarantido;
+  const juros = caso.atualizacao?.jurosDmcAcao;
+  const dAcao = paraProprietario && d.origem === "referencia" ? null : dmcNaAcao(d, juros, caso.marcos.t0, "NT 026/2026, seção 5.9");
+  return {
+    fazer: {
+      recuperarHa: ex.hectaresFazer.recomposicao,
+      tecnica: nomeTecnica(caso.recuperacao.tecnica),
+      restauracaoHa: pk.compensacaoHa?.valor ?? null,
+      restauracaoEmDinheiro: !pk.tabelado && caso.compensacao.forma === "dinheiro",
+      marcos,
+    },
+    pagar: {
+      itens,
+      total: t.desembolso,
+      com: t.com,
+      pendenteDmc: t.pendente || d.origem === "pendente",
+      calendario: t.desembolso ? calendarioPagamentos(t.desembolso.valor, caso.pacote.parcelamento) : null,
+      periodicidade: NOME_PERIODICIDADE[caso.pacote.parcelamento?.periodicidade ?? "anual"],
+    },
+    garantido: {
+      saldoHa: sg?.saldoHa.valor ?? null,
+      saldoReais: sg?.saldoReais?.valor ?? null,
+      climaPendente: pk.clima.pendente?.valor ?? null,
+      provisorios: paraProprietario ? [] : pk.dmc.provisorios,
+      leitura: sg?.leitura ?? null,
+    },
+    semAcordo: dAcao,
+    dmc: d,
+  };
+}
+
+function p(texto: string): Bloco {
+  return { tipo: "paragrafo", texto };
+}
+function h(nivel: 1 | 2 | 3, texto: string): Bloco {
+  return { tipo: "titulo", nivel, texto };
+}
+
+/** Blocos do resumo para a reunião: sem margens, R1, R2, Quadro A13 nem quadro de sensibilidade. */
+export function blocosReuniao(r: DadosReuniao): Bloco[] {
+  const b: Bloco[] = [];
+  b.push(h(2, "1. O que fazer na área"));
+  b.push({
+    tipo: "lista",
+    itens: [
+      `Recuperar ${r.fazer.recuperarHa === null ? "a área atingida (área não informada)" : hectares(r.fazer.recuperarHa)} pela técnica indicada no diagnóstico: ${r.fazer.tecnica}.`,
+      r.fazer.restauracaoHa === null ? "Restauração adicional: não calculada." : r.fazer.restauracaoEmDinheiro ? `Restauração adicional de ${hectares(r.fazer.restauracaoHa)}, convertida em dinheiro pelo custo do projeto.` : `Implantar ${hectares(r.fazer.restauracaoHa)} de restauração adicional em área equivalente.`,
+      r.fazer.marcos.length ? `Marcos: ${r.fazer.marcos.map((m) => `${m.rotulo} (${m.data})`).join("; ")}.` : "Marcos: a fixar no termo, com indicador, limiar, método e responsável técnico.",
+    ],
+  });
+  b.push(h(2, "2. Quanto pagar e quando"));
+  if (r.pagar.itens.length) b.push({ tipo: "tabela", legenda: "Parcelas pagas em dinheiro", cabecalho: ["Parcela", "Valor"], linhas: r.pagar.itens.map((x) => [x.nome, reais(x.valor)]) });
+  b.push(p(r.pagar.total ? `Desembolso em dinheiro, ${r.pagar.com}: ${reais(r.pagar.total.valor)}.` : "Desembolso em dinheiro: não calculado."));
+  if (r.pagar.pendenteDmc) b.push({ tipo: "aviso", texto: "O dano moral coletivo ainda falta arbitrar. O valor arbitrado, com motivação, soma-se a este desembolso." });
+  if (r.pagar.calendario) {
+    b.push({ tipo: "tabela", legenda: `Calendário de pagamento, ${r.pagar.periodicidade}, em parcelas iguais`, cabecalho: ["Parcela", "Vencimento", "Valor"], linhas: r.pagar.calendario.map((x) => [String(x.numero), dataBR(x.vencimento), reaisCentavos(x.valor)]) });
+    b.push(p("A mora só corre sobre parcela vencida e não paga."));
+  } else b.push(p("Calendário: a combinar. Informe o número de parcelas, o primeiro vencimento e a periodicidade."));
+  b.push(h(2, "3. O que fica garantido e o que pode ficar devido"));
+  const g: string[] = [];
+  if (r.garantido.saldoHa !== null) g.push(`Saldo garantido de ${hectares(r.garantido.saldoHa)}${r.garantido.saldoReais !== null ? `, ou ${reais(r.garantido.saldoReais)}` : ""}. ${r.garantido.leitura ?? ""}`.trim());
+  if (r.garantido.climaPendente !== null) g.push(`Saldo climático pendente: ${reais(r.garantido.climaPendente)}, exigível em dinheiro se o marco falhar.`);
+  for (const x of r.garantido.provisorios) g.push(`${x.rotulo}: ${reais(x.diferenca)}.`);
+  b.push(g.length ? { tipo: "lista", itens: g } : p("Nada fica pendente além das obrigações acima."));
+  b.push(h(2, "4. Se não houver acordo"));
+  if (r.semAcordo) {
+    b.push(p(`${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}. No compromisso: ${reais(r.semAcordo.valor.valor)}, corrigido desde o arbitramento. Diferença: ${reais(r.semAcordo.diferenca.valor)}.`));
+    b.push(p("No compromisso, o dano moral coletivo é arbitrado em valor presente e corrigido desde o arbitramento (Súmula 362 do STJ). Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440)."));
+  } else b.push(p("Na ação civil pública, pede-se a reparação integral, e o dano moral coletivo recebe também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440). O valor depende do arbitramento."));
+  return b;
+}
+
+/** Resumo para a reunião, em PDF: para o proprietário, só com o valor arbitrado do dano moral coletivo. */
+export function gerarResumoReuniao(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
+  const ex = calcularExtrasDesmatamento(caso, c);
+  const r = dadosReuniao(caso, c, ex, true);
+  const b: Bloco[] = [p("Resumo para a reunião. Os números vêm da memória de cálculo do procedimento, que traz a fórmula, a conta e a fonte de cada valor.")];
+  b.push(...blocosReuniao(r));
+  return fechar(
+    {
+      id: "resumo",
+      titulo: "Resumo para a reunião",
+      subtitulo: `Procedimento ${caso.identificacao.procedimento || "(não informado)"} · Polígono ${caso.identificacao.poligono || "(não informado)"} · Emitido em ${dataBR(meta.dataEmissao)}`,
+      rodape: `Calculadora CAOMA de Dano Ambiental, versão ${meta.versaoAplicativo}, conforme a ${NOTA_DESMATAMENTO}.`,
+      blocos: b,
+    },
+    meta,
+  );
+}
+
+/**
+ * Página de rosto da memória para os autos: faixa e motivo, o que o responsável faz, desembolso com o dano moral
+ * coletivo arbitrado, pendências com diligência, decisões do órgão de execução e a fonte de cada número. Sem R1:
+ * as razões R1 e R2 ficam na ficha interna, fora dos autos até a celebração (NT 026/2026, seção 8.1).
+ */
+export function blocosPaginaDeRosto(caso: Caso, c: Calculo, ex: ExtrasDesmatamento): Bloco[] {
+  const pk = ex.pacote;
+  const t = totaisDaMemoria(pk);
+  const r = dadosReuniao(caso, c, ex, true);
+  const rito = ex.rito;
+  const linhas: string[][] = [
+    ["Faixa", `${rito.faixa}${rito.definitiva ? "" : " (provisória)"}. ${rito.motivos.length ? rito.motivos.join(" ") : "Nenhuma circunstância leva a faixa acima de 1."} (${rito.fonte})`],
+    ["O que o responsável faz", `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de restauração adicional` : ""}. Obrigação de fazer (NT 026/2026, seções 5.4 e 5.5).`],
+    [`Desembolso em dinheiro, ${t.com}`, t.desembolso ? `${valorFormatado(t.desembolso)} = ${t.desembolso.conta} (${t.desembolso.secao})` : "não calculado"],
+    ...(t.esforco ? [[`Esforço total, ${t.com}`, `${valorFormatado(t.esforco)} (${t.esforco.secao})`]] : []),
+    ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar (${pk.clima.pendente.secao})`]] : []),
+  ];
+  const pend: string[] = [];
+  for (const e of c.problemas.filter((x) => x.nivel === "erro")) pend.push(e.mensagem);
+  for (const x of ex.parcelas.filter((y) => (y.estado === "pendente_prova" || y.estado === "exige_pericia") && y.id !== "dano_moral")) pend.push(`${x.nome}: ${x.motivo}${x.diligencia ? ` Diligência: ${x.diligencia}` : ""}`);
+  for (const x of rito.pendencias) pend.push(`Rito: ${x.pergunta} Diligência: ${x.diligencia}`);
+  const decisoes: string[] = [
+    pk.dmc.contas.origem === "arbitrado"
+      ? `Dano moral coletivo: arbitrado em ${reais(pk.dmc.contas.valor?.valor ?? 0)}, com motivação (NT 026/2026, seção 5.9).`
+      : pk.dmc.contas.origem === "afastado"
+        ? `Dano moral coletivo: afastado com decisão motivada, ${pk.dmc.contas.fundamentoAfastamento}.`
+        : `Dano moral coletivo: ${PENDENCIA_ARBITRAR}`,
+    `Forma de cumprir a parcela do clima: ${pk.clima.emEspecie ? "em espécie, pela conta de carbono medida nos marcos" : "em dinheiro"} (NT 026/2026, seção 5.7).`,
+    pk.excedente ? `Conversão do excedente em hectares: ${pk.excedente.convertido > 0 ? "com decisão motivada por parcela" : "sem decisão de conversão"} (NT 026/2026, seção 7.2).` : "Conversão do excedente: não há excedente a converter.",
+  ];
+  return [
+    { tipo: "titulo", nivel: 2, texto: "Página de rosto" },
+    { tipo: "tabela", legenda: "O caso em uma página", cabecalho: ["Item", "Conteúdo e fonte"], linhas },
+    { tipo: "titulo", nivel: 3, texto: "Pendências e diligências" },
+    pend.length ? { tipo: "lista", itens: pend } : p("Nenhuma pendência de entrada."),
+    { tipo: "titulo", nivel: 3, texto: "Decisões que cabem ao órgão de execução" },
+    { tipo: "lista", itens: decisoes },
+    p("Cada número traz a fórmula, a conta e a fonte nos itens seguintes e no anexo."),
+  ];
+}

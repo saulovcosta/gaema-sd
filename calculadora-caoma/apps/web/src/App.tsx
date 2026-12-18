@@ -21,7 +21,7 @@ import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, E
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { gravarCaso, lerCaso, prepararSalvamento } from "./armazenamento";
+import { gravarCaso, lerCaso, prepararSalvamento, nomeDoCaso } from "./armazenamento";
 import { Inicio } from "./inicio";
 import { PASSOS_INCENDIO } from "./incendio-ui";
 import { ModuloDoCaso } from "./selos";
@@ -32,6 +32,7 @@ import { Sobre } from "./sobre";
 import { assinarRota, avancar, irPara, lerRotaBruta, NO_ARTEFATO, podeAvancar, podeVoltar, voltar } from "./rota";
 import { PASSO_MARCOS, PASSOS, type DefinicaoPasso } from "./passos";
 import { Resultado } from "./resultado";
+import { Enquadrar, SeisDados } from "./expresso";
 
 interface Passo<C, R> {
   id: string;
@@ -51,6 +52,11 @@ interface Config<C, R> {
   rotuloModo: (c: C) => string;
   /** Botão "Usar padrões das notas": preenche o que as notas tabelam, sem trocar valor digitado. */
   padroes: (c: C) => C;
+  /**
+   * Rito expresso (versão 1.5.4, item C): três etapas visíveis quando o caso pode ser da faixa 1; os passos do cálculo
+   * ficam em "Ver o cálculo e ajustar". `agrega` diz de que passos cada etapa herda a situação (pendência ou aviso).
+   */
+  expresso?: { ativo: (c: C, r: R) => boolean; passos: Passo<C, R>[]; agrega: Record<string, string[]> };
 }
 
 interface CalcDesmatamento {
@@ -70,8 +76,37 @@ const PASSO_RESULTADO: DefinicaoPasso = {
   Tela: (p) => <Resultado {...p} />,
 };
 
+const PASSOS_EXPRESSO: Passo<Caso, CalcDesmatamento>[] = [
+  {
+    id: "enquadrar",
+    curto: "Enquadrar",
+    pergunta: "Qual a faixa do caso?",
+    explicacao: "Informe as áreas por regime de proteção e responda às circunstâncias. Na faixa 1, o caso fecha em três etapas.",
+    Tela: (p) => <Enquadrar caso={p.caso} calculo={p.calc.calculo} extras={p.calc.extras} mudar={p.mudar} casoId={p.casoId} />,
+  },
+  {
+    id: "seis",
+    curto: "Conferir os seis dados",
+    pergunta: "Os seis dados conferem?",
+    explicacao: "Datas do evento e do isolamento, fitofisionomia, uso atual e município. O Valor da Terra Nua e o fator do Quadro A5 saem deles.",
+    Tela: (p) => <SeisDados caso={p.caso} calculo={p.calc.calculo} extras={p.calc.extras} mudar={p.mudar} casoId={p.casoId} />,
+  },
+  {
+    id: "proposta",
+    curto: "Proposta",
+    pergunta: "Proposta",
+    explicacao: "O que fazer na área, quanto pagar e quando, o que fica garantido, e os documentos.",
+    Tela: (p) => <Resultado caso={p.caso} calculo={p.calc.calculo} extras={p.calc.extras} mudar={p.mudar} casoId={p.casoId} />,
+  },
+];
+
 const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   modulo: "desmatamento",
+  expresso: {
+    ativo: (_c, r) => r.extras.rito.faixaMinima === 1,
+    passos: PASSOS_EXPRESSO,
+    agrega: { enquadrar: ["rito"], seis: ["onde", "quando", "perda", "recuperar", "compensacao", "clima", "proveito", "conferencia"], proposta: ["resultado"] },
+  },
   passos: [...PASSOS, PASSO_RESULTADO, PASSO_MARCOS].map(deDesmatamento),
   preparar: (c) => { const T = tabelasDeHoje(); return c.modo === "triagem" ? aplicarPadroesDasNotas(c, T) : carregarAtualizacao(carregarQuadroA5(c, T), c.marcos.t0, T.series, c.proveito.rendaPorHaAno.dataBase); },
   padroes: (c) => aplicarPadroesDasNotas(c, tabelasDeHoje()),
@@ -140,8 +175,13 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
   const [caso, setCaso] = useState<C>(() => config.preparar(inicial));
   const [gravado, setGravado] = useState("");
   const titulo = useRef<HTMLHeadingElement>(null);
-  const passos = config.passos;
-  const definicao = passos.find((p) => p.id === passo) ?? passos[0]!;
+  const todos = config.passos;
+  const calcInicial = useMemo(() => config.calcular(caso), [caso, config]);
+  const expresso = config.expresso && config.expresso.ativo(caso, calcInicial) ? config.expresso : null;
+  const passoExpresso = config.expresso?.passos.find((p) => p.id === passo) ?? null;
+  const definicao = passoExpresso ?? todos.find((p) => p.id === passo) ?? (expresso ? expresso.passos[0]! : todos[0]!);
+  const noExpresso = expresso !== null && expresso.passos.includes(definicao);
+  const passos = noExpresso ? expresso.passos : todos;
 
   useEffect(() => {
     const t = setTimeout(() => void gravarCaso(caso).then(() => setGravado("Alterações guardadas neste aparelho.")), 400);
@@ -165,13 +205,32 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
     [config],
   );
 
-  const calc = useMemo(() => config.calcular(caso), [caso, config]);
+  const calc = calcInicial;
+  const menu = (chave: string): ReactNode =>
+    expresso ? (
+      <>
+        <ListaPassos passos={expresso.passos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={(av, id) => situacaoDe(av, id)} />
+        <details className="ajustar" open={!noExpresso} key={`ajustar-${chave}-${noExpresso ? "e" : "d"}`}>
+          <summary>Ver o cálculo e ajustar</summary>
+          <ListaPassos passos={todos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={situacao} />
+        </details>
+      </>
+    ) : (
+      <ListaPassos passos={todos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={situacao} />
+    );
   const avisos = config.avisos(calc);
+  const agrega = config.expresso?.agrega ?? {};
+  const ordemSit = { falta: 2, atencao: 1, ok: 0 } as const;
+  const situacaoDe = (av: Aviso[], id: string): "falta" | "atencao" | "ok" => {
+    const ids = agrega[id];
+    if (!ids) return situacao(av, id);
+    return ids.map((x) => situacao(av, x)).reduce((a, b) => (ordemSit[b] > ordemSit[a] ? b : a), "ok" as "falta" | "atencao" | "ok");
+  };
   const principais = passos.filter((p) => !p.depois);
   const indice = passos.indexOf(definicao);
   const anterior = passos[indice - 1];
   const proximo = passos[indice + 1];
-  const nome = caso.identificacao.procedimento.trim() || "Caso sem número de procedimento";
+  const nome = nomeDoCaso({ caso, atualizadoEm: "" });
 
   return (
     <ModuloDoCaso.Provider value={config.modulo}>
@@ -203,7 +262,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
             )}
             <details className="trilho-menu" key={definicao.id}>
               <summary>Ver todos os passos</summary>
-              <ListaPassos passos={passos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={situacao} />
+              {menu("")}
               <p className="trilho-legenda">
                 <span className="marca ok" aria-hidden="true" /> sem pendência
                 <span className="marca atencao" aria-hidden="true" /> com aviso
@@ -211,7 +270,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
               </p>
             </details>
           </div>
-          <ListaPassos className="trilho-largo" passos={passos} avisos={avisos} casoId={casoId} atual={definicao.id} situacao={situacao} />
+          <div className="trilho-largo">{menu("largo")}</div>
           <p className="trilho-legenda trilho-largo">
             <span className="marca ok" aria-hidden="true" /> sem pendência
             <span className="marca atencao" aria-hidden="true" /> com aviso

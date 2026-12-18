@@ -4,8 +4,8 @@
  */
 import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
-import { FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
-import type { MudancaFicha, AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
+import { aplicarRespostasEmBloco, areaDoEventoPelosRegimes, NOME_FONTE_EM_BLOCO, marcoCoberturaVazio, FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
+import type { FonteEmBloco, MudancaFicha, AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
 import { CampoRecuperacaoEmDinheiro, CamposAfastamentoDmc, CamposReducaoMotivada, CamposOrcamentoFonte, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
 import { useRef, useState, type ReactNode } from "react";
@@ -49,15 +49,6 @@ const TRANSICAO = "__transicao__";
 const TEXTO_TRANSICAO = "Floresta de transição Cerrado-Amazônia";
 
 function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
-  const opcoesFito = [
-    { valor: "", rotulo: "Escolha" },
-    ...TABELAS.estoques.itens.map((i) => ({ valor: i.id, rotulo: i.rotulo })),
-    { valor: TRANSICAO, rotulo: `${TEXTO_TRANSICAO} (sem estoque de referência)` },
-    { valor: OUTRA, rotulo: "Outra (descrever)" },
-  ];
-  const [outra, setOutra] = useState(caso.fitofisionomia.id === null && caso.fitofisionomia.descricao.trim() !== "");
-  const ehTransicao = caso.fitofisionomia.id === null && caso.fitofisionomia.descricao.trim() === TEXTO_TRANSICAO;
-  const fitoAtual = caso.fitofisionomia.id ?? (ehTransicao ? TRANSICAO : outra ? OUTRA : "");
   return (
     <>
       <Grupo titulo="Identificação do caso" ajuda="O caso se identifica pelo número do procedimento e pelo polígono. Não informe nome nem documento de pessoas.">
@@ -94,48 +85,7 @@ function Onde({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         {caso.area.jaDegradadaHa !== null ? (
           <CampoTexto campo="area.obrigacoesPreexistentes" rotulo="Obrigações preexistentes sobre essa parte" valor={caso.area.obrigacoesPreexistentes} onChange={(v) => mudar((c) => void (c.area.obrigacoesPreexistentes = v))} linhas={2} ajuda="Não se extinguem: ficam registradas em separado." />
         ) : null}
-        <Selecao campo="fitofisionomia.id"
-          rotulo="Vegetação que havia (fitofisionomia)"
-          valor={fitoAtual}
-          opcoes={opcoesFito}
-          onChange={(v) => {
-            setOutra(v === OUTRA);
-            mudar((c) => {
-              if (v === TRANSICAO) {
-                c.fitofisionomia.id = null;
-                c.fitofisionomia.descricao = TEXTO_TRANSICAO;
-                return;
-              }
-              if (v === "" || v === OUTRA) {
-                if (c.fitofisionomia.id === null && c.fitofisionomia.descricao === TEXTO_TRANSICAO) c.fitofisionomia.descricao = "";
-                if (c.fitofisionomia.id !== null) c.fitofisionomia.descricao = "";
-                c.fitofisionomia.id = null;
-                return;
-              }
-              const item = TABELAS.estoques.itens.find((i) => i.id === v);
-              c.fitofisionomia.id = v;
-              c.fitofisionomia.descricao = item?.rotulo ?? v;
-              if (item?.formacaoSugerida) c.fitofisionomia.formacao = item.formacaoSugerida;
-            });
-          }}
-          ajuda={`Lista da tabela ${TABELAS.estoques.id}, versão ${TABELAS.estoques.versao}.`}
-        />
-        {fitoAtual === TRANSICAO ? (
-          <p className="ajuda">A NT 026/2026 traz estoques só para as fitofisionomias do Cerrado listadas acima. Para a floresta de transição, a calculadora não sugere estoque de carbono nem formação: informe o estoque do parecer, com a fonte, no modo completo, e escolha a formação abaixo.</p>
-        ) : null}
-        {fitoAtual === OUTRA ? (
-          <CampoTexto campo="fitofisionomia.descricao" rotulo="Descrição da vegetação" valor={caso.fitofisionomia.descricao} onChange={(v) => mudar((c) => void (c.fitofisionomia.descricao = v))} />
-        ) : null}
-        <Escolha campo="fitofisionomia.formacao"
-          rotulo="Tipo de formação"
-          valor={caso.fitofisionomia.formacao}
-          onChange={(v) => mudar((c) => void (c.fitofisionomia.formacao = v))}
-          opcoes={[
-            { valor: "savanica", rotulo: "Savânica", detalhe: "Cerrado denso, típico, ralo e campos." },
-            { valor: "florestal", rotulo: "Florestal", detalhe: "Cerradão, mata ciliar e de galeria." },
-          ]}
-          ajuda="Define a linha da tabela de custos e os fatores do fogo. Ao escolher a vegetação, a calculadora sugere a formação; confira com o parecer."
-        />
+        <GrupoFitofisionomia caso={caso} mudar={mudar} />
       </Grupo>
       <Grupo titulo="Fogo no polígono" ajuda="O fogo usado para limpar a área suprimida integra o mesmo evento: o carbono entra uma só vez. O fogo que escapa do polígono é dano próprio.">
         <CampoResposta campo="rito.fogoLimpeza" rotulo="Houve fogo de limpeza na área suprimida?" valor={caso.rito.fogoLimpeza} onChange={(v) => mudar((c) => void (c.rito.fogoLimpeza = v))} />
@@ -155,31 +105,7 @@ function Quando({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
           Supressão posterior a 22/7/2008: a recomposição no próprio local é obrigatória e aparece como obrigação de fazer separada. A compensação de reserva legal do art. 66 da Lei 12.651/2012 não a substitui.
         </p>
       ) : null}
-      <Grupo titulo="Data do evento">
-        <CampoData campo="marcos.t0" rotulo="Data do evento (tE)" valor={caso.marcos.t0} onChange={(v) => mudar((c) => void (c.marcos.t0 = v))} />
-      </Grupo>
-      <Grupo titulo="Data do acordo ou do ajuizamento">
-        <Escolha campo="marcos.tipoT1"
-          rotulo="A segunda data é a de quê"
-          valor={caso.marcos.tipoT1}
-          onChange={(v) => mudar((c) => void (c.marcos.tipoT1 = v))}
-          opcoes={[
-            { valor: "acordo", rotulo: "Acordo" },
-            { valor: "ajuizamento", rotulo: "Ajuizamento" },
-          ]}
-        />
-        <CampoData campo="marcos.t1" rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva." />
-      </Grupo>
-      <FonteProva rotulo="Fonte e prova das datas" valor={caso.marcos.fonteT0} onChange={(v) => mudar((c) => void ((c.marcos.fonteT0 = v), (c.marcos.fonteT1 = v)))} />
-      <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o isolamento comprovado (NT 026/2026, seção 8.2). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
-        <Marcar campo="pacote.isolamento.naoIsolada" rotulo="A área não foi isolada" valor={caso.pacote.isolamento.naoIsolada} onChange={(v) => mudar((c) => void (c.pacote.isolamento.naoIsolada = v))} />
-        {!caso.pacote.isolamento.naoIsolada ? (
-          <>
-            <CampoData campo="pacote.isolamento.data" rotulo="Data do isolamento comprovado" valor={caso.pacote.isolamento.data} onChange={(v) => mudar((c) => void (c.pacote.isolamento.data = v))} />
-            <CampoTexto campo="pacote.isolamento.prova" rotulo="Prova do isolamento" valor={caso.pacote.isolamento.prova} onChange={(v) => mudar((c) => void (c.pacote.isolamento.prova = v))} exemplo="Fotografias georreferenciadas, vistoria ou imagem…" />
-          </>
-        ) : null}
-      </Grupo>
+      <GrupoDatas caso={caso} mudar={mudar} />
       {calculo.perda ? (
         <Razao titulo="Tempo decorrido">
           <LinhaNumero numero={calculo.perda.td} />
@@ -688,7 +614,7 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
       )}
       <Grupo
         titulo="Há dano moral coletivo?"
-        ajuda="O valor é arbitrado com motivação, pelos critérios do voto no REsp 2.200.069/MT. Não há fórmula: explique cada critério. O valor fica fora dos subtotais."
+        ajuda="O valor é arbitrado com motivação, pelos critérios do voto no REsp 2.200.069/MT. Não há fórmula: explique cada critério. O valor arbitrado entra no desembolso e no R1."
       >
         <CampoTexto campo="danoMoral.contribuicaoCausal" rotulo="Contribuição causal do responsável" valor={dm.contribuicaoCausal} onChange={(v) => mudar((c) => void (c.danoMoral.contribuicaoCausal = v))} linhas={2} />
         <CampoTexto campo="danoMoral.situacaoSocioeconomica" rotulo="Situação socioeconômica do responsável" valor={dm.situacaoSocioeconomica} onChange={(v) => mudar((c) => void (c.danoMoral.situacaoSocioeconomica = v))} linhas={2} />
@@ -985,10 +911,38 @@ function CamposMedicao(p: { titulo: string; medicao: MedicaoArea; mudarMedicao: 
   );
 }
 
-function Marcos({ caso, calculo, mudar }: PropsPasso): ReactNode {
+function Marcos({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
   const conta = calculo.contaCarbono;
+  const cob = caso.pacote.marcosCobertura;
   return (
     <>
+      {extras.pacote.tabelado ? (
+        <Grupo titulo="Marcos de cobertura do saldo garantido" ajuda="Como na cláusula de referência da nota: indicador, limiar, método de aferição e responsável técnico habilitado. Se o indicador for atingido no prazo, o saldo garantido se extingue (NT 026/2026, seção 8.2, e Anexo IV).">
+          <p className="nota-lateral" data-aviso="vistoria-amostral">
+            Na faixa 1, o monitoramento é remoto, com as fotografias georreferenciadas que o responsável apresenta em cada marco. A vistoria de campo é amostral, ou motivada por impugnação ou por marco não atingido, e corre à custa do responsável (NT 026/2026, seção 8.2).
+          </p>
+          {cob.map((m, i) => (
+            <fieldset className="item-lista" key={m.id}>
+              <legend>Marco de cobertura {i + 1}</legend>
+              <div className="parametro-grade">
+                <CampoData campo="pacote.marcosCobertura.data" rotulo="Data do marco" valor={m.data} onChange={(v) => mudar((c) => void (c.pacote.marcosCobertura[i]!.data = v))} />
+                <CampoTexto campo="pacote.marcosCobertura.indicador" rotulo="Indicador" valor={m.indicador} onChange={(v) => mudar((c) => void (c.pacote.marcosCobertura[i]!.indicador = v))} exemplo="cobertura do solo por vegetação nativa sem dominância de gramíneas exóticas" />
+                <CampoTexto campo="pacote.marcosCobertura.limiar" rotulo="Limiar" valor={m.limiar} onChange={(v) => mudar((c) => void (c.pacote.marcosCobertura[i]!.limiar = v))} exemplo="o fixado no termo, com a fonte" />
+                <CampoTexto campo="pacote.marcosCobertura.metodo" rotulo="Método de aferição" valor={m.metodo} onChange={(v) => mudar((c) => void (c.pacote.marcosCobertura[i]!.metodo = v))} exemplo="imagem de satélite e fotografias georreferenciadas" />
+                <CampoTexto campo="pacote.marcosCobertura.responsavelTecnico" rotulo="Responsável técnico habilitado" valor={m.responsavelTecnico} onChange={(v) => mudar((c) => void (c.pacote.marcosCobertura[i]!.responsavelTecnico = v))} exemplo="profissional e registro no conselho" />
+              </div>
+              {cob.length > 1 ? (
+                <button type="button" className="botao secundario" onClick={() => mudar((c) => void c.pacote.marcosCobertura.splice(i, 1))}>
+                  Retirar este marco de cobertura
+                </button>
+              ) : null}
+            </fieldset>
+          ))}
+          <button type="button" className="botao secundario" onClick={() => mudar((c) => void c.pacote.marcosCobertura.push(marcoCoberturaVazio(`cobertura-${Date.now()}`)))}>
+            Acrescentar marco de cobertura
+          </button>
+        </Grupo>
+      ) : null}
       <Grupo titulo="Marcos da conta de carbono" ajuda="Em cada marco, registre o previsto e o medido. Só o medido, além da linha de base e com as condições atendidas, é aceito como crédito.">
         {caso.contaCarbono.marcos.map((m, i) => {
           const r = conta?.marcos.find((x) => x.id === m.id);
@@ -1149,10 +1103,223 @@ function Marcos({ caso, calculo, mudar }: PropsPasso): ReactNode {
   );
 }
 
+
+/** Vegetação que havia e tipo de formação (passo "Onde e quanto" e rito expresso). */
+export function GrupoFitofisionomia({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+  const opcoesFito = [
+    { valor: "", rotulo: "Escolha" },
+    ...TABELAS.estoques.itens.map((i) => ({ valor: i.id, rotulo: i.rotulo })),
+    { valor: TRANSICAO, rotulo: `${TEXTO_TRANSICAO} (sem estoque de referência)` },
+    { valor: OUTRA, rotulo: "Outra (descrever)" },
+  ];
+  const [outra, setOutra] = useState(caso.fitofisionomia.id === null && caso.fitofisionomia.descricao.trim() !== "");
+  const ehTransicao = caso.fitofisionomia.id === null && caso.fitofisionomia.descricao.trim() === TEXTO_TRANSICAO;
+  const fitoAtual = caso.fitofisionomia.id ?? (ehTransicao ? TRANSICAO : outra ? OUTRA : "");
+  return (
+    <>
+        <Selecao campo="fitofisionomia.id"
+          rotulo="Vegetação que havia (fitofisionomia)"
+          valor={fitoAtual}
+          opcoes={opcoesFito}
+          onChange={(v) => {
+            setOutra(v === OUTRA);
+            mudar((c) => {
+              if (v === TRANSICAO) {
+                c.fitofisionomia.id = null;
+                c.fitofisionomia.descricao = TEXTO_TRANSICAO;
+                return;
+              }
+              if (v === "" || v === OUTRA) {
+                if (c.fitofisionomia.id === null && c.fitofisionomia.descricao === TEXTO_TRANSICAO) c.fitofisionomia.descricao = "";
+                if (c.fitofisionomia.id !== null) c.fitofisionomia.descricao = "";
+                c.fitofisionomia.id = null;
+                return;
+              }
+              const item = TABELAS.estoques.itens.find((i) => i.id === v);
+              c.fitofisionomia.id = v;
+              c.fitofisionomia.descricao = item?.rotulo ?? v;
+              if (item?.formacaoSugerida) c.fitofisionomia.formacao = item.formacaoSugerida;
+            });
+          }}
+          ajuda={`Lista da tabela ${TABELAS.estoques.id}, versão ${TABELAS.estoques.versao}.`}
+        />
+        {fitoAtual === TRANSICAO ? (
+          <p className="ajuda">A NT 026/2026 traz estoques só para as fitofisionomias do Cerrado listadas acima. Para a floresta de transição, a calculadora não sugere estoque de carbono nem formação: informe o estoque do parecer, com a fonte, no modo completo, e escolha a formação abaixo.</p>
+        ) : null}
+        {fitoAtual === OUTRA ? (
+          <CampoTexto campo="fitofisionomia.descricao" rotulo="Descrição da vegetação" valor={caso.fitofisionomia.descricao} onChange={(v) => mudar((c) => void (c.fitofisionomia.descricao = v))} />
+        ) : null}
+        <Escolha campo="fitofisionomia.formacao"
+          rotulo="Tipo de formação"
+          valor={caso.fitofisionomia.formacao}
+          onChange={(v) => mudar((c) => void (c.fitofisionomia.formacao = v))}
+          opcoes={[
+            { valor: "savanica", rotulo: "Savânica", detalhe: "Cerrado denso, típico, ralo e campos." },
+            { valor: "florestal", rotulo: "Florestal", detalhe: "Cerradão, mata ciliar e de galeria." },
+          ]}
+          ajuda="Define a linha da tabela de custos e os fatores do fogo. Ao escolher a vegetação, a calculadora sugere a formação; confira com o parecer."
+        />
+    </>
+  );
+}
+
+/** Datas do evento, do acordo ou do ajuizamento e do isolamento (passo "Desde quando" e rito expresso). */
+export function GrupoDatas({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+  return (
+    <>
+      <Grupo titulo="Data do evento">
+        <CampoData campo="marcos.t0" rotulo="Data do evento (tE)" valor={caso.marcos.t0} onChange={(v) => mudar((c) => void (c.marcos.t0 = v))} />
+      </Grupo>
+      <Grupo titulo="Data do acordo ou do ajuizamento">
+        <Escolha campo="marcos.tipoT1"
+          rotulo="A segunda data é a de quê"
+          valor={caso.marcos.tipoT1}
+          onChange={(v) => mudar((c) => void (c.marcos.tipoT1 = v))}
+          opcoes={[
+            { valor: "acordo", rotulo: "Acordo" },
+            { valor: "ajuizamento", rotulo: "Ajuizamento" },
+          ]}
+        />
+        <CampoData campo="marcos.t1" rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda="A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva." />
+      </Grupo>
+      <FonteProva rotulo="Fonte e prova das datas" valor={caso.marcos.fonteT0} onChange={(v) => mudar((c) => void ((c.marcos.fonteT0 = v), (c.marcos.fonteT1 = v)))} />
+      <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o isolamento comprovado (NT 026/2026, seção 8.2). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
+        <Marcar campo="pacote.isolamento.naoIsolada" rotulo="A área não foi isolada" valor={caso.pacote.isolamento.naoIsolada} onChange={(v) => mudar((c) => void (c.pacote.isolamento.naoIsolada = v))} />
+        {!caso.pacote.isolamento.naoIsolada ? (
+          <>
+            <CampoData campo="pacote.isolamento.data" rotulo="Data do isolamento comprovado" valor={caso.pacote.isolamento.data} onChange={(v) => mudar((c) => void (c.pacote.isolamento.data = v))} />
+            <CampoTexto campo="pacote.isolamento.prova" rotulo="Prova do isolamento" valor={caso.pacote.isolamento.prova} onChange={(v) => mudar((c) => void (c.pacote.isolamento.prova = v))} exemplo="Fotografias georreferenciadas, vistoria ou imagem…" />
+          </>
+        ) : null}
+      </Grupo>
+    </>
+  );
+}
+
+/** Áreas por regime de proteção (passo da faixa e rito expresso). A área do evento acompanha a soma. */
+export function GrupoAreas({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+  const r = caso.rito;
+  const mudarArea = (f: (c: Caso) => void): void => mudar((c) => {
+    f(c);
+    Object.assign(c, areaDoEventoPelosRegimes(c, caso));
+  });
+  return (
+      <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define a atribuição (NT 026/2026, seção 8.7).">
+        <CampoNumero campo="rito.areaAppHa" rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudarArea((c) => void (c.rito.areaAppHa = v))} />
+        <CampoNumero campo="rito.areaReservaLegalHa" rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudarArea((c) => void (c.rito.areaReservaLegalHa = v))} />
+        <CampoNumero campo="rito.areaSemAutorizacaoHa" rotulo="Área suprimida sem autorização, fora dessas áreas" unidade="ha" valor={r.areaSemAutorizacaoHa} onChange={(v) => mudarArea((c) => void (c.rito.areaSemAutorizacaoHa = v))} />
+        <Escolha campo="rito.outrasNoImovel.resposta"
+          rotulo="Há outras supressões irregulares no imóvel?"
+          valor={r.outrasNoImovel.resposta}
+          onChange={(v) => mudar((c) => void (c.rito.outrasNoImovel.resposta = v))}
+          opcoes={[
+            { valor: "nao", rotulo: "Não" },
+            { valor: "sim", rotulo: "Sim" },
+            { valor: "nao_apurado", rotulo: "Não apurado" },
+          ]}
+          ajuda="O Gaema mede o limite de 100 ha pelo que o imóvel contém (Portaria GAEMA nº 001/2026, art. 4º, caput). A calculadora soma: área de preservação permanente + reserva legal + fora delas + outras supressões, cada hectare uma vez."
+        />
+        {r.outrasNoImovel.resposta === "sim" ? <CampoNumero campo="rito.outrasNoImovel.areaHa" rotulo="Área das outras supressões irregulares" unidade="ha" valor={r.outrasNoImovel.areaHa} onChange={(v) => mudar((c) => void (c.rito.outrasNoImovel.areaHa = v))} /> : null}
+        <FonteProva rotulo="Fonte e prova das áreas" valor={r.fonteAreas} onChange={(v) => mudar((c) => void (c.rito.fonteAreas = v))} />
+      </Grupo>
+  );
+}
+
+/** Uso atual, município e aptidão do Valor da Terra Nua (passo da faixa e rito expresso). */
+export function GrupoUsoLugar({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+  return (
+      <Grupo titulo="Uso atual e lugar" ajuda="O uso atual entra na faixa (lavoura leva à faixa 2) e no grau de alteração do dano moral coletivo; o município busca o Valor da Terra Nua na tabela de 2026 da Receita Federal.">
+        <Escolha campo="pacote.usoAtual"
+          rotulo="Uso atual da área"
+          valor={caso.pacote.usoAtual}
+          onChange={(v) => mudar((c) => void (c.pacote.usoAtual = v))}
+          opcoes={[
+            { valor: "pastagem", rotulo: "Pastagem" },
+            { valor: "lavoura", rotulo: "Lavoura", detalhe: "Leva à faixa 2: a técnica sai do parecer." },
+            { valor: "abandono", rotulo: "Abandono" },
+            { valor: "outro", rotulo: "Outro" },
+          ]}
+        />
+        <Selecao campo="pacote.municipio"
+          rotulo="Município"
+          valor={caso.pacote.municipio ?? ""}
+          opcoes={[{ valor: "", rotulo: "Escolha" }, ...municipiosVtn(TABELAS).map((m) => ({ valor: m, rotulo: m }))]}
+          onChange={(v) => mudar((c) => void (c.pacote.municipio = v || null))}
+          ajuda={`${TABELAS.vtn.linhas.length} municípios do Tocantins na tabela de 2026 da Receita Federal. Fora dela, vale a média estadual citada na NT 026/2026, seção 7.2.`}
+        />
+        <Escolha campo="pacote.aptidao"
+          rotulo="Aptidão do Valor da Terra Nua"
+          valor={caso.pacote.aptidao}
+          onChange={(v) => mudar((c) => void (c.pacote.aptidao = v))}
+          opcoes={(Object.keys(NOME_APTIDAO) as (typeof caso.pacote.aptidao)[]).map((k) => ({ valor: k, rotulo: NOME_APTIDAO[k]!.charAt(0).toUpperCase() + NOME_APTIDAO[k]!.slice(1), ...(k === "pastagem_plantada" ? { detalhe: "Padrão." } : {}) }))}
+        />
+      </Grupo>
+  );
+}
+
+/** Circunstâncias do rito, com o botão de respostas em bloco (versão 1.5.4, item C.2). */
+export function GrupoCircunstancias({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+  const r = caso.rito;
+  type ChaveC = "appEmNascente" | "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
+  const perguntas: [ChaveC, string][] = [
+    ...(((r.areaAppHa ?? 0) > 0 ? [["appEmNascente", "A área de preservação permanente suprimida é nascente ou fica no seu entorno?"]] : []) as [ChaveC, string][]),
+    ["veredaAreaUmida", "A supressão atingiu vereda ou área úmida?"],
+    ["reincidencia", "Há reincidência, com evento anterior no imóvel?"],
+    ["fraudeDocumental", "Há fraude documental?"],
+    ["quebraEmbargo", "Houve quebra de embargo ou de compromisso?"],
+    ["potencialRegeneracao", "O diagnóstico mínimo indica potencial de regeneração?"],
+    ["lavouraSemRegenerantes", "A área foi convertida em lavoura ou está sem regenerantes?"],
+    ["imovelAcima1000ha", "O imóvel tem mais de 1.000 ha?"],
+    ["maisDeUmaComarca", "A supressão alcança mais de uma comarca?"],
+    ["fogoAssociado", "Há fogo associado ao desmatamento nas mesmas poligonais?"],
+  ];
+  return (
+    <>
+      <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
+        <RespostasEmBloco caso={caso} mudar={mudar} />
+        {perguntas.map(([k, rotulo]) => (
+          <CampoResposta key={k} campo={`rito.${k}`} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
+        ))}
+      </Grupo>
+    </>
+  );
+}
+
+/** Botão "Responder pelo padrão da faixa 1": só com a fonte escolhida e a evidência escrita (item C.2). */
+function RespostasEmBloco({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+  const [fonte, setFonte] = useState<FonteEmBloco | "">(caso.rito.emBloco?.fonte ?? "");
+  const [evidencia, setEvidencia] = useState(caso.rito.emBloco?.evidencia ?? "");
+  const pronto = fonte !== "" && evidencia.trim() !== "";
+  const motivo = fonte === "" ? "Escolha a fonte da evidência." : evidencia.trim() === "" ? "Escreva a evidência." : "";
+  return (
+    <section className="em-bloco" aria-labelledby="titulo-em-bloco">
+      <h3 id="titulo-em-bloco">Responder em bloco</h3>
+      <p className="ajuda">Marca não em vereda ou área úmida, reincidência, fraude documental, quebra de embargo ou de compromisso, conversão em lavoura ou ausência de regenerantes, imóvel acima de 1.000 ha, mais de uma comarca e fogo associado, e sim em potencial de regeneração. A evidência vale para cada resposta, e cada uma continua editável.</p>
+      <div className="linha-campos">
+        <Selecao rotulo="Fonte da evidência" valor={fonte} opcoes={[{ valor: "", rotulo: "Escolha" }, ...(Object.keys(NOME_FONTE_EM_BLOCO) as FonteEmBloco[]).map((k) => ({ valor: k, rotulo: NOME_FONTE_EM_BLOCO[k] }))]} onChange={(v) => setFonte(v as FonteEmBloco | "")} />
+        <CampoTexto rotulo="Evidência" valor={evidencia} onChange={setEvidencia} exemplo="número e data da ficha, do auto ou do laudo" />
+      </div>
+      <button type="button" className="botao" disabled={!pronto} aria-describedby={pronto ? undefined : "motivo-em-bloco"} onClick={() => mudar((c) => void Object.assign(c, aplicarRespostasEmBloco(c, fonte, evidencia)))}>
+        Responder pelo padrão da faixa 1
+      </button>
+      {pronto ? null : (
+        <p className="ajuda" id="motivo-em-bloco">
+          {motivo}
+        </p>
+      )}
+      {caso.rito.emBloco?.aplicado ? (
+        <p className="nota-lateral ok" role="status">
+          Respondidas em bloco pelo técnico, com a evidência: {caso.rito.emBloco.fonte ? NOME_FONTE_EM_BLOCO[caso.rito.emBloco.fonte] : ""}: {caso.rito.emBloco.evidencia}.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 const SUBPASSOS_RITO = ["Áreas e lugar", "Circunstâncias", "Pacote e atribuição"] as const;
 
 /** 1.5.1, parte H: importa a ficha remota (formato da calculadora, docs/FICHA_REMOTA.md) e mostra o que mudou. */
-function ImportarFichaRemota({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mudar"] }): ReactNode {
+export function ImportarFichaRemota({ caso, mudar, aoImportar }: { caso: Caso; mudar: PropsPasso["mudar"]; aoImportar?: () => void }): ReactNode {
   const arquivo = useRef<HTMLInputElement>(null);
   const [lista, setLista] = useState<MudancaFicha[] | null>(null);
   const [erros, setErros] = useState<string[]>([]);
@@ -1163,6 +1330,7 @@ function ImportarFichaRemota({ caso, mudar }: { caso: Caso; mudar: PropsPasso["m
       setErros(e);
       setLista(r.mudancas);
       mudar((c) => void Object.assign(c, JSON.parse(JSON.stringify(r.caso)) as Caso));
+      aoImportar?.();
     } catch (erro) {
       setLista(null);
       setErros([erro instanceof Error ? erro.message : "Não foi possível ler a ficha."]);
@@ -1231,19 +1399,6 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
   const celular = useCelular();
   const [sub, setSub] = useState(0);
   const ver = (n: number): boolean => !celular || sub === n;
-  type ChaveC = "appEmNascente" | "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
-  const perguntas: [ChaveC, string][] = [
-    ...(((r.areaAppHa ?? 0) > 0 ? [["appEmNascente", "A área de preservação permanente suprimida é nascente ou fica no seu entorno?"]] : []) as [ChaveC, string][]),
-    ["veredaAreaUmida", "A supressão atingiu vereda ou área úmida?"],
-    ["reincidencia", "Há reincidência, com evento anterior no imóvel?"],
-    ["fraudeDocumental", "Há fraude documental?"],
-    ["quebraEmbargo", "Houve quebra de embargo ou de compromisso?"],
-    ["potencialRegeneracao", "O diagnóstico mínimo indica potencial de regeneração?"],
-    ["lavouraSemRegenerantes", "A área foi convertida em lavoura ou está sem regenerantes?"],
-    ["imovelAcima1000ha", "O imóvel tem mais de 1.000 ha?"],
-    ["maisDeUmaComarca", "A supressão alcança mais de uma comarca?"],
-    ["fogoAssociado", "Há fogo associado ao desmatamento nas mesmas poligonais?"],
-  ];
   const rt = extras.rito;
   return (
     <>
@@ -1263,58 +1418,12 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
       {ver(0) ? (
       <>
       <ImportarFichaRemota caso={caso} mudar={mudar} />
-      <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define a atribuição (NT 026/2026, seção 8.7).">
-        <CampoNumero campo="rito.areaAppHa" rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudar((c) => void (c.rito.areaAppHa = v))} />
-        <CampoNumero campo="rito.areaReservaLegalHa" rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudar((c) => void (c.rito.areaReservaLegalHa = v))} />
-        <CampoNumero campo="rito.areaSemAutorizacaoHa" rotulo="Área suprimida sem autorização, fora dessas áreas" unidade="ha" valor={r.areaSemAutorizacaoHa} onChange={(v) => mudar((c) => void (c.rito.areaSemAutorizacaoHa = v))} />
-        <Escolha campo="rito.outrasNoImovel.resposta"
-          rotulo="Há outras supressões irregulares no imóvel?"
-          valor={r.outrasNoImovel.resposta}
-          onChange={(v) => mudar((c) => void (c.rito.outrasNoImovel.resposta = v))}
-          opcoes={[
-            { valor: "nao", rotulo: "Não" },
-            { valor: "sim", rotulo: "Sim" },
-            { valor: "nao_apurado", rotulo: "Não apurado" },
-          ]}
-          ajuda="O Gaema mede o limite de 100 ha pelo que o imóvel contém (Portaria GAEMA nº 001/2026, art. 4º, caput). A calculadora soma: área de preservação permanente + reserva legal + fora delas + outras supressões, cada hectare uma vez."
-        />
-        {r.outrasNoImovel.resposta === "sim" ? <CampoNumero campo="rito.outrasNoImovel.areaHa" rotulo="Área das outras supressões irregulares" unidade="ha" valor={r.outrasNoImovel.areaHa} onChange={(v) => mudar((c) => void (c.rito.outrasNoImovel.areaHa = v))} /> : null}
-        <FonteProva rotulo="Fonte e prova das áreas" valor={r.fonteAreas} onChange={(v) => mudar((c) => void (c.rito.fonteAreas = v))} />
-      </Grupo>
-      <Grupo titulo="Uso atual e lugar" ajuda="O uso atual entra na faixa (lavoura leva à faixa 2) e no grau de alteração do dano moral coletivo; o município busca o Valor da Terra Nua na tabela de 2026 da Receita Federal.">
-        <Escolha campo="pacote.usoAtual"
-          rotulo="Uso atual da área"
-          valor={caso.pacote.usoAtual}
-          onChange={(v) => mudar((c) => void (c.pacote.usoAtual = v))}
-          opcoes={[
-            { valor: "pastagem", rotulo: "Pastagem" },
-            { valor: "lavoura", rotulo: "Lavoura", detalhe: "Leva à faixa 2: a técnica sai do parecer." },
-            { valor: "abandono", rotulo: "Abandono" },
-            { valor: "outro", rotulo: "Outro" },
-          ]}
-        />
-        <Selecao campo="pacote.municipio"
-          rotulo="Município"
-          valor={caso.pacote.municipio ?? ""}
-          opcoes={[{ valor: "", rotulo: "Escolha" }, ...municipiosVtn(TABELAS).map((m) => ({ valor: m, rotulo: m }))]}
-          onChange={(v) => mudar((c) => void (c.pacote.municipio = v || null))}
-          ajuda={`${TABELAS.vtn.linhas.length} municípios do Tocantins na tabela de 2026 da Receita Federal. Fora dela, vale a média estadual citada na NT 026/2026, seção 7.2.`}
-        />
-        <Escolha campo="pacote.aptidao"
-          rotulo="Aptidão do Valor da Terra Nua"
-          valor={caso.pacote.aptidao}
-          onChange={(v) => mudar((c) => void (c.pacote.aptidao = v))}
-          opcoes={(Object.keys(NOME_APTIDAO) as (typeof caso.pacote.aptidao)[]).map((k) => ({ valor: k, rotulo: NOME_APTIDAO[k]!.charAt(0).toUpperCase() + NOME_APTIDAO[k]!.slice(1), ...(k === "pastagem_plantada" ? { detalhe: "Padrão." } : {}) }))}
-        />
-      </Grupo>
+      <GrupoAreas caso={caso} mudar={mudar} />
+      <GrupoUsoLugar caso={caso} mudar={mudar} />
       </>
       ) : null}
       {ver(1) ? (
-      <Grupo titulo="Circunstâncias" ajuda="Responda sim, não ou não apurado, com a evidência. Não apurado nunca vale não: a faixa fica na mais exigente possível, e a diligência aparece abaixo.">
-        {perguntas.map(([k, rotulo]) => (
-          <CampoResposta key={k} campo={`rito.${k}`} rotulo={rotulo} valor={r[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
-        ))}
-      </Grupo>
+      <GrupoCircunstancias caso={caso} mudar={mudar} />
       ) : null}
       {ver(2) ? (
       <>

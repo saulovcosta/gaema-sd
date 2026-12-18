@@ -26,3 +26,5 @@ export * from "./coerencia";
 export * from "./fichaRemota";
 export * from "./danoMoral";
 export * from "./orcamento";
+export * from "./dmcContas";
+export * from "./reuniao";

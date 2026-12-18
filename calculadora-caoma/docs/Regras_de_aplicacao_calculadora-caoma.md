@@ -78,15 +78,23 @@ Fonte: NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, dano moral coletivo.
 
 Módulos: desmatamento (NT 026/2026).
 
-A comparação usa o desembolso, o R1, e controla as premissas. Não há limite de valor.
+O valor da terra serve de referência para avaliar o desembolso em dinheiro e não limita a reparação.
 
 Fonte: NT 026/2026, seção 7.2.
+
+## Prazo de recuperação no modo simples
+
+Módulos: desmatamento (NT 026/2026).
+
+Sem prazo de recuperação informado, a calculadora usa a recuperação pactuada do pacote, a mesma coluna do Quadro A5 que dá o fator de compensação. O técnico pode trocar o prazo, com a fonte.
+
+Fonte: NT 026/2026, seção 5.1 e Quadro A5; convenção da calculadora.
 
 ## Dano moral coletivo no desembolso
 
 Módulos: desmatamento (NT 026/2026).
 
-O desembolso em dinheiro e o R1 incluem o dano moral coletivo arbitrado ou, sem arbitramento, a referência da seção 5.9. O excedente ao limite de viabilidade só se converte em hectares de restauração por decisão motivada para cada parcela, começando pelo dano moral coletivo. O proveito provado não se converte. As três formas de cumprir a parcela do clima seguem sem o dano moral coletivo.
+O desembolso em dinheiro e o R1 incluem o dano moral coletivo arbitrado ou, sem arbitramento, a referência da seção 5.9. O excedente ao limite de viabilidade só se converte em hectares de restauração por decisão motivada para cada parcela, começando pelo dano moral coletivo. O proveito provado não se converte. As três formas de cumprir a parcela do clima mostram o subtotal antes do dano moral coletivo, como a seção 9.1, e a soma com ele logo abaixo. A memória para os autos traz só o valor arbitrado.
 
 Fonte: NT 026/2026, seções 7.2 e 8.1.
 
@@ -182,9 +190,17 @@ Leitura do CAOMA, não texto expresso da nota. Fonte: Lei nº 14.905/2024, art. 
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-Correção e juros correm desde o evento, conforme as Súmulas 43 e 54 do STJ. O dano moral coletivo só se corrige desde o arbitramento, conforme a Súmula 362 do STJ. A obrigação cumprida em espécie não recebe atualização. O valor que a substitui em dinheiro, se pago em parcelas ou com atraso, é atualizado desde o vencimento.
+Correção e juros correm desde o evento, conforme as Súmulas 43 e 54 do STJ. A obrigação cumprida em espécie não recebe atualização. O valor que a substitui em dinheiro, se pago em parcelas ou com atraso, é atualizado desde o vencimento.
 
-Fonte: Súmulas 43, 54 e 362 do STJ; NT 026/2026, seções 3.5 e 5.9.
+Fonte: Súmulas 43 e 54 do STJ; NT 026/2026, seção 3.5.
+
+## Correção e juros do dano moral coletivo
+
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
+
+No compromisso, o dano moral coletivo vale na data do arbitramento e corrige-se desde ela, conforme a Súmula 362 do STJ. A mora só corre sobre parcela vencida e não paga. Na ação civil pública, pedem-se também juros de mora desde o evento, conforme a Súmula 54 do STJ e o Tema Repetitivo 440. A diferença favorece o acordo.
+
+Fonte: Súmulas 54 e 362 do STJ; STJ, Tema Repetitivo 440, REsp 1.114.398/PR, Segunda Seção; NT 026/2026, seção 5.9; NT 027/2026 e NT 028/2026, seção 2.
 
 ## Câmbio
 

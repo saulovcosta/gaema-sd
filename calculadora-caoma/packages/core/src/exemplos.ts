@@ -148,6 +148,7 @@ export function ritoDesmatamentoVazio(): RitoDesmatamento {
     fogoAssociado: c(),
     fogoLimpeza: c(),
     fogoEscapou: c(),
+    emBloco: { aplicado: false, fonte: "", evidencia: "" },
   };
 }
 

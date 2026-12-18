@@ -10,6 +10,7 @@
  * Nenhuma conta arredonda: o arredondamento é só da apresentação.
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
+import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
 import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type NumerosAtualizacao } from "./atualizacao";
 import { projetoAprovadoVazio, usaProjetoAprovado,
   referenciaDaCompensacao,
@@ -452,6 +453,8 @@ export interface CenarioIncendio {
   esforco: Numero;
   /** Esforço total por hectare (área queimada (fora do desmatamento)), como no desmatamento. */
   esforcoPorHa: Numero | null;
+  /** Dano moral coletivo somado ao desembolso e ao esforço (NT 027/2026: "Subtotal antes do dano moral coletivo"). */
+  comDmc: CenarioComDmc;
   parcial: boolean;
   /** Correção e juros só sobre o que é pago em dinheiro (NT 027/2026, seção 3.5); fora dos totais. */
   atualizacao: NumerosAtualizacao | null;
@@ -965,11 +968,11 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   const dmOk = afast.estado !== "afastado" && dm.valorArbitrado !== null && !criteriosDm.some(vazio) && (!restrita || dm.poluicaoAtmosferica.resposta === "sim");
   P({
     id: "dano_moral",
-    nome: "Dano moral coletivo (fora dos subtotais)",
+    nome: "Dano moral coletivo",
     estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "pendente_prova",
     valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado as number), [ent("Data-base", dataBR(dm.dataBase))], S.danoMoral) : null,
-    natureza: "registro",
-    motivo: afast.estado === "afastado" ? `Afastada motivadamente: ${afast.fundamento}.` : dmOk ? "Arbitrado com motivação própria; não entra nos subtotais." : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "Exige demonstração de poluição atmosférica relevante." : "A arbitrar, com motivação.",
+    natureza: "dinheiro",
+    motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dmOk ? "Arbitrado com motivação própria. Soma-se ao desembolso." : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "Exige demonstração de poluição atmosférica relevante." : "A arbitrar, com motivação.",
     diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT, explicando cada um.",
     secao: S.danoMoral,
   });
@@ -987,7 +990,8 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   }
 
   // Cenários
-  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva });
+  const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral });
+  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas });
 
   if (caso.multaInformada !== null) {
     L.info("resultado", "multa", `Multa administrativa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não mede o dano, não abate a reparação nem serve de teto ou de piso.`, S.multa);
@@ -1038,9 +1042,9 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
 function montarCenarios(
   caso: CasoIncendio,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas },
 ): CenarioIncendio[] {
-  const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro");
+  const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro" && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
   const notaParcial = parcial ? [`Memória parcial: não incluem ${abertas.map((p) => `${p.nome.toLowerCase()} (${p.estado === "exige_pericia" ? "exige perícia" : "pendente de prova"})`).join("; ")}.`] : [];
   const comum = (x.combate?.valor ?? 0) + (x.proveito?.valor ?? 0);
@@ -1053,18 +1057,21 @@ function montarCenarios(
   const climaB = climaInt === null ? null : climaInt - credito * preco;
   const mk = (id: CenarioIncendio["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, dinheiroExtra: number, notas: string[]): CenarioIncendio => {
     const dinheiro = (climaD ?? 0) + comum + dinheiroExtra;
+    const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + combate + proveito" + (dinheiroExtra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda);
+    const esf = numero(`cen.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda);
     return {
       id,
       titulo,
       descricao,
       fazer: numero(`cen.${id}.fazer`, "Serviço executado pelo responsável (custo estimado)", fazer, "R$", "Recuperação + projeto em espécie", reais(fazer), [], S.perda),
       climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima),
-      dinheiro: numero(`cen.${id}.dinheiro`, "A pagar em dinheiro", dinheiro, "R$", "Clima em dinheiro + combate + proveito" + (dinheiroExtra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda),
-      esforco: numero(`cen.${id}.esforco`, "Esforço total (executar + pagar)", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda),
+      dinheiro: din,
+      esforco: esf,
       esforcoPorHa:
         x.areaHa && x.areaHa > 0
-          ? numero(`cen.${id}.esforcoHa`, "Esforço total por hectare", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área queimada (fora do desmatamento)", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área queimada (fora do desmatamento)", `${num(x.areaHa, 2)} ha`)], S.perda)
+          ? numero(`cen.${id}.esforcoHa`, "Subtotal por hectare, antes do dano moral coletivo", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área queimada (fora do desmatamento)", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área queimada (fora do desmatamento)", `${num(x.areaHa, 2)} ha`)], S.perda)
           : null,
+      comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
       atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5"),

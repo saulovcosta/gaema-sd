@@ -359,12 +359,12 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("proveito", "dmc.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.dmc);
   parcelas.push({
     id: "dano_moral",
-    nome: "Dano moral coletivo (fora dos subtotais)",
+    nome: "Dano moral coletivo",
     estado: afast.estado === "afastado" ? "nao_aplicavel" : dm.valorArbitrado !== null ? "quantificada" : "pendente_prova",
     valor: afast.estado === "afastado" ? null : dm.valorArbitrado !== null ? numero("dmc", "Dano moral coletivo arbitrado", dm.valorArbitrado, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado), [], S.dmc) : null,
     fisico: [],
-    natureza: "registro",
-    motivo: afast.estado === "afastado" ? `Afastada motivadamente: ${afast.fundamento}.` : dm.valorArbitrado !== null ? "Arbitrado com motivação própria." : "A arbitrar, com motivação.",
+    natureza: "dinheiro",
+    motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dm.valorArbitrado !== null ? "Arbitrado com motivação própria. Entra no desembolso e no R1." : "A arbitrar, com motivação. Até o arbitramento, a ficha simula os totais com a referência da seção 5.9.",
     diligencia: afast.estado === "afastado" || dm.valorArbitrado !== null ? "" : "Arbitrar pelos critérios do REsp 2.200.069/MT.",
     secao: S.dmc,
   });
@@ -430,3 +430,64 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
 }
 
 export { hectares };
+
+/** Respostas do botão "Responder pelo padrão da faixa 1" (versão 1.5.4): oito "não" e "sim" no potencial de regeneração. */
+export const PADRAO_FAIXA1_EM_BLOCO: { campo: "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado" | "potencialRegeneracao"; resposta: "sim" | "nao" }[] = [
+  { campo: "veredaAreaUmida", resposta: "nao" },
+  { campo: "reincidencia", resposta: "nao" },
+  { campo: "fraudeDocumental", resposta: "nao" },
+  { campo: "quebraEmbargo", resposta: "nao" },
+  { campo: "lavouraSemRegenerantes", resposta: "nao" },
+  { campo: "imovelAcima1000ha", resposta: "nao" },
+  { campo: "maisDeUmaComarca", resposta: "nao" },
+  { campo: "fogoAssociado", resposta: "nao" },
+  { campo: "potencialRegeneracao", resposta: "sim" },
+];
+
+export const NOME_FONTE_EM_BLOCO: Record<import("./tipos").FonteEmBloco, string> = {
+  ficha_remota: "Ficha remota do Radar Ambiental",
+  auto_infracao: "Auto de infração",
+  laudo: "Laudo",
+  vistoria: "Vistoria",
+  outra: "Outra",
+};
+
+/**
+ * Responde em bloco as nove circunstâncias do padrão da faixa 1, com uma fonte e uma evidência copiadas para cada
+ * pergunta. Sem fonte ou sem evidência, nada muda. Cada resposta continua editável depois.
+ */
+export function aplicarRespostasEmBloco(caso: Caso, fonte: import("./tipos").FonteEmBloco | "", evidencia: string): Caso {
+  const ev = evidencia.trim();
+  if (!fonte || !ev) return caso;
+  const c = JSON.parse(JSON.stringify(caso)) as Caso;
+  const texto = `${NOME_FONTE_EM_BLOCO[fonte]}: ${ev}`;
+  for (const p of PADRAO_FAIXA1_EM_BLOCO) c.rito[p.campo] = { resposta: p.resposta, evidencia: texto };
+  c.rito.emBloco = { aplicado: true, fonte, evidencia: ev };
+  return c;
+}
+
+/** Frase da memória para as respostas em bloco. */
+export function textoEmBloco(caso: Caso): string | null {
+  const e = caso.rito.emBloco;
+  if (!e?.aplicado || !e.fonte) return null;
+  return `Circunstâncias respondidas em bloco pelo técnico, com a evidência: ${NOME_FONTE_EM_BLOCO[e.fonte]}: ${e.evidencia}.`;
+}
+
+/**
+ * Área do evento pela soma das áreas por regime (rito expresso, versão 1.5.4): só quando a área do evento está vazia
+ * ou era a soma anterior. Área medida à parte não é trocada. Cada hectare conta uma vez (NT 026/2026, seção 8.7).
+ */
+export function areaDoEventoPelosRegimes(c: Caso, anterior: Caso): Caso {
+  const soma = (x: Caso): number | null => {
+    const p = [x.rito.areaAppHa, x.rito.areaReservaLegalHa, x.rito.areaSemAutorizacaoHa];
+    return p.some((v) => v !== null) ? Math.round(p.reduce<number>((s, v) => s + (v ?? 0), 0) * 1e6) / 1e6 : null;
+  };
+  const antes = soma(anterior);
+  const agora = soma(c);
+  if (agora === null) return c;
+  if (c.area.hectares === null || (antes !== null && Math.abs(c.area.hectares - antes) < 1e-9)) {
+    c.area.hectares = agora;
+    if (!c.area.fonte.trim()) c.area.fonte = c.rito.fonteAreas.trim() || "Soma das áreas por regime de proteção";
+  }
+  return c;
+}

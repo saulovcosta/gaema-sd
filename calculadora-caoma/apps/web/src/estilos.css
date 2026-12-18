@@ -547,6 +547,7 @@ legend {
   display: flex;
   gap: 0.6rem;
   align-items: flex-start;
+  min-height: 44px;
   padding: 0.55rem 0.65rem;
   border: 1.5px solid var(--linha);
   border-radius: var(--raio);
@@ -555,13 +556,18 @@ legend {
   background: var(--papel);
 }
 
-.opcao:has(input:checked) {
+.opcao:has(input:checked),
+.opcao.marcada {
   border-color: var(--cerrado);
+  border-width: 2.5px;
   background: #eaf3ec;
+  box-shadow: inset 4px 0 0 var(--cerrado);
 }
 
 .opcao input,
+.opcao-curta input,
 .marcar input {
+  cursor: pointer;
   width: 1.25rem;
   height: 1.25rem;
   margin: 0.15rem 0 0;
@@ -1797,9 +1803,31 @@ tbody th {
 .opcao-curta {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  min-height: 2.25rem;
+  gap: 0.45rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.3rem 0.75rem 0.3rem 0.55rem;
+  border: 1.5px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--papel);
+  cursor: pointer;
   white-space: nowrap;
+}
+
+.opcao-curta:has(input:checked),
+.opcao-curta.marcada {
+  border-color: var(--cerrado);
+  border-width: 2.5px;
+  background: #eaf3ec;
+  font-weight: 600;
+}
+
+.opcao-curta input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--cerrado);
 }
 
 .evidencia {
@@ -2953,4 +2981,190 @@ summary {
   margin: 0;
   text-align: left;
   hyphens: none;
+}
+
+/* 1.5.4, item E.1: "Para a reunião", em uma tela. Quatro blocos; o do pagamento é o destaque. */
+.reuniao {
+  background: var(--papel);
+  border-top: 6px solid var(--mata);
+  padding: 1.1rem 1.25rem 1.2rem;
+  margin: 0 0 1.5rem;
+}
+
+.reuniao > h2 {
+  font-size: 1.6rem;
+  font-stretch: 125%;
+  margin: 0 0 0.3rem;
+}
+
+.reuniao-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.4rem;
+  margin-top: 0.9rem;
+}
+
+.reuniao-bloco {
+  border-top: 1px solid var(--linha);
+  padding-top: 0.7rem;
+}
+
+.reuniao-bloco h3 {
+  font-size: 1.1rem;
+  font-stretch: 112%;
+  margin: 0 0 0.5rem;
+}
+
+.reuniao-bloco h4 {
+  font-size: 0.95rem;
+  margin: 0.7rem 0 0.25rem;
+}
+
+.reuniao-bloco ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.reuniao-bloco.destaque {
+  grid-row: span 2;
+  background: #eaf3ec;
+  border-top: 3px solid var(--cerrado);
+  padding: 0.8rem 0.9rem;
+}
+
+.reuniao-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  margin: 0.6rem 0;
+  padding: 0.6rem 0;
+  border-top: 2px solid var(--mata);
+  border-bottom: 2px solid var(--mata);
+}
+
+.reuniao-total strong {
+  font-size: 1.7rem;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+}
+
+.numeros-tabela.compacta td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.parcelamento summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  font-weight: 600;
+}
+
+.linha-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 0.8rem;
+}
+
+.passos-conta {
+  margin: 0.4rem 0;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
+  color: var(--texto-2);
+}
+
+.acoes-documentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+
+.grupo-baixar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 720px) {
+  .reuniao {
+    padding: 0.9rem 0.8rem 1rem;
+  }
+  .reuniao-grade {
+    grid-template-columns: 1fr;
+  }
+  .reuniao-bloco.destaque {
+    grid-row: auto;
+    order: -1;
+  }
+}
+
+/* 1.5.4, item C.1: rito expresso. Os passos do cálculo ficam em "Ver o cálculo e ajustar", recolhido. */
+.trilho .ajustar {
+  margin: 0.2rem 0.6rem 0.6rem;
+  border-top: 1px solid var(--linha);
+}
+
+.trilho .ajustar > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 0.35rem;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.trilho .ajustar ol {
+  padding-top: 0.2rem;
+}
+
+.em-bloco {
+  border-left: 4px solid var(--cerrado);
+  background: #eef5ef;
+  padding: 0.7rem 0.9rem 0.8rem;
+  margin: 0 0 1rem;
+}
+
+.em-bloco h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+}
+
+.valor-pronto {
+  border-top: 1px solid var(--linha);
+  padding: 0.55rem 0;
+}
+
+.valor-pronto-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+}
+
+.valor-pronto-rotulo {
+  flex: 1 1 14rem;
+}
+
+.valor-pronto-valor {
+  font-variant-numeric: tabular-nums;
+  font-stretch: 112%;
+}
+
+.valor-pronto-fonte {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-3);
+}
+
+.ligacao-botao {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0.25rem;
+  min-height: 44px;
+  color: var(--cerrado);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
 }

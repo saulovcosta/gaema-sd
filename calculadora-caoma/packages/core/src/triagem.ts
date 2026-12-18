@@ -120,6 +120,8 @@ export function aplicarTriagem(caso: Caso, tabelas: TabelasTriagem): Caso {
     if (c.compensacao.ganho === null && g?.valor != null) c.compensacao.ganho = g.valor;
     if (c.compensacao.prazoAnos === null && tp?.valor != null) c.compensacao.prazoAnos = tp.valor;
     if (c.compensacao.fonte.trim() === "") c.compensacao.fonte = rotulo;
+    // 1.5.4, rito expresso: sem prazo informado, a recuperação dura o que o pacote pactua (coluna do Quadro A5).
+    if (c.perda.prazoRecuperacaoAnos === null && c.pacote?.recuperacaoPactuada) c.perda.prazoRecuperacaoAnos = c.pacote.recuperacaoPactuada;
   } else {
     const inc = c.clima.incendio;
     inc.fatorCombustao = aplicar(inc.fatorCombustao, formacao ? parametroDaTabela(tabelas.fogo, `fc.${formacao}`) : null);

@@ -75,6 +75,11 @@ export interface AtualizacaoClima {
   combate?: AtualizacaoCombate[];
   /** Derivado: limites das séries no último carregamento. Não é entrada do técnico. */
   limites?: LimitesSeries | null;
+  /**
+   * Derivado: juros de mora desde o evento sobre o dano moral coletivo, como se pediriam na ação civil pública
+   * (Súmula 54 do STJ). Só informa a ficha e o resumo da reunião. Não é entrada do técnico.
+   */
+  jurosDmcAcao?: Parametro | null;
 }
 
 export interface AtualizacaoCombate {
@@ -308,7 +313,7 @@ function trocar(atual: Parametro, novo: Parametro | null): Parametro {
  * Preenche câmbio, fator do IPCA e juros a partir das séries, sem trocar o que o usuário informou à mão.
  * A correção começa no mês do câmbio (o valor convertido está em moeda dessa data); os juros, no evento.
  */
-export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; atualizacao?: AtualizacaoClima }>(
+export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; atualizacao?: AtualizacaoClima; danoMoral?: { dataBase: string | null } }>(
   c: C,
   evento: DataISO | null | undefined,
   s: SeriesEmbutidas | undefined,
@@ -334,6 +339,11 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   a.selicPreCorteProveito = trocar(a.selicPreCorteProveito ?? vazio(), rp?.selic ?? null);
   a.fatorIpcaProveito = trocar(a.fatorIpcaProveito ?? vazio(), rp?.fator ?? null);
   a.jurosProveito = trocar(a.jurosProveito ?? vazio(), rp?.juros ?? null);
+  // Dano moral coletivo na ação civil pública: só juros desde o evento, sobre o valor em moeda do arbitramento.
+  const dmb = c.danoMoral?.dataBase;
+  const moedaDmc = dataValida(dmb) ? dmb.slice(0, 7) : fim;
+  const rd = dataValida(evento) ? regimesDasSeries(s, evento, moedaDmc > fim ? fim : moedaDmc, fim) : null;
+  a.jurosDmcAcao = rd ? rd.juros : null;
   // Combate: correção desde o mês de cada desembolso, juros desde o evento.
   if (itensCombate) {
     const antes = new Map((a.combate ?? []).map((x) => [x.id, x]));

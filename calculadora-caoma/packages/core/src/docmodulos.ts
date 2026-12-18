@@ -5,7 +5,8 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
-import { blocosAtualizacaoPorParcela } from "./documentos";
+import { blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
+import type { CenarioComDmc } from "./dmcContas";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
@@ -44,7 +45,7 @@ function circ(c: Circunstancia): string {
 // ---------------------------------------------------------------------------
 
 export function blocosParcelas(parcelas: Parcela[]): Bloco[] {
-  const forma = (x: Parcela): string => (x.natureza === "fazer" ? "em espécie (obrigação de fazer)" : x.natureza === "dinheiro" ? "em dinheiro" : "à parte (fora dos subtotais)");
+  const forma = (x: Parcela): string => (x.natureza === "fazer" ? "em espécie (obrigação de fazer)" : x.natureza === "dinheiro" ? "em dinheiro" : "em separado, com avaliação própria");
   const b: Bloco[] = [
     tabela(
       "Parcelas: nenhuma sai da memória; só muda a forma de cumprimento",
@@ -171,14 +172,25 @@ export function blocosAvisosAnexo(lista: { nivel: string; mensagem: string; seca
   return avisos.length ? [h(3, "Avisos"), { tipo: "lista", itens: avisos.map((a) => (a.secao ? `${a.mensagem} (${a.secao})` : a.mensagem)) }] : [];
 }
 
-function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; esforcoPorHa: Numero | null; parcial: boolean; notas: string[] }[]): Bloco[] {
+function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; esforcoPorHa: Numero | null; parcial: boolean; notas: string[]; comDmc: CenarioComDmc }[]): Bloco[] {
+  const d = cen[0]?.comDmc.dmc;
+  const com = d ? d.com : "com o dano moral coletivo";
   return [
     tabela(
-      "Formas de cumprir, lado a lado (subtotal antes de monitoramento e garantia; dano moral coletivo fora da soma)",
-      ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro", "Esforço total", "Esforço por hectare", "Observações"],
-      cen.map((c) => [c.titulo, reais(c.fazer.valor), c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado", reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""), reais(c.esforco.valor), c.esforcoPorHa ? `${reais(c.esforcoPorHa.valor)} (${c.esforcoPorHa.conta})` : "não calculado", c.notas.join(" ") || "nenhuma"]),
+      "Formas de cumprir, lado a lado (antes de monitoramento e garantia)",
+      ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro, antes do dano moral coletivo", "Subtotal antes do dano moral coletivo", `Desembolso em dinheiro ${com}`, `Esforço total ${com}`, "Observações"],
+      cen.map((c) => [
+        c.titulo,
+        reais(c.fazer.valor),
+        c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado",
+        reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""),
+        `${reais(c.esforco.valor)}${c.esforcoPorHa ? ` (${reais(c.esforcoPorHa.valor)} por hectare)` : ""}`,
+        c.comDmc.dinheiroComDmc ? reais(c.comDmc.dinheiroComDmc.valor) : "falta arbitrar o dano moral coletivo",
+        c.comDmc.esforcoComDmc ? reais(c.comDmc.esforcoComDmc.valor) : "falta arbitrar o dano moral coletivo",
+        c.notas.join(" ") || "nenhuma",
+      ]),
     ),
-    p("O arranjo em três colunas é da calculadora, para comparar as formas de cumprir: as notas não fixam três cenários."),
+    p(`O arranjo em três colunas é da calculadora, para comparar as formas de cumprir. As notas não fixam três cenários. ${d?.valor ? `${d.nome}: ${reais(d.valor.valor)}, somado ao desembolso.` : "O dano moral coletivo, quando arbitrado, soma-se ao desembolso."}`),
   ];
 }
 
@@ -379,9 +391,10 @@ export function gerarPropostaIncendio(caso: CasoIncendio, c: CalculoIncendio, me
   const b: Bloco[] = [p("Ponto de partida para a negociação, a adaptar ao caso. Os valores vêm da memória de cálculo anexa.")];
   b.push({
     tipo: "lista",
-    itens: c.parcelas.map((x) => `${x.nome}: ${rotuloParcela(x)}; ${x.natureza === "fazer" ? "em espécie" : x.natureza === "dinheiro" ? "em dinheiro" : "à parte"}.`),
+    itens: c.parcelas.map((x) => `${x.nome}: ${rotuloParcela(x)}; ${x.natureza === "fazer" ? "em espécie" : x.natureza === "dinheiro" ? "em dinheiro" : "em separado"}.`),
   });
   b.push(...blocosCenarios(c.cenarios));
+  if (c.cenarios[0]) b.push(...blocosDmcNaAcao(c.cenarios[0].comDmc.dmc, caso.atualizacao?.jurosDmcAcao, caso.datas.fogo, "NT 027/2026, seção 2"));
   b.push(p("A multa administrativa não abate a reparação. A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória."));
   return fechar({ ...base, blocos: b }, meta);
 }

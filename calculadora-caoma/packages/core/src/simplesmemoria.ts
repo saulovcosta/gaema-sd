@@ -30,8 +30,18 @@ export function blocosLinguagemSimples(caso: Caso, c: Calculo, ex: ExtrasDesmata
   if (c.clima) itens.push(`E o clima? A vegetação suprimida liberou ${num(c.clima.emissaoTotal.valor, 0)} toneladas de gás carbônico, que valem ${reais(c.clima.valorIntegral.valor)}. ${pk.clima.emEspecie ? "Essa conta pode ser cumprida com o carbono que a vegetação recuperada voltar a guardar, medido nos marcos; só o que faltar é pago em dinheiro." : "Essa parcela é paga em dinheiro."}`);
   itens.push(c.proveito ? `O responsável lucrou com a área? Sim, ${reais(c.proveito.valor)} provados, que são devolvidos.` : "O responsável lucrou com a área? Sem prova, o lucro não se presume.");
   const dm = caso.danoMoral;
-  itens.push(dm.valorArbitrado !== null ? `Há dano moral coletivo? Sim: ${reais(dm.valorArbitrado)}, arbitrados pelo órgão de execução, com motivação própria.` : "Há dano moral coletivo? O valor é arbitrado pelo órgão de execução, com motivação própria, e fica fora dos totais abaixo.");
-  if (pk.desembolso) itens.push(`Quanto sai em dinheiro? ${reais(pk.semDmc.desembolso.valor)}${pk.semDmc.esforco ? `; somado ao que o responsável executa na área, o esforço total é de ${reais(pk.semDmc.esforco.valor)}` : ""}, sem o dano moral coletivo. Nenhum valor do dano foi reduzido: o que muda é a forma de cumprir.`);
+  const o = pk.dmc.contas.origem;
+  itens.push(
+    o === "arbitrado" && dm.valorArbitrado !== null
+      ? `Há dano moral coletivo? Sim: ${reais(dm.valorArbitrado)}, arbitrados pelo órgão de execução, com motivação própria. O valor entra no desembolso.`
+      : o === "afastado"
+        ? "Há dano moral coletivo? O órgão de execução deixou de exigi-lo, com decisão motivada. Ele entra nos totais com R$ 0."
+        : "Há dano moral coletivo? O valor é arbitrado pelo órgão de execução, com motivação própria. Enquanto não houver arbitramento, a parcela fica pendente.",
+  );
+  if (pk.desembolso) {
+    const t = o === "arbitrado" || o === "afastado" ? { d: pk.desembolso, e: pk.esforco, com: pk.dmc.contas.com } : { d: pk.antesDmc.desembolso, e: pk.antesDmc.esforco, com: "antes do dano moral coletivo, que falta arbitrar" };
+    itens.push(`Quanto sai em dinheiro? ${reais(t.d.valor)}${t.e ? `. Somado ao que o responsável executa na área, o esforço total é de ${reais(t.e.valor)}` : ""}, ${t.com}. Nenhum valor do dano foi reduzido. O que muda é a forma de cumprir.`);
+  }
   itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova; só a parte futura da perda pode ser revista, para mais ou para menos.");
   return [h("Em linguagem simples"), { tipo: "lista", itens }];
 }

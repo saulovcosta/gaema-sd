@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 11 as const;
+export const VERSAO_ESQUEMA = 12 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -326,7 +326,12 @@ export interface RitoDesmatamento {
   fogoAssociado: import("./comum").Circunstancia;
   fogoLimpeza: import("./comum").Circunstancia;
   fogoEscapou: import("./comum").Circunstancia;
+  /** Circunstâncias respondidas em bloco pelo técnico, com uma fonte e uma evidência (versão 1.5.4). */
+  emBloco: { aplicado: boolean; fonte: FonteEmBloco | ""; evidencia: string };
 }
+
+/** Fonte da evidência das respostas em bloco (versão 1.5.4). */
+export type FonteEmBloco = "ficha_remota" | "auto_infracao" | "laudo" | "vistoria" | "outra";
 
 // ---------------------------------------------------------------------------
 // Resultado

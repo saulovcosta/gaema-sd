@@ -1,0 +1,104 @@
+/**
+ * Rito expresso da faixa 1 (versão 1.5.4, item C): "Enquadrar", "Conferir os seis dados" e "Proposta". Os passos do
+ * cálculo continuam acessíveis em "Ver o cálculo e ajustar". Na faixa 1, o custo por hectare e o fator de
+ * compensação vêm dos Quadros A5 e A7, sem exigir fonte do usuário (NT 026/2026, seção 5.1).
+ */
+import { dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
+import { useState, type ReactNode } from "react";
+import { CampoParametro, Escolha, Grupo } from "./campos";
+import { ListaAvisos } from "./comum-ui";
+import { ListaProblemas } from "./numeros";
+import { irPara } from "./rota";
+import { GrupoAreas, GrupoCircunstancias, GrupoDatas, GrupoFitofisionomia, GrupoUsoLugar, ImportarFichaRemota, type PropsPasso } from "./passos";
+
+export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNode {
+  const rt = extras.rito;
+  return (
+    <>
+      <p className={`nota-lateral faixa-topo${rt.faixa === 1 ? " ok" : ""}`} role="status" aria-live="polite" data-faixa={rt.faixa}>
+        <strong>
+          Faixa {rt.faixa}
+          {rt.definitiva ? "" : " (provisória)"}
+        </strong>
+        {rt.faixa === 1 ? ": rito simplificado, pacote fechado pelos Quadros A5 e A7." : rt.faixa === 2 ? ": rito tabelado com diagnóstico." : ": protocolo completo."}{" "}
+        {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
+      </p>
+      <ImportarFichaRemota caso={caso} mudar={mudar} aoImportar={() => (casoId ? setTimeout(() => irPara(casoId, "seis"), 0) : undefined)} />
+      <GrupoAreas caso={caso} mudar={mudar} />
+      <GrupoCircunstancias caso={caso} mudar={mudar} />
+      <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "rito")} />
+    </>
+  );
+}
+
+/** Valor que a tabela da nota preenche: pronto, com a fonte, e "alterar" abre a edição (item C.4). */
+function ValorPronto(p: { rotulo: string; parametro: Parametro; unidade: string; texto: string; caso: Caso; onChange: (n: Parametro) => void; campo: string; percentual?: boolean }): ReactNode {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div className="valor-pronto" data-pronto={p.campo}>
+      <div className="valor-pronto-linha">
+        <span className="valor-pronto-rotulo">{p.rotulo}</span>
+        <strong className="valor-pronto-valor">{p.parametro.valor === null ? "falta" : p.texto}</strong>
+        <button type="button" className="ligacao-botao" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
+          {aberto ? "fechar" : "alterar"}
+        </button>
+      </div>
+      <p className="valor-pronto-fonte">
+        {p.parametro.fonte || "sem fonte"}
+        {p.parametro.dataBase ? `; data-base ${dataBR(p.parametro.dataBase)}` : ""}
+      </p>
+      {aberto ? <CampoParametro campo={p.campo} rotulo={p.rotulo} unidade={p.unidade} comDataBase modo="completo" percentual={p.percentual} parametro={p.parametro} onChange={p.onChange} /> : null}
+    </div>
+  );
+}
+
+export function SeisDados(props: PropsPasso): ReactNode {
+  const { caso, calculo, extras, mudar } = props;
+  const pk = extras.pacote;
+  const t = (v: number | null, f: (x: number) => string): string => (v === null ? "falta" : f(v));
+  return (
+    <>
+      <p className="ajuda">Confira cada dado. Os valores das tabelas da nota já estão preenchidos, com a fonte. Use "alterar" só se houver prova diferente.</p>
+      <GrupoDatas caso={caso} mudar={mudar} />
+      <Grupo titulo="Vegetação, uso atual e município">
+        <GrupoFitofisionomia caso={caso} mudar={mudar} />
+        <GrupoUsoLugar caso={caso} mudar={mudar} />
+      </Grupo>
+      <Grupo titulo="Valores das tabelas da nota" ajuda="Na faixa 1, o custo por hectare e o fator de compensação vêm dos Quadros A5 e A7, e o valor da terra, da tabela da Receita Federal (NT 026/2026, seções 5.1 e 7.2).">
+        <div className="valor-pronto" data-pronto="pacote.fator">
+          <div className="valor-pronto-linha">
+            <span className="valor-pronto-rotulo">Fator de compensação do Quadro A5</span>
+            <strong className="valor-pronto-valor">{pk.fator ? num(pk.fator.valor, 2) : "falta"}</strong>
+          </div>
+          <p className="valor-pronto-fonte">
+            {pk.fator ? `Linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o isolamento, coluna de ${pk.coluna} anos de recuperação. ${pk.compensacaoHa ? `Compensação: ${num(pk.compensacaoHa.valor, 2)} ha.` : ""} ${caso.pacote.quadroA5?.fonte ?? ""}` : "Aparece com a data do evento e a do isolamento."}
+          </p>
+          <Escolha
+            campo="pacote.recuperacaoPactuada"
+            rotulo="Recuperação pactuada (coluna do Quadro A5)"
+            valor={String(caso.pacote.recuperacaoPactuada) as "10" | "15" | "25"}
+            onChange={(v) =>
+              mudar((c) => {
+                const novo = Number(v) as 10 | 15 | 25;
+                if (c.perda.prazoRecuperacaoAnos === c.pacote.recuperacaoPactuada) c.perda.prazoRecuperacaoAnos = novo;
+                c.pacote.recuperacaoPactuada = novo;
+              })
+            }
+            opcoes={[
+              { valor: "10", rotulo: "10 anos" },
+              { valor: "15", rotulo: "15 anos", detalhe: "Padrão (Quadro A5)." },
+              { valor: "25", rotulo: "25 anos" },
+            ]}
+          />
+        </div>
+        <ValorPronto caso={caso} campo="conferencia.valorTerra" rotulo="Valor da Terra Nua por hectare" unidade="R$/ha" parametro={caso.conferencia.valorTerra} texto={t(caso.conferencia.valorTerra.valor, (v) => `${reais(v)}/ha`)} onChange={(n) => mudar((c) => void (c.conferencia.valorTerra = n))} />
+        <ValorPronto caso={caso} campo="recuperacao.custoPorHa" rotulo="Custo da recuperação por hectare" unidade="R$/ha" parametro={caso.recuperacao.custoPorHa} texto={t(caso.recuperacao.custoPorHa.valor, (v) => `${reais(v)}/ha`)} onChange={(n) => mudar((c) => void (c.recuperacao.custoPorHa = n))} />
+        <ValorPronto caso={caso} campo="compensacao.custoPorHa" rotulo="Custo da compensação por hectare" unidade="R$/ha" parametro={caso.compensacao.custoPorHa} texto={t(caso.compensacao.custoPorHa.valor, (v) => `${reais(v)}/ha`)} onChange={(n) => mudar((c) => void (c.compensacao.custoPorHa = n))} />
+        <ValorPronto caso={caso} campo="clima.supressao.estoqueCarbono" rotulo="Estoque de carbono" unidade="tC/ha" parametro={caso.clima.supressao.estoqueCarbono} texto={t(caso.clima.supressao.estoqueCarbono.valor, (v) => `${numCurto(v, 2)} tC/ha`)} onChange={(n) => mudar((c) => void (c.clima.supressao.estoqueCarbono = n))} />
+        <ValorPronto caso={caso} campo="clima.preco" rotulo="Preço do carbono" unidade="US$/t" parametro={caso.clima.preco} texto={t(caso.clima.preco.valor, (v) => `US$ ${num(v, 2)}/tCO₂`)} onChange={(n) => mudar((c) => void (c.clima.preco = n))} />
+        <ValorPronto caso={caso} campo="clima.cambio" rotulo="Câmbio PTAX na data do evento" unidade="R$/US$" parametro={caso.clima.cambio} texto={t(caso.clima.cambio.valor, (v) => `R$ ${num(v, 4)}`)} onChange={(n) => mudar((c) => void (c.clima.cambio = n))} />
+      </Grupo>
+      <ListaProblemas problemas={[...problemasDoPasso(calculo, "onde"), ...problemasDoPasso(calculo, "quando")].filter((x) => x.nivel === "erro")} titulo="O que falta nesta etapa" />
+    </>
+  );
+}

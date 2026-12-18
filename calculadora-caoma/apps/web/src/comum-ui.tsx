@@ -2,14 +2,14 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { baixarArquivo } from "./armazenamento";
 import { alineaDoItem } from "./exportar/tabela";
-import { CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
+import { CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, useOpcoesNativas } from "./campos";
 import { Ligacao } from "./ligacao";
 import { Selo } from "./selos";
 import { Proveniencia } from "./numeros";
@@ -56,6 +56,7 @@ const OPCOES: { valor: Resposta; rotulo: string }[] = [
 /** Circunstância em três estados, com o campo de evidência. "Não apurado" nunca vale "não". */
 export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChange: (c: Circunstancia) => void; ajuda?: string; campo?: string }): ReactNode {
   const nome = useId();
+  const ref = useOpcoesNativas<Resposta>(p.valor.resposta, (r) => p.onChange({ ...p.valor, resposta: r }));
   return (
     <fieldset className="resposta">
       <legend>
@@ -64,10 +65,10 @@ export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChang
       </legend>
       {p.ajuda ? <p className="ajuda">{p.ajuda}</p> : null}
       <div className="resposta-linha">
-        <div className="opcoes-linha">
+        <div className="opcoes-linha" ref={ref}>
           {OPCOES.map((o) => (
-            <label key={o.valor} className="opcao-curta">
-              <input type="radio" name={nome} value={o.valor} checked={p.valor.resposta === o.valor} onChange={() => p.onChange({ ...p.valor, resposta: o.valor })} />
+            <label key={o.valor} className={p.valor.resposta === o.valor ? "opcao-curta marcada" : "opcao-curta"}>
+              <input type="radio" name={nome} value={o.valor} checked={p.valor.resposta === o.valor} onChange={() => undefined} />
               <span>{o.rotulo}</span>
             </label>
           ))}
@@ -143,7 +144,7 @@ export function BlocoAtribuicao({ atribuicao }: { atribuicao: ResultadoAtribuica
   );
 }
 
-const FORMA: Record<Parcela["natureza"], string> = { fazer: "em espécie (obrigação de fazer)", dinheiro: "em dinheiro", registro: "à parte, fora dos subtotais" };
+const FORMA: Record<Parcela["natureza"], string> = { fazer: "em espécie (obrigação de fazer)", dinheiro: "em dinheiro", registro: "em separado, com avaliação própria" };
 
 export function ListaParcelas({ parcelas, titulo }: { parcelas: Parcela[]; titulo?: string }): ReactNode {
   return (
@@ -185,7 +186,7 @@ export interface ColunaCenario {
   id: string;
   titulo: string;
   descricao: string;
-  linhas: { rotulo: string; numero: Numero | null; classe?: "total" | "soma"; campo?: string; menor?: string }[];
+  linhas: { rotulo: string; numero: Numero | null; classe?: "total" | "soma"; campo?: string; menor?: string; vazio?: string }[];
   notas: string[];
   origem: { numero: Numero; nome: string }[];
 }
@@ -210,7 +211,7 @@ export function BlocoCenarios(p: { titulo: string; explica: string; aviso: strin
                 <div key={l.rotulo} className={l.classe ? `par ${l.classe}` : "par"}>
                   <dt>{l.rotulo}</dt>
                   <dd data-campo={l.campo}>
-                    {l.numero ? valorFormatado(l.numero) : "não calculado"}
+                    {l.numero ? valorFormatado(l.numero) : (l.vazio ?? "não calculado")}
                     {l.menor ? <span className="menor">{l.menor}</span> : null}
                   </dd>
                 </div>
@@ -286,6 +287,33 @@ export interface ItemDocumento {
   rotulo: string;
   sufixo: string;
   doc: Documento;
+  /** Formatos de download (versão 1.5.4). Vazio = PDF e Word. */
+  formatos?: ("pdf" | "docx")[];
+}
+
+/** Linha da ação civil pública na tela (versão 1.5.4, item B.2): informativa, fora da memória do compromisso. */
+export function BlocoDmcNaAcao(p: { dmc: DmcNasContas; juros: Parametro | null; evento: string | null; secao: string }): ReactNode {
+  const a = dmcNaAcao(p.dmc, p.juros, p.evento, p.secao);
+  return (
+    <section className="razao" aria-label="Se não houver acordo" data-campo="dmc-acao-ficha">
+      <h2>Se não houver acordo: dano moral coletivo na ação civil pública</h2>
+      {a ? (
+        <>
+          <p>
+            {a.acao.rotulo}: <strong>{reais(a.acao.valor)}</strong>. No compromisso: {reais(a.valor.valor)}, corrigido desde o arbitramento. Diferença: {reais(a.diferenca.valor)}.
+          </p>
+          <ol className="passos-conta">
+            {a.passos.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ol>
+          <p className="ajuda">{FRASE_CORRECAO_DMC} Linha informativa, fora da memória do compromisso.</p>
+        </>
+      ) : (
+        <p className="ajuda">Aparece quando houver o valor do dano moral coletivo, a data do evento e os juros das séries.</p>
+      )}
+    </section>
+  );
 }
 
 /** Abas de documentos, download em PDF e DOCX e arquivo do caso. */
@@ -298,12 +326,12 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
   if (!atual) return null;
   const doc = atual.doc;
 
-  const baixar = async (tipo: "pdf" | "docx"): Promise<void> => {
-    const nome = `${tipo.toUpperCase()} de ${atual.rotulo.toLowerCase()}`;
+  const baixar = async (tipo: "pdf" | "docx", item: ItemDocumento = atual): Promise<void> => {
+    const nome = `${tipo.toUpperCase()} de ${item.rotulo.toLowerCase()}`;
     setEstado(`Preparando o arquivo ${nome}.`);
     try {
-      const blob = tipo === "pdf" ? await (await import("./exportar/pdf")).gerarPdf(doc) : await (await import("./exportar/docx")).gerarDocx(doc);
-      const r = await baixarArquivo(blob, p.nomeArquivo(atual.sufixo, tipo));
+      const blob = tipo === "pdf" ? await (await import("./exportar/pdf")).gerarPdf(item.doc) : await (await import("./exportar/docx")).gerarDocx(item.doc);
+      const r = await baixarArquivo(blob, p.nomeArquivo(item.sufixo, tipo));
       setEstado(r === "baixado" ? `Arquivo ${nome} baixado.` : r === "navegador" ? `Arquivo ${nome} enviado ao navegador. Se ele não aparecer nos downloads, abra a calculadora pelo navegador ou pelo aplicativo instalado.` : r === "recusado" ? `O arquivo ${nome} não foi salvo.` : SEM_SALVAR);
     } catch (erro) {
       setEstado(`Não foi possível gerar o arquivo ${nome}. ${erro instanceof Error ? erro.message : ""}`);
@@ -360,13 +388,16 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
           </button>
         ))}
       </div>
-      <div className="acoes">
-        <button type="button" className="botao" onClick={() => void baixar("pdf")}>
-          Baixar em PDF
-        </button>
-        <button type="button" className="botao" onClick={() => void baixar("docx")}>
-          Baixar em Word (DOCX)
-        </button>
+      <div className="acoes acoes-documentos">
+        {p.itens.map((i) => (
+          <div className="grupo-baixar" key={i.id} role="group" aria-label={`Baixar ${i.rotulo.toLowerCase()}`}>
+            {(i.formatos ?? ["pdf", "docx"]).map((f) => (
+              <button key={f} type="button" className={i.id === p.itens[0]?.id ? "botao" : "botao secundario"} onClick={() => void baixar(f, i)}>
+                {i.rotulo} em {f === "pdf" ? "PDF" : "Word"}
+              </button>
+            ))}
+          </div>
+        ))}
         <button type="button" className="botao secundario" onClick={() => void baixarCaso()}>
           Salvar o caso em arquivo
         </button>

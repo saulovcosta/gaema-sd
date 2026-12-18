@@ -4,6 +4,7 @@ import { Selo } from "./selos";
 import { editarParametro, fracaoDoPercentual, lerNumero, percentualDaFracao, textoDoNumero, dataBR } from "@caoma/core";
 import type { Modo, Parametro } from "@caoma/core";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type React from "react";
 
 interface Base {
   rotulo: string;
@@ -174,8 +175,40 @@ export interface Opcao<T extends string> {
   detalhe?: string;
 }
 
+/**
+ * Opções que respondem a qualquer forma de marcar (versão 1.5.4, item D): clique do mouse, toque, teclado e marcação
+ * feita por script que dispare só "click", só "input" ou só "change". O estado vem do próprio elemento no evento
+ * nativo, e não do registro interno do React, que ignora quem muda `checked` por fora e não dispara o evento que ele
+ * escuta (preenchimento automático, navegadores embutidos, ferramentas de acessibilidade).
+ */
+export function useOpcoesNativas<T extends string>(valor: T | null, onChange: (v: T) => void): React.RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const atual = useRef({ valor, onChange });
+  atual.current = { valor, onChange };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const tratar = (e: Event): void => {
+      const t = e.target;
+      if (!(t instanceof HTMLInputElement) || t.type !== "radio" || !t.checked) return;
+      const v = t.value as T;
+      if (v !== atual.current.valor) {
+        atual.current.valor = v;
+        atual.current.onChange(v);
+      }
+    };
+    const eventos = ["click", "input", "change"] as const;
+    for (const ev of eventos) el.addEventListener(ev, tratar);
+    return () => {
+      for (const ev of eventos) el.removeEventListener(ev, tratar);
+    };
+  }, []);
+  return ref;
+}
+
 export function Escolha<T extends string>(p: Base & { valor: T | null; opcoes: Opcao<T>[]; onChange: (v: T) => void }): ReactNode {
   const nome = useId();
+  const ref = useOpcoesNativas(p.valor, p.onChange);
   return (
     <fieldset className="escolha">
       <legend>
@@ -183,10 +216,10 @@ export function Escolha<T extends string>(p: Base & { valor: T | null; opcoes: O
         <Selo campo={p.campo} />
       </legend>
       {p.ajuda ? <p className="ajuda">{p.ajuda}</p> : null}
-      <div className="opcoes">
+      <div className="opcoes" ref={ref}>
         {p.opcoes.map((o) => (
-          <label key={o.valor} className="opcao">
-            <input type="radio" name={nome} value={o.valor} checked={p.valor === o.valor} onChange={() => p.onChange(o.valor)} />
+          <label key={o.valor} className={p.valor === o.valor ? "opcao marcada" : "opcao"}>
+            <input type="radio" name={nome} value={o.valor} checked={p.valor === o.valor} onChange={() => undefined} />
             <span>
               <span className="opcao-rotulo">{o.rotulo}</span>
               {o.detalhe ? <span className="opcao-detalhe">{o.detalhe}</span> : null}

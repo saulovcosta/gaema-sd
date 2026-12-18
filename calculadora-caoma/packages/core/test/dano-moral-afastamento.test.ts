@@ -82,7 +82,7 @@ describe("J3: afastamento motivado do dano moral coletivo", () => {
     expect(Math.round(p.desembolso?.valor ?? NaN)).toBe(Math.round(extras(sem).pacote.desembolso!.valor - 20000));
     const parcela = extras(c).parcelas.find((x) => x.id === "dano_moral")!;
     expect(parcela.estado).toBe("nao_aplicavel");
-    expect(parcela.motivo).toContain("Afastada motivadamente");
+    expect(parcela.motivo).toContain("Afastada com decisão motivada");
     const ficha = JSON.stringify(gerarFicha(c, calcularCaso(c), META).blocos);
     expect(ficha).toContain("afastado motivadamente");
     expect(ficha).toContain("Lei nº 12.651/2012, art. 3º, X");

@@ -1,7 +1,7 @@
 /**
  * 1.5.0, parte B: dano moral coletivo coerente. No mesmo cenário, o esforço total e o desembolso são iguais na
  * síntese da memória (pacote), em linguagem simples, nas três formas de cumprir, nas duas moedas e na ficha;
- * a memória traz só a linha sem o dano moral coletivo, e a ficha as duas linhas.
+ * 1.5.4: o dano moral coletivo entra nos totais. A memória traz só o valor arbitrado; a ficha, também a referência a arbitrar.
  */
 import { describe, expect, it } from "vitest";
 import { TABELAS } from "../../params/src/index";
@@ -36,51 +36,71 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
   const ficha = txt(gerarFicha(c, calc, META));
   const r = (v: number | null | undefined) => Math.round(v ?? NaN);
 
-  it("clima em espécie: o esforço sem o dano moral coletivo do pacote é o da forma 'conta de carbono com as duas áreas'", () => {
+  it("clima em espécie: o subtotal antes do dano moral coletivo é o da forma 'conta de carbono com as duas áreas'", () => {
     const duas = cen.lista.find((x) => x.id === "conta_duas_areas")!;
-    expect(r(pk.semDmc.esforco?.valor)).toBe(r(duas.esforcoTotal.valor));
-    expect(r(pk.semDmc.esforco?.valor)).toBe(37500);
-    expect(r(pk.semDmc.desembolso.valor)).toBe(r(duas.pecunia.valor));
+    expect(r(pk.antesDmc.esforco?.valor)).toBe(r(duas.esforcoTotal.valor));
+    expect(r(pk.antesDmc.esforco?.valor)).toBe(37500);
+    expect(r(pk.antesDmc.desembolso.valor)).toBe(r(duas.pecunia.valor));
   });
 
-  it("clima em dinheiro: o esforço sem o dano moral coletivo é o da forma 'clima em dinheiro' e o das duas moedas", () => {
+  it("clima em dinheiro: o subtotal antes do dano moral coletivo é o da forma 'clima em dinheiro' e o das duas moedas", () => {
     const din = cen.lista.find((x) => x.id === "clima_dinheiro")!;
-    expect(r(pk.semDmc.esforcoClimaDinheiro?.valor)).toBe(r(din.esforcoTotal.valor));
-    expect(r(pk.semDmc.esforcoClimaDinheiro?.valor)).toBe(77870);
-    // Duas moedas: recomposição (obrigação de fazer) + parcelas que admitem espécie convertidas em dinheiro.
+    expect(r(pk.antesDmc.esforcoClimaDinheiro?.valor)).toBe(r(din.esforcoTotal.valor));
+    expect(r(pk.antesDmc.esforcoClimaDinheiro?.valor)).toBe(77870);
     const recomposicao = cen.fazerParcelas[0]!.valor;
-    expect(r(recomposicao + (pk.semDmc.doisDesembolsos?.dinheiro.valor ?? NaN))).toBe(77870);
+    expect(r(recomposicao + (pk.antesDmc.doisDesembolsos?.dinheiro.valor ?? NaN))).toBe(77870);
   });
 
-  it("com o dano moral coletivo de referência (R$ 8.756): R$ 58.126 e R$ 17.756, só na ficha", () => {
+  it("1.5.4, A.2.b: sem arbitramento, os totais usam a referência a arbitrar (R$ 8.756), com rótulo e pendência, na ficha", () => {
+    expect(pk.dmc.contas.origem).toBe("referencia");
     expect(r(pk.dmc.valor?.valor)).toBe(8756);
     expect(r(pk.desembolsoClimaDinheiro?.valor)).toBe(58126);
     expect(r(pk.desembolso?.valor)).toBe(17756);
-    expect(r(pk.semDmc.desembolsoClimaDinheiro?.valor) + 8756).toBe(58126);
-    for (const v of [17756, 58126, 46256, 8756]) {
-      expect(ficha, reais(v)).toContain(reais(v));
-      expect(memoria, reais(v)).not.toContain(reais(v));
-    }
+    expect(r(pk.doisDesembolsos?.dinheiro.valor)).toBe(67626);
+    expect(r(pk.doisDesembolsos?.especie.valor)).toBe(17756);
+    expect(pk.desembolso?.rotulo).toContain("com o dano moral coletivo, referência a arbitrar");
+    expect(calcularExtrasDesmatamento(c, calc).problemas.some((x) => x.codigo === "dmc.arbitrar")).toBe(true);
+    for (const v of [17756, 58126, 46256, 8756, 67626]) expect(ficha, reais(v)).toContain(reais(v));
+    expect(ficha).toContain("Arbitrar o dano moral coletivo com motivação (NT 026/2026, seção 5.9).");
   });
 
-  it("a memória traz as linhas sem o dano moral coletivo, iguais na síntese, na linguagem simples e nas duas moedas", () => {
+  it("1.5.4, A.2: a memória para os autos traz só o valor arbitrado. Sem ele, o subtotal e a parcela pendente, sem o número da referência", () => {
     for (const v of [9000, 37500, 49370]) expect(memoria, reais(v)).toContain(reais(v));
-    expect(memoria).toContain("a arbitrar pelo órgão de execução");
-    expect(ficha).toContain(reais(37500));
+    for (const v of [17756, 58126, 46256, 8756]) expect(memoria, reais(v)).not.toContain(reais(v));
+    expect(memoria).toContain("antes do dano moral coletivo, pendente de arbitramento");
+    expect(memoria).toContain("pendente de arbitramento pelo órgão de execução");
   });
 
-  it("dano moral coletivo arbitrado: a memória traz o valor e a motivação, fora dos totais", () => {
+  it("1.5.4, A.3: com R$ 8.756 arbitrados, os dois desembolsos são R$ 67.626 e R$ 17.756, na memória e na ficha", () => {
     const a = caso91((x) => {
-      x.danoMoral.valorArbitrado = 12000;
+      x.danoMoral.valorArbitrado = 8756;
       x.danoMoral.dataBase = "2026-12-10";
       x.danoMoral.gravidadeCulpa = "supressão deliberada para pastagem (exemplo)";
     });
     const ca = calcularCaso(a);
+    const pa = calcularExtrasDesmatamento(a, ca).pacote;
+    expect(pa.dmc.contas.origem).toBe("arbitrado");
+    expect(r(pa.doisDesembolsos?.dinheiro.valor)).toBe(67626);
+    expect(r(pa.doisDesembolsos?.especie.valor)).toBe(17756);
+    expect(pa.desembolso?.rotulo).toContain("com o dano moral coletivo arbitrado");
     const m = txt(gerarMemoria(a, ca, META));
-    expect(m).toContain("valor arbitrado: R$ 12.000");
-    expect(m).toContain("supressão deliberada para pastagem (exemplo)");
-    expect(m).toContain(reais(37500));
-    expect(m).not.toContain(reais(37500 + 12000));
+    for (const v of [67626, 17756, 46256]) expect(m, reais(v)).toContain(reais(v));
+    expect(m).toContain("valor arbitrado: R$ 8.756");
+    expect(m).not.toMatch(/fora dos subtotais|à parte, fora|sem o dano moral coletivo/);
+  });
+
+  it("1.5.4, H.5: afastado com decisão motivada, o dano moral coletivo entra com R$ 0 e a memória menciona o afastamento", () => {
+    const a = caso91((x) => {
+      x.danoMoral.afastamento = { afastar: true, hipotese: "menor_lesividade", documento: "laudo técnico (exemplo)", semFimEconomico: true, foraBiomaDoArt225: true, naoSoRecomposicao: true, motivacao: "infração de menor lesividade (exemplo)" };
+    });
+    const ca = calcularCaso(a);
+    const pa = calcularExtrasDesmatamento(a, ca).pacote;
+    expect(pa.dmc.contas.origem).toBe("afastado");
+    expect(pa.dmc.contas.valor?.valor).toBe(0);
+    expect(r(pa.desembolso?.valor)).toBe(9000);
+    const m = txt(gerarMemoria(a, ca, META));
+    expect(m).toContain("afastado com decisão motivada");
+    expect(m).toContain("entra nos totais com R$ 0");
   });
 
   it("adesão e recuperação rápidas: R$ 6.567 e R$ 5.582 de referência e R$ 14.582 de desembolso só na ficha", () => {
@@ -140,6 +160,6 @@ describe("1.5.0, parte E: efeito dissuasório só na ficha", () => {
     const pa = calcularExtrasDesmatamento(a, calcularCaso(a)).pacote;
     const pb = calcularExtrasDesmatamento(b, calcularCaso(b)).pacote;
     expect(pa.esforco?.valor).toBe(pb.esforco?.valor);
-    expect(pa.semDmc.desembolso.valor).toBe(pb.semDmc.desembolso.valor);
+    expect(pa.antesDmc.desembolso.valor).toBe(pb.antesDmc.desembolso.valor);
   });
 });

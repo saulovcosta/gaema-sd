@@ -2,7 +2,7 @@
  * Teste de coerência do incêndio (NT 027/2026, seção 1): por hectare, o incêndio que não converte a área leva a
  * valor menor que a supressão da mesma vegetação. A calculadora calcula, em segundo plano, a supressão da mesma
  * área e formação pelo roteiro da NT 026/2026, com os padrões das tabelas, e compara o esforço total por
- * hectare (recuperação e compensação em espécie, clima em dinheiro, sem o dano moral coletivo). Só alerta: não
+ * hectare (recuperação e compensação em espécie, clima em dinheiro, antes do dano moral coletivo). Só alerta: não
  * altera número algum.
  */
 import { calcularCaso } from "./calculo";
