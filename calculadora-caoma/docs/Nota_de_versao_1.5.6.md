@@ -24,3 +24,6 @@ Não feito. Pacote principal: 1.021.705 bytes (302,8 KB comprimido), 8 KB a mais
 
 ## Não executado
 Firefox e WebKit, uso dentro do Claude, celular real, leitor de tela. A NT 028 das 13h30 não veio anexa: a conferência usou a da tarde.
+
+## Publicação
+Publicada em 18/12/2026, com autorização do usuário: artefato público na versão 1797615432-196b, 14 arquivos conferidos por hash. A 1.5.5 (1797610182-38d2) fica no histórico.
