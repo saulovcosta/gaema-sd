@@ -7,7 +7,7 @@
 import { avaliarAfastamento } from "./danoMoral";
 import { dmcNasContas, PENDENCIA_ARBITRAR, somarDmc, type DmcNasContas } from "./dmcContas";
 import { ent, numero, Registro, vazio } from "./apoio";
-import type { ResultadoRito } from "./comum";
+import type { Circunstancia, ResultadoRito } from "./comum";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, reais, reaisUnitario } from "./formato";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
@@ -66,7 +66,11 @@ export interface PacoteCaso {
   municipio: string | null;
   /** Aptidão da tabela de Valores de Terra Nua usada para o município. */
   aptidao: "pastagem_plantada" | "lavoura_boa" | "lavoura_regular" | "lavoura_restrita" | "silvicultura_pastagem_natural" | "preservacao";
-  isolamento: { data: DataISO | null; naoIsolada: boolean; prova: string };
+  /**
+   * Isolamento comprovado. `inicioRecuperacao` (versão 1.5.6): há regenerantes ou outro sinal de início da recuperação
+   * depois do isolamento? Só com "sim" e evidência a linha do Quadro A5 sai do isolamento (NT 026/2026, seção 5.3).
+   */
+  isolamento: { data: DataISO | null; naoIsolada: boolean; prova: string; inicioRecuperacao: Circunstancia };
   recuperacaoPactuada: ColunaA5;
   /** Responsável alega incapacidade: o limite passa a ser o caixa documentado, quando menor. */
   alegaIncapacidade: boolean;
@@ -80,6 +84,8 @@ export interface PacoteCaso {
   parcelamento: Parcelamento;
   /** Marcos de cobertura do saldo garantido, como na cláusula de referência (NT 026/2026, Anexo IV, e seção 8.2). */
   marcosCobertura: MarcoCobertura[];
+  /** Alternativa escolhida e motivação, preenchida pelo órgão de execução; só na ficha (NT 026/2026, seção 8.1; versão 1.5.6). */
+  alternativaEscolhida: string;
 }
 
 export type Periodicidade = "mensal" | "trimestral" | "semestral" | "anual" | "safra";
@@ -109,7 +115,7 @@ export function pacoteVazio(): PacoteCaso {
     usoAtual: null,
     municipio: null,
     aptidao: "pastagem_plantada",
-    isolamento: { data: null, naoIsolada: false, prova: "" },
+    isolamento: { data: null, naoIsolada: false, prova: "", inicioRecuperacao: { resposta: "nao_apurado", evidencia: "" } },
     recuperacaoPactuada: 15,
     alegaIncapacidade: false,
     prePrecificar: false,
@@ -118,6 +124,7 @@ export function pacoteVazio(): PacoteCaso {
     quadroA5: null,
     parcelamento: { parcelas: null, primeiroVencimento: null, periodicidade: "anual" },
     marcosCobertura: [marcoCoberturaVazio("cobertura-1")],
+    alternativaEscolhida: "",
   };
 }
 
@@ -183,6 +190,28 @@ const S = SECOES_PACOTE;
 const LINHAS: LinhaA5[] = [1, 3, 5, 10];
 const COLUNAS: ColunaA5[] = [10, 15, 25];
 
+/** Aviso e diligência do isolamento sem prova do início da recuperação (versão 1.5.6). */
+export const AVISO_SEM_INICIO =
+  "Isolamento sem prova do início da recuperação: a recuperação conta-se do acordo (NT 026/2026, seção 5.3, e fonte do Quadro A5)";
+export const DILIGENCIA_INICIO = "Comprovar regenerantes na área isolada: vistoria, fotografias georreferenciadas ou imagem";
+/** Frase da NT 026/2026, seção 8.2 (versão de 18/12/2026, 13h30), citada na memória. */
+export const FRASE_PACOTE_TRAJETORIA =
+  "No pacote, o intervalo entre o isolamento e o acordo segue a trajetória do Quadro A5, e o marco de cobertura confere essa premissa: a recuperação mais lenta, inclusive antes do acordo, aparece no indicador e se resolve pelo saldo garantido ou pela coluna de 25 anos.";
+
+/**
+ * Início da recuperação no pacote (NT 026/2026, seções 5.3 e 8.2; fonte do Quadro A5): o isolamento comprovado, se
+ * houver prova do início da recuperação depois dele; senão, o acordo (área não isolada, ou isolada sem essa prova).
+ */
+export function inicioDaRecuperacao(caso: Caso): { data: DataISO | null; origem: "isolamento" | "acordo"; motivo: "comprovado" | "nao_isolada" | "nao" | "nao_apurado" | "sem_evidencia" | "sem_isolamento" } {
+  const iso = caso.pacote?.isolamento;
+  if (!iso) return { data: caso.marcos.t1, origem: "acordo", motivo: "sem_isolamento" };
+  if (iso.naoIsolada) return { data: caso.marcos.t1, origem: "acordo", motivo: "nao_isolada" };
+  if (!dataValida(iso.data)) return { data: null, origem: "acordo", motivo: "sem_isolamento" };
+  const ir = iso.inicioRecuperacao ?? { resposta: "nao_apurado", evidencia: "" };
+  if (ir.resposta === "sim" && !vazio(ir.evidencia)) return { data: iso.data, origem: "isolamento", motivo: "comprovado" };
+  return { data: caso.marcos.t1, origem: "acordo", motivo: ir.resposta === "nao" ? "nao" : ir.resposta === "sim" ? "sem_evidencia" : "nao_apurado" };
+}
+
 /** Linha do Quadro A5 pelo tempo até o isolamento: a linha igual ou seguinte (nunca a anterior). */
 export function linhaDoQuadroA5(anos: number): LinhaA5 | null {
   for (const l of LINHAS) if (anos <= l + 0.01) return l;
@@ -231,9 +260,14 @@ export function calcularPacote(
     ? "Contabilidade com ponderação temporal de 3% ao ano e projeto permanente, com proteção permanente da área compensatória (NT 026/2026, seção 5.5 e Quadro A5)."
     : "Regra simples, sem proteção permanente da área compensatória: 20,25 hectares-ano por hectare de projeto e resíduo ÷ 0,9 (NT 026/2026, seção 5.5 e Quadro A5, entre parênteses).";
 
-  // Tempo até o isolamento comprovado (ou até a data do cálculo, se não isolada).
+  // Tempo até o início da recuperação: isolamento com prova do início da recuperação; senão, o acordo (versão 1.5.6).
   const t0 = caso.marcos.t0;
-  const fim = pc.isolamento.naoIsolada ? caso.marcos.t1 : pc.isolamento.data ?? null;
+  const ini = inicioDaRecuperacao(caso);
+  const fim = ini.data;
+  if (tabelado && !pc.isolamento.naoIsolada && dataValida(pc.isolamento.data) && dataValida(caso.marcos.t1) && (pc.isolamento.data as string) < (caso.marcos.t1 as string) && ini.origem === "acordo") {
+    if (ini.motivo === "nao") L.aviso("quando", "pacote.semInicio", `${AVISO_SEM_INICIO}.`, S.a5);
+    else L.aviso("quando", "pacote.semInicio", `${AVISO_SEM_INICIO}. Diligência: ${DILIGENCIA_INICIO}${ini.motivo === "sem_evidencia" ? " (falta a evidência da resposta \"sim\")" : ""}.`, S.a5);
+  }
   let tempoIsolamento: Numero | null = null;
   if (dataValida(t0) && dataValida(fim)) {
     const anos = anosEntre(t0 as DataISO, fim as DataISO) ?? 0;
@@ -241,12 +275,12 @@ export function calcularPacote(
     else
       tempoIsolamento = numero(
         "pacote.tIsolamento",
-        pc.isolamento.naoIsolada ? "Tempo do evento à data do cálculo (área não isolada)" : "Tempo do evento ao isolamento comprovado",
+        ini.origem === "isolamento" ? "Tempo entre o evento e o início da recuperação (isolamento comprovado)" : "Tempo entre o evento e o início da recuperação (acordo)",
         anos,
         "anos",
-        pc.isolamento.naoIsolada ? "data do cálculo − tE" : "data do isolamento − tE",
+        ini.origem === "isolamento" ? "data do isolamento − tE" : "tA − tE",
         `${dataBR(fim)} − ${dataBR(t0)} = ${numCurto(anos, 2)} anos`,
-        [ent("tE", dataBR(t0), caso.marcos.fonteT0), ent(pc.isolamento.naoIsolada ? "Data do cálculo (tA)" : "Isolamento", dataBR(fim), pc.isolamento.prova)],
+        [ent("tE", dataBR(t0), caso.marcos.fonteT0), ini.origem === "isolamento" ? ent("Isolamento, com início da recuperação comprovado", dataBR(fim), `${pc.isolamento.prova}; ${pc.isolamento.inicioRecuperacao.evidencia}`) : ent("Acordo (tA)", dataBR(fim), pc.isolamento.naoIsolada ? "área não isolada" : AVISO_SEM_INICIO)],
         S.a12,
       );
   } else if (tabelado) {
@@ -254,9 +288,9 @@ export function calcularPacote(
   }
   if (tabelado && !pc.isolamento.naoIsolada && pc.isolamento.data && vazio(pc.isolamento.prova)) L.aviso("quando", "pacote.isolamentoProva", "Isolamento sem prova registrada: a linha do Quadro A5 vale só com o isolamento comprovado.", S.a12);
   const linha = tempoIsolamento ? linhaDoQuadroA5(tempoIsolamento.valor) : null;
-  if (tabelado && tempoIsolamento && linha === null) L.aviso("quando", "pacote.foraA5", "Mais de 10 anos até o isolamento: o Quadro A5 não cobre o caso; o fator sai da memória do cálculo (Quadro A10), com o parecer técnico.", S.a5);
+  if (tabelado && tempoIsolamento && linha === null) L.aviso("quando", "pacote.foraA5", "Mais de 10 anos até o início da recuperação: o Quadro A5 não cobre o caso; o fator sai da memória do cálculo (Quadro A10), com o parecer técnico.", S.a5);
   if (tabelado && tempoIsolamento && linha !== null && Math.abs(linha - tempoIsolamento.valor) > 0.01) {
-    L.info("quando", "pacote.linha", `Tempo até o isolamento de ${numCurto(tempoIsolamento.valor, 2)} anos: usa-se a linha seguinte do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"}), nunca a anterior.`, S.a5);
+    L.info("quando", "pacote.linha", `Tempo até o início da recuperação de ${numCurto(tempoIsolamento.valor, 2)} anos: usa-se a linha seguinte do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"}), nunca a anterior.`, S.a5);
   }
   const coluna = pc.recuperacaoPactuada ?? 15;
   const tabela = pc.quadroA5;
@@ -273,7 +307,7 @@ export function calcularPacote(
   if (tabelado && linha !== null && A !== null) {
     const f = fatorEm(linha, coluna);
     if (f !== null) {
-      fator = numero("pacote.fator", `Fator de compensação do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"} até o isolamento; recuperação em ${coluna} anos)`, f, "fator", "Quadro A5, linha do isolamento e coluna da recuperação pactuada", num(f, 2), [ent("Quadro A5", num(f, 2), fonteA5)], S.a5, permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente).");
+      fator = numero("pacote.fator", `Fator de compensação do Quadro A5 (${linha} ${linha === 1 ? "ano" : "anos"} até o início da recuperação; recuperação em ${coluna} anos)`, f, "fator", "Quadro A5, linha do início da recuperação e coluna da recuperação pactuada", num(f, 2), [ent("Quadro A5", num(f, 2), fonteA5)], S.a5, permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente).");
       compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", "A × fator do Quadro A5", `${num(A, 2)} ha × ${num(f, 2)} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], S.a5);
     }
   } else if (calculo.compensacao) {

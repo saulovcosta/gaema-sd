@@ -197,7 +197,7 @@ function situacoes(): { nome: string; caso: Caso }[] {
   pacote.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo" };
   pacote.pacote.usoAtual = "pastagem";
   pacote.pacote.municipio = "ARAGUAINA";
-  pacote.pacote.isolamento = { data: "2026-06-10", naoIsolada: false, prova: "fotografias georreferenciadas (exemplo)" };
+  pacote.pacote.isolamento = { data: "2026-06-10", naoIsolada: false, prova: "fotografias georreferenciadas (exemplo)", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes (exemplo)" } };
   pacote.pacote.marcoCobertura = "nao_atingido";
   const pacoteFaixa1 = aplicarPadroesDasNotas(pacote, TABELAS);
   const pacoteSimples = clonarCaso(pacoteFaixa1);

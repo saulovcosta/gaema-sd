@@ -258,6 +258,9 @@ function condicoesDoCredito(
   return { atendidas: motivos.length === 0, motivos };
 }
 
+/** Conferência do pacote quando falta a prova do início da recuperação no isolamento (versão 1.5.6). */
+export const TEXTO_CONFERENCIA_PACOTE_ACORDO =
+  "O pacote da faixa 1 usa o fator do Quadro A5 para a linha do tempo até o acordo, porque o início da recuperação no isolamento não está comprovado, e a coluna pactuada (NT 026/2026, seções 5.1, 5.3 e 8.2); a conta abaixo mostra de onde vem o fator.";
 /** Frase da conferência do pacote na memória (versão 1.5.5). */
 export const TEXTO_CONFERENCIA_PACOTE =
   "O pacote da faixa 1 usa o fator do Quadro A5 para a linha do isolamento comprovado e a coluna pactuada (NT 026/2026, seções 5.1 e 8.2); a conta abaixo mostra de onde vem o fator.";
@@ -885,11 +888,11 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         "Área de projeto exigida (pacote da faixa 1, Quadro A5)",
         A * pa5.fator,
         "ha",
-        "A × fator do Quadro A5 (linha do isolamento comprovado, coluna da recuperação pactuada)",
+        "A × fator do Quadro A5 (linha do início da recuperação, coluna da recuperação pactuada)",
         `${numCurto(A)} × ${num(pa5.fator, 2)}`,
-        [entArea, ent("Fator do Quadro A5", num(pa5.fator, 2), `linha de ${pa5.linha} ${pa5.linha === 1 ? "ano" : "anos"} até o isolamento; recuperação em ${pa5.coluna} anos`)],
+        [entArea, ent("Fator do Quadro A5", num(pa5.fator, 2), `linha de ${pa5.linha} ${pa5.linha === 1 ? "ano" : "anos"} até o início da recuperação; recuperação em ${pa5.coluna} anos`)],
         "NT 026/2026, seções 5.1 e 8.2, e Quadro A5",
-        `${TEXTO_CONFERENCIA_PACOTE} Fator da conta: ${num(fConta, 3)}; fator do quadro: ${num(pa5.fator, 2)}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${Math.abs((tdConta ?? 0) - pa5.linha) > 0.01 ? ` e linha seguinte à do tempo até o isolamento (${numCurto(tdConta, 2)} anos)` : ""}.`,
+        `${pa5.anosAteIsolamento !== null ? TEXTO_CONFERENCIA_PACOTE : caso.pacote?.isolamento.naoIsolada ? TEXTO_CONFERENCIA_PACOTE_ACORDO.replace("porque o início da recuperação no isolamento não está comprovado", "porque a área não foi isolada") : TEXTO_CONFERENCIA_PACOTE_ACORDO} Fator da conta: ${num(fConta, 3)}; fator do quadro: ${num(pa5.fator, 2)}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${Math.abs((tdConta ?? 0) - pa5.linha) > 0.01 ? ` e linha seguinte à do tempo até o início da recuperação (${numCurto(tdConta, 2)} anos)` : ""}.`,
       );
     }
 
@@ -1415,8 +1418,16 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
     const montar = (id: Cenario["id"], titulo: string, descricao: string, saldoCO2: number, contaSaldo: string, notas: string[], pendenteFixacao = false): Cenario => {
       const tons = saldoCO2 + demaisGases;
-      const saldoClimaTCO2 = numero(`cenario.${id}.saldoT`, "Saldo climático a pagar em dinheiro", tons, unidadeClima, demaisGases > 0 ? "saldo de CO₂ + demais gases" : "débito − créditos aceitos; mínimo zero", demaisGases > 0 ? `${contaSaldo} + ${num(demaisGases, 1)}` : contaSaldo, [], SECOES.contaCarbono);
-      const saldoClimaReais = numero(`cenario.${id}.saldoR`, "Saldo climático em dinheiro", tons * precoReais!, "R$", "saldo em toneladas × preço por tonelada em reais", `${num(tons, demaisGases > 0 ? 1 : 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono);
+      // 1.5.6: antes da primeira medição, a conta de carbono só tem créditos previstos; o rótulo diz isso.
+      const previsto = id !== "clima_dinheiro";
+      const saldoClimaTCO2 = numero(`cenario.${id}.saldoT`, previsto ? "Saldo climático previsto a pagar em dinheiro" : "Saldo climático a pagar em dinheiro", tons, unidadeClima, demaisGases > 0 ? "saldo de CO₂ + demais gases" : previsto ? "débito − créditos previstos; mínimo zero" : "débito − créditos aceitos; mínimo zero", demaisGases > 0 ? `${contaSaldo} + ${num(demaisGases, 1)}` : contaSaldo, [], SECOES.contaCarbono);
+      const saldoClimaReais = numero(`cenario.${id}.saldoR`, previsto ? "Saldo climático previsto em dinheiro" : "Saldo climático em dinheiro", tons * precoReais!, "R$", "saldo em toneladas × preço por tonelada em reais", `${num(tons, demaisGases > 0 ? 1 : 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono);
+      const semMedicao = !(conta?.marcos ?? []).some((m) => m.medido !== null);
+      const naoCreditadas = previsto && semMedicao ? Math.max(0, emissaoCO2! - saldoCO2) : 0;
+      const pendenteMedicao =
+        naoCreditadas > 1e-9
+          ? numero(`cenario.${id}.pendenteMedicao`, "Pendente até a medição nos marcos", naoCreditadas * precoReais!, "R$", "toneladas previstas ainda não creditadas × preço por tonelada em reais", `${num(naoCreditadas, 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono, `${reais(naoCreditadas * precoReais!)} (${num(naoCreditadas, 0)} tCO₂ ainda não creditados): exigível em dinheiro se a medição não confirmar a fixação.`)
+          : null;
       const pecunia = numero(
         `cenario.${id}.pecunia`,
         "Pecúnia, antes do dano moral coletivo",
@@ -1432,7 +1443,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       const esforcoPorHa = numero(`cenario.${id}.porHa`, "Subtotal por hectare, antes do dano moral coletivo", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
       const compDinheiro = comp.forma === "dinheiro" ? (compensacao.custoProjeto?.valor ?? 0) : 0;
       const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13");
-      return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas: pendenteFixacao ? [`Pendente: ${DILIGENCIA_FIXACAO}`, ...notas] : notas, atualizacao, ...(pendenteFixacao ? { pendente: DILIGENCIA_FIXACAO } : {}) };
+      return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas: pendenteFixacao ? [`Pendente: ${DILIGENCIA_FIXACAO}`, ...notas] : notas, atualizacao, ...(pendenteFixacao ? { pendente: DILIGENCIA_FIXACAO } : {}), ...(pendenteMedicao && !pendenteFixacao ? { pendenteMedicao } : {}) };
     };
 
     const SEM_CONTA = "Conta de carbono não informada: o cenário sai sem crédito de carbono, com a emissão integral em dinheiro. Preencha a conta de carbono para ver o crédito previsto.";

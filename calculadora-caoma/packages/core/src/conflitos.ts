@@ -156,7 +156,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "faixa1-pacote",
     modulos: ["desmatamento"],
     tema: "Pacote da faixa 1",
-    regra: "Na faixa 1, e na faixa 2 quando o termo pré-precificar a trajetória, o fator de compensação é o do Quadro A5, na linha do tempo até o isolamento comprovado e na coluna da recuperação pactuada, com padrão de 15 anos. Tempo entre duas linhas usa a linha seguinte, nunca a anterior. Acima de 10 anos, o fator sai da memória do cálculo. A compensação mínima é a da coluna de 10 anos, e a diferença até a coluna pactuada é saldo garantido, extinto se o marco de cobertura for atingido. A área de preservação permanente de até 2 ha que não seja nascente, vereda nem área úmida cabe na faixa 1, com a técnica vinda do diagnóstico e sem pagamento em dinheiro no lugar da recomposição.",
+    regra: "Na faixa 1, e na faixa 2 quando o termo pré-precificar a trajetória, o fator de compensação é o do Quadro A5, na linha do tempo entre o evento e o início da recuperação e na coluna da recuperação pactuada, com padrão de 15 anos. Tempo entre duas linhas usa a linha seguinte, nunca a anterior. Acima de 10 anos, o fator sai da memória do cálculo. A compensação mínima é a da coluna de 10 anos, e a diferença até a coluna pactuada é saldo garantido, extinto se o marco de cobertura for atingido. A área de preservação permanente de até 2 ha que não seja nascente, vereda nem área úmida cabe na faixa 1, com a técnica vinda do diagnóstico e sem pagamento em dinheiro no lugar da recomposição.",
     fonte: "NT 026/2026, seções 5.1 e 8.2; Anexo III, Quadros A5 e A12",
   },
   {
@@ -170,7 +170,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "pecunia-atualizada",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Atualização só da pecúnia",
-    regra: "Só o que é pago em dinheiro recebe correção e juros, em cada forma de cumprir. A parcela cumprida em espécie e as obrigações de fazer orçadas na data-base não recebem. A pecúnia atualizada fica fora dos totais. No incêndio, os custos de combate pagos em dinheiro entram na base: a correção corre da data de cada desembolso, conforme a Súmula 43 do STJ, e os juros, do evento, conforme a Súmula 54 do STJ. Cada item tem a sua linha.",
+    regra: "Só o que é pago em dinheiro recebe correção e juros, em cada forma de cumprir. A parcela cumprida em espécie e as obrigações de fazer orçadas na data-base não recebem. Os totais estão na data-base. A pecúnia atualizada aparece à parte, como desembolso atualizado para a data da proposta, e não se soma de novo. No incêndio, os custos de combate pagos em dinheiro entram na base: a correção corre da data de cada desembolso, conforme a Súmula 43 do STJ, e os juros, do evento, conforme a Súmula 54 do STJ. Cada item tem a sua linha.",
     fonte: "NT 026/2026, seção 9.1 e Quadro A13; NT 027/2026, Quadro 3; NT 028/2026, Quadro 3; STJ, Súmulas 43 e 54",
   },
   {
@@ -199,8 +199,8 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "isolamento-pacote",
     modulos: ["desmatamento"],
     tema: "Isolamento comprovado e pacote da faixa 1",
-    regra: "Com o isolamento comprovado antes do acordo, a recuperação conta-se dessa data em toda a memória. A perda vai com o déficit inicial até o isolamento e segue a trajetória pactuada daí em diante. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. A contabilidade detalhada fica como conferência, com a data-base no isolamento, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.",
-    fonte: "NT 026/2026, seções 5.1, 5.3, 5.7 e 8.2, e Quadros A5, A7 e A12",
+    regra: "Com o isolamento e o início da recuperação comprovados antes do acordo, a recuperação conta-se do isolamento em toda a memória. Sem a prova de regenerantes ou de outro sinal de início da recuperação depois do isolamento, a recuperação conta-se do acordo, e a calculadora pede a diligência. A perda vai com o déficit inicial até o isolamento e segue a trajetória pactuada daí em diante. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. A contabilidade detalhada fica como conferência, com a data-base no isolamento, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.",
+    fonte: "NT 026/2026, seções 5.1, 5.3, 5.7 e 8.2, e Quadros A5 (cabeçalho e fonte), A7 e A12",
   },
   {
     id: "cambio",

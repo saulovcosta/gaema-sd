@@ -282,3 +282,18 @@ Conferência feita por programa contra as três notas técnicas na versão de 18
 | Nomes de municípios | 139 | API de localidades do IBGE, consultada em 18/12/2026; 73 dos 74 municípios da tabela da Receita casam pelo nome sem acento; FORTALEZA DO TABOCAO casa com Tabocão (código 1708254) |
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+
+## 13. Versão 1.5.6 (18/12/2026)
+
+Conferência feita por programa contra a NT 026 e a NT 027 das 13h30 (a NT 028 das 13h30 não veio; usada a da tarde).
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Diferenças entre as NTs da tarde e as das 13h30 | 2 notas | NT 026: frase nova na seção 8.2, cabeçalho e fonte do Quadro A5, alínea "e" das recomendações; NT 027: um ponto |
+| Frase da seção 8.2 citada na memória | 1 | idêntica |
+| Cabeçalho do Quadro A5 ("Tempo entre o evento e o início da recuperação") | 1 | idêntico |
+| Vocabulário das notas e convenção | 11 | 11 idênticas |
+| Cláusulas do Anexo IV | 9 | sem mudança frente à 1.5.5 |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

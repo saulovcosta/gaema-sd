@@ -19,7 +19,7 @@ function caso91(f?: (c: Caso) => void): Caso {
   for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
-  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1" };
+  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
   c.danoMoral.referencia.classes = [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];
   c.danoMoral.referencia.fv = 1;
   c.danoMoral.referencia.fi = 1;
@@ -105,7 +105,7 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
 
   it("adesão e recuperação rápidas: R$ 6.567 e R$ 5.582 de referência e R$ 14.582 de desembolso só na ficha", () => {
     const rap = caso91((x) => {
-      x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1" };
+      x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
       x.pacote.recuperacaoPactuada = 10;
       x.danoMoral.referencia.fi = 0.85;
       x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };

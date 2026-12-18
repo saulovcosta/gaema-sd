@@ -267,7 +267,7 @@ export function exemploSupressao91(): Caso {
   for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes", "maisDeUmaComarca"] as const) caso.rito[k] = { resposta: "nao", evidencia: HIP_91 };
   caso.rito.potencialRegeneracao = { resposta: "sim", evidencia: HIP_91 };
   caso.pacote.usoAtual = "pastagem";
-  caso.pacote.isolamento = { data: DATA_EXEMPLO, naoIsolada: false, prova: `${HIP_91}: recuperação com início imediato` };
+  caso.pacote.isolamento = { data: DATA_EXEMPLO, naoIsolada: false, prova: `${HIP_91}: recuperação com início imediato`, inicioRecuperacao: { resposta: "sim", evidencia: `${HIP_91}: recuperação com início imediato` } };
   caso.danoMoral.referencia.classes = [{ id: "fora", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];
   caso.danoMoral.referencia.fv = 1;
   caso.danoMoral.referencia.fi = 1;

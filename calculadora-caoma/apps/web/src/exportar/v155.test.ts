@@ -28,7 +28,7 @@ function caso91(): Caso {
   for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
-  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1" };
+  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
   c.danoMoral.valorArbitrado = 8756;
   c.danoMoral.dataBase = "2026-12-10";
   c.danoMoral.gravidadeCulpa = "supressão para pastagem (exemplo)";
@@ -47,7 +47,7 @@ function caso6(): Caso {
   c.marcos.t0 = "2023-12-10";
   c.marcos.fonteT0 = "ficha hipotética";
   c.marcos.t1 = "2026-12-18";
-  c.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "imagem datada hipotética" };
+  c.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "imagem datada hipotética", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
   c.fitofisionomia.id = "cerrado_denso_tipico_ralo";
   c.fitofisionomia.descricao = "Cerrado denso, típico e ralo";
   c.fitofisionomia.formacao = "savanica";

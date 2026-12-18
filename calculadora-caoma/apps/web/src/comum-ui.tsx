@@ -878,7 +878,7 @@ export function CamposAtualizacao(p: {
           {p.formas.map((f) =>
             f.atualizacao ? (
               <li key={f.titulo} data-forma={f.titulo}>
-                {f.titulo}: pecúnia atualizada {reais(f.atualizacao.atualizada.valor)} (correção {reais(f.atualizacao.correcao.valor)}; juros {reais(f.atualizacao.juros.valor)}, {num(p.atualizacao.jurosPercentual.valor ?? 0, 2)}%). Fora dos totais.
+                {f.titulo}: total na data-base {reais(f.atualizacao.atualizada.valor - f.atualizacao.correcao.valor - f.atualizacao.juros.valor)}; desembolso atualizado para a data da proposta {reais(f.atualizacao.atualizada.valor)} (correção {reais(f.atualizacao.correcao.valor)}; juros {reais(f.atualizacao.juros.valor)}, {num(p.atualizacao.jurosPercentual.valor ?? 0, 2)}%). Não se soma de novo aos totais.
               </li>
             ) : null,
           )}

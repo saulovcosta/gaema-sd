@@ -74,6 +74,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | marcos.t1 | Desde quando | Desmatamento (NT 026/2026) | entra na conta | manter |
 | marcos.tipoT1 | Desde quando | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | pacote.isolamento.data | Desde quando | Desmatamento (NT 026/2026) | entra na conta | manter |
+| pacote.isolamento.inicioRecuperacao | Desde quando | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.isolamento.naoIsolada | Desde quando | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.isolamento.prova | Desde quando | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.recuperacaoPactuada | Desde quando | Desmatamento (NT 026/2026) | entra na conta | manter |
@@ -152,6 +153,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | orcamentos.recuperacao.quadroA7PorHa | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | orcamentos.recuperacao.referenciaRegional | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | orcamentos.recuperacao.responsavelTecnico | orcamentos | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
+| pacote.alternativaEscolhida | pacote | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | pacote.marcosCobertura.data | pacote | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.marcosCobertura.id | pacote | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | pacote.marcosCobertura.indicador | pacote | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |

@@ -1183,12 +1183,18 @@ export function GrupoDatas({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mud
         <CampoData campo="marcos.t1" rotulo="Data do acordo ou do ajuizamento (tA)" valor={caso.marcos.t1} onChange={(v) => mudar((c) => void (c.marcos.t1 = v))} ajuda={`${caso.marcos.tipoT1 === "acordo" ? "Data provável do acordo. Ajuste se for outra. " : ""}A perda é contada até esta data como perda passada e, depois dela, como perda futura estimada. A perda passada é definitiva.`} />
       </Grupo>
       <FonteProva rotulo="Fonte e prova das datas" valor={caso.marcos.fonteT0} onChange={(v) => mudar((c) => void ((c.marcos.fonteT0 = v), (c.marcos.fonteT1 = v)))} />
-      <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o isolamento comprovado (NT 026/2026, seção 8.2). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
+      <Grupo titulo="Isolamento da área" ajuda="A linha do Quadro A5 sai do tempo entre o evento e o início da recuperação: o isolamento, se houver prova do início da recuperação depois dele, ou o acordo (NT 026/2026, seção 5.3, e fonte do Quadro A5). Área não isolada: conta-se até a data do acordo ou do ajuizamento.">
         <Marcar campo="pacote.isolamento.naoIsolada" rotulo="A área não foi isolada" valor={caso.pacote.isolamento.naoIsolada} onChange={(v) => mudar((c) => void (c.pacote.isolamento.naoIsolada = v))} />
         {!caso.pacote.isolamento.naoIsolada ? (
           <>
             <CampoData campo="pacote.isolamento.data" rotulo="Data do isolamento comprovado" valor={caso.pacote.isolamento.data} onChange={(v) => mudar((c) => void (c.pacote.isolamento.data = v))} />
             <CampoTexto campo="pacote.isolamento.prova" rotulo="Prova do isolamento" valor={caso.pacote.isolamento.prova} onChange={(v) => mudar((c) => void (c.pacote.isolamento.prova = v))} exemplo="Fotografias georreferenciadas, vistoria ou imagem…" />
+            <CampoResposta
+              campo="pacote.isolamento.inicioRecuperacao"
+              rotulo="Há regenerantes ou outro sinal de início da recuperação depois do isolamento?"
+              valor={caso.pacote.isolamento.inicioRecuperacao}
+              onChange={(v) => mudar((c) => void (c.pacote.isolamento.inicioRecuperacao = v))}
+            />
           </>
         ) : null}
       </Grupo>

@@ -465,6 +465,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   10: (v10: Objeto): Objeto => ({ ...v10 }),
   // 11 → 12 (versão 1.5.4): parcelamento, marcos de cobertura e respostas em bloco; o molde os preenche.
   11: (v11: Objeto): Objeto => ({ ...v11 }),
+  // 12 → 13 (versão 1.5.6): prova do início da recuperação depois do isolamento ("não apurado") e alternativa escolhida (vazia); o molde as preenche.
+  12: (v12: Objeto): Objeto => ({ ...v12 }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -686,6 +688,9 @@ function normalizarPacote(x: PacoteCaso): PacoteCaso {
   x.aptidao = escolher(x.aptidao, ["pastagem_plantada", "lavoura_boa", "lavoura_regular", "lavoura_restrita", "silvicultura_pastagem_natural", "preservacao"] as const, "pastagem_plantada");
   x.isolamento.data = textoOuNulo(x.isolamento.data);
   x.isolamento.naoIsolada = x.isolamento.naoIsolada === true;
+  x.alternativaEscolhida = typeof x.alternativaEscolhida === "string" ? x.alternativaEscolhida : "";
+  const ir = (ehObjeto(x.isolamento.inicioRecuperacao) ? x.isolamento.inicioRecuperacao : {}) as Partial<import("./comum").Circunstancia>;
+  x.isolamento.inicioRecuperacao = { resposta: escolher(ir.resposta, ["sim", "nao", "nao_apurado"] as const, "nao_apurado"), evidencia: typeof ir.evidencia === "string" ? ir.evidencia : "" };
   x.recuperacaoPactuada = ([10, 15, 25] as const).includes(x.recuperacaoPactuada) ? x.recuperacaoPactuada : 15;
   x.marcoCobertura = escolher(x.marcoCobertura, ["nao_verificado", "atingido", "nao_atingido", "lenta"] as const, "nao_verificado");
   for (const k of ["alegaIncapacidade", "prePrecificar", "climaEmDinheiro"] as const) x[k] = x[k] === true;

@@ -13,7 +13,7 @@ import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioF
 import { avaliarAfastamento, avaliarReducao, LIMITE_CONDUTA, PISO_DA_REFERENCIA } from "./danoMoral";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
-import { TEXTO_EXCEDENTE, calcularPacote, COMPONENTES_CONDUTA, linhaDoQuadroA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
+import { TEXTO_EXCEDENTE, calcularPacote, inicioDaRecuperacao, COMPONENTES_CONDUTA, linhaDoQuadroA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 
 export const DATA_MARCO_2008 = "2008-07-22";
@@ -128,7 +128,8 @@ export function pacoteA5(caso: Caso): PacoteA5 | null {
   const tabelado = rito.faixa === 1 || (rito.faixa === 2 && pc.prePrecificar);
   const coluna = pc.recuperacaoPactuada ?? 15;
   const t0 = caso.marcos.t0;
-  const fim = pc.isolamento.naoIsolada ? caso.marcos.t1 : pc.isolamento.data;
+  const ini = inicioDaRecuperacao(caso);
+  const fim = ini.data;
   const anos = dataValida(t0) && dataValida(fim) ? anosEntre(t0 as DataISO, fim as DataISO) : null;
   const linha = anos !== null && anos >= 0 ? linhaDoQuadroA5(anos) : null;
   const linhasA5 = Array.isArray(pc.quadroA5?.linhas) ? pc.quadroA5.linhas : [];
@@ -136,7 +137,7 @@ export function pacoteA5(caso: Caso): PacoteA5 | null {
   const permanente = caso.compensacao.permanencia === "permanente";
   const f = lin ? (permanente ? lin.desconto?.[coluna] : lin.simples?.[coluna]) : null;
   const fator = f !== null && f !== undefined && Number.isFinite(f) ? f : null;
-  const isolado = !pc.isolamento.naoIsolada && anos !== null && anos >= 0;
+  const isolado = ini.origem === "isolamento" && anos !== null && anos >= 0;
   return { tabelado, linha, coluna, fator, anosAteIsolamento: isolado ? anos : null, dataIsolamento: isolado ? (pc.isolamento.data as string) : null };
 }
 

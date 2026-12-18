@@ -19,7 +19,7 @@ function caso91(f?: (c: Caso) => void): Caso {
   for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
-  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1: isolamento na data do acordo" };
+  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1: isolamento na data do acordo", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
   c.pacote.recuperacaoPactuada = 15;
   c.danoMoral.referencia.classes = [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];
   c.danoMoral.referencia.fv = 1;
@@ -66,7 +66,7 @@ describe("D1 (b) pacote da faixa 1, isolamento em 3 anos e recuperação em 15",
 
 describe("D1 (c) adesão e recuperação rápidas: isolamento em 1 ano, recuperação em 10, quatro componentes de r e Fi = 0,85", () => {
   const c = caso91((x) => {
-    x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1" };
+    x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
     x.pacote.recuperacaoPactuada = 10;
     x.danoMoral.referencia.fi = 0.85;
     x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };
@@ -86,7 +86,7 @@ describe("D1 (c) adesão e recuperação rápidas: isolamento em 1 ano, recupera
   });
   it("J1: com a redução motivada máxima, dano moral coletivo de R$ 4.465 (0,85 × 0,60 = 0,51) e desembolso mínimo de R$ 13.465", () => {
     const m = caso91((x) => {
-      x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1" };
+      x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
       x.pacote.recuperacaoPactuada = 10;
       x.danoMoral.referencia.fi = 0.85;
       x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };

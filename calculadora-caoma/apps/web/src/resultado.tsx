@@ -10,12 +10,13 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { hojeISO, lerOrgao } from "./armazenamento";
 import { BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
 import { FiguraDaPerda } from "./figura";
+import { CampoTexto } from "./campos";
 import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
 import type { PropsPasso } from "./passos";
 import { ParaReuniao } from "./reuniao-ui";
 
 export function Resultado(props: PropsPasso): ReactNode {
-  const { caso, calculo, extras, casoId } = props;
+  const { caso, calculo, extras, casoId, mudar } = props;
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadro = useCallback(
     (v: number) =>
@@ -87,7 +88,8 @@ export function Resultado(props: PropsPasso): ReactNode {
                 { rotulo: "Serviço executado pelo responsável (custo estimado)", numero: cen.fazer },
                 c.pendente
                   ? { rotulo: "Clima, a pagar em dinheiro", numero: null, vazio: `pendente: ${c.pendente}` }
-                  : { rotulo: "Clima, a pagar em dinheiro", numero: c.saldoClimaReais, menor: `${Math.round(c.saldoClimaTCO2.valor).toLocaleString("pt-BR")} ${c.saldoClimaTCO2.unidade === "tCO2e" ? "tCO₂e" : "tCO₂"}` },
+                  : { rotulo: c.id === "clima_dinheiro" ? "Clima, a pagar em dinheiro" : "Clima previsto a pagar em dinheiro", numero: c.saldoClimaReais, menor: `${Math.round(c.saldoClimaTCO2.valor).toLocaleString("pt-BR")} ${c.saldoClimaTCO2.unidade === "tCO2e" ? "tCO₂e" : "tCO₂"}` },
+                ...(c.pendenteMedicao ? [{ rotulo: "Pendente até a medição nos marcos", numero: c.pendenteMedicao, menor: `${c.pendenteMedicao.conta.split(" × ")[0]} tCO₂ ainda não creditados` }] : []),
                 { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.pendente ? null : c.pecunia, campo: "pecunia", vazio: "pendente" },
                 { rotulo: "Subtotal antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoTotal, campo: "esforco", vazio: "pendente" },
                 { rotulo: `Desembolso em dinheiro ${d.com}`, numero: comDmc(c.id)?.desembolso ?? null, classe: "total" as const, campo: "desembolso-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.pecunia.valor) },
@@ -315,6 +317,14 @@ export function Resultado(props: PropsPasso): ReactNode {
         ) : null}
         <ListaAvisos avisos={extras.problemas.filter((x) => avisoDeMargem(x.codigo))} titulo="Avisos da ficha" />
         <QuadroSensibilidadeBloco calcularQuadro={quadro} />
+        <CampoTexto
+          campo="pacote.alternativaEscolhida"
+          rotulo="Alternativa escolhida e motivação"
+          valor={caso.pacote.alternativaEscolhida ?? ""}
+          linhas={4}
+          onChange={(v) => mudar((c) => void (c.pacote.alternativaEscolhida = v))}
+          exemplo="Qual forma de cumprir foi escolhida e por quê. Vai só para a ficha interna."
+        />
         <p className="ajuda">{FRASE_FICHA_AUTOS}</p>
       </details>
       <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarCaso(caso)} />

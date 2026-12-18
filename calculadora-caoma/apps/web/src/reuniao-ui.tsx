@@ -1,5 +1,5 @@
 /** "Para a reunião" (versão 1.5.4, item E.1): o que fazer, quanto pagar e quando, o que fica garantido, e sem acordo. */
-import { dadosReuniao, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type Periodicidade } from "@caoma/core";
+import { dadosReuniao, textoCustoExecucao, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type Periodicidade } from "@caoma/core";
 import type { ReactNode } from "react";
 import { CampoData, CampoNumero, Selecao } from "./campos";
 import type { PropsPasso } from "./passos";
@@ -26,6 +26,11 @@ export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): React
               <dd>{r.fazer.restauracaoHa === null ? "não calculada" : `${hectares(r.fazer.restauracaoHa)}${r.fazer.restauracaoEmDinheiro ? ", convertida em dinheiro" : ", em área equivalente"}`}</dd>
             </div>
           </dl>
+          {textoCustoExecucao(r) ? (
+            <p className="ajuda" data-campo="custo-execucao">
+              {textoCustoExecucao(r)}
+            </p>
+          ) : null}
           <h4>Marcos</h4>
           {r.fazer.marcos.length ? (
             <ul>

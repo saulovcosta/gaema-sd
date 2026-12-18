@@ -19,7 +19,7 @@ import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
 import { blocosAvisosAnexo, blocosEntradas, blocosRestauracao, blocosRitoCriterios, blocosSintese } from "./docmodulos";
 import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, NOME_USO, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, textoEmBloco, type ExtrasDesmatamento } from "./desmatamento";
-import { COMPONENTES_CONDUTA } from "./pacote";
+import { COMPONENTES_CONDUTA, FRASE_PACOTE_TRAJETORIA } from "./pacote";
 import { dmcNaAcao, PENDENCIA_ARBITRAR, TEXTO_JUROS_DMC, type DmcNasContas } from "./dmcContas";
 import { blocosLinguagemSimples } from "./simplesmemoria";
 import { blocosPaginaDeRosto } from "./reuniao";
@@ -275,6 +275,10 @@ function tabelaCenarios(c: Calculo, marcar?: Set<Numero>): Bloco[] {
       if (n.observacao) obs.add(n.observacao);
     }
   }
+  if (cen.lista.some((x) => x.pendenteMedicao)) {
+    linhas.push(["Pendente até a medição nos marcos", ...cen.lista.map((x) => (x.pendenteMedicao ? `${reais(x.pendenteMedicao.valor)} (${x.pendenteMedicao.conta.split(" × ")[0]} tCO₂ ainda não creditados)` : "não se aplica"))]);
+    for (const x of cen.lista) if (x.pendenteMedicao) marcar?.add(x.pendenteMedicao);
+  }
   return [
     tabela("Três cenários sobre a mesma memória", ["Item", ...cen.lista.map((x) => x.titulo)], linhas),
     ...(marcar && [...obs].some((o) => o !== AVISO_SUBTOTAL) ? [p([...obs].filter((o) => o !== AVISO_SUBTOTAL).join(" "))] : []),
@@ -332,7 +336,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
   const afast = pk.dmc.contas.origem === "afastado" ? pk.dmc.contas.fundamentoAfastamento : undefined;
   const linhas: string[][] = [
     ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
-    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, 2)}, linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o isolamento, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
+    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, 2)}, linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} até o início da recuperação, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
     ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas (projeção)` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
     ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral, afast)],
@@ -635,11 +639,12 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
     b.push(
       tabela("Compensação mínima e saldo garantido da trajetória (seção 8.2)", ["Linha", "Conteúdo"], [
         ["Quadro A5 usado", caso.pacote.quadroA5 ? `${caso.pacote.quadroA5.fonte} (${caso.pacote.quadroA5.versao}); ${pk.permanente ? "ponderação temporal de 3% ao ano e projeto permanente" : "contabilidade simples"}` : "não carregado"],
-        ["Linha do Quadro A5 (tempo até o isolamento)", pk.tempoIsolamento ? `${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} (${comConta(pk.tempoIsolamento)})` : "não calculada"],
+        ["Linha do Quadro A5 (tempo entre o evento e o início da recuperação)", pk.tempoIsolamento ? `${pk.linha} ${pk.linha === 1 ? "ano" : "anos"} (${comConta(pk.tempoIsolamento)})` : "não calculada"],
         ["Compensação mínima, implantada desde logo", comConta(sg.minimoHa)],
         ["Saldo garantido", `${comConta(sg.saldoHa)}${sg.saldoReais ? `; ${comConta(sg.saldoReais)}` : ""}`],
         ["Se a trajetória for lenta (coluna de 25 anos)", comConta(sg.lentaHa)],
         ["Marco de cobertura", sg.leitura],
+        ["Trajetória do pacote (seção 8.2)", FRASE_PACOTE_TRAJETORIA],
         ...(caso.pacote.marcosCobertura ?? []).map((m, i) => [
           `Marco de cobertura ${i + 1} (Anexo IV)`,
           `data: ${m.data ? dataBR(m.data) : "a fixar"}; indicador: ${m.indicador || "a fixar"}; limiar: ${m.limiar || "a fixar"}; método de aferição: ${m.metodo || "a fixar"}; responsável técnico habilitado: ${m.responsavelTecnico || "a indicar"}`,
@@ -847,7 +852,9 @@ export function efeitoDissuasorio(caso: Caso, pk: ExtrasDesmatamento["pacote"]):
 }
 
 /** Fecho da ficha interna (NT 026/2026, seção 8.1). */
-export const FRASE_FICHA_AUTOS = "Celebrado o compromisso, esta ficha, na versão do cálculo usada na decisão, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público.";
+export const FRASE_FICHA_AUTOS = "Documento de trabalho do órgão de execução, com as margens do Quadro A13. Fica fora dos autos até a celebração do termo. Celebrado o compromisso, a ficha da versão usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público.";
+/** Campo vazio da alternativa escolhida (versão 1.5.6). */
+export const ALTERNATIVA_A_PREENCHER = "A preencher antes da juntada (NT 026/2026, seção 8.1)";
 
 /** Linha da ação civil pública na ficha e no resumo da reunião: informativa, fora da memória do compromisso. */
 export function blocosDmcNaAcao(d: DmcNasContas, juros: Parametro | null | undefined, evento: DataISO | null | undefined, secao: string): Bloco[] {
@@ -955,6 +962,14 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
 
   b.push(h(2, "6. Calendário de desembolsos"));
   b.push(tabela("Calendário (a preencher na negociação)", ["Período (mês, trimestre ou safra)", "Recuperação", "Prestação pecuniária", "Custos de garantia", "Caixa documentado"], [["", "", "", "", ""], ["", "", "", "", ""], ["", "", "", "", ""]]));
+  // 1.5.6: a ficha da versão usada na decisão leva a motivação da alternativa escolhida (NT 026/2026, seção 8.1).
+  const alt = (caso.pacote?.alternativaEscolhida ?? "").trim();
+  b.push(
+    tabela("Alternativa escolhida e motivação", ["Campo", "Conteúdo"], [
+      ["Versão do cálculo", `${caso.identificacao.versaoCalculo || "1"}, emitida em ${dataBR(meta.dataEmissao)}`],
+      ["Alternativa escolhida e motivação", alt || ALTERNATIVA_A_PREENCHER],
+    ]),
+  );
 
   b.push(h(2, "Indicadores (Quadro A2)"));
   if (c.conferencia?.razoesTerra.length) {
@@ -1080,7 +1095,7 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
   }
   return [
     ...(ateQuando ? [{ tipo: "aviso" as const, texto: ateQuando }] : []),
-    tabela("Correção e juros por parcela paga em dinheiro (fora dos totais)", ["Forma de cumprir", "Parcela", "Valor sem atualização", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros", "Total atualizado"], linhas),
+    tabela("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais", ["Forma de cumprir", "Parcela", "Total na data-base", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros", "Desembolso atualizado para a data da proposta"], linhas),
     p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
   ];
 }

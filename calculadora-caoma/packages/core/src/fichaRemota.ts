@@ -44,6 +44,7 @@ export const COLUNAS_FICHA_REMOTA = [
   "municipio",
   "fonte",
   ...COLUNAS_CIRCUNSTANCIAS.map((c) => c.coluna),
+  "inicio_recuperacao",
   "evidencia_circunstancias",
 ] as const;
 
@@ -58,6 +59,8 @@ export interface FichaRemota {
   usoAtual: UsoAtual | null;
   municipio: string | null;
   fonte: string;
+  /** Regenerantes ou outro sinal de início da recuperação depois do isolamento (versão 1.5.6). */
+  inicioRecuperacao?: "sim" | "nao" | "nao_apurado" | null;
   /** Circunstâncias trazidas pela ficha (versão 1.5.4); ausente = não trazida. */
   circunstancias: Partial<Record<CampoCircunstanciaFicha, "sim" | "nao" | "nao_apurado">>;
   evidenciaCircunstancias: string;
@@ -185,7 +188,13 @@ export function lerFichaRemota(texto: string, tabelas: TabelasTriagem): LeituraF
     if (v === "sim" || v === "nao" || v === "nao_apurado") circunstancias[k.campo] = v;
     else erros.push(`${k.coluna}: "${String(r[k.coluna])}" fora da lista (sim, nao, nao_apurado).`);
   }
+  // 1.5.6: regenerantes ou outro sinal de início da recuperação depois do isolamento (coluna opcional).
+  let inicioRecuperacao: "sim" | "nao" | "nao_apurado" | null = null;
+  const vi = semAcento(String(r.inicio_recuperacao ?? "")).toLowerCase().replace(/ /g, "_");
+  if (vi === "sim" || vi === "nao" || vi === "nao_apurado") inicioRecuperacao = vi;
+  else if (vi) erros.push(`inicio_recuperacao: "${String(r.inicio_recuperacao)}" fora da lista (sim, nao, nao_apurado).`);
   const evidenciaCircunstancias = String(r.evidencia_circunstancias ?? "").trim();
+  if (inicioRecuperacao && !evidenciaCircunstancias) erros.push("Início da recuperação sem a coluna evidencia_circunstancias: ficou de fora. Responda na tela, com a evidência.");
   if (Object.keys(circunstancias).length && !evidenciaCircunstancias) erros.push("Circunstâncias sem a coluna evidencia_circunstancias: ficaram de fora. Responda na tela, com a evidência.");
   return {
     ficha: {
@@ -200,6 +209,7 @@ export function lerFichaRemota(texto: string, tabelas: TabelasTriagem): LeituraF
       municipio,
       fonte: String(r.fonte ?? "").trim(),
       circunstancias: evidenciaCircunstancias ? circunstancias : {},
+      inicioRecuperacao: evidenciaCircunstancias ? inicioRecuperacao : null,
       evidenciaCircunstancias,
     },
     erros,
@@ -267,6 +277,11 @@ export function aplicarFichaRemota(caso: Caso, ficha: FichaRemota, tabelas: Tabe
     const antes = c.rito[k.campo];
     if (antes.resposta !== r) m.push({ campo: `rito.${k.campo}`, rotulo: `Circunstância: ${k.coluna.replace(/_/g, " ")}`, antes: antes.resposta.replace("_", " "), depois: r.replace("_", " ") });
     c.rito[k.campo] = { resposta: r, evidencia: ev };
+  }
+  if (ficha.inicioRecuperacao && ev) {
+    const antes = c.pacote.isolamento.inicioRecuperacao;
+    if (antes.resposta !== ficha.inicioRecuperacao) m.push({ campo: "pacote.isolamento.inicioRecuperacao", rotulo: "Início da recuperação depois do isolamento", antes: antes.resposta.replace("_", " "), depois: ficha.inicioRecuperacao.replace("_", " ") });
+    c.pacote.isolamento.inicioRecuperacao = { resposta: ficha.inicioRecuperacao, evidencia: ev };
   }
   return { caso: c, mudancas: m };
 }

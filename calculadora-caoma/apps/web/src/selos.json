@@ -280,6 +280,10 @@
    "entra na conta",
    ""
   ],
+  "pacote.isolamento.inicioRecuperacao": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "pacote.isolamento.naoIsolada": [
    "sem efeito nos exemplos",
    ""
@@ -590,6 +594,10 @@
   ],
   "orcamentos.recuperacao.responsavelTecnico": [
    "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.alternativaEscolhida": [
+   "só registra",
    ""
   ],
   "pacote.marcosCobertura.data": [

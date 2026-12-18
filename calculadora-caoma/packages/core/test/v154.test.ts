@@ -51,7 +51,7 @@ function caso91(f?: (c: Caso) => void): Caso {
   for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
-  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1" };
+  c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
   c.danoMoral.referencia.classes = [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];
   c.danoMoral.referencia.fv = 1;
   c.danoMoral.referencia.fi = 1;
@@ -88,7 +88,7 @@ describe("H.1: exemplo 9.1 com R$ 8.756 arbitrados", () => {
     expect(r0(ext(caso91((x) => ((x.danoMoral.referencia.conduta = conduta), (x.danoMoral.referencia.fi = 0.85)))).pacote.dmc.valor?.valor)).toBe(5582);
     const min = ext(
       caso91((x) => {
-        x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1" };
+        x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
         x.pacote.recuperacaoPactuada = 10;
         x.danoMoral.referencia.fi = 0.85;
         x.danoMoral.referencia.conduta = conduta;
@@ -163,7 +163,7 @@ describe("H.3: caso de faixa 1 criado do zero pelo rito expresso (6 ha, pastagem
   c = aplicarRespostasEmBloco(c, "ficha_remota", "ficha hipotética de teste");
   c.marcos.t0 = "2025-06-10";
   c.marcos.t1 = "2026-12-18";
-  c.pacote.isolamento = { data: "2026-06-10", naoIsolada: false, prova: "ficha hipotética" };
+  c.pacote.isolamento = { data: "2026-06-10", naoIsolada: false, prova: "ficha hipotética", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
   c.fitofisionomia.id = "cerrado_denso_tipico_ralo";
   c.fitofisionomia.descricao = "Cerrado denso, típico e ralo";
   c.fitofisionomia.formacao = "savanica";
@@ -269,7 +269,7 @@ describe("H.7: incêndio e mineração com os rótulos novos", () => {
   });
 });
 
-describe("E.1 e E.6: calendário, marcos de cobertura e esquema 12", () => {
+describe("E.1 e E.6: calendário, marcos de cobertura e esquema atual", () => {
   it("parcelas iguais em centavos, mensal e por safra; a última absorve a sobra", () => {
     const m = calendarioPagamentos(1000, { parcelas: 3, primeiroVencimento: "2027-01-31", periodicidade: "mensal" })!;
     expect(m.map((x) => x.vencimento)).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
@@ -287,7 +287,7 @@ describe("E.1 e E.6: calendário, marcos de cobertura e esquema 12", () => {
     expect(r).toContain("Calendário de pagamento, trimestral");
     expect(r).toContain("01/12/2027");
   });
-  it("marcos de cobertura na memória, com a vistoria amostral da faixa 1, e ida e volta no esquema 12", () => {
+  it("marcos de cobertura na memória, com a vistoria amostral da faixa 1, e ida e volta no esquema atual", () => {
     const c = caso91((x) => {
       x.pacote.marcosCobertura = [{ id: "m1", data: "2031-12-10", indicador: "cobertura nativa (hipotético)", limiar: "70% (hipotético)", metodo: "imagem e fotografias", responsavelTecnico: "engenheiro florestal (hipotético)" }];
     });
@@ -296,7 +296,7 @@ describe("E.1 e E.6: calendário, marcos de cobertura e esquema 12", () => {
     expect(m).toContain("Vistoria de campo amostral");
     const volta = importarCaso(exportarCaso(c)).caso;
     expect(volta.pacote.marcosCobertura[0]?.limiar).toBe("70% (hipotético)");
-    expect(volta.schemaVersion).toBe(12);
+    expect(volta.schemaVersion).toBe(13);
   });
 });
 

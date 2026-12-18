@@ -219,12 +219,12 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
       if (cen.saldoClimaReais.valor === 0) expect(pars).not.toContain("Parcela climática paga em dinheiro");
     }
     const t = JSON.stringify(gerarMemoria(c, calc, { dataEmissao: "2026-12-13", versaoAplicativo: "teste" }).blocos);
-    expect(t).toContain("Correção e juros por parcela paga em dinheiro (fora dos totais)");
+    expect(t).toContain("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais");
     expect(t).toContain("Selic até 29/08/2024");
     const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
     const ri = calcularIncendio(i);
     const ti = JSON.stringify(gerarMemoriaIncendio(i, ri, { dataEmissao: "2026-12-13", versaoAplicativo: "teste" }).blocos);
-    expect(ti).toContain("Correção e juros por parcela paga em dinheiro (fora dos totais)");
+    expect(ti).toContain("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais");
     for (const cen of ri.cenarios) for (const l of cen.atualizacao?.linhas ?? []) expect(["Parcela climática paga em dinheiro", "Proveito econômico"]).toContain(l.parcela);
   });
 

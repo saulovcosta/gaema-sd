@@ -4,7 +4,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-220 campos.
+222 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -78,6 +78,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | marcos.t1 | Desde quando | sim |  |  | manter |
 | marcos.tipoT1 | Desde quando |  |  | sim | manter (só descreve) |
 | pacote.isolamento.data | Desde quando | sim |  |  | manter |
+| pacote.isolamento.inicioRecuperacao | Desde quando |  |  |  | manter |
 | pacote.isolamento.naoIsolada | Desde quando |  |  |  | manter |
 | pacote.isolamento.prova | Desde quando |  |  |  | manter |
 | pacote.recuperacaoPactuada | Desde quando | sim |  |  | manter |
@@ -156,6 +157,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | orcamentos.recuperacao.quadroA7PorHa | orcamentos |  |  |  | manter |
 | orcamentos.recuperacao.referenciaRegional | orcamentos |  |  |  | manter |
 | orcamentos.recuperacao.responsavelTecnico | orcamentos |  |  |  | manter |
+| pacote.alternativaEscolhida | pacote |  |  | sim | manter (só descreve) |
 | pacote.marcosCobertura.data | pacote |  |  |  | manter |
 | pacote.marcosCobertura.id | pacote |  |  |  | manter |
 | pacote.marcosCobertura.indicador | pacote |  |  |  | manter |

@@ -21,10 +21,11 @@ O arquivo é lido só no aparelho. Nada é enviado pela internet.
 | area_reserva_legal_ha | Área suprimida em reserva legal | hectares | Idem |
 | area_sem_autorizacao_ha | Área suprimida sem autorização, fora dessas áreas | hectares | Idem |
 | data_evento | Data do evento (tE) | AAAA-MM-DD ou DD/MM/AAAA | Preenche tE, com a fonte da ficha |
-| data_isolamento | Data do isolamento comprovado | AAAA-MM-DD ou DD/MM/AAAA | Preenche a data do isolamento, que escolhe a linha do Quadro A5 |
+| data_isolamento | Data do isolamento comprovado | AAAA-MM-DD ou DD/MM/AAAA | Preenche a data do isolamento. A linha do Quadro A5 sai dela só com o início da recuperação comprovado (coluna seguinte) |
 | fitofisionomia | Vegetação que havia | identificador ou nome da lista da tabela de estoques (por exemplo, "Cerrado denso, típico e ralo") | Seleciona a fitofisionomia; o estoque padrão vem do Quadro A7 |
 | uso_atual | Uso atual da área | pastagem, lavoura, abandono ou outro | Seleciona o uso atual |
 | municipio | Município | nome, com ou sem acento | Seleciona o município da tabela de Valores de Terra Nua de 2026 (Receita Federal) embutida |
+| inicio_recuperacao (opcional) | Há regenerantes ou outro sinal de início da recuperação depois do isolamento? | sim, nao ou nao_apurado, com a evidência na coluna evidencia_circunstancias | Com "sim", a recuperação conta-se do isolamento; sem a prova, do acordo (NT 026/2026, seção 5.3, e fonte do Quadro A5) |
 | fonte | Origem da ficha | texto (por exemplo, número da ficha e data) | Vai para a fonte de cada dado importado: "Ficha remota: ..." |
 
 O CSV tem uma linha de cabeçalho e uma linha de dados (um polígono por arquivo), separado por ponto e vírgula ou vírgula. O JSON é um objeto com as mesmas chaves.

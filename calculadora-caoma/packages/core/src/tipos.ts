@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 12 as const;
+export const VERSAO_ESQUEMA = 13 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -495,6 +495,8 @@ export interface Cenario {
   atualizacao: import("./atualizacao").NumerosAtualizacao | null;
   /** Faixas 2 e 3 sem a fixação prevista: o cenário fica pendente, com a diligência (versão 1.5.5). */
   pendente?: string;
+  /** Créditos só previstos, antes da primeira medição: valor que fica pendente até os marcos (versão 1.5.6). */
+  pendenteMedicao?: Numero;
 }
 
 export interface ResultadoCenarios {
