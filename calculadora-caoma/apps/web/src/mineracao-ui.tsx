@@ -43,18 +43,8 @@ export interface PropsMineracao {
   casoId: string;
 }
 
-export const NOMES_PASSOS_MINERACAO: Record<string, string> = {
-  lavra: "Onde e quanto",
-  volumes: "Volumes",
-  perda: "Quanto se perdeu",
-  recuperar: "Recuperar e compensar",
-  agua: "Água e contaminação",
-  clima: "Clima",
-  proveito: "Proveito",
-  dano_moral: "Dano moral coletivo",
-  rito: "Rito e atribuição",
-  resultado: "Resultado",
-};
+import { NOMES_PASSOS_MINERACAO } from "./passos-modulos";
+export { NOMES_PASSOS_MINERACAO };
 
 function Avisos({ calc, passo, casoId }: { calc: CalculoMineracao; passo: string; casoId: string }): ReactNode {
   return <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === passo)} casoId={casoId} nomes={NOMES_PASSOS_MINERACAO} />;
@@ -438,6 +428,15 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
               <CampoTexto campo="proveito.pagamentosFederais.objeto" rotulo="Objeto" valor={pg.objeto} onChange={(v) => mudarP(i, (x) => void (x.objeto = v))} />
               <CampoTexto campo="proveito.pagamentosFederais.periodo" rotulo="Período" valor={pg.periodo} onChange={(v) => mudarP(i, (x) => void (x.periodo = v))} />
               <CampoTexto campo="proveito.pagamentosFederais.quantidade" rotulo="Quantidade" valor={pg.quantidade} onChange={(v) => mudarP(i, (x) => void (x.quantidade = v))} />
+              <Escolha campo="proveito.pagamentosFederais.situacao"
+                rotulo="Situação"
+                valor={pg.situacao}
+                onChange={(v) => mudarP(i, (x) => void (x.situacao = v))}
+                opcoes={[
+                  { valor: "recolhido", rotulo: "Recolhido, com comprovante" },
+                  { valor: "titulo_nao_cumprido", rotulo: "Título ou acordo ainda não cumprido", detalhe: "Registra-se na memória, sem abatimento (NT 028/2026, seção 3.7)." },
+                ]}
+              />
               <CampoNumero campo="proveito.pagamentosFederais.valor" rotulo="Valor efetivamente satisfeito" unidade="R$" valor={pg.valor} onChange={(v) => mudarP(i, (x) => void (x.valor = v))} />
               <CampoTexto campo="proveito.pagamentosFederais.documento" rotulo="Documento (recolhimento, título ou acordo)" valor={pg.documento} onChange={(v) => mudarP(i, (x) => void (x.documento = v))} />
               <Marcar campo="proveito.pagamentosFederais.identidadeReconhecida" rotulo="Há decisão que reconhece a identidade do objeto" valor={pg.identidadeReconhecida} onChange={(v) => mudarP(i, (x) => void (x.identidadeReconhecida = v))} />
@@ -639,15 +638,10 @@ export interface PassoMineracao {
   Tela: (p: PropsMineracao) => ReactNode;
 }
 
-export const PASSOS_MINERACAO: PassoMineracao[] = [
-  { id: "lavra", curto: NOMES_PASSOS_MINERACAO.lavra!, pergunta: "Onde e quanto?", explicacao: "Meça a cava, as pilhas e os acessos e diga que vegetação havia.", Tela: Lavra },
-  { id: "volumes", curto: NOMES_PASSOS_MINERACAO.volumes!, pergunta: "Quanto foi extraído?", explicacao: "Separe o volume movimentado, o aproveitável e o vendido, com o método.", Tela: Volumes },
-  { id: "perda", curto: NOMES_PASSOS_MINERACAO.perda!, pergunta: "Quanto se perdeu até o acordo e quanto se perderá até a recuperação?", explicacao: "Informe d, T e r por componente e atributo, e o prazo D até a reconformação.", Tela: Perda },
-  { id: "recuperar", curto: NOMES_PASSOS_MINERACAO.recuperar!, pergunta: "Como recuperar? Como compensar?", explicacao: "Exija o plano de recuperação, com orçamento, e dimensione o projeto que compensa a perda.", Tela: Recuperar },
-  { id: "agua", curto: NOMES_PASSOS_MINERACAO.agua!, pergunta: "A lavra atingiu rio ou área de preservação permanente? Há indício de produto tóxico ou estrutura de rejeitos?", explicacao: "Registre a ficha por trecho e o que pede perícia.", Tela: Agua },
-  { id: "clima", curto: NOMES_PASSOS_MINERACAO.clima!, pergunta: "E o clima?", explicacao: "Área suprimida, vezes o carbono por hectare, vezes 3,67, vezes o preço.", Tela: Clima },
-  { id: "proveito", curto: NOMES_PASSOS_MINERACAO.proveito!, pergunta: "O responsável lucrou?", explicacao: "Só o que estiver provado; desconta-se só o que a União já recuperou pela mesma vantagem.", Tela: Proveito },
-  { id: "dano_moral", curto: NOMES_PASSOS_MINERACAO.dano_moral!, pergunta: "Há dano moral coletivo?", explicacao: "Arbitre com os critérios do STJ, explicando cada um.", Tela: DanoMoral },
-  { id: "rito", curto: NOMES_PASSOS_MINERACAO.rito!, pergunta: "Qual o rito e quem atua?", explicacao: "A faixa do rito e a atribuição sugerida aparecem separadas, cada uma com a regra e a fonte.", Tela: Rito },
-  { id: "resultado", curto: "Resultado", pergunta: "Resultado", explicacao: "Formas de cumprir lado a lado, parcelas com estado e documentos.", Tela: Resultado },
-];
+const TELAS: Record<string, (p: PropsMineracao) => ReactNode> = { lavra: Lavra, volumes: Volumes, perda: Perda, recuperar: Recuperar, agua: Agua, clima: Clima, proveito: Proveito, dano_moral: DanoMoral, rito: Rito, resultado: Resultado };
+
+/** Tela de um passo, carregada sob demanda pelo App (versão 1.5.4, item G.2). */
+export default function TelaDoPasso(p: PropsMineracao & { id: string }): ReactNode {
+  const T = TELAS[p.id];
+  return T ? <T {...p} /> : null;
+}

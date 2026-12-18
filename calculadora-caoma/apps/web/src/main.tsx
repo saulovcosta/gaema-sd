@@ -1,4 +1,4 @@
-import "@fontsource-variable/archivo/wdth.css";
+import "./fonte.css";
 import "./estilos.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

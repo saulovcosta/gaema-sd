@@ -100,7 +100,7 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
     expect(r(pa.desembolso?.valor)).toBe(9000);
     const m = txt(gerarMemoria(a, ca, META));
     expect(m).toContain("afastado com decisão motivada");
-    expect(m).toContain("entra nos totais com R$ 0");
+    expect(m).toContain("Entra nos totais com R$ 0");
   });
 
   it("adesão e recuperação rápidas: R$ 6.567 e R$ 5.582 de referência e R$ 14.582 de desembolso só na ficha", () => {

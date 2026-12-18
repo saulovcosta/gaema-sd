@@ -1204,7 +1204,7 @@ export function GrupoAreas({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mud
     Object.assign(c, areaDoEventoPelosRegimes(c, caso));
   });
   return (
-      <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define a atribuição (NT 026/2026, seção 8.7).">
+      <Grupo titulo="Onde foi a supressão" ajuda="Informe cada área uma vez só. Sem supressão num regime, escreva 0: campo em branco vale não apurado. Para os limites de 20 e 100 ha conta toda a supressão irregular do evento (área de preservação permanente, reserva legal e fora delas); o limite próprio da área de preservação permanente é hipótese a mais. A faixa não define a atribuição (NT 026/2026, seção 8.7).">
         <CampoNumero campo="rito.areaAppHa" rotulo="Área suprimida em área de preservação permanente" unidade="ha" valor={r.areaAppHa} onChange={(v) => mudarArea((c) => void (c.rito.areaAppHa = v))} />
         <CampoNumero campo="rito.areaReservaLegalHa" rotulo="Área suprimida em reserva legal" unidade="ha" valor={r.areaReservaLegalHa} onChange={(v) => mudarArea((c) => void (c.rito.areaReservaLegalHa = v))} />
         <CampoNumero campo="rito.areaSemAutorizacaoHa" rotulo="Área suprimida sem autorização, fora dessas áreas" unidade="ha" valor={r.areaSemAutorizacaoHa} onChange={(v) => mudarArea((c) => void (c.rito.areaSemAutorizacaoHa = v))} />

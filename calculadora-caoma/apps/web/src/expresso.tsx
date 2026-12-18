@@ -8,7 +8,10 @@ import { useState, type ReactNode } from "react";
 import { CampoParametro, Escolha, Grupo } from "./campos";
 import { ListaAvisos } from "./comum-ui";
 import { ListaProblemas } from "./numeros";
-import { irPara } from "./rota";
+import { irPara, NO_ARTEFATO } from "./rota";
+
+/** Endereço público do artefato (item D.4). */
+const ENDERECO_ARTEFATO = "https://claude.ai/artifact/3an5xFW9wFuDzgJ5EU12hT";
 import { GrupoAreas, GrupoCircunstancias, GrupoDatas, GrupoFitofisionomia, GrupoUsoLugar, ImportarFichaRemota, type PropsPasso } from "./passos";
 
 export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNode {
@@ -23,6 +26,15 @@ export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNod
         {rt.faixa === 1 ? ": rito simplificado, pacote fechado pelos Quadros A5 e A7." : rt.faixa === 2 ? ": rito tabelado com diagnóstico." : ": protocolo completo."}{" "}
         {rt.motivos.length ? `Motivo: ${rt.motivos.join(" ")}` : rt.definitiva ? "" : `Pendências que podem mudar a faixa: ${rt.pendencias.map((x) => x.pergunta).join(" ")}`}
       </p>
+      {NO_ARTEFATO ? (
+        <p className="ajuda" data-aviso="outra-aba">
+          Se a escolha não ficar marcada, abra a calculadora em outra aba do navegador:{" "}
+          <a href={ENDERECO_ARTEFATO} target="_blank" rel="noopener noreferrer">
+            {ENDERECO_ARTEFATO}
+          </a>
+          .
+        </p>
+      ) : null}
       <ImportarFichaRemota caso={caso} mudar={mudar} aoImportar={() => (casoId ? setTimeout(() => irPara(casoId, "seis"), 0) : undefined)} />
       <GrupoAreas caso={caso} mudar={mudar} />
       <GrupoCircunstancias caso={caso} mudar={mudar} />

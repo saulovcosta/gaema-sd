@@ -46,7 +46,7 @@ describe("1.5.1: transcrições literais travadas", () => {
   [
     "Atualização e juros",
     "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe",
-    "Proveito e saldo pago em dinheiro atualizados desde o evento; dano moral coletivo só desde o arbitramento",
+    "Proveito e saldo pago em dinheiro atualizados desde o evento; no compromisso, dano moral coletivo corrigido só desde o arbitramento; na ação, também juros desde o evento",
     "3.5 e 5.9"
   ],
   [

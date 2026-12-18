@@ -4,7 +4,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-208 campos.
+220 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -94,6 +94,9 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | rito.areaIrregularImovelHa | Faixa e atribuição |  |  | sim | retirar (substituído pela pergunta sobre outras supressões; lido em arquivo antigo) |
 | rito.areaReservaLegalHa | Faixa e atribuição |  |  | sim | manter (só descreve) |
 | rito.areaSemAutorizacaoHa | Faixa e atribuição |  |  | sim | manter (só descreve) |
+| rito.emBloco.aplicado | Faixa e atribuição |  |  |  | manter |
+| rito.emBloco.evidencia | Faixa e atribuição |  |  |  | manter |
+| rito.emBloco.fonte | Faixa e atribuição |  |  |  | fundir em "Fonte e prova" do passo |
 | rito.fogoAssociado | Faixa e atribuição |  | sim |  | manter |
 | rito.fogoEscapou | Faixa e atribuição |  | sim |  | manter |
 | rito.fogoLimpeza | Faixa e atribuição |  | sim |  | manter |
@@ -153,6 +156,15 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | orcamentos.recuperacao.quadroA7PorHa | orcamentos |  |  |  | manter |
 | orcamentos.recuperacao.referenciaRegional | orcamentos |  |  |  | manter |
 | orcamentos.recuperacao.responsavelTecnico | orcamentos |  |  |  | manter |
+| pacote.marcosCobertura.data | pacote |  |  |  | manter |
+| pacote.marcosCobertura.id | pacote |  |  |  | manter |
+| pacote.marcosCobertura.indicador | pacote |  |  |  | manter |
+| pacote.marcosCobertura.limiar | pacote |  |  |  | manter |
+| pacote.marcosCobertura.metodo | pacote |  |  |  | manter |
+| pacote.marcosCobertura.responsavelTecnico | pacote |  |  |  | manter |
+| pacote.parcelamento.parcelas | pacote |  |  |  | manter |
+| pacote.parcelamento.periodicidade | pacote |  |  |  | manter |
+| pacote.parcelamento.primeiroVencimento | pacote |  |  |  | manter |
 | danoMoral.afastamento.afastar | Proveito e dano moral |  | sim |  | manter |
 | danoMoral.afastamento.documento | Proveito e dano moral |  |  |  | manter |
 | danoMoral.afastamento.foraBiomaDoArt225 | Proveito e dano moral |  |  |  | manter |
@@ -161,7 +173,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | danoMoral.afastamento.naoSoRecomposicao | Proveito e dano moral |  |  |  | manter |
 | danoMoral.afastamento.semFimEconomico | Proveito e dano moral |  |  |  | manter |
 | danoMoral.contribuicaoCausal | Proveito e dano moral |  |  | sim | manter (só descreve) |
-| danoMoral.dataBase | Proveito e dano moral |  |  |  | manter |
+| danoMoral.dataBase | Proveito e dano moral | sim |  |  | manter |
 | danoMoral.extensaoPerenidade | Proveito e dano moral |  |  | sim | manter (só descreve) |
 | danoMoral.gravidadeCulpa | Proveito e dano moral |  |  | sim | manter (só descreve) |
 | danoMoral.proveitoObtido | Proveito e dano moral |  |  | sim | manter (só descreve) |
@@ -270,7 +282,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | danoMoral.circunstancias.reincidencia | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.circunstancias.ucTerritorio | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.contribuicaoCausal | Dano moral e conciliação |  |  | sim | manter (só descreve) |
-| danoMoral.dataBase | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.dataBase | Dano moral e conciliação | sim |  |  | manter |
 | danoMoral.extensaoPerenidade | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.gravidadeCulpa | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.poluicaoAtmosferica | Dano moral e conciliação |  |  | sim | manter (só descreve) |
@@ -415,7 +427,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | danoMoral.circunstancias.paralisacao | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.circunstancias.reincidencia | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.contribuicaoCausal | Dano moral e conciliação |  |  | sim | manter (só descreve) |
-| danoMoral.dataBase | Dano moral e conciliação |  |  |  | manter |
+| danoMoral.dataBase | Dano moral e conciliação | sim |  |  | manter |
 | danoMoral.extensaoPerenidade | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.gravidadeCulpa | Dano moral e conciliação |  |  | sim | manter (só descreve) |
 | danoMoral.proveitoObtido | Dano moral e conciliação |  |  | sim | manter (só descreve) |

@@ -73,12 +73,17 @@ async function irAoPasso(page, nome) {
   // 1.5.1: fora da tela larga, os passos ficam no menu "Ver todos os passos".
   const menu = page.locator(".trilho-menu");
   if (await menu.isVisible()) {
-    if (!(await menu.evaluate((d) => d.open))) await menu.locator("summary").click();
+    if (!(await menu.evaluate((d) => d.open))) await menu.locator(":scope > summary").click();
   }
-  const link = page.getByRole("navigation", { name: "Passos do cálculo" }).getByRole("link", { name: new RegExp(nome) });
+  // 1.5.4: no rito expresso, os passos do cálculo ficam em "Ver o cálculo e ajustar".
+  await page.locator(".trilho .passo-link").first().waitFor({ state: "attached" });
+  await page.evaluate(() => document.querySelectorAll("details.ajustar").forEach((d) => (d.open = true)));
+  const link = page.getByRole("navigation", { name: "Passos do cálculo" }).getByRole("link", { name: new RegExp(nome) }).first();
   await link.click();
   await page.waitForFunction((n) => [...document.querySelectorAll('.passo-link[aria-current="step"]')].some((e) => e.textContent.includes(n)), nome);
   await page.locator("#conteudo h1").waitFor();
+  // 1.5.4: memória na tela e ficha interna recolhidas; o roteiro confere o conteúdo das duas.
+  await page.evaluate(() => document.querySelectorAll("details.recolhivel").forEach((d) => (d.open = true)));
 }
 
 async function aguardarValor(campo, esperado) {
@@ -247,7 +252,7 @@ try {
 
   console.log("2. Exemplo da nota (seções 9.1 e 9.2) pelo botão");
   await page.getByRole("button", { name: /O mesmo caso, com revisão no marco/ }).click();
-  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /^Qual a faixa do caso/ }).waitFor();
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   let cen = await lerCenarios(page);
@@ -272,7 +277,7 @@ try {
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Memória de cálculo" }).focus();
   await page.keyboard.press("ArrowRight");
-  conferir("abas dos documentos mudam pelas setas", (await page.getByRole("tab", { name: "Ficha de negociação" }).getAttribute("aria-selected")) === "true");
+  conferir("abas dos documentos mudam pelas setas", (await page.getByRole("tab", { name: "Resumo para a reunião" }).getAttribute("aria-selected")) === "true");
   await page.getByRole("tab", { name: "Memória de cálculo" }).click();
   conferir("duas moedas: 15 ha de obrigação de fazer (10 de recomposição + 5 de restauração adicional)", (await page.locator('[data-campo="hectares"]').innerText()).includes("15,00 ha"));
   conferir("parcelas com estado: cinco linhas, nenhuma excluída", (await page.locator("[data-parcela]").count()) === 5);
@@ -320,7 +325,7 @@ try {
 
   console.log("5. Exportações");
   await irAoPasso(page, "Resultado");
-  const pdf = await baixar(page, "Baixar em PDF");
+  const pdf = await baixar(page, "Memória de cálculo em PDF");
   const bytesPdf = readFileSync(pdf);
   conferir("PDF baixado", bytesPdf.subarray(0, 5).toString() === "%PDF-", pdf);
   try {
@@ -331,24 +336,24 @@ try {
   } catch {
     console.log("  (pdftotext indisponível: conteúdo do PDF NÃO EXECUTADO)");
   }
-  const docx = await baixar(page, "Baixar em Word (DOCX)");
+  const docx = await baixar(page, "Memória de cálculo em Word");
   const xml = lerDoZip(readFileSync(docx), "word/document.xml");
   conferir("DOCX baixado com os totais", ["R$ 37.500", "R$ 59.720", "R$ 77.870"].every((t) => xml.includes(t)), docx);
-  await page.getByRole("tab", { name: "Cláusulas" }).click();
-  const docxClausulas = await baixar(page, "Baixar em Word (DOCX)");
+  const docxClausulas = await baixar(page, "Cláusulas em Word");
   conferir("DOCX das cláusulas preenchido", lerDoZip(readFileSync(docxClausulas), "word/document.xml").includes("A parcela climática corresponde à emissão de 1.468 tCO₂"));
-  await page.getByRole("tab", { name: "Ficha de negociação" }).click();
-  const pdfFicha = await baixar(page, "Baixar em PDF");
+  const pdfFicha = await baixar(page, "Ficha interna em PDF");
+  const pdfResumo = await baixar(page, "Resumo para a reunião em PDF");
+  conferir("PDF do resumo para a reunião baixado", readFileSync(pdfResumo).subarray(0, 5).toString() === "%PDF-");
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 11 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 12 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
   await page.getByRole("link", { name: "Meus casos" }).click();
   await page.locator('.modulo-abrir[data-modulo="desmatamento"]').click();
-  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /^Qual a faixa do caso/ }).waitFor();
   await axe(page, "passo 1 em branco");
   await preencherCaso91(page);
   await axe(page, "conferência preenchida");
@@ -415,7 +420,7 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 11/).waitFor();
+  await page.getByText(/convertido para o esquema 12/).waitFor();
   conferir("aviso de migração do esquema 1 para o atual (10)", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
@@ -475,7 +480,7 @@ try {
   await page.getByRole("tab", { name: "Proposta de compromisso" }).click();
   conferir("incêndio: proposta de compromisso bloqueada", (await page.locator(".papel").innerText()).includes("Documento bloqueado"));
   await page.getByRole("tab", { name: "Memória de cálculo" }).click();
-  const pdfFogo = await baixar(page, "Baixar em PDF");
+  const pdfFogo = await baixar(page, "Memória de cálculo em PDF");
   conferir("incêndio: PDF da memória gerado", readFileSync(pdfFogo).subarray(0, 5).toString() === "%PDF-");
   try {
     const t = execFileSync("pdftotext", ["-layout", pdfFogo, "-"], { encoding: "utf8" });
@@ -510,7 +515,7 @@ try {
   conferir("mineração: contaminação exige perícia", (await page.locator('[data-parcela="contaminacao"]').getAttribute("data-estado")) === "exige_pericia");
   await page.getByRole("tab", { name: "Comunicação à ANM e ao MPF" }).click();
   conferir("mineração: minuta de comunicação à ANM e ao MPF", (await page.locator(".papel").innerText()).includes("Minuta gerada pela calculadora"));
-  const docxMin = await baixar(page, "Baixar em Word (DOCX)");
+  const docxMin = await baixar(page, "Comunicação à ANM e ao MPF em Word");
   const xmlMin = lerDoZip(readFileSync(docxMin), "word/document.xml");
   conferir("DOCX no padrão das notas: Times New Roman, justificado, recuo de 1,25 cm", xmlMin.includes('w:ascii="Times New Roman"') && xmlMin.includes('<w:jc w:val="both"/>') && xmlMin.includes('w:firstLine="709"'));
   await axe(page, "mineração, resultado");
@@ -523,7 +528,7 @@ try {
   conferir("primeiro Tab leva ao atalho para o conteúdo", (await page.evaluate(() => document.activeElement?.textContent?.trim())) === "Ir para o conteúdo");
   await page.locator('.modulo-abrir[data-modulo="desmatamento"]').focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /^Qual a faixa do caso/ }).waitFor();
   await page.waitForTimeout(100);
   conferir("ao trocar de passo, o foco vai para o título", (await page.evaluate(() => document.activeElement?.tagName)) === "H1");
   await irAoPasso(page, "Onde e quanto");
@@ -550,9 +555,9 @@ try {
   await page.locator("[data-cenario]").first().waitFor();
   cen = await lerCenarios(page);
   conferir("calcula sem internet", cen.clima_dinheiro?.esforco === "R$ 77.870");
-  const pdfOff = await baixar(page, "Baixar em PDF");
+  const pdfOff = await baixar(page, "Memória de cálculo em PDF");
   conferir("gera PDF sem internet", readFileSync(pdfOff).subarray(0, 5).toString() === "%PDF-");
-  const docxOff = await baixar(page, "Baixar em Word (DOCX)");
+  const docxOff = await baixar(page, "Memória de cálculo em Word");
   conferir("gera DOCX sem internet", existsSync(docxOff));
   await contexto.setOffline(false);
 
@@ -566,7 +571,7 @@ try {
   await m.getByRole("heading", { level: 1 }).waitFor();
   await semRolagemLateral(m, "início no celular");
   await m.getByRole("button", { name: /O mesmo caso, com revisão no marco/ }).click();
-  await m.getByRole("heading", { level: 1, name: "Qual a faixa do caso e quem atua?" }).waitFor();
+  await m.getByRole("heading", { level: 1, name: /^Qual a faixa do caso/ }).waitFor();
   await semRolagemLateral(m, "passo 1 no celular");
   for (const passo of ["Quanto se perdeu", "Restauração adicional", "Clima e carbono", "Faixa e atribuição", "Acompanhar os marcos", "Resultado"]) {
     await irAoPasso(m, passo);

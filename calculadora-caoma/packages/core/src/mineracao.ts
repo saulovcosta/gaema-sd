@@ -31,7 +31,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 8 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 9 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
@@ -100,6 +100,11 @@ export interface PagamentoFederal {
   /** Decisão que reconhece a identidade entre a vantagem e o valor recuperado pela União. */
   identidadeReconhecida: boolean;
   decisao: string;
+  /**
+   * Situação (versão 1.5.4): recolhido, ou título ou acordo ainda não cumprido, que se registra na memória sem
+   * abatimento, para evitar dupla cobrança quando for pago (NT 028/2026, seção 3.7).
+   */
+  situacao: "recolhido" | "titulo_nao_cumprido";
 }
 
 export interface CasoMineracao {
@@ -205,7 +210,7 @@ export function fichaHidricaVazia(id: string): FichaHidrica {
 }
 
 export function pagamentoVazio(id: string): PagamentoFederal {
-  return { id, tipo: "restituicao", objeto: "", periodo: "", quantidade: "", valor: null, documento: "", identidadeReconhecida: false, decisao: "" };
+  return { id, tipo: "restituicao", objeto: "", periodo: "", quantidade: "", valor: null, documento: "", identidadeReconhecida: false, decisao: "", situacao: "recolhido" };
 }
 
 export function casoMineracaoVazio(id: string): CasoMineracao {
@@ -765,6 +770,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   let abativeis = 0;
   for (const pg of pv.pagamentosFederais) {
     if (pg.tipo === "cfem") naoAbatidos.push({ pagamento: pg, motivo: "A compensação financeira pela exploração mineral difere da restituição do produto da lavra e não se abate." });
+    else if (pg.situacao === "titulo_nao_cumprido") naoAbatidos.push({ pagamento: pg, motivo: "Título ou acordo ainda não cumprido: registra-se na memória, sem abatimento, para evitar dupla cobrança quando for pago (NT 028/2026, seção 3.7)." });
     else if (pg.valor === null) naoAbatidos.push({ pagamento: pg, motivo: "Sem valor." });
     else if (vazio(pg.documento)) naoAbatidos.push({ pagamento: pg, motivo: "Sem documento do recolhimento, título ou acordo." });
     else if (!pg.identidadeReconhecida || vazio(pg.decisao)) naoAbatidos.push({ pagamento: pg, motivo: "Sem decisão que reconheça a identidade entre a vantagem e o valor recuperado pela União pelo mesmo objeto." });

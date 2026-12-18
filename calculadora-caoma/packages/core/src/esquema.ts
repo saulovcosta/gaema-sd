@@ -623,6 +623,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
     numerosOuNulo(pg, ["valor"]);
     pg.tipo = escolher(pg.tipo, ["restituicao", "cfem"] as const, "restituicao");
     pg.identidadeReconhecida = pg.identidadeReconhecida === true;
+    pg.situacao = escolher(pg.situacao, ["recolhido", "titulo_nao_cumprido"] as const, "recolhido");
   }
   c.agregacao.regra = (c.agregacao.regra as string) === "soma" ? "pesos" : escolher(c.agregacao.regra, ["maior_por_componente", "pesos"] as const, "maior_por_componente");
   c.compensacao.forma = escolher(c.compensacao.forma, ["especie", "dinheiro"] as const, "especie");

@@ -295,7 +295,7 @@ export interface ItemDocumento {
 export function BlocoDmcNaAcao(p: { dmc: DmcNasContas; juros: Parametro | null; evento: string | null; secao: string }): ReactNode {
   const a = dmcNaAcao(p.dmc, p.juros, p.evento, p.secao);
   return (
-    <section className="razao" aria-label="Se não houver acordo" data-campo="dmc-acao-ficha">
+    <section className="razao" aria-label="Dano moral coletivo na ação civil pública" data-campo="dmc-acao-ficha">
       <h2>Se não houver acordo: dano moral coletivo na ação civil pública</h2>
       {a ? (
         <>

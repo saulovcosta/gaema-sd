@@ -31,6 +31,7 @@ import {
   gerarClausulas,
   gerarFicha,
   gerarMemoria,
+  gerarResumoReuniao,
   marcoCarbonoVazio,
   precoMinimoDaTabela,
   type Caso,
@@ -56,12 +57,12 @@ const ATIVA = (areaLesadaHa: number, areaReceptoraHa: number): RestauracaoAtiva 
 
 /** Só identificam o arquivo; não são entradas do cálculo. */
 /** compensacao.contabilidade: desde a versão 1.4.0 decorre da proteção permanente, sem escolha na tela. */
-const SEM_EFEITO_ESPERADO = new Set(["atualizacao.limites.fimPtax", "orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade"]);
+const SEM_EFEITO_ESPERADO = new Set(["atualizacao.limites.fimPtax", "pacote.marcosCobertura.id", "atualizacao.jurosDmcAcao.tabela.id", "atualizacao.jurosDmcAcao.tabela.versao", "atualizacao.jurosDmcAcao.tabela.item", "orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade"]);
 
 function saida(caso: Caso): string {
   const c = caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso;
   const calc = calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) });
-  return JSON.stringify([calc, calcularExtrasDesmatamento(c, calc), gerarMemoria(c, calc, META), gerarFicha(c, calc, META), gerarClausulas(c, calc, META)]);
+  return JSON.stringify([calc, calcularExtrasDesmatamento(c, calc), gerarMemoria(c, calc, META), gerarFicha(c, calc, META), gerarClausulas(c, calc, META), gerarResumoReuniao(c, calc, META)]);
 }
 
 function folhas(o: unknown, pre: string[] = [], out: string[][] = []): string[][] {
@@ -81,7 +82,7 @@ function por(o: unknown, c: string[], v: unknown): void {
   pai[c[c.length - 1] as string] = v;
 }
 
-const OPCOES = ["conducao", "semeadura", "plantio", "savanica", "florestal", "reserva_legal", "app", "servidao_averbada", "nenhum", "permanente", "trinta_anos", "desconto", "simples", "especie", "dinheiro", "materia_seca", "carbono", "supressao", "incendio", "acordo", "ajuizamento", "trajetoria", "resultado", "triagem", "completo", "cerrado_denso", "cerradao"];
+const OPCOES = ["titulo_nao_cumprido", "recolhido", "mensal", "trimestral", "safra", "laudo", "vistoria", "ficha_remota", "conducao", "semeadura", "plantio", "savanica", "florestal", "reserva_legal", "app", "servidao_averbada", "nenhum", "permanente", "trinta_anos", "desconto", "simples", "especie", "dinheiro", "materia_seca", "carbono", "supressao", "incendio", "acordo", "ajuizamento", "trajetoria", "resultado", "triagem", "completo", "cerrado_denso", "cerradao"];
 
 function alternativas(v: unknown): unknown[] {
   if (typeof v === "number") return [v * 1.1 + 0.01, v * 0.9, v + 1];
@@ -105,6 +106,9 @@ function situacoes(): { nome: string; caso: Caso }[] {
     valorArbitrado: 50000,
     dataBase: "2026-12-10",
   });
+  // 1.5.4: calendário de pagamento e respostas em bloco, para que cada campo chegue ao resumo ou à memória.
+  moral.pacote.parcelamento = { parcelas: 3, primeiroVencimento: "2027-01-10", periodicidade: "anual" };
+  moral.rito.emBloco = { aplicado: true, fonte: "laudo", evidencia: "laudo hipotético" };
 
   const marco = exemploSupressao91();
   const m = marcoCarbonoVazio("m1");
@@ -416,7 +420,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
     rejeitos: { resposta: "nao", evidencia: "vistoria" },
     contaminacao: { resposta: "nao", evidencia: "vistoria" },
   };
-  completo.proveito.pagamentosFederais = [{ id: "p1", tipo: "restituicao", objeto: "mesma lavra", periodo: "2024-2026", quantidade: "1.000 m³", valor: 5000, documento: "acordo", identidadeReconhecida: true, decisao: "decisão" }];
+  completo.proveito.pagamentosFederais = [{ id: "p1", tipo: "restituicao", objeto: "mesma lavra", periodo: "2024-2026", quantidade: "1.000 m³", valor: 5000, documento: "acordo", identidadeReconhecida: true, decisao: "decisão", situacao: "recolhido" }];
   completo.clima.contaCarbono = { fixacaoPrevistaTCO2: 100, protecaoPermanente: { resposta: "sim", evidencia: "servidão" }, declaracaoNaoDuplaImputacao: true, metodo: "inventário" };
   completo.danoMoral = { ...completo.danoMoral, contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
   completo.atribuicao = { grandePorte: { resposta: "nao", evidencia: "licenciador" }, supressaoAppHa: 0, supressaoSemAutorizacaoHa: 2, grandeEscala: { resposta: "sim", evidencia: "relatório" }, anuenciaPromotorNatural: { resposta: "sim", evidencia: "despacho" }, descricao: { extensaoDireta: "2 ha", extensaoIndireta: "5 ha", volume: "30.000 m³", frentes: "1", magnitude: "média" } };

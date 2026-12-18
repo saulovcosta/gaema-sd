@@ -73,10 +73,10 @@ try {
     const erros = [];
     page.on("pageerror", (e) => erros.push(String(e)));
     await abrirIncendio(page);
-    const word = await baixou(page, "Baixar em Word (DOCX)");
+    const word = await baixou(page, "Memória de cálculo em Word");
     conferir("fora do Claude: Word gera arquivo", !!word && word.suggestedFilename().endsWith(".docx"), word?.suggestedFilename());
     if (word) await word.saveAs(join(saida, "fora-" + word.suggestedFilename()));
-    const pdf = await baixou(page, "Baixar em PDF");
+    const pdf = await baixou(page, "Memória de cálculo em PDF");
     conferir("fora do Claude: PDF gera arquivo", !!pdf && pdf.suggestedFilename().endsWith(".pdf"), pdf?.suggestedFilename());
     if (pdf) {
       const caminho = join(saida, "fora-" + pdf.suggestedFilename());
@@ -144,7 +144,7 @@ try {
     let downloads = 0;
     page.on("download", () => (downloads += 1));
     await abrirIncendio(page);
-    await page.getByRole("button", { name: "Baixar em Word (DOCX)" }).click();
+    await page.getByRole("button", { name: "Memória de cálculo em Word" }).click();
     const estado = page.locator(".documentos .estado");
     await estado.filter({ hasText: recusa ? /não foi salvo/ : /baixado/ }).waitFor({ timeout: 30000 });
     await page.waitForTimeout(1000);

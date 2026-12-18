@@ -374,19 +374,19 @@ export function calcularPacote(
     return numero(id, rotulo, p.v, "R$", comDmc ? `Parcelas pagas em dinheiro, ${com}` : "Parcelas pagas em dinheiro, antes do dano moral coletivo", `${p.conta} = ${reais(p.v)}`, [], S.desembolsos);
   };
   const temClima = !!climaReais;
-  const desembolso = mkDes("pacote.desembolso", `Desembolso em dinheiro ${com} (${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"})`, !climaEmEspecie && temClima);
-  const desembolsoClimaDinheiro = temClima ? mkDes("pacote.desembolsoClima", `Desembolso em dinheiro ${com} (clima em dinheiro)`, true) : null;
+  const desembolso = mkDes("pacote.desembolso", `Desembolso em dinheiro ${com}, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`, !climaEmEspecie && temClima);
+  const desembolsoClimaDinheiro = temClima ? mkDes("pacote.desembolsoClima", `Desembolso em dinheiro ${com}, clima em dinheiro`, true) : null;
   const mkEsf = (id: string, d: Numero | null, rotulo: string): Numero | null =>
     d && fazer !== null ? numero(id, rotulo, fazer + d.valor, "R$", "obrigações de fazer + desembolso", `${reais(fazer)} + ${reais(d.valor)} = ${reais(fazer + d.valor)}`, [], S.desembolsos) : null;
-  const esforco = mkEsf("pacote.esforco", desembolso, `Esforço total (executar + pagar) ${com} (${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"})`);
-  const esforcoClimaDinheiro = mkEsf("pacote.esforcoClima", desembolsoClimaDinheiro, `Esforço total (executar + pagar) ${com} (clima em dinheiro)`);
-  const desembolsoAntes = mkDes("pacote.desembolsoAntesDmc", `Desembolso em dinheiro antes do dano moral coletivo (${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"})`, !climaEmEspecie && temClima, false);
-  const desembolsoClimaAntes = temClima ? mkDes("pacote.desembolsoClimaAntesDmc", "Desembolso em dinheiro antes do dano moral coletivo (clima em dinheiro)", true, false) : null;
+  const esforco = mkEsf("pacote.esforco", desembolso, `Esforço total ${com}, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`);
+  const esforcoClimaDinheiro = mkEsf("pacote.esforcoClima", desembolsoClimaDinheiro, `Esforço total ${com}, clima em dinheiro`);
+  const desembolsoAntes = mkDes("pacote.desembolsoAntesDmc", `Desembolso em dinheiro antes do dano moral coletivo, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`, !climaEmEspecie && temClima, false);
+  const desembolsoClimaAntes = temClima ? mkDes("pacote.desembolsoClimaAntesDmc", "Desembolso em dinheiro antes do dano moral coletivo, clima em dinheiro", true, false) : null;
   const antesDmc = {
     desembolso: desembolsoAntes,
-    esforco: mkEsf("pacote.esforcoAntesDmc", desembolsoAntes, `Subtotal antes do dano moral coletivo (${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"})`),
+    esforco: mkEsf("pacote.esforcoAntesDmc", desembolsoAntes, `Subtotal antes do dano moral coletivo, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`),
     desembolsoClimaDinheiro: desembolsoClimaAntes,
-    esforcoClimaDinheiro: mkEsf("pacote.esforcoClimaAntesDmc", desembolsoClimaAntes, "Subtotal antes do dano moral coletivo (clima em dinheiro)"),
+    esforcoClimaDinheiro: mkEsf("pacote.esforcoClimaAntesDmc", desembolsoClimaAntes, "Subtotal antes do dano moral coletivo, clima em dinheiro"),
     doisDesembolsos:
       comp !== null && climaReais
         ? {
@@ -410,7 +410,7 @@ export function calcularPacote(
   const cenarioR = (emDinheiro: boolean) => (emDinheiro ? "clima em dinheiro" : "clima em espécie");
   const mkR = (id: string, nome: "R1" | "R2", d: Numero | null, emDinheiro: boolean): Numero | null =>
     d && valorTerraArea
-      ? numero(id, `${nome}, ${cenarioR(emDinheiro)} (${nome === "R1" ? "desembolso em dinheiro" : "esforço total"} ${com} ÷ Valor da Terra Nua da área)`, d.valor / valorTerraArea.valor, "razão", `${nome === "R1" ? "desembolso" : "esforço total"} ÷ VTN da área`, `${reais(d.valor)} ÷ ${reais(valorTerraArea.valor)} = ${num(d.valor / valorTerraArea.valor, 2)}`, [], S.r1, nome === "R2" ? "Informativo." : undefined)
+      ? numero(id, `${nome}, ${cenarioR(emDinheiro)}: ${nome === "R1" ? "desembolso em dinheiro" : "esforço total"} ${com} ÷ Valor da Terra Nua da área`, d.valor / valorTerraArea.valor, "razão", `${nome === "R1" ? "desembolso" : "esforço total"} ÷ VTN da área`, `${reais(d.valor)} ÷ ${reais(valorTerraArea.valor)} = ${num(d.valor / valorTerraArea.valor, 2)}`, [], S.r1, nome === "R2" ? "Informativo." : undefined)
       : null;
   const r1 = mkR("pacote.r1", "R1", desembolso, !climaEmEspecie);
   const r1ClimaDinheiro = climaEmEspecie ? mkR("pacote.r1Clima", "R1", desembolsoClimaDinheiro, true) : null;

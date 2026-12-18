@@ -20,13 +20,12 @@ import {
 import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gravarCaso, lerCaso, prepararSalvamento, nomeDoCaso } from "./armazenamento";
 import { Inicio } from "./inicio";
-import { PASSOS_INCENDIO } from "./incendio-ui";
 import { ModuloDoCaso } from "./selos";
 import { Ligacao } from "./ligacao";
-import { PASSOS_MINERACAO } from "./mineracao-ui";
+import { META_INCENDIO, META_MINERACAO } from "./passos-modulos";
 import { Palavras } from "./palavras";
 import { Sobre } from "./sobre";
 import { assinarRota, avancar, irPara, lerRotaBruta, NO_ARTEFATO, podeAvancar, podeVoltar, voltar } from "./rota";
@@ -118,6 +117,27 @@ const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
   rotuloModo: (c) => (c.modo === "triagem" ? "Modo simples" : "Modo completo"),
 };
 
+// 1.5.4, item G.2: as telas de incêndio e de mineração carregam só quando um caso desses módulos é aberto.
+const TelaIncendio = lazy(() => import("./incendio-ui"));
+const TelaMineracao = lazy(() => import("./mineracao-ui"));
+const CARREGANDO = <p className="ajuda">Carregando o passo.</p>;
+const PASSOS_INCENDIO: Passo<CasoIncendio, ReturnType<typeof calcularIncendio>>[] = META_INCENDIO.map((m) => ({
+  ...m,
+  Tela: (p) => (
+    <Suspense fallback={CARREGANDO}>
+      <TelaIncendio id={m.id} caso={p.caso} calc={p.calc} mudar={p.mudar} casoId={p.casoId} />
+    </Suspense>
+  ),
+}));
+const PASSOS_MINERACAO: Passo<CasoMineracao, ReturnType<typeof calcularMineracao>>[] = META_MINERACAO.map((m) => ({
+  ...m,
+  Tela: (p) => (
+    <Suspense fallback={CARREGANDO}>
+      <TelaMineracao id={m.id} caso={p.caso} calc={p.calc} mudar={p.mudar} casoId={p.casoId} />
+    </Suspense>
+  ),
+}));
+
 const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>> = {
   modulo: "incendio",
   passos: PASSOS_INCENDIO,
@@ -179,9 +199,13 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
   const calcInicial = useMemo(() => config.calcular(caso), [caso, config]);
   const expresso = config.expresso && config.expresso.ativo(caso, calcInicial) ? config.expresso : null;
   const passoExpresso = config.expresso?.passos.find((p) => p.id === passo) ?? null;
-  const definicao = passoExpresso ?? todos.find((p) => p.id === passo) ?? (expresso ? expresso.passos[0]! : todos[0]!);
-  const noExpresso = expresso !== null && expresso.passos.includes(definicao);
-  const passos = noExpresso ? expresso.passos : todos;
+  // Sem passo na rota, vale a primeira etapa do rito expresso se o caso abriu nele (não muda com a resposta seguinte).
+  const abriuNoExpresso = useRef<boolean | null>(null);
+  if (abriuNoExpresso.current === null) abriuNoExpresso.current = expresso !== null;
+  const definicao = passoExpresso ?? todos.find((p) => p.id === passo) ?? (abriuNoExpresso.current && config.expresso ? config.expresso.passos[0]! : todos[0]!);
+  // Quem está numa etapa do rito expresso fica nela mesmo que uma resposta tire o caso da faixa 1: só o menu muda.
+  const noExpresso = passoExpresso !== null || (expresso !== null && expresso.passos.includes(definicao));
+  const passos = noExpresso && config.expresso ? config.expresso.passos : todos;
 
   useEffect(() => {
     const t = setTimeout(() => void gravarCaso(caso).then(() => setGravado("Alterações guardadas neste aparelho.")), 400);

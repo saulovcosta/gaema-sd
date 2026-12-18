@@ -287,8 +287,8 @@ export function avisoDeMargem(codigo: string): boolean {
  * seção 5.9 orienta o arbitramento e fica na ficha interna (NT 026/2026, seção 8.1 e Quadro A13).
  */
 export function dmcNaMemoria(dm: { valorArbitrado: number | null; dataBase: string | null; contribuicaoCausal: string; situacaoSocioeconomica: string; extensaoPerenidade: string; gravidadeCulpa: string; proveitoObtido: string; afastamento?: { afastar: boolean } }, afastadoFundamento?: string): string {
-  if (afastadoFundamento) return `afastado com decisão motivada: ${afastadoFundamento}; entra nos totais com R$ 0`;
-  if (dm.valorArbitrado === null) return "pendente de arbitramento pelo órgão de execução, com motivação; a referência da seção 5.9 orienta o arbitramento e consta da ficha interna";
+  if (afastadoFundamento) return `afastado com decisão motivada: ${afastadoFundamento}. Entra nos totais com R$ 0`;
+  if (dm.valorArbitrado === null) return "pendente de arbitramento pelo órgão de execução, com motivação. A referência da seção 5.9 orienta o arbitramento e consta da ficha interna";
   const m = [dm.contribuicaoCausal, dm.situacaoSocioeconomica, dm.extensaoPerenidade, dm.gravidadeCulpa, dm.proveitoObtido].map((x) => x.trim()).filter(Boolean);
   return `valor arbitrado: ${reais(dm.valorArbitrado)}${dm.dataBase ? ` (data-base ${dataBR(dm.dataBase)})` : ""}; motivação: ${m.length ? m.join("; ") : "a registrar"}`;
 }
@@ -842,7 +842,7 @@ export const QUADRO_A13: string[][] = [
   ["Forma de cumprir", "Recuperar, compensar em espécie ou pagar; parcela climática em espécie, por projeto em área com servidão averbada", "A medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)", "5.1 e 8.1"],
   ["Fator de compensação", "Convenção com desconto de 3% ao ano, que reduz a área de projeto", "Só com proteção permanente da área compensatória; sem ela, a regra simples", "5.5"],
   ["Isolamento e velocidade", "Linha do Quadro A12 conforme o isolamento comprovado e a recuperação pactuada", "Saldo garantido até a coluna pactuada, revisto nos marcos", "8.2"],
-  ["Atualização e juros", "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe", "Proveito e saldo pago em dinheiro atualizados desde o evento; dano moral coletivo só desde o arbitramento", "3.5 e 5.9"],
+  ["Atualização e juros", "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe", "Proveito e saldo pago em dinheiro atualizados desde o evento; no compromisso, dano moral coletivo corrigido só desde o arbitramento; na ação, também juros desde o evento", "3.5 e 5.9"],
   ["Prazo e pagamento", "Entrada, parcelamento e sazonalidade", "Caixa documentado, quando alegada incapacidade de pagamento", "7.2"],
   ["Excedente", "Conversão do desembolso acima do limite de viabilidade em restauração adicional, por decisão motivada para cada parcela", "Começa pela parcela do dano moral coletivo; o proveito provado não se converte", "7.2"],
   ["Dano moral coletivo", "Fator Fi de 0,85 a 1,25, descontos de conduta de até 0,25 e redução motivada de até 0,15; afastamento motivado se o compromissário provar baixo impacto ou menor lesividade", "Piso de metade da referência; componente provisório não confirmado torna-se exigível; sem redução motivada nem afastamento na faixa 3; sem afastamento com fim econômico ou em bioma do art. 225, § 4º, da Constituição", "5.8 e 5.9"],

@@ -364,7 +364,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     valor: afast.estado === "afastado" ? null : dm.valorArbitrado !== null ? numero("dmc", "Dano moral coletivo arbitrado", dm.valorArbitrado, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado), [], S.dmc) : null,
     fisico: [],
     natureza: "dinheiro",
-    motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dm.valorArbitrado !== null ? "Arbitrado com motivação própria. Entra no desembolso e no R1." : "A arbitrar, com motivação. Até o arbitramento, a ficha simula os totais com a referência da seção 5.9.",
+    motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dm.valorArbitrado !== null ? "Arbitrado com motivação própria. Entra no desembolso." : "A arbitrar, com motivação. Até o arbitramento, a ficha simula os totais com a referência da seção 5.9.",
     diligencia: afast.estado === "afastado" || dm.valorArbitrado !== null ? "" : "Arbitrar pelos critérios do REsp 2.200.069/MT.",
     secao: S.dmc,
   });

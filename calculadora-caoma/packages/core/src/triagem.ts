@@ -196,7 +196,12 @@ export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Cas
   const ref = c.danoMoral.referencia;
   if (ref.fv === null) ref.fv = 1;
   if (ref.fi === null) ref.fi = 1;
-  if (ref.classes.length === 0 && c.area.hectares !== null) {
+  // Classes montadas pela calculadora (ids "fora", "rl" e "app") refazem-se enquanto incompletas ou com outra área:
+  // o caso novo informa as áreas antes do uso e da vegetação (rito expresso, versão 1.5.4).
+  const automaticas = ref.classes.length > 0 && ref.classes.every((k) => ["fora", "rl", "app"].includes(k.id));
+  const somaClasses = ref.classes.reduce((t, k) => t + (k.areaHa ?? 0), 0);
+  const refazer = automaticas && (ref.classes.some((k) => k.fg === null || k.ff === null) || (c.area.hectares !== null && Math.abs(somaClasses - c.area.hectares) > 1e-6));
+  if ((ref.classes.length === 0 || refazer) && c.area.hectares !== null) {
     const fg = c.pacote?.usoAtual === "pastagem" || c.pacote?.usoAtual === "lavoura" ? 1 : null;
     const ff = c.fitofisionomia.formacao === "savanica" ? 1 : c.fitofisionomia.formacao === "florestal" ? 1.5 : null;
     const app = c.rito.areaAppHa ?? 0;

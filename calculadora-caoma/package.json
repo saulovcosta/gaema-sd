@@ -19,7 +19,8 @@
     "e2e": "node apps/web/e2e/fluxo.mjs",
     "verificar": "npm run typecheck && npm test && npm run build && npm run e2e && npm run build:artefato && npm run e2e:artefato",
     "e2e:artefato": "node apps/web/e2e/artefato.mjs",
-    "atualizar-series": "node scripts/atualizar-series-mensal.mjs"
+    "atualizar-series": "node scripts/atualizar-series-mensal.mjs",
+    "e2e:cliques": "node apps/web/e2e/cliques.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.0",

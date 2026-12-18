@@ -50,17 +50,8 @@ const TECNICAS_INCENDIO = [
   "plantio",
 ];
 
-export const NOMES_PASSOS_INCENDIO: Record<string, string> = {
-  evento: "Onde e quando queimou",
-  nexo: "Quem deu causa",
-  estratos: "Quanto se perdeu",
-  recuperar: "Recuperar e compensar",
-  clima: "Clima",
-  combate: "Combate e proveito",
-  dano_moral: "Dano moral coletivo",
-  rito: "Rito e atribuição",
-  resultado: "Resultado",
-};
+import { NOMES_PASSOS_INCENDIO } from "./passos-modulos";
+export { NOMES_PASSOS_INCENDIO };
 
 function Avisos({ calc, passo, casoId }: { calc: CalculoIncendio; passo: string; casoId: string }): ReactNode {
   return <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === passo)} casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />;
@@ -617,16 +608,12 @@ export interface PassoIncendio {
   Tela: (p: PropsIncendio) => ReactNode;
 }
 
-export const PASSOS_INCENDIO: PassoIncendio[] = [
-  { id: "evento", curto: NOMES_PASSOS_INCENDIO.evento!, pergunta: "Onde e quanto queimou?", explicacao: "Fixe a data do fogo e a do acordo, e diga se a queima atingiu vegetação nativa.", Tela: Evento },
-  { id: "nexo", curto: NOMES_PASSOS_INCENDIO.nexo!, pergunta: "Quem deu causa?", explicacao: "Mostre, com prova técnica, de onde partiu o fogo e quem devia agir.", Tela: Nexo },
-  { id: "estratos", curto: NOMES_PASSOS_INCENDIO.estratos!, pergunta: "Quanto se perdeu e por quanto tempo?", explicacao: "Separe a área por estrato e informe d, tₑ, T e r de cada um.", Tela: Estratos },
-  { id: "recuperar", curto: NOMES_PASSOS_INCENDIO.recuperar!, pergunta: "Como recuperar e compensar esse tempo?", explicacao: "Indique a técnica de recuperação e o projeto que compensa a perda.", Tela: Recuperar },
-  { id: "clima", curto: NOMES_PASSOS_INCENDIO.clima!, pergunta: "E o clima?", explicacao: "Área, vezes material combustível, vezes a fração queimada, vezes o gás liberado.", Tela: Clima },
-  { id: "combate", curto: NOMES_PASSOS_INCENDIO.combate!, pergunta: "Quem pagou o combate? Houve lucro com o fogo?", explicacao: "Some os custos comprovados e o proveito provado.", Tela: Combate },
-  { id: "dano_moral", curto: NOMES_PASSOS_INCENDIO.dano_moral!, pergunta: "Há dano moral coletivo?", explicacao: "Arbitre com os critérios do STJ, explicando cada um.", Tela: DanoMoral },
-  { id: "rito", curto: NOMES_PASSOS_INCENDIO.rito!, pergunta: "Qual o rito e quem atua?", explicacao: "A faixa do rito e a atribuição sugerida aparecem separadas, cada uma com a regra e a fonte.", Tela: Rito },
-  { id: "resultado", curto: "Resultado", pergunta: "Resultado", explicacao: "Formas de cumprir lado a lado, parcelas com estado e documentos.", Tela: Resultado },
-];
+const TELAS: Record<string, (p: PropsIncendio) => ReactNode> = { evento: Evento, nexo: Nexo, estratos: Estratos, recuperar: Recuperar, clima: Clima, combate: Combate, dano_moral: DanoMoral, rito: Rito, resultado: Resultado };
+
+/** Tela de um passo, carregada sob demanda pelo App (versão 1.5.4, item G.2). */
+export default function TelaDoPasso(p: PropsIncendio & { id: string }): ReactNode {
+  const T = TELAS[p.id];
+  return T ? <T {...p} /> : null;
+}
 
 export { reais };

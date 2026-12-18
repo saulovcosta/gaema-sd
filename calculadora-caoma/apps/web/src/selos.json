@@ -344,6 +344,18 @@
    "só registra",
    ""
   ],
+  "rito.emBloco.aplicado": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "rito.emBloco.evidencia": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "rito.emBloco.fonte": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "rito.fogoAssociado": [
    "condiciona parcela",
    "atribuição"
@@ -580,6 +592,42 @@
    "sem efeito nos exemplos",
    ""
   ],
+  "pacote.marcosCobertura.data": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.marcosCobertura.id": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.marcosCobertura.indicador": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.marcosCobertura.limiar": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.marcosCobertura.metodo": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.marcosCobertura.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.parcelamento.parcelas": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.parcelamento.periodicidade": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "pacote.parcelamento.primeiroVencimento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "danoMoral.afastamento.afastar": [
    "condiciona parcela",
    "avisos"
@@ -613,7 +661,7 @@
    ""
   ],
   "danoMoral.dataBase": [
-   "sem efeito nos exemplos",
+   "entra na conta",
    ""
   ],
   "danoMoral.extensaoPerenidade": [
@@ -1023,7 +1071,7 @@
    ""
   ],
   "danoMoral.dataBase": [
-   "sem efeito nos exemplos",
+   "entra na conta",
    ""
   ],
   "danoMoral.extensaoPerenidade": [
@@ -1577,7 +1625,7 @@
    ""
   ],
   "danoMoral.dataBase": [
-   "sem efeito nos exemplos",
+   "entra na conta",
    ""
   ],
   "danoMoral.extensaoPerenidade": [
