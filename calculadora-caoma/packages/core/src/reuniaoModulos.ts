@@ -252,11 +252,11 @@ export function blocosPaginaDeRostoModulo(caso: CasoModulo, c: CalcModulo): Bloc
 
 /**
  * Frase da ficha nos módulos (versão 1.5.7). A primeira parte vem das NT 027 e 028 (seção 2.3 e 2.4, "Limites da
- * negociação"); a juntada com a motivação e o controle do Conselho Superior seguem a regra do módulo de desmatamento (NT 026/2026, seção 8.1), sem citá-la no documento do módulo.
+ * negociação"), inclusive a juntada depois do acordo e o controle do Conselho Superior (frase incluída nas duas notas em 19/12/2026).
  */
 export function fraseFichaModulo(caso: CasoModulo): string {
   const sec = caso.modulo === "incendio" ? "NT 027/2026, seção 2.3" : "NT 028/2026, seção 2.4";
-  return `Documento de trabalho do órgão de execução, preparatório da decisão, com as margens de negociação. Fica fora dos autos até a celebração do compromisso (${sec}). Celebrado o compromisso, a ficha da versão do cálculo usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público, como no módulo de desmatamento desta calculadora.`;
+  return `Documento de trabalho do órgão de execução, preparatório da decisão, com as margens de negociação. Fica fora dos autos até a celebração do compromisso (${sec}). Celebrado o compromisso, a ficha da versão do cálculo usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público (${sec}).`;
 }
 
 /** Ficha interna do incêndio e da mineração: formas lado a lado, ação civil pública, calendário e alternativa escolhida. */

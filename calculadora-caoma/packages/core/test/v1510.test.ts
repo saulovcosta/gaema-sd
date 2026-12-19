@@ -10,6 +10,8 @@ import {
   aplicarReferenciasMineracao,
   calcularIncendio,
   calcularMineracao,
+  exemploIncendioNT027,
+  exemploMineracaoNT028,
   gerarFichaModulo,
   gerarMemoriaIncendio,
   gerarMemoriaMineracao,
@@ -37,11 +39,35 @@ function mineracao() {
   m.datas.inicioLavra = "2024-03-01";
   return aplicarReferenciasMineracao(m, T);
 }
-/** Frase da ficha com a juntada depois do acordo (NT 026, seção 8.1): fica até decisão do usuário, porque as NT 027 e 028 não trazem essa regra. */
-const FICHA_PENDENTE = "como no módulo de desmatamento desta calculadora";
-const todos = (docs: { blocos: unknown }[]) => JSON.stringify(docs.map((d) => d.blocos)).split(FICHA_PENDENTE).join("");
+const todos = (docs: { blocos: unknown }[]) => JSON.stringify(docs.map((d) => d.blocos));
 
 describe("1.5.10: cada módulo cita a própria nota", () => {
+  it("ficha: a juntada depois do acordo cita a nota do módulo (NT 027, seção 2.3; NT 028, seção 2.4), item resolvido", () => {
+    const c = incendio40();
+    const f = JSON.stringify(gerarFichaModulo(c, calcularIncendio(c), META).blocos);
+    expect(f).toContain("acompanha os autos no controle do Conselho Superior do Ministério Público (NT 027/2026, seção 2.3).");
+    const m = mineracao();
+    const fm = JSON.stringify(gerarFichaModulo(m, calcularMineracao(m), META).blocos);
+    expect(fm).toContain("acompanha os autos no controle do Conselho Superior do Ministério Público (NT 028/2026, seção 2.4).");
+  });
+
+  it("varredura: nenhum documento do incêndio ou da mineração cita a NT 026/2026 nem o módulo de desmatamento (exemplos das NT, casos de faixa 1, sem respostas e com intervalos)", () => {
+    const incs = [aplicarReferenciasIncendio(exemploIncendioNT027(), T), incendio40(), aplicarReferenciasIncendio(incendio158({ semRespostas: true }), T), aplicarReferenciasIncendio(incendio158({ sobreposto: true }), T)];
+    const mins = [aplicarReferenciasMineracao(exemploMineracaoNT028(), T), mineracao(), aplicarReferenciasMineracao(mineracao158(), T), aplicarReferenciasMineracao(mineracao158({ garimpo: true }), T)];
+    for (const c of incs) {
+      const r = calcularIncendio(c);
+      const t = todos([gerarMemoriaIncendio(c, r, META), gerarPropostaIncendio(c, r, META), gerarFichaModulo(c, r, META), gerarResumoReuniaoModulo(c, r, META), gerarQuesitos("incendio", c, META)]);
+      expect(t).not.toContain("NT 026/2026");
+      expect(t).not.toContain("módulo de desmatamento");
+    }
+    for (const m of mins) {
+      const r = calcularMineracao(m);
+      const t = todos([gerarMemoriaMineracao(m, r, META), gerarPropostaMineracao(m, r, META), gerarFichaModulo(m, r, META), gerarResumoReuniaoModulo(m, r, META), gerarQuesitos("mineracao", m, META)]);
+      expect(t).not.toContain("NT 026/2026");
+      expect(t).not.toContain("módulo de desmatamento");
+    }
+  });
+
   it("incêndio: nota do quadro cita a NT 027/2026, seção 3.5; nenhum documento cita a NT 026 nem o módulo de desmatamento", () => {
     const c = incendio40();
     const r = calcularIncendio(c);

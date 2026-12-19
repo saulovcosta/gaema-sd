@@ -15,15 +15,17 @@ Calculadora CAOMA de Dano Ambiental. Protótipo funcional verificado por testes 
 1. Quadro "Rito técnico (faixa)": ", sujeita a revisão: há dado não apurado que pode mudá-la", no lugar de " provisória: [...]".
 2. Proposta do incêndio: com a resposta "não" sobre mortandade de fauna, a lista "O que fica fora da conta" traz "Mortandade de fauna silvestre: sem indício, fora da conta e sem quitação.", como o combate e o proveito. A fauna continua sem parcela no cálculo, e nenhum total muda.
 
-## Ponto que depende do usuário
-A ficha interna do incêndio e da mineração termina com: "Celebrado o compromisso, a ficha da versão do cálculo usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público, como no módulo de desmatamento desta calculadora." As NT 027 e 028 não trazem essa regra: dizem só que as margens ficam na ficha até a celebração (Lei nº 12.527/2011, art. 7º, § 3º). A regra da juntada e do controle do Conselho Superior está só na NT 026, seção 8.1. A frase ficou como estava, e o teste da 1.5.10 a registra como pendente.
+### C. Juntada da ficha depois do acordo, pela nota de cada módulo
+Por decisão do usuário, as NT 027 (seção 2.3) e 028 (seção 2.4), anexadas em 19/12/2026, trazem nos "Limites da negociação", logo depois da frase sobre as margens na ficha até a celebração (Lei nº 12.527/2011, art. 7º, § 3º), a frase da NT 026: "Celebrado o compromisso, a ficha da versão do cálculo usada na decisão, com a motivação da alternativa escolhida, junta-se ao procedimento e acompanha os autos no controle do Conselho Superior do Ministério Público." A frase e a numeração foram conferidas por programa nas duas notas. Na ficha interna do incêndio e da mineração, "como no módulo de desmatamento desta calculadora" deu lugar a "(NT 027/2026, seção 2.3)" e "(NT 028/2026, seção 2.4)". Comparadas frase a frase com as notas da véspera, as duas notas novas mudam só nessa frase.
 
 ## Impacto nos números
 Nenhum. Exemplos das NTs sem mudança (incêndio R$ 7.708 e R$ 12.208; mineração R$ 72.152 e R$ 192.152; 9.1 com R$ 37.500, R$ 59.720 e R$ 77.870); incêndio de 40 ha com R$ 2.247,28 a 5,1404%; mineração com lavra desde 01/03/2024 com R$ 395,66 a 12,1929%. Esquemas sem mudança.
 
 ## Verificações
-- UNITÁRIO: `npx vitest run` → 698 aprovados (inclui `packages/core/test/v1510.test.ts`, que confere as citações, os números, a regra do Sobre, a fauna na proposta e a ausência de "NT 026/2026" e de "módulo de desmatamento" nos documentos do incêndio e da mineração, salvo a frase pendente da ficha); pytest da raiz → 593 aprovados, 1 pulado.
+- UNITÁRIO: `npx vitest run` → 700 aprovados (inclui `packages/core/test/v1510.test.ts`, que confere as citações, os números, a regra do Sobre, a fauna na proposta e a ausência de "NT 026/2026" e de "módulo de desmatamento" nos documentos do incêndio e da mineração, sem exceção, nos exemplos das notas e em seis casos de faixa 1); pytest da raiz → 593 aprovados, 1 pulado.
 - NAVEGADOR AUTOMATIZADO: `npm run e2e` → 123 de 123; `npm run e2e:cliques` → 40 de 40; `npm run e2e:artefato` aprovado.
+- NAVEGADOR AUTOMATIZADO, comparação com a 1.5.9 no ar (1797640401-3ddf, recompilada do commit bdb832f, com os 17 arquivos iguais por hash aos do servidor): cinco casos abertos nas duas versões, com os mesmos números (incêndio de 40 ha, R$ 2.247,28 a 5,1404%; incêndio com intervalos, R$ 4.629,51 a 10,3355%; mineração com lavra desde 01/03/2024, R$ 395,66 a 12,1929%; mineração com lavra desde 10/05/2023, R$ 509,87 a 14,5862%; 9.1 com compensação em dinheiro, R$ 2.111,11 a 13,2882%). As memórias diferem só nas citações trocadas e no número da versão.
+- Caso de mineração dos testes: cava de 1,5 ha, toda com vegetação suprimida; início da lavra em 01/03/2024; acordo em 18/12/2026; d = 100%, T = 10 anos, r = 10%; reconformação em 1 ano; sem proveito; estoque de carbono de 30 tC/ha; compensação em espécie (a linha aparece na forma "Compensação e clima em dinheiro").
 - NÃO EXECUTADOS: Firefox, WebKit, uso dentro do Claude, celular real, leitor de tela.
 
 ## Publicação
