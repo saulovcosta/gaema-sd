@@ -29,4 +29,4 @@ Nenhum. Exemplos das NTs sem mudança (incêndio R$ 7.708 e R$ 12.208; mineraç�
 - NÃO EXECUTADOS: Firefox, WebKit, uso dentro do Claude, celular real, leitor de tela.
 
 ## Publicação
-Depende de autorização do usuário.
+Publicada em 19/12/2026, com autorização do usuário: artefato público na versão 1797722659-8505, 14 arquivos conferidos por hash. A 1.5.9 (1797640401-3ddf) fica no histórico.
