@@ -192,7 +192,7 @@ Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 0
 
 O termo inicial de correção e de juros se define por parcela. Valor já em moeda da data-base não se corrige de novo. A perda passada convertida em dinheiro recebe juros por parcela anual, a partir do ano em que ocorreu. A emissão climática conta juros do evento. O proveito conta juros da data em que se realizou. Parcelas futuras atualizam-se da data-base, com juros do vencimento ou da mora. A obrigação cumprida em espécie não recebe atualização. Na calculadora, a perda passada reparte-se pelos hectares-ano de cada ano, e os juros de cada parcela anual contam do meio do ano a que ela se refere. Na compensação paga em dinheiro, a regra alcança a fração do valor que corresponde à perda passada, na proporção dos hectares-ano compensados, com o dano residual convertido pela razão 20,25 ÷ 0,9. O restante segue sem juros até o vencimento.
 
-Leitura do CAOMA, não texto expresso da nota. Fonte: NT 026/2026, seções 3.5 e 5.5, na leitura que o CAOMA propõe para as Súmulas 43 e 54 do STJ.
+Leitura do CAOMA, não texto expresso da nota. Fonte: NT 026/2026, seções 3.5 e 5.5; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6; na leitura que o CAOMA propõe para as Súmulas 43 e 54 do STJ.
 
 ## Correção e juros do dano moral coletivo
 

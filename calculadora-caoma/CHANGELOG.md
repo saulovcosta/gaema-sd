@@ -2,6 +2,10 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.10 (2026-12-19)
+
+Cada módulo cita a própria nota para os juros da perda passada paga em dinheiro (NT 027, seção 3.5; NT 028, seção 3.6; NT 026, seção 5.5). Quadro do rito com "sujeita a revisão"; fauna sem indício em "O que fica fora da conta" na proposta do incêndio. Nenhum número muda. Detalhes em [`docs/Nota_de_versao_1.5.10.md`](docs/Nota_de_versao_1.5.10.md).
+
 ## 1.5.9 (2026-12-18)
 
 Código-fonte sincronizado com a 1.5.9 publicada pelo Cowork no pacote compilado. A fonte comum passa a valer para respostas já dadas, sem apagar fonte própria. A parte da compensação paga em dinheiro que corresponde à perda passada recebe juros por parcela anual, do meio de cada ano (NT 026/2026, seção 5.5, frase nova), nos três módulos. Exemplos das NTs sem mudança. Esquemas sem mudança. Detalhes em [`docs/Nota_de_versao_1.5.9.md`](docs/Nota_de_versao_1.5.9.md).

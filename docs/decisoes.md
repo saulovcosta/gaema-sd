@@ -493,6 +493,14 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-059 — Calculadora CAOMA, versão 1.5.10: cada módulo cita a própria nota (19/12/2026)
+
+- Proveniência: pedido de 19/12/2026, com as NT 027 e 028/2026 desta data, que passaram a trazer a regra dos juros por parcela anual da perda passada paga em dinheiro (NT 027, seção 3.5; NT 028, seção 3.6).
+- Nota do quadro de correção e juros e fonte da regra "Termos iniciais" com a seção da nota de cada módulo. A memória do incêndio deixa de mencionar o módulo de desmatamento na sobreposição e usa a frase da NT 027.
+- Quadro do rito com "sujeita a revisão"; fauna com resposta "não" em "O que fica fora da conta" na proposta do incêndio, sem parcela nova.
+- Pendente de decisão do usuário: frase da ficha do incêndio e da mineração sobre a juntada depois do acordo e o controle do Conselho Superior, regra que as NT 027 e 028 não trazem (só a NT 026, seção 8.1).
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
 ## DEC-058 — Calculadora CAOMA, versão 1.5.9: sincronização com a versão publicada e juros da perda passada (18/12/2026)
 
 - Proveniência: pedido de 18/12/2026 (noite), com o relato do Cowork sobre a 1.5.9 publicada no artefato (1797629574-8903) por edição do pacote compilado, e a NT 026/2026 anexada (versão 14), com frase nova na seção 5.5.

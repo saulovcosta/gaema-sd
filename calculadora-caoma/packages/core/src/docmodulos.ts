@@ -447,6 +447,8 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
   }
   const dinheiro = parcelas.filter((x) => x.natureza === "dinheiro" && x.id !== "dano_moral" && x.valor && x.valor.valor > 0).map((x) => `${x.nome}: ${reais(x.valor!.valor)}, em dinheiro.`);
   const semIndicio = parcelas.filter((x) => x.estado === "sem_indicio").map((x) => `${x.nome}: sem indício, fora da conta e sem quitação.`);
+  // 1.5.10: fauna com resposta "não" entra na lista, como o combate e o proveito sem indício (a fauna não vira parcela).
+  if (inc && (caso as CasoIncendio).mortandadeFauna.resposta === "nao") semIndicio.push("Mortandade de fauna silvestre: sem indício, fora da conta e sem quitação.");
   const abertas = parcelas.filter((x) => x.estado === "pendente_prova" || x.estado === "exige_pericia").filter((x) => x.id !== "recuperacao" || !custo("recuperacao")).map((x) => `${x.nome}: ${NOME_ESTADO[x.estado]}, sem quitação.${x.diligencia ? ` Diligência: ${x.diligencia}` : ""}`);
   const dm = parcelas.find((x) => x.id === "dano_moral");
   const dmc = dm?.estado === "quantificada" && dm.valor ? `Dano moral coletivo: ${reais(dm.valor.valor)}, arbitrado com motivação.` : dm?.estado === "nao_aplicavel" ? "Dano moral coletivo: afastado por decisão motivada." : "Dano moral coletivo: a arbitrar, com motivação.";

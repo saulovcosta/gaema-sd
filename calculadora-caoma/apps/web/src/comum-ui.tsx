@@ -107,7 +107,7 @@ export function BlocoRito({ rito }: { rito: ResultadoRito }): ReactNode {
       <h2 id="titulo-rito">Rito técnico (faixa)</h2>
       <p className="faixa-valor">
         <strong>{NOME_FAIXA[rito.faixa]}</strong>
-        {rito.definitiva ? null : <span className="provisoria"> provisória: há dado não apurado que pode mudá-la</span>}
+        {rito.definitiva ? null : <span className="provisoria">, sujeita a revisão: há dado não apurado que pode mudá-la</span>}
       </p>
       <p className="ajuda">
         A faixa indica a profundidade do diagnóstico e não altera a medida do dano. Regra aplicada: {rito.regra} Fonte: {rito.fonte}.

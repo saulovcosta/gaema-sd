@@ -324,6 +324,13 @@ export function composicaoDoDesembolso(n: Numero): string {
 }
 
 /** Linha do desembolso antes do dano moral coletivo, sem conta repetida (versão 1.5.5). */
+/** Seção da regra dos juros por parcela anual da perda passada, na nota do próprio módulo (NT 026, seção 5.5; NT 027, seção 3.5; NT 028, seção 3.6). */
+function secaoJurosPerdaPassada(secao: string): string {
+  if (/NT 027\/2026/.test(secao)) return "NT 027/2026, seção 3.5";
+  if (/NT 028\/2026/.test(secao)) return "NT 028/2026, seção 3.6";
+  return "NT 026/2026, seção 5.5";
+}
+
 export function desembolsoSemDmc(n: Numero, secao?: string): string {
   return `${reais(n.valor)} (${composicaoDoDesembolso(n)}${secao ? `; ${secao}` : ""}). O dano moral coletivo falta arbitrar.`;
 }
@@ -1127,7 +1134,7 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
   return [
     ...(ateQuando ? [{ tipo: "aviso" as const, texto: ateQuando }] : []),
     tabela("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais", ["Forma de cumprir", "Parcela", "Total na data-base", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros desde", "Juros", "Desembolso atualizado para a data da proposta"], linhas),
-    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde a data da coluna "Juros desde": o evento, para a emissão climática e os custos de combate; a data em que o proveito se realizou, para o proveito; e o meio de cada ano da perda, para a parte da compensação paga em dinheiro que corresponde à perda anterior ao acordo (Súmula 54 do STJ; ${/NT 026\/2026/.test(secao) ? "NT 026/2026, seção 5.5" : "regra do módulo de desmatamento desta calculadora"}). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
+    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde a data da coluna "Juros desde": o evento, para a emissão climática e os custos de combate; a data em que o proveito se realizou, para o proveito; e o meio de cada ano da perda, para a parte da compensação paga em dinheiro que corresponde à perda anterior ao acordo (Súmula 54 do STJ; ${secaoJurosPerdaPassada(secao)}). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
   ];
 }
 

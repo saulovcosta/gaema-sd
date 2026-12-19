@@ -713,7 +713,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const completas = usadas.every((l) => l.interina && l.passada && l.futura && l.residualEquivalente) && usadas.length > 0 && caso.componentes.every((c) => caso.linhas.some((l) => l.componenteId === c.id));
   let perda: CalculoMineracao["perda"] = null;
   let compensacao: CalculoMineracao["compensacao"] = null;
-  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (NT 026/2026, seção 5.5).
+  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (regra da própria nota do módulo).
   let basePassada: BasePerdaPassada | null = null;
   if (completas && !agregacaoBloqueada) {
     const v = (f: (l: ResultadoLinha) => Numero | null): number => soma(usadas.map((l) => l.peso * (f(l)?.valor ?? 0)));

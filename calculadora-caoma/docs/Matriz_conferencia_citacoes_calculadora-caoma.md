@@ -347,3 +347,16 @@ Conferência feita por programa contra a NT 026/2026 anexada ao pedido desta noi
 | Citação "NT 026/2026, seção 5.5" na nota do quadro de correção e juros do desmatamento | 1 | confere; nos documentos do incêndio e da mineração, a citação é "regra do módulo de desmatamento desta calculadora" |
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+## 17. Versão 1.5.10 (19/12/2026)
+
+Conferência feita por programa contra as NT 027 e 028/2026 anexadas ao pedido de 19/12/2026, depois de normalizar espaços. Diferença de conteúdo em relação às do fim da tarde de 18/12/2026, frase a frase: só a frase nova sobre os juros da perda passada; as demais diferenças da extração são de formato.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Frase nova ("Quando a compensação é paga em dinheiro, a fração do valor que corresponde à perda passada recebe juros por parcela anual: [...] aproxima a contagem dia a dia."), na NT 027, seção 3.5, e na NT 028, seção 3.6 | 2 | idênticas; seções conferidas pelo título anterior à frase ("3.5. Dano climático" e "3.6. Dano climático") |
+| Citação da nota do quadro de correção e juros: "NT 027/2026, seção 3.5" no incêndio e "NT 028/2026, seção 3.6" na mineração | 2 | conferem |
+| Sobreposição a desmatamento na memória do incêndio ("A área desmatada segue a conta da supressão, e a área queimada fora dela segue este roteiro") | 1 | paráfrase fiel da NT 027, quadro de atribuição ("a área desmatada segue a conta da supressão, e a área queimada fora dela, este roteiro") |
+| Juntada da ficha depois do acordo e controle do Conselho Superior, na ficha do incêndio e da mineração | 1 | não localizada nas NT 027 e 028; está na NT 026, seção 8.1; pendente de decisão do usuário |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

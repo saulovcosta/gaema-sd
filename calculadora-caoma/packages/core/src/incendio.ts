@@ -612,7 +612,7 @@ export function atribuicaoIncendio(caso: CasoIncendio): ResultadoAtribuicao {
     { regra: "Incêndios abaixo dos critérios regionais", fonte: "Resolução CPJ nº 003/2026, arts. 2º, parágrafo único, e 7º, §§ 1º e 2º" },
     [
       "O incêndio em vereda ou mata de galeria abaixo dos critérios regionais segue o protocolo completo sob condução da Promotoria local, com apoio técnico do CAOMA (NT 027/2026, seção 5).",
-      "A área desmatada segue a conta da supressão, no módulo de desmatamento desta calculadora. A área queimada fora dela segue este roteiro (NT 027/2026, Quadro 2).",
+      "A área desmatada segue a conta da supressão, e a área queimada fora dela segue este roteiro (NT 027/2026, Quadro 2).",
       `O CAOMA presta apoio técnico (Sistema Contra Fogo, peças de informação técnica, relatório geoespacial) e não exerce atividade de órgão de execução (Portaria GAEMA nº 001/2026, art. 10; Resolução CPJ nº 003/2026, art. 4º, §§ 1º e 2º).`,
     ],
   );
@@ -798,7 +798,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   // Perda total e compensação
   let perda: CalculoIncendio["perda"] = null;
   let compensacao: CalculoIncendio["compensacao"] = null;
-  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (NT 026/2026, seção 5.5).
+  // 1.5.9: perda passada para os juros por parcela anual da compensação paga em dinheiro (regra da própria nota do módulo).
   let basePassada: BasePerdaPassada | null = null;
   if (todosOsEstratos) {
     const tot = soma(completos.map((e) => e.interina.valor));
