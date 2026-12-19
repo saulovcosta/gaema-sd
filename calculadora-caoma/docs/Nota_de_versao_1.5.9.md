@@ -41,4 +41,4 @@ Quando a fonte comum da etapa muda, cada resposta "sim" ou "não" sem fonte, ou 
 2. Proposta do incêndio: fauna em "O que fica fora da conta" quando a resposta for "não".
 
 ## Publicação
-O artefato público já está na 1.5.9 do Cowork (1797629574-8903). Republicar a partir deste código depende de autorização do usuário.
+Publicada a partir deste código em 19/12/2026, com autorização do usuário: artefato público na versão 1797640401-3ddf, 14 arquivos conferidos por hash. A 1.5.9 do Cowork (1797629574-8903) fica no histórico.

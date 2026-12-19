@@ -501,7 +501,7 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Juros da perda passada: a parte da compensação paga em dinheiro igual a P ÷ (PI + 22,5 × R) recebe juros por parcela anual, do meio de cada ano contado do evento (do início da lavra, na mineração) até o acordo, pela mesma função dos juros do dano moral coletivo na ação, com pesos pela perda acumulada da trajetória de cada módulo. Sem correção à parte. Exemplos das NTs sem mudança.
 - Diferenças deliberadas em relação ao pacote publicado: citação por módulo na nota do quadro (incêndio e mineração não citam a NT 026); ponto final no lugar do ponto e vírgula da regra "Termos iniciais"; dados de cada módulo por tipo próprio (`BasePerdaPassada`), sem variável global; campos derivados (`atualizacao.jurosAno` e afins) aceitos na importação sem aviso.
 - Ficam para a próxima rodada, por decisão do usuário: texto "provisória" do quadro do rito e fauna em "O que fica fora da conta" na proposta do incêndio.
-- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicada a partir deste código em 19/12/2026, com autorização do usuário (versão 1797640401-3ddf).
 
 ## DEC-057 — Calculadora CAOMA, versão 1.5.8: faixa 1 que fecha e primeira tela mais leve (18/12/2026)
 
