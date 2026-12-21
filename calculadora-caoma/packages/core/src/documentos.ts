@@ -6,8 +6,9 @@
  * A interface só o desenha na tela, em PDF e em DOCX: nenhum texto ou número nasce lá.
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
+import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { ROTULO_FONTE_ORCAMENTO, type OrcamentoFonte } from "./orcamento";
-import { ENDERECOS_FONTES, linhaAtualizadaAte } from "./atualizacao";
+import { ENDERECOS_FONTES, linhaAtualizadaAte, type LinhaAtualizacao } from "./atualizacao";
 import { avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, FRASE_CORRECAO_DMC } from "./danoMoral";
 import { AVISO_SUBTOTAL, calcularCaso, nomeRegime, nomeTecnica } from "./calculo";
 import { INDICADORES_DESMATAMENTO, quadroSensibilidade, VARIACAO_TESTE_PADRAO, VARIAVEIS_DESMATAMENTO } from "./sensibilidade";
@@ -44,9 +45,27 @@ function textoFonteOrcamento(o: OrcamentoFonte): string {
 export const NOTA_CUSTOS_DESMATAMENTO =
   "Custos de referência: Portaria Ibama nº 118/2022 (Tabela 3, Cerrado), corrigida pelo IPCA de outubro de 2022, mês da publicação, até o último IPCA divulgado antes do cálculo (IBGE, SIDRA, tabela 1737). O mês, o número-índice e o fator constam da fonte de cada custo. Para outra data-base, informa-se o número-índice do IPCA do mês. O orçamento do caso prevalece.";
 
+export interface LigacaoDoTexto {
+  nome: string;
+  url: string;
+}
+
+/** Divide o texto nos nomes com ligação, para o PDF, o Word e a tela. */
+export function trechosComLigacao(texto: string, ligacoes: LigacaoDoTexto[] | undefined): { texto: string; url: string | null }[] {
+  let partes: { texto: string; url: string | null }[] = [{ texto, url: null }];
+  for (const l of ligacoes ?? [])
+    partes = partes.flatMap((x) => {
+      const i = x.url ? -1 : x.texto.indexOf(l.nome);
+      if (i < 0) return [x];
+      return [{ texto: x.texto.slice(0, i), url: null }, { texto: l.nome, url: l.url }, { texto: x.texto.slice(i + l.nome.length), url: null }].filter((y) => y.texto);
+    });
+  return partes;
+}
+
 export type Bloco =
   | { tipo: "titulo"; nivel: 1 | 2 | 3; texto: string }
-  | { tipo: "paragrafo"; texto: string; destaque?: boolean }
+  // ligacoes (versão 1.5.11): nomes que, no texto, levam ao endereço completo por link, sem escrever o endereço.
+  | { tipo: "paragrafo"; texto: string; destaque?: boolean; ligacoes?: LigacaoDoTexto[] }
   | { tipo: "lista"; itens: string[] }
   | { tipo: "tabela"; legenda: string; cabecalho: string[]; linhas: string[][] }
   | { tipo: "aviso"; texto: string };
@@ -365,7 +384,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
     ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral, afast)],
     s.pendente ? ["Desembolso em dinheiro, antes do dano moral coletivo", desembolsoSemDmc(s.desembolso)] : [`Desembolso em dinheiro, ${s.com}`, `${reais(s.desembolso.valor)} (${s.desembolso.conta})`],
-    [`Esforço total (executar + pagar), ${s.com}`, s.esforco ? reais(s.esforco.valor) : "não calculado"],
+    [`${rotuloDaSoma(parcelasAApurar(ex.parcelas))} (executar + pagar), ${s.com}`, s.esforco ? `${reais(s.esforco.valor)}${parcelasAApurar(ex.parcelas).length ? `. ${textoFaltaApurar(parcelasAApurar(ex.parcelas))}` : ""}` : "não calculado"],
     ...(s.desembolsoClimaDinheiro && pk.clima.emEspecie ? [[`Com o clima em dinheiro, ${s.com}`, `desembolso de ${reais(s.desembolsoClimaDinheiro.valor)}${s.esforcoClimaDinheiro ? `, esforço de ${reais(s.esforcoClimaDinheiro.valor)}` : ""}`]] : []),
     ...(s.doisDesembolsos ? [[`Dois desembolsos (seção 8.1), ${s.com}`, `${reais(s.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro (${s.doisDesembolsos.dinheiro.conta}), contra ${reais(s.doisDesembolsos.especie.valor)} com elas em espécie; a recomposição da própria área (${ex.hectaresFazer.recomposicao === null ? "área não informada" : hectares(ex.hectaresFazer.recomposicao)}) é sempre obrigação de fazer`]] : []),
     ...(pk.saldoGarantido ? [["Compensação mínima e saldo garantido", `${hectares(pk.saldoGarantido.minimoHa.valor)} desde logo; saldo garantido de ${hectares(pk.saldoGarantido.saldoHa.valor)}${pk.saldoGarantido.saldoReais ? ` (${reais(pk.saldoGarantido.saldoReais.valor)})` : ""}`]] : []),
@@ -647,6 +666,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       ["Recuperação em espécie e dano climático", "A emissão é devida por inteiro; a remoção só cumpre a parcela pela conta de carbono, medida nos marcos, com proteção permanente e declaração de que as toneladas não entram em outro compromisso nem são vendidas como crédito."],
       ["Perda interina e proveito econômico", "O proveito foi calculado em separado, pela vantagem provada."],
       ["Dano moral coletivo e demais parcelas", "Arbitramento motivado, sem fração das outras parcelas."],
+      ["Ponderação de 3% ao ano e juros de mora", "Na parte paga em dinheiro, os juros por parcela anual substituem a ponderação da perda passada; em espécie, a ponderação permanece e não há juros (seção 5.5)"],
       ["Esferas penal, administrativa e cível", `Multa não abate a reparação nem lhe serve de teto${caso.conferencia.multaInformada ? ` (multa registrada só como informação: ${reais(caso.conferencia.multaInformada)})` : ""}; o que foi pago ou executado como reparação do mesmo dano em outra esfera aparece no item A.15, só pelo mesmo objeto e até a parcela.`],
       ["Os outros treze pares", "Dependem de conferência nos autos: recuperação e custo evitado; perda interina e dano residual; emissão e perda de remoção; fogo e supressão posterior; serviços intermediários e finais; polígonos e proteção legal; acordo, projeto ou cota anterior e nova prestação; perda interina e dano residual no projeto permanente; perda passada, correção e juros; proveito por valorização e recuperação; responsáveis solidários; reparação no órgão ambiental e compromisso ou sentença; compensação do SNUC e reparação. Créditos já verificados pelo mesmo objeto: registrar com a prova."],
     ]),
@@ -925,13 +945,13 @@ export const QUADRO_A13: string[][] = [
 ];
 
 /** Totais da ficha: com o dano moral coletivo (arbitrado, referência a arbitrar ou afastado) e o subtotal antes dele. */
-export function linhasTotaisDuasLinhas(pk: ExtrasDesmatamento["pacote"]): string[][] {
+export function linhasTotaisDuasLinhas(pk: ExtrasDesmatamento["pacote"], faltam: string[] = []): string[][] {
   const a = pk.antesDmc;
   const com = pk.dmc.contas.com;
   const l: string[][] = [];
   if (pk.dmc.contas.valor) l.push([pk.dmc.contas.nome, reais(pk.dmc.contas.valor.valor)]);
   if (pk.desembolso) l.push([`Desembolso em dinheiro, ${com}`, reais(pk.desembolso.valor)], ["Subtotal do desembolso antes do dano moral coletivo", reais(a.desembolso.valor)]);
-  if (pk.esforco && a.esforco) l.push([`Esforço total, ${com}`, reais(pk.esforco.valor)], ["Subtotal do esforço antes do dano moral coletivo", reais(a.esforco.valor)]);
+  if (pk.esforco && a.esforco) l.push([`${rotuloDaSoma(faltam)}, ${com}`, `${reais(pk.esforco.valor)}${faltam.length ? `. ${textoFaltaApurar(faltam)}` : ""}`], ["Subtotal do esforço antes do dano moral coletivo", reais(a.esforco.valor)]);
   if (pk.clima.emEspecie && pk.desembolsoClimaDinheiro) l.push([`Com o clima em dinheiro: desembolso ${com}`, reais(pk.desembolsoClimaDinheiro.valor)]);
   if (pk.doisDesembolsos) l.push([`Dois desembolsos (seção 8.1), ${com}`, `${reais(pk.doisDesembolsos.dinheiro.valor)} contra ${reais(pk.doisDesembolsos.especie.valor)}`]);
   return l;
@@ -942,7 +962,8 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   const ex = calcularExtrasDesmatamento(caso, c);
   const pk = ex.pacote;
   b.push({ tipo: "aviso", texto: AVISO_FICHA });
-  b.push(...blocoProblemas(c));
+  b.push(...blocosCalculoIncompleto(bloqueioDasPecas(c.problemas, ex.problemas)));
+  b.push(...blocoProblemas({ ...c, problemas: c.problemas.filter((x) => x.nivel !== "erro") }));
   { const ate = linhaAtualizadaAte(caso.atualizacao); if (ate && c.cenarios?.lista.some((x) => x.atualizacao)) b.push({ tipo: "aviso", texto: ate }); }
   b.push(p("A ficha traduz a memória de cálculo em indicadores para conduzir a reunião, sem alterar a medida do dano. Se a parte contestar a área, a trajetória ou o valor anual, registram-se o parâmetro contestado e a prova necessária; se aceitar o dimensionamento e contestar a capacidade de pagar, negociam-se prazo, forma e garantia."));
 
@@ -954,7 +975,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
       ["Pecúnia das parcelas já convertidas", c.cenarios ? c.cenarios.lista.map((x) => `${reais(x.pecunia.valor)} (${x.titulo.toLowerCase()})`).join("; ") : "não calculado"],
     ]),
   );
-  b.push(tabela("Desembolso e esforço com o dano moral coletivo", ["Total", "Valor"], linhasTotaisDuasLinhas(pk)));
+  b.push(tabela("Desembolso e esforço com o dano moral coletivo", ["Total", "Valor"], linhasTotaisDuasLinhas(pk, parcelasAApurar(ex.parcelas))));
   b.push(...climaQuatroDesmatamento(ex));
   if (pk.dmc.contas.origem === "referencia") b.push({ tipo: "aviso", texto: `Pendência: ${PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.` });
   b.push(...tabelaCenarios(c));
@@ -1043,6 +1064,8 @@ function regimeNaClausula(regime: string | null): string {
 
 export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const b: Bloco[] = [];
+  const bloqueio = bloqueioDasPecas(c.problemas, calcularExtrasDesmatamento(caso, c).problemas);
+  if (bloqueio) return fechar({ id: "clausulas", titulo: "Cláusulas de referência (Anexo IV)", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: blocosPecaBloqueada(bloqueio) }, meta);
   b.push(...blocoProblemas(c));
   b.push(p("As redações seguintes reproduzem o Anexo IV da NT 026/2026 e servem de ponto de partida para o termo. Devem ser adaptadas ao caso, à memória de cálculo e às normas locais. Os trechos entre colchetes ficam a preencher."));
 
@@ -1129,12 +1152,59 @@ export function blocosAtualizacaoPorParcela(lista: { titulo: string; atualizacao
       if (ls.length > 1 && comuns.has(chave(l))) continue;
       linhas.push([x.titulo, ...celulas(l)]);
     }
-    linhas.push([x.titulo, "Total da forma", reaisCentavos(a.atualizada.valor - a.correcao.valor - a.juros.valor), "", "", "", "", reaisCentavos(a.atualizada.valor)]);
+    linhas.push([x.titulo, "Total da forma", reaisCentavos(a.naDataBase), "", "", "", "", reaisCentavos(a.atualizada.valor)]);
   }
   return [
     ...(ateQuando ? [{ tipo: "aviso" as const, texto: ateQuando }] : []),
     tabela("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais", ["Forma de cumprir", "Parcela", "Total na data-base", "Selic até 29/08/2024", "Fator do IPCA desde set/2024", "Juros desde", "Juros", "Desembolso atualizado para a data da proposta"], linhas),
-    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde a data da coluna "Juros desde": o evento, para a emissão climática e os custos de combate; a data em que o proveito se realizou, para o proveito; e o meio de cada ano da perda, para a parte da compensação paga em dinheiro que corresponde à perda anterior ao acordo (Súmula 54 do STJ; ${secaoJurosPerdaPassada(secao)}). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas. Onde conferir: PTAX, ${ENDERECOS_FONTES.ptax}; IPCA, ${ENDERECOS_FONTES.calculadoraCidadaoIpca} ou ${ENDERECOS_FONTES.sidraIpca}; Selic, ${ENDERECOS_FONTES.selic}; taxa legal, ${ENDERECOS_FONTES.taxaLegal}.`),
+    p(`Só o que é pago em dinheiro recebe correção e juros; a parcela cumprida em espécie e as obrigações de fazer não os recebem (${secao}). Conta de cada parcela: valor × (1 + Selic até 29/08/2024) × fator do IPCA × (1 + juros). Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA (STJ, Tema Repetitivo 1.368); desde 30/08/2024, o IPCA (Código Civil, art. 389, parágrafo único) e a taxa legal (art. 406), em juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde a data da coluna "Juros desde": o evento, para a emissão climática e os custos de combate; a data em que o proveito se realizou, para o proveito; e o meio de cada ano da perda, para a parte da compensação paga em dinheiro que corresponde à perda anterior ao acordo (Súmula 54 do STJ; ${secaoJurosPerdaPassada(secao)}). ${FRASE_CORRECAO_DMC} Para essa parcela, esta regra prevalece sobre o quadro. As fontes de cada número (série, índice, período e data de extração) estão no quadro de entradas.`),
+    { tipo: "paragrafo", texto: `Onde conferir: ${LIGACOES_CONFERENCIA.map((x) => x.nome).join(", ")}.`, ligacoes: LIGACOES_CONFERENCIA },
+    ...blocosJurosPorAno(ls.flatMap((x) => x.atualizacao!.linhas)),
+  ];
+}
+
+/** Consultas oficiais pelo nome, com o endereço no link (versão 1.5.11). */
+const LIGACOES_CONFERENCIA: LigacaoDoTexto[] = [
+  { nome: "cotações PTAX (Banco Central)", url: ENDERECOS_FONTES.ptax },
+  { nome: "correção pelo IPCA (Calculadora do Cidadão, Banco Central)", url: ENDERECOS_FONTES.calculadoraCidadaoIpca },
+  { nome: "número-índice do IPCA (IBGE, SIDRA, tabela 1737)", url: ENDERECOS_FONTES.sidraIpca },
+  { nome: "Selic acumulada no mês (dados abertos do Banco Central)", url: ENDERECOS_FONTES.selic },
+  { nome: "taxa legal (Calculadora do Cidadão, Banco Central)", url: ENDERECOS_FONTES.taxaLegal },
+];
+
+/**
+ * Conta da taxa ponderada dos juros da perda passada, ano a ano, e da fração da compensação em dinheiro (versão
+ * 1.5.11): existe só quando há a linha da compensação paga em dinheiro.
+ */
+export function blocosJurosPorAno(linhas: LinhaAtualizacao[]): Bloco[] {
+  const com = linhas.filter((l) => l.porAno?.length && l.fracao);
+  const l = com[0];
+  if (!l) return [];
+  const anos = l.porAno!;
+  const taxa = `${num(l.jurosPercentual, 4)}%`;
+  const soma = anos.length <= 4 ? anos.map((x) => `${num(x.peso, 4)} × ${num(x.juros, 4)}%`).join(" + ") : "soma de peso × juros de cada ano";
+  // A mesma fração vale para todas as formas; cada valor em dinheiro diferente tem a sua conta.
+  const vistos = new Set<string>();
+  const contas = com.flatMap((x) => {
+    const f = x.fracao!;
+    const t = `${numCurto(f.num, 3)} ÷ ${numCurto(f.den, 3)} hectares-ano = ${num((100 * f.num) / f.den, 2)}% de ${reaisCentavos(f.de)}, ou ${reaisCentavos(x.valor)}`;
+    if (vistos.has(t)) return [];
+    vistos.add(t);
+    const ret = x.ponderacaoRetirada ? `. Ponderação que dá lugar aos juros: ${reaisCentavos(x.ponderacaoRetirada)}. Juros: ${reaisCentavos(x.total - x.valor)}` : "";
+    return [`${t}${ret}`];
+  });
+  return [
+    tabela(
+      "Juros por parcela anual da perda passada: conta da taxa ponderada",
+      ["Ano da perda", "Meio do ano", "Hectares-ano", "Peso", "Juros até a data-base"],
+      anos.map((x) => [`${x.ano}º`, dataBR(x.meio), num(x.haAno, 4), num(x.peso, 4), x.juros === 0 ? "0,0000%, meio do ano depois da data-base" : `${num(x.juros, 4)}%`]),
+    ),
+    p(`Taxa ponderada: ${soma} = ${taxa}. Parte da compensação em dinheiro que corresponde à perda passada: ${contas.join(". Em outra forma de cumprir: ")}.`),
+    p(
+      l.fracao!.ponderada
+        ? "O numerador é a perda passada sem capitalização. O denominador soma a perda passada capitalizada, a perda futura e o dano residual, todos ponderados a 3% ao ano. Os juros entram no lugar da ponderação da perda passada. Se somarem menos que ela, conserva-se a ponderação (NT 026/2026, seção 5.5)."
+        : "O denominador soma a perda interina e o dano residual. O dano residual entra na fração pela razão 20,25 ÷ 0,9.",
+    ),
   ];
 }
 

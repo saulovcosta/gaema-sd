@@ -190,6 +190,20 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     leituraCaoma: true,
   },
   {
+    id: "juros-e-ponderacao",
+    modulos: ["desmatamento"],
+    tema: "Juros no lugar da ponderação da perda passada",
+    regra: "Na compensação paga em dinheiro, os juros por parcela anual substituem a ponderação de 3% ao ano da perda passada, para não contar o mesmo tempo duas vezes. A memória mostra a ponderação retirada em linha própria. Se os juros somarem menos que a ponderação retirada, a ponderação se conserva, e o valor em dinheiro nunca fica abaixo do custo do projeto em espécie. A compensação executada em espécie segue com a ponderação.",
+    fonte: "NT 026/2026, seção 5.5",
+  },
+  {
+    id: "pecas-e-soma-parcial",
+    modulos: ["desmatamento", "incendio", "mineracao"],
+    tema: "Peças com entrada incoerente e soma parcial",
+    regra: "Com entrada ausente ou incoerente, o resumo da reunião, a proposta e as cláusulas ficam indisponíveis até a correção, e a ficha interna traz o aviso de cálculo incompleto. Com parcela pendente de prova ou de perícia, a soma sai como soma das parcelas já apuradas, com a lista do que falta apurar.",
+    fonte: "NT 026/2026, seção 8.1; NT 027/2026 e NT 028/2026, Anexo III",
+  },
+  {
     id: "dano-moral-juros",
     modulos: ["desmatamento", "incendio", "mineracao"],
     tema: "Correção e juros do dano moral coletivo",
@@ -209,6 +223,13 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     tema: "Câmbio",
     regra: "Vale a PTAX de venda do Banco Central na data do evento. No incêndio é a data do fogo, e na mineração, o início da lavra. Sem cotação no dia, vale a do último dia útil anterior. Valor em moeda de data posterior ao evento não se corrige desde o evento. No modo completo, a fonte pode substituir o câmbio.",
     fonte: "NT 026/2026, seções 3.5 e 5.1; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6",
+  },
+  {
+    id: "cambio-lavra",
+    modulos: ["mineracao"],
+    tema: "Câmbio quando a supressão começou antes da lavra",
+    regra: "Na lavra, a data do evento climático é o início da supressão da vegetação ou, sem prova de outra data, o início da lavra. A calculadora parte da data do início da lavra. Com prova de supressão anterior, informa-se o câmbio dessa data, com a fonte.",
+    fonte: "NT 028/2026, seção 3.6",
   },
   {
     id: "coerencia-incendio",

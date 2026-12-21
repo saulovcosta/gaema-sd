@@ -12,12 +12,13 @@
  * CAOMA (DEC-045); a linha de identificação da calculadora fica no rodapé.
  * Nenhum texto ou número nasce aqui.
  */
-import type { Bloco, Documento } from "@caoma/core";
+import { trechosComLigacao, type Bloco, type Documento, type LigacaoDoTexto } from "@caoma/core";
 import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo, trechosComItalico } from "./tabela";
 import {
   AlignmentType,
   BorderStyle,
   Document,
+  ExternalHyperlink,
   Footer,
   Header,
   Packer,
@@ -68,12 +69,12 @@ function run(texto: string, o: { negrito?: boolean; italico?: boolean; tamanho?:
   return new TextRun({ text: texto, bold: o.negrito, italics: o.italico, size: o.tamanho ?? CORPO, font: FONTE, color: o.cor ?? "000000", language: IDIOMA });
 }
 
-function corpo(texto: string, o: { negrito?: boolean; recuo?: boolean } = {}): Paragraph {
+function corpo(texto: string, o: { negrito?: boolean; recuo?: boolean; ligacoes?: LigacaoDoTexto[] } = {}): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.JUSTIFIED,
     spacing: { before: 0, after: 120, line: LINHA },
     indent: { firstLine: o.recuo === false ? 0 : RECUO },
-    children: [run(texto, { negrito: o.negrito })],
+    children: trechosComLigacao(texto, o.ligacoes).map((x) => (x.url ? new ExternalHyperlink({ link: x.url, children: [run(x.texto, { negrito: o.negrito, cor: "1F4E79" })] }) : run(x.texto, { negrito: o.negrito }))),
   });
 }
 
@@ -131,7 +132,7 @@ function blocos(b: Bloco, quadro: { n: number }): (Paragraph | Table)[] {
         }),
       ];
     case "paragrafo":
-      return [corpo(b.texto, { negrito: b.destaque })];
+      return [corpo(b.texto, { negrito: b.destaque, ligacoes: b.ligacoes })];
     case "lista":
       return b.itens.map(
         (i, k) =>

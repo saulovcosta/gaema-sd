@@ -3091,7 +3091,7 @@ summary {
     padding: 0.9rem 0.8rem 1rem;
   }
   .reuniao-grade {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .reuniao-bloco.destaque {
     grid-row: auto;
@@ -3173,4 +3173,83 @@ summary {
 .ajuda.aviso-aba {
   font-size: 0.85em;
   margin: 0.25rem 0 0.75rem;
+}
+
+/* 1.5.11: o quadro das formas de cumprir nunca passa do cartão. Sem largura para as quatro colunas, cada forma vira
+   um bloco empilhado, com o nome da coluna ao lado do valor. A medida é a do cartão, não a da tela. */
+.reuniao-bloco {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.reuniao-bloco .numeros-tabela th[scope="row"] {
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 46rem) {
+  .numeros-tabela.empilha,
+  .numeros-tabela.empilha caption,
+  .numeros-tabela.empilha tbody,
+  .numeros-tabela.empilha tr,
+  .numeros-tabela.empilha th[scope="row"] {
+    display: block;
+  }
+
+  .numeros-tabela.empilha thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .numeros-tabela.empilha tr {
+    border: 1px solid var(--linha);
+    margin-bottom: 0.6rem;
+  }
+
+  .numeros-tabela.empilha th[scope="row"] {
+    border: 0;
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .numeros-tabela.empilha td {
+    display: grid;
+    grid-template-columns: minmax(40%, 1fr) minmax(0, auto);
+    gap: 0 0.75rem;
+    border: 0;
+  }
+
+  .reuniao-bloco .numeros-tabela.empilha td,
+  .reuniao-bloco .numeros-tabela.empilha td.num {
+    white-space: normal;
+  }
+
+  .numeros-tabela.empilha td::before {
+    content: attr(data-rotulo);
+    color: var(--texto-2);
+    text-align: left;
+  }
+}
+
+.peca-bloqueada {
+  border-left: 4px solid var(--falta);
+  background: var(--nevoa);
+  color: inherit;
+  padding: 0.7rem 0.9rem;
+  margin: 0.8rem 0;
+}
+
+.peca-bloqueada p {
+  margin: 0 0 0.3rem;
+}
+
+.peca-bloqueada ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

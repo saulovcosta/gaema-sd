@@ -13,7 +13,8 @@ import { fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento 
 import { hectares, reais } from "./formato";
 import type { CalculoIncendio, CasoIncendio } from "./incendio";
 import type { CalculoMineracao, CasoMineracao } from "./mineracao";
-import { blocosReuniao, type DadosReuniao } from "./reuniao";
+import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { blocosReuniao, textoCampo, type DadosReuniao } from "./reuniao";
 import type { FonteEmBloco, Numero } from "./tipos";
 
 /** Ajuda dos dados do caso (NT 027/2026 e NT 028/2026, seção 5). */
@@ -167,6 +168,8 @@ export function dadosReuniaoModulo(caso: CasoModulo, c: CalcModulo): DadosReunia
     semAcordo: pendenteDmc ? null : dmcNaAcao(d, juros, evento(caso), sec),
     dmc: d,
     pendencias: pendenciasDoModulo(caso, c),
+    faltaApurar: parcelasAApurar(parcelas),
+    recuperacaoAApurar: parcelas.some((x) => x.id === "recuperacao" && !x.valor),
     alternativas: (c.cenarios as CenarioModulo[])
       .filter((x, i, l) => i === 0 || x.id === "tudo_dinheiro" || l.findIndex((y) => y.dinheiro.valor === x.dinheiro.valor && y.fazer.valor === x.fazer.valor) === i)
       .map((x) => {
@@ -188,7 +191,8 @@ function pendenciasCurtas(caso: CasoModulo, c: CalcModulo): string[] {
   const l: string[] = [];
   if (caso.modulo === "incendio" && !(c as CalculoIncendio).imputacao.permitida) l.push(`Nexo causal: ${(c as CalculoIncendio).imputacao.motivo}`);
   const parcelas = (c.parcelas as Parcela[]).filter((p) => p.id !== "dano_moral");
-  const nomes = (estado: string) => parcelas.filter((p) => p.estado === estado).map((p) => p.nome.toLocaleLowerCase("pt-BR"));
+  // 1.5.11: as parcelas sem valor já saem em "Falta apurar", no item 2, sem repetição aqui.
+  const nomes = (estado: string) => parcelas.filter((p) => p.estado === estado && p.valor).map((p) => p.nome.toLocaleLowerCase("pt-BR"));
   const prova = nomes("pendente_prova");
   const pericia = nomes("exige_pericia");
   if (prova.length) l.push(`Pendentes de prova, com a diligência na memória de cálculo: ${prova.join("; ")}.`);
@@ -200,6 +204,7 @@ function pendenciasCurtas(caso: CasoModulo, c: CalcModulo): string[] {
 export function gerarResumoReuniaoModulo(caso: CasoModulo, c: CalcModulo, meta: MetaDocumento): Documento {
   // 1.5.7: no resumo, as parcelas pendentes vão pelo nome, agrupadas por estado, para caber em uma página; a diligência de
   // cada uma fica na tela e na memória. A pendência do nexo segue por inteiro.
+  const bloqueio = bloqueioDasPecas(c.problemas);
   const r = { ...dadosReuniaoModulo(caso, c), pendencias: pendenciasCurtas(caso, c) };
   return fechar(
     {
@@ -207,7 +212,7 @@ export function gerarResumoReuniaoModulo(caso: CasoModulo, c: CalcModulo, meta: 
       titulo: "Resumo para a reunião",
       subtitulo: cab(caso, meta),
       rodape: `Calculadora CAOMA de Dano Ambiental, versão ${meta.versaoAplicativo}, conforme a ${nota(caso)}.`,
-      blocos: blocosReuniao(r),
+      blocos: bloqueio ? blocosPecaBloqueada(bloqueio) : blocosReuniao(r),
     },
     meta,
     { curto: true },
@@ -234,7 +239,7 @@ export function blocosPaginaDeRostoModulo(caso: CasoModulo, c: CalcModulo): Bloc
       "O que o responsável faz",
       `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de compensação` : ""}. Obrigação de fazer (${nota(caso)}, seção 3.2).`,
     ],
-    ...(cen ? [[`Desembolso em dinheiro, ${cen.titulo.toLocaleLowerCase("pt-BR")}`, linhaDesembolso(cen)], ["Esforço total (executar + pagar)", linhaEsforco(cen)]] : [["Desembolso em dinheiro", "não calculado"]]),
+    ...(cen ? [[`Desembolso em dinheiro, ${cen.titulo.toLocaleLowerCase("pt-BR")}`, linhaDesembolso(cen)], [`${rotuloDaSoma(r.faltaApurar ?? [])} (executar + pagar)`, `${linhaEsforco(cen)}${r.faltaApurar?.length ? `. ${textoFaltaApurar(r.faltaApurar)}` : ""}`]] : [["Desembolso em dinheiro", "não calculado"]]),
   ];
   const decisoes = [
     r.dmc.origem === "arbitrado" ? `Dano moral coletivo: arbitrado em ${reais(r.dmc.valor?.valor ?? 0)}, com motivação.` : r.dmc.origem === "afastado" ? "Dano moral coletivo: afastado com decisão motivada." : `Dano moral coletivo: ${PENDENCIA_ARBITRAR.replace("NT 026/2026, seção 5.9", `${nota(caso)}, seção 3.${caso.modulo === "incendio" ? "7" : "8"}`)}`,
@@ -261,15 +266,17 @@ export function fraseFichaModulo(caso: CasoModulo): string {
 
 /** Ficha interna do incêndio e da mineração: formas lado a lado, ação civil pública, calendário e alternativa escolhida. */
 export function gerarFichaModulo(caso: CasoModulo, c: CalcModulo, meta: MetaDocumento): Documento {
-  const b: Bloco[] = [p("Documento de uso interno do órgão de execução.")];
+  const b: Bloco[] = [...blocosCalculoIncompleto(bloqueioDasPecas(c.problemas)), p("Documento de uso interno do órgão de execução.")];
+  const r = dadosReuniaoModulo(caso, c);
+  const faltam = r.faltaApurar ?? [];
   b.push({ tipo: "titulo", nivel: 2, texto: "1. Formas de cumprir" });
   b.push({
     tipo: "tabela",
     legenda: "Formas de cumprir lado a lado",
-    cabecalho: ["Forma", "Obrigações de fazer", "A pagar em dinheiro", "Esforço total"],
-    linhas: (c.cenarios as CenarioModulo[]).map((x) => [x.titulo, reais(x.fazer.valor), linhaDesembolso(x), linhaEsforco(x)]),
+    cabecalho: ["Forma", "Obrigações de fazer", "A pagar em dinheiro", rotuloDaSoma(faltam)],
+    linhas: (c.cenarios as CenarioModulo[]).map((x) => [x.titulo, textoCampo(r, x.fazer.valor), linhaDesembolso(x), linhaEsforco(x)]),
   });
-  const r = dadosReuniaoModulo(caso, c);
+  if (faltam.length) b.push(p(textoFaltaApurar(faltam)));
   b.push(...climaQuatroModulo(caso, c));
   b.push({ tipo: "titulo", nivel: 2, texto: "2. Se não houver acordo" });
   b.push(r.semAcordo ? p(`${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}. No compromisso: ${reais(r.semAcordo.valor.valor)}. Diferença: ${reais(r.semAcordo.diferenca.valor)}.`) : p("O dano moral coletivo ainda falta arbitrar: a linha da ação civil pública aparece depois do arbitramento."));

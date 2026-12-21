@@ -493,6 +493,17 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-060 — Calculadora CAOMA, versão 1.5.11: juros no lugar da ponderação e peças sem cálculo inválido (21/12/2026)
+
+- Proveniência: pedido de 21/12/2026, com as NT 026, 027 e 028/2026 desta data (NT 026, seções 5.5 e 8.1; NT 027 e NT 028, Anexo III; NT 028, seção 3.6).
+- Compensação do desmatamento paga em dinheiro: os juros por parcela anual substituem a ponderação de 3% ao ano da perda passada, com piso no custo do projeto em espécie. Os outros números só mudam pela correção do ano parcial, descrita abaixo.
+- Erro de entrada decide por função única (`bloqueioDasPecas`) e fecha Resumo, Proposta e Cláusulas; a Ficha sai com "Cálculo incompleto".
+- Parcela pendente de prova ou de perícia: soma das parcelas já apuradas, com a lista do que falta apurar.
+- Limite registrado: a data do início da supressão na lavra (NT 028, seção 3.6) não tem campo próprio, por determinação de não criar campo novo; a prova de data anterior entra pelo câmbio informado, com a fonte.
+- Prazo de zero ano com d maior que r: erro nos três módulos, salvo no evento de incêndio da NT 026 (exemplo 9.3). Prazo acima de 1.000 anos: erro de digitação.
+- Ano da perda cujo meio cai depois do mês da data-base: juros zero nesse ano, e os outros anos seguem. Antes, a linha inteira sumia (defeito desde a 1.5.9).
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicação pendente de autorização.
+
 ## DEC-059 — Calculadora CAOMA, versão 1.5.10: cada módulo cita a própria nota (19/12/2026)
 
 - Proveniência: pedido de 19/12/2026, com as NT 027 e 028/2026 desta data, que passaram a trazer a regra dos juros por parcela anual da perda passada paga em dinheiro (NT 027, seção 3.5; NT 028, seção 3.6).

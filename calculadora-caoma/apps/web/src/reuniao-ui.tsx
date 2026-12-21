@@ -1,15 +1,20 @@
 /** "Para a reunião" (versão 1.5.4, item E.1): o que fazer, quanto pagar e quando, o que fica garantido, e sem acordo. */
-import { dadosReuniao, textoCustoExecucao, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type DadosReuniao, type Periodicidade } from "@caoma/core";
+import { bloqueioDasPecas, dadosReuniao, rotuloDaSoma, textoCampo, textoCustoExecucao, textoFaltaApurar, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type BloqueioDasPecas, type DadosReuniao, type Periodicidade } from "@caoma/core";
 import type { ReactNode } from "react";
+import { PecaBloqueada } from "./comum-ui";
+import { NOME_PASSO } from "./numeros";
 import { CampoData, CampoNumero, Selecao } from "./campos";
 import type { PropsPasso } from "./passos";
 
-export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
+export function ParaReuniao({ caso, calculo, extras, mudar, casoId }: PropsPasso): ReactNode {
   const r = dadosReuniao(caso, calculo, extras, false);
   const pc = caso.pacote.parcelamento;
   return (
     <ParaReuniaoVista
       r={r}
+      bloqueio={bloqueioDasPecas(calculo.problemas, extras.problemas)}
+      casoId={casoId}
+      nomes={NOME_PASSO}
       marcosAjuda='A fixar no termo. Informe as datas em "Acompanhar os marcos".'
       calendario={
           <details className="parcelamento" open={pc.parcelas !== null}>
@@ -57,8 +62,16 @@ export function ParaReuniao({ caso, calculo, extras, mudar }: PropsPasso): React
 }
 
 /** Vista da reunião, comum aos três módulos (versão 1.5.7). */
-export function ParaReuniaoVista({ r, calendario, marcosAjuda }: { r: DadosReuniao; calendario?: ReactNode; marcosAjuda?: string }): ReactNode {
+export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId, nomes }: { r: DadosReuniao; bloqueio?: BloqueioDasPecas | null; casoId?: string | undefined; nomes?: Record<string, string>; calendario?: ReactNode; marcosAjuda?: string }): ReactNode {
   const ref = r.dmc.origem === "referencia";
+  const faltam = r.faltaApurar ?? [];
+  if (bloqueio)
+    return (
+      <section className="reuniao" aria-labelledby="titulo-reuniao">
+        <h2 id="titulo-reuniao">Para a reunião</h2>
+        <PecaBloqueada bloqueio={bloqueio} casoId={casoId} nomes={nomes} />
+      </section>
+    );
   return (
     <section className="reuniao" aria-labelledby="titulo-reuniao">
       <h2 id="titulo-reuniao">Para a reunião</h2>
@@ -121,27 +134,33 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda }: { r: DadosReuni
             </p>
           ) : null}
           {r.alternativas && r.alternativas.length > 1 ? (
-            <table className="numeros-tabela compacta" data-tabela="alternativas">
+            <table className="numeros-tabela compacta empilha" data-tabela="alternativas">
               <caption>Formas de cumprir lado a lado, {r.pagar.com}</caption>
               <thead>
                 <tr>
                   <th scope="col">Forma</th>
                   <th scope="col">Pecúnia</th>
                   <th scope="col">Custo estimado de campo</th>
-                  <th scope="col">Esforço total</th>
+                  <th scope="col">{rotuloDaSoma(faltam)}</th>
                 </tr>
               </thead>
               <tbody>
                 {r.alternativas.map((x) => (
                   <tr key={x.titulo}>
                     <th scope="row">{x.titulo}</th>
-                    <td>{reais(x.pecunia)}</td>
-                    <td>{reais(x.campo)}</td>
-                    <td>{reais(x.esforco)}</td>
+                    <td data-rotulo="Pecúnia">{reais(x.pecunia)}</td>
+                    <td data-rotulo="Custo estimado de campo">{textoCampo(r, x.campo)}</td>
+                    <td data-rotulo={rotuloDaSoma(faltam)}>{reais(x.esforco)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          ) : null}
+          {faltam.length ? (
+            <p className="ajuda" data-campo="falta-apurar">
+              {r.alternativas && r.alternativas.length > 1 ? "" : "Os valores são a soma das parcelas já apuradas. "}
+              {textoFaltaApurar(faltam)}
+            </p>
           ) : null}
           {ref ? (
             <p className="nota-lateral" data-aviso="arbitrar" role="note">

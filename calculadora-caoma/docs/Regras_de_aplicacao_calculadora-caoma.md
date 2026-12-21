@@ -194,6 +194,22 @@ O termo inicial de correção e de juros se define por parcela. Valor já em moe
 
 Leitura do CAOMA, não texto expresso da nota. Fonte: NT 026/2026, seções 3.5 e 5.5; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6; na leitura que o CAOMA propõe para as Súmulas 43 e 54 do STJ.
 
+## Juros no lugar da ponderação da perda passada
+
+Módulos: desmatamento (NT 026/2026).
+
+Na compensação paga em dinheiro, os juros por parcela anual substituem a ponderação de 3% ao ano da perda passada, para não contar o mesmo tempo duas vezes. A memória mostra a ponderação retirada em linha própria. Se os juros somarem menos que a ponderação retirada, a ponderação se conserva, e o valor em dinheiro nunca fica abaixo do custo do projeto em espécie. A compensação executada em espécie segue com a ponderação.
+
+Fonte: NT 026/2026, seção 5.5.
+
+## Peças com entrada incoerente e soma parcial
+
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
+
+Com entrada ausente ou incoerente, o resumo da reunião, a proposta e as cláusulas ficam indisponíveis até a correção, e a ficha interna traz o aviso de cálculo incompleto. Com parcela pendente de prova ou de perícia, a soma sai como soma das parcelas já apuradas, com a lista do que falta apurar.
+
+Fonte: NT 026/2026, seção 8.1; NT 027/2026 e NT 028/2026, Anexo III.
+
 ## Correção e juros do dano moral coletivo
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
@@ -217,6 +233,14 @@ Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 0
 Vale a PTAX de venda do Banco Central na data do evento. No incêndio é a data do fogo, e na mineração, o início da lavra. Sem cotação no dia, vale a do último dia útil anterior. Valor em moeda de data posterior ao evento não se corrige desde o evento. No modo completo, a fonte pode substituir o câmbio.
 
 Fonte: NT 026/2026, seções 3.5 e 5.1; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6.
+
+## Câmbio quando a supressão começou antes da lavra
+
+Módulos: mineração (NT 028/2026).
+
+Na lavra, a data do evento climático é o início da supressão da vegetação ou, sem prova de outra data, o início da lavra. A calculadora parte da data do início da lavra. Com prova de supressão anterior, informa-se o câmbio dessa data, com a fonte.
+
+Fonte: NT 028/2026, seção 3.6.
 
 ## Incêndio comparado à supressão da mesma vegetação
 

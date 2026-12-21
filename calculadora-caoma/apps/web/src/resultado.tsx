@@ -2,7 +2,7 @@
  * Resultado do desmatamento em três camadas (versão 1.5.4, item E): "Para a reunião" em uma tela; a memória de cálculo
  * para os autos; a ficha interna, recolhida e em documento separado. Nada se esconde: cada parte abre em um clique.
  */
-import { AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
+import { bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Numero, Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
@@ -11,7 +11,7 @@ import { hojeISO, lerOrgao } from "./armazenamento";
 import { BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
 import { FiguraDaPerda } from "./figura";
 import { CampoTexto } from "./campos";
-import { LinhaNumero, ListaProblemas, Razao } from "./numeros";
+import { LinhaNumero, ListaProblemas, NOME_PASSO, Razao } from "./numeros";
 import type { PropsPasso } from "./passos";
 import { ParaReuniao } from "./reuniao-ui";
 
@@ -23,14 +23,16 @@ export function Resultado(props: PropsPasso): ReactNode {
       quadroSensibilidade(caso.modo === "triagem" ? aplicarPadroesDasNotas(caso, tabelasDeHoje()) : caso, (c) => calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, v),
     [caso],
   );
+  const bloqueio = useMemo(() => bloqueioDasPecas(calculo.problemas, extras.problemas), [calculo, extras]);
+  const faltam = parcelasAApurar(extras.parcelas);
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoria(caso, calculo, meta), formatos: ["pdf", "docx"] as ("pdf" | "docx")[] },
-      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-para-a-reuniao", doc: gerarResumoReuniao(caso, calculo, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
+      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-para-a-reuniao", doc: gerarResumoReuniao(caso, calculo, meta), bloqueio, formatos: ["pdf"] as ("pdf" | "docx")[] },
       { id: "ficha", rotulo: "Ficha interna", sufixo: "ficha-interna", doc: gerarFicha(caso, calculo, meta, { sensibilidade: true }), formatos: ["pdf"] as ("pdf" | "docx")[] },
-      { id: "clausulas", rotulo: "Cláusulas", sufixo: "clausulas", doc: gerarClausulas(caso, calculo, meta), formatos: ["pdf", "docx"] as ("pdf" | "docx")[] },
+      { id: "clausulas", rotulo: "Cláusulas", sufixo: "clausulas", doc: gerarClausulas(caso, calculo, meta), bloqueio, formatos: ["pdf", "docx"] as ("pdf" | "docx")[] },
     ],
-    [caso, calculo, meta],
+    [caso, calculo, meta, bloqueio],
   );
   const incompleto = calculo.problemas.some((x) => x.nivel === "erro");
   const cen = incompleto ? null : calculo.cenarios;
@@ -93,7 +95,7 @@ export function Resultado(props: PropsPasso): ReactNode {
                 { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.pendente ? null : c.pecunia, campo: "pecunia", vazio: "pendente" },
                 { rotulo: "Subtotal antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoTotal, campo: "esforco", vazio: "pendente" },
                 { rotulo: `Desembolso em dinheiro ${d.com}`, numero: comDmc(c.id)?.desembolso ?? null, classe: "total" as const, campo: "desembolso-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.pecunia.valor) },
-                { rotulo: `Esforço total ${d.com}`, numero: comDmc(c.id)?.esforco ?? null, classe: "soma" as const, campo: "esforco-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.esforcoTotal.valor) },
+                { rotulo: `${rotuloDaSoma(faltam)} ${d.com}`, numero: comDmc(c.id)?.esforco ?? null, classe: "soma" as const, campo: "esforco-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.esforcoTotal.valor) },
                 { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoPorHa, vazio: "pendente" },
               ],
               notas: c.notas,
@@ -145,7 +147,7 @@ export function Resultado(props: PropsPasso): ReactNode {
                   </div>
                 ) : null}
                 <div className="par soma">
-                  <dt>Esforço total (executar + pagar)</dt>
+                  <dt>{rotuloDaSoma(faltam)} (executar + pagar)</dt>
                   <dd data-campo="esforco-pacote">{pk.esforco ? reais(pk.esforco.valor) : "não calculado"}</dd>
                 </div>
                 <div className="par">
@@ -153,6 +155,7 @@ export function Resultado(props: PropsPasso): ReactNode {
                   <dd data-campo="desembolso-antes">{reais(pk.antesDmc.desembolso.valor)} de desembolso{pk.antesDmc.esforco ? `, ${reais(pk.antesDmc.esforco.valor)} de esforço` : ""}</dd>
                 </div>
               </dl>
+              {faltam.length ? <p className="ajuda">{textoFaltaApurar(faltam)}</p> : null}
             </div>
           </div>
         </section>
@@ -295,7 +298,7 @@ export function Resultado(props: PropsPasso): ReactNode {
               </thead>
               <tbody>
                 <tr className="destaque">
-                  <th scope="row">Este caso: esforço total por hectare, {d.com}</th>
+                  <th scope="row">Este caso: {rotuloDaSoma(faltam).toLocaleLowerCase("pt-BR")} por hectare, {d.com}</th>
                   <td>{pk.esforco && caso.area.hectares ? `${reais(pk.esforco.valor / caso.area.hectares)}/ha` : "não calculado"}</td>
                   <td>seção 9.1</td>
                 </tr>
@@ -327,7 +330,7 @@ export function Resultado(props: PropsPasso): ReactNode {
         />
         <p className="ajuda">{FRASE_FICHA_AUTOS}</p>
       </details>
-      <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarCaso(caso)} />
+      <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarCaso(caso)} casoId={casoId} nomes={NOME_PASSO} />
     </>
   );
 }

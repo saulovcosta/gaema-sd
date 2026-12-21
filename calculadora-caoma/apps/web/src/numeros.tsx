@@ -80,7 +80,7 @@ export function Razao(p: { titulo: string; children: ReactNode; vazio?: string }
 
 const NIVEL: Record<Problema["nivel"], string> = { erro: "Falta", aviso: "Atenção", info: "Lembrete" };
 
-const NOME_PASSO: Record<Problema["passo"], string> = {
+export const NOME_PASSO: Record<Problema["passo"], string> = {
   onde: "Onde e quanto",
   quando: "Desde quando",
   perda: "Quanto se perdeu",

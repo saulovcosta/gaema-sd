@@ -10,7 +10,7 @@
  * endereço institucionais das notas do CAOMA, com uso autorizado pelo coordenador do CAOMA (DEC-045).
  * Nenhum texto ou número nasce aqui.
  */
-import type { Bloco, Documento } from "@caoma/core";
+import { trechosComLigacao, type Bloco, type Documento } from "@caoma/core";
 import { ajustarTabela, alineaDoItem, documentoComHifenComum, fracoesPorConteudo, trechosComItalico } from "./tabela";
 import { CABECALHO_CAOMA, ENDERECO_CAOMA, PROPORCAO_CABECALHO } from "./cabecalho";
 
@@ -108,7 +108,7 @@ function bloco(b: Bloco, quadro: { n: number }): Conteudo {
     case "titulo":
       return { text: b.nivel === 3 ? b.texto : b.texto.toLocaleUpperCase("pt-BR"), style: b.nivel === 3 ? "t3" : "t2", headlineLevel: b.nivel };
     case "paragrafo":
-      return { text: semQuebraNoHifen(b.texto), style: b.destaque ? "destaque" : "corpo" };
+      return { text: b.ligacoes ? trechosComLigacao(b.texto, b.ligacoes).map((x) => (x.url ? { text: x.texto, link: x.url, decoration: "underline", color: "#1F4E79" } : { text: x.texto })) : semQuebraNoHifen(b.texto), style: b.destaque ? "destaque" : "corpo" };
     case "lista":
       return {
         stack: b.itens.map((i, k) => {

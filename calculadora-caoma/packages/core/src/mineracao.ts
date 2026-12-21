@@ -8,8 +8,8 @@
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
-import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
-import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
+import { erroDataFutura, entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
+import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, FONTE_RESULTADO, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
@@ -35,6 +35,13 @@ import type { DataISO, Numero, Parametro } from "./tipos";
 
 export const VERSAO_ESQUEMA_MINERACAO = 11 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
+
+const SOMA_AREAS = 'soma das áreas dos componentes, no quadro "Componentes"';
+
+/** Fonte de d, T e r: a da linha ou, sem ela, a "Fonte (parecer)" do bloco do componente (versão 1.5.11). */
+export function fonteDaLinha(caso: CasoMineracao, l: { componenteId: string; fonte: string }): string {
+  return vazio(l.fonte) ? (caso.componentes.find((c) => c.id === l.componenteId)?.fonte ?? "") : l.fonte;
+}
 
 export type TipoComponente = "cava" | "cava_alagada" | "pilha" | "acesso" | "patio" | "beneficiamento" | "margem" | "outro";
 
@@ -571,6 +578,8 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
   // Datas e espera
   if (!dataValida(caso.datas.inicioLavra)) L.erro("lavra", "data.inicio", "Informe a data do início da lavra.", S.perda);
+  { const f = erroDataFutura(caso.atualizacao, caso.datas.inicioLavra, "A data do início da lavra"); if (f) L.erro("lavra", "data.futura", f, S.perda); }
+  if (dataValida(caso.datas.inicioLavra) && dataValida(caso.datas.acordo) && (anosEntre(caso.datas.inicioLavra, caso.datas.acordo) ?? 0) < 0) L.erro("lavra", "data.ordem", "A data do acordo é anterior ao início da lavra.", S.perda);
   if (!dataValida(caso.datas.acordo)) L.erro("lavra", "data.acordo", "Informe a data do acordo ou do ajuizamento.", S.perda);
   const D = prazoReconformacao(caso);
   if (dataValida(caso.reconformacao.dataConclusao) && dataValida(caso.datas.acordo) && (anosEntre(caso.datas.acordo, caso.reconformacao.dataConclusao) ?? 0) < 0)
@@ -608,18 +617,26 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     }
     const inicio = l.inicioLavra ?? caso.datas.inicioLavra;
     const t = dataValida(inicio) && dataValida(caso.datas.acordo) ? anosEntre(inicio, caso.datas.acordo) : null;
+    {
+      const f = l.inicioLavra ? erroDataFutura(caso.atualizacao, l.inicioLavra, `${nome}: a data do início da lavra`) : null;
+      if (f) L.erro("perda", `linha.${l.id}.futura`, f, S.perda);
+    }
     if (t !== null && t < 0) {
-      L.erro("perda", `linha.${l.id}.t`, `${nome}: o início da lavra é posterior ao acordo.`, S.perda);
+      // 1.5.11: sem data própria da linha, a data vem da etapa da lavra, e a pendência leva ao campo dela, uma vez só.
+      if (l.inicioLavra) L.erro("perda", `linha.${l.id}.t`, `${nome}: o início da lavra é posterior ao acordo.`, S.perda);
       continue;
     }
     res.t = t;
     res.inicio = inicio;
     if (vazio(l.atributo)) L.aviso("perda", `linha.${l.id}.atributo`, `${nome}: diga qual atributo a linha mede (solo, relevo, vegetação).`, S.perda);
-    if (vazio(l.fonte)) L.aviso("perda", `linha.${l.id}.fonte`, `${nome}: informe a fonte de d, T e r.`, S.perda);
+    const fonteL = fonteDaLinha(caso, l);
+    if (vazio(fonteL)) L.aviso("perda", `linha.${l.id}.fonte`, `${nome}: informe a fonte de d, T e r.`, S.perda);
     if (l.d === null) L.erro("perda", `linha.${l.id}.d`, `${nome}: informe d, a fração dos serviços perdida.`, S.perda);
     if (l.T === null) L.erro("perda", `linha.${l.id}.T`, `${nome}: informe T, o horizonte de recuperação depois da reconformação.`, S.perda);
     if (l.r === null) L.erro("perda", `linha.${l.id}.r`, `${nome}: informe r, a fração que não voltará (não se presume nula nem integral).`, S.residuo);
     if (l.d !== null && (l.d < 0 || l.d > 1)) L.erro("perda", `linha.${l.id}.dfaixa`, `${nome}: d deve ficar entre 0% e 100%.`);
+    if (l.T !== null && l.T < 0) L.erro("perda", `linha.${l.id}.Tnegativo`, `${nome}: o horizonte de recuperação (T) não pode ser negativo.`, S.perda);
+    if (l.T === 0 && l.d !== null && l.r !== null && l.d > l.r) L.erro("perda", `linha.${l.id}.Tzero`, `${nome}: horizonte de recuperação (T) de zero ano com perda a recuperar (d maior que r). Informe T maior que zero ou corrija d e r.`, S.perda);
     if (l.d !== null && l.r !== null && (l.r < 0 || l.r > l.d)) L.erro("perda", `linha.${l.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`);
     if (comp.tipo === "cava_alagada" && l.r !== null && l.d !== null) {
       if (l.r === 0) L.aviso("perda", `linha.${l.id}.lago0`, `${nomeComp}: a cava convertida em lago não equivale automaticamente ao ecossistema anterior (NT 028/2026, seção 3.4); r = 0 pede demonstração no parecer, e o déficit residual dos serviços terrestres suprimidos continua apurado.`, S.residuo);
@@ -634,11 +651,11 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     const pas = perdaAte(traj, t);
     const entradas = [
       ent("A", hectares(A), comp.fonte),
-      ent("d", porcento(l.d, 1), l.fonte),
+      ent("d", porcento(l.d, 1), fonteL),
       ent("t (anos da lavra ao acordo)", numCurto(t, 3), caso.datas.fonteInicio),
       ent("D (anos do acordo ao fim da reconformação)", dataValida(caso.reconformacao.dataConclusao) ? `${numCurto(D, 2)} (do acordo à conclusão prevista em ${dataBR(caso.reconformacao.dataConclusao)})` : numCurto(D, 2), caso.reconformacao.fonte),
-      ent("T", `${numCurto(l.T, 2)} anos`, l.fonte),
-      ent("r", porcento(l.r, 1), l.fonte),
+      ent("T", `${numCurto(l.T, 2)} anos`, fonteL),
+      ent("r", porcento(l.r, 1), fonteL),
     ];
     const conta = `${num(A, 2)} × ${numCurto(l.d, 4)} × ${numCurto(t, 3)} + ${num(A, 2)} × ${numCurto(l.d, 4)} × ${numCurto(D, 2)} + ${num(A, 2)} × (${numCurto(l.d, 4)} + ${numCurto(l.r, 4)}) ÷ 2 × ${numCurto(l.T, 2)} = ${num(total, 2)} ha-ano`;
     res.trajeto = traj;
@@ -735,12 +752,12 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
             return s + (tl > 0 ? (l.peso * (l.passada?.valor ?? 0) * Math.max(0, Math.min(tau - desloc, tl))) / tl : 0);
           }, 0),
       };
-    const entradas = usadas.map((l) => ent(l.peso === 1 ? l.nome : `${l.nome} (peso ${numCurto(l.peso, 4)})`, haAno(l.interina?.valor ?? 0, 2)));
+    const entradas = usadas.map((l) => ent(l.peso === 1 ? l.nome : `${l.nome} (peso ${numCurto(l.peso, 4)})`, haAno(l.interina?.valor ?? 0, 2), FONTE_RESULTADO));
     perda = {
       passada: numero("pi.passada", "Perda passada, do início da lavra ao acordo", pas, "ha-ano", "Σ [peso × A × d × t]", `${num(pas, 2)} ha-ano`, entradas, S.perda),
       futura: numero("pi.futura", "Perda futura, do acordo ao fim da recuperação", fut, "ha-ano", "Σ peso × [A × d × D + A × (d + r) ÷ 2 × T]", `${num(fut, 2)} ha-ano`, entradas, S.perda),
       interina: numero("pi", "Perda interina", tot, "ha-ano", "Passada + futura", `${num(pas, 2)} + ${num(fut, 2)} = ${num(tot, 2)} ha-ano`, entradas, S.perda),
-      residualEquivalente: numero("res", "Dano residual", res, "ha", "Σ peso × A × r", `${num(res, 2)} ha equivalentes`, usadas.map((l) => ent(l.nome, `${num(l.residualEquivalente?.valor ?? 0, 2)} ha`)), S.residuo),
+      residualEquivalente: numero("res", "Dano residual", res, "ha", "Σ peso × A × r", `${num(res, 2)} ha equivalentes`, usadas.map((l) => ent(l.nome, `${num(l.residualEquivalente?.valor ?? 0, 2)} ha`, FONTE_RESULTADO)), S.residuo),
     };
     const aP = areaParaPerda(tot);
     const aR = areaParaResiduo(res);
@@ -759,7 +776,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const orc = caso.recuperacao.orcamentoTotal;
   const orcHa = caso.recuperacao.orcamentoPorHa;
   if (orc.valor !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orc.valor, "R$", "Orçamento do plano", reais(orc.valor), [entP("Orçamento", orc, reais(orc.valor))], S.plano);
-  else if (orcHa.valor !== null && area !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orcHa.valor * area, "R$", "Orçamento por hectare × área degradada", `${reais(orcHa.valor)} × ${num(area, 2)} ha = ${reais(orcHa.valor * area)}`, [entP("Orçamento por hectare", orcHa, reais(orcHa.valor)), ent("Área degradada", hectares(area))], S.plano, "Dimensiona a obrigação de fazer e a garantia; não quita as demais parcelas.");
+  else if (orcHa.valor !== null && area !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orcHa.valor * area, "R$", "Orçamento por hectare × área degradada", `${reais(orcHa.valor)} × ${num(area, 2)} ha = ${reais(orcHa.valor * area)}`, [entP("Orçamento por hectare", orcHa, reais(orcHa.valor)), ent("Área degradada", hectares(area), SOMA_AREAS)], S.plano, "Dimensiona a obrigação de fazer e a garantia; não quita as demais parcelas.");
   if (vazio(caso.recuperacao.plano)) L.aviso("recuperar", "plano", "Descreva o plano de recuperação (reconformação, estabilização, drenagem, solo, revegetação, uso final, cronograma e indicadores).", S.plano);
 
   // Clima
@@ -781,7 +798,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   if (C !== null && preco !== null && preco >= 5 && cambio !== null && areaSuprimida !== null) {
     const E = areaSuprimida * C * FATOR_C_PARA_CO2;
     const pR = preco * cambio;
-    const emissao = numero("e", "Emissão da vegetação suprimida", E, "tCO2", "A_suprimida × C × 3,67", `${num(areaSuprimida, 2)} × ${numCurto(C, 3)} × 3,67 = ${num(E, 2)} tCO₂`, [ent("A_suprimida", hectares(areaSuprimida)), entP("C (tC/ha)", caso.clima.estoqueC, numCurto(C, 3))], S.clima);
+    const emissao = numero("e", "Emissão da vegetação suprimida", E, "tCO2", "A_suprimida × C × 3,67", `${num(areaSuprimida, 2)} × ${numCurto(C, 3)} × 3,67 = ${num(E, 2)} tCO₂`, [ent("A_suprimida", hectares(areaSuprimida), SOMA_AREAS), entP("C (tC/ha)", caso.clima.estoqueC, numCurto(C, 3))], S.clima);
     const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pR, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pR)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entS("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
     const valorIntegral = numero("clima.valor", "Dano climático", E * pR, "R$", "DC = A_suprimida × C × 3,67 × P", `${num(E, 2)} × ${reaisCentavos(pR)} = ${reais(E * pR)}`, [], S.clima, "A recuperação não reduz a parcela climática.");
     let creditoPrevisto: Numero | null = null;
@@ -792,7 +809,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       if (!cc.declaracaoNaoDuplaImputacao) motivos.push("sem a vedação de imputar as mesmas toneladas a outra parcela ou acordo");
       if (vazio(cc.metodo)) motivos.push("sem o método de medição nos marcos");
       if (motivos.length) L.aviso("clima", "conta.condicoes", `Conta de carbono sem crédito: ${motivos.join("; ")}.`, S.clima);
-      else creditoPrevisto = numero("clima.credito", "Fixação prevista creditável (projeção)", Math.min(cc.fixacaoPrevistaTCO2, E), "tCO2", "mín(fixação prevista, emissão)", `mín(${num(cc.fixacaoPrevistaTCO2, 2)}; ${num(E, 2)})`, [ent("Método", cc.metodo)], S.clima, "Só a medição nos marcos gera crédito; a garantia cobre o saldo não creditado desde a assinatura, e o que não for fixado até o marco de resultado é pago em dinheiro.");
+      else creditoPrevisto = numero("clima.credito", "Fixação prevista creditável (projeção)", Math.min(cc.fixacaoPrevistaTCO2, E), "tCO2", "mín(fixação prevista, emissão)", `mín(${num(cc.fixacaoPrevistaTCO2, 2)}; ${num(E, 2)})`, [ent("Método", cc.metodo, "conta de carbono, no quadro \"Plano, conta de carbono e prova do proveito\"")], S.clima, "Só a medição nos marcos gera crédito; a garantia cobre o saldo não creditado desde a assinatura, e o que não for fixado até o marco de resultado é pago em dinheiro.");
     }
     clima = { emissao, precoReaisPorT, valorIntegral, creditoPrevisto };
   }
@@ -801,6 +818,9 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   if (caso.volumes.vendidoM3 === null && caso.volumes.movimentadoM3 === null && caso.volumes.aproveitavelM3 === null) {
     L.aviso("volumes", "volumes.vazio", "Informe os volumes movimentado, aproveitável e vendido, com o método e a incerteza. São grandezas diferentes.", S.volumes);
   } else if (vazio(caso.volumes.metodo)) L.aviso("volumes", "volumes.metodo", "Informe o método de estimativa dos volumes (topografia da cava, modelos de terreno, documentos de venda).", S.volumes);
+
+  if (caso.volumes.vendidoM3 !== null && caso.volumes.movimentadoM3 !== null && caso.volumes.vendidoM3 > caso.volumes.movimentadoM3)
+    L.aviso("volumes", "volumes.vendidoMaior", `O volume vendido (${numCurto(caso.volumes.vendidoM3, 2)} m³) é maior que o volume extraído (${numCurto(caso.volumes.movimentadoM3, 2)} m³). Confira os dois volumes, a unidade e a conversão.`, S.volumes);
 
   // Proveito
   const pv = caso.proveito;
@@ -820,7 +840,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
         const unit = pv.precoPorM3.valor - custo;
         const v = Math.max(0, vol * unit);
         if (unit < 0) L.aviso("proveito", "proveito.negativo", "O custo supera o preço: o lucro fica zero, nunca negativo.", S.proveito);
-        bruto = numero("proveito.bruto", "Proveito: lucro com a venda", v, "R$", "Volume vendido × (preço − custo)", `${num(vol, 0)} m³ × (${reaisCentavos(pv.precoPorM3.valor)} − ${reaisCentavos(custo)}) = ${reais(v)}`, [ent("Volume vendido", `${num(vol, 0)} m³`, caso.volumes.metodo), entP("Preço", pv.precoPorM3, reaisCentavos(pv.precoPorM3.valor)), entP("Custo", pv.custoPorM3, reaisCentavos(custo)), ent("Origem do preço", pv.origemPreco === "nota_venda" ? "nota de venda" : "preço oficial de referência")], S.proveito);
+        bruto = numero("proveito.bruto", "Proveito: lucro com a venda", v, "R$", "Volume vendido × (preço − custo)", `${num(vol, 0)} m³ × (${reaisCentavos(pv.precoPorM3.valor)} − ${reaisCentavos(custo)}) = ${reais(v)}`, [ent("Volume vendido", `${num(vol, 0)} m³`, caso.volumes.metodo || pv.volumeVendidoProvado.evidencia), entP("Preço", pv.precoPorM3, reaisCentavos(pv.precoPorM3.valor)), ...(pv.custoPorM3.valor === null ? [] : [entP("Custo", pv.custoPorM3, reaisCentavos(custo))]), ent("Origem do preço", pv.origemPreco === "nota_venda" ? "nota de venda" : "preço oficial de referência", pv.precoPorM3.fonte)], S.proveito);
       }
     }
     if (pv.medida === "custos_evitados") {
@@ -977,7 +997,7 @@ function cenariosMineracao(
       esforco: esf,
       esforcoPorHa:
         x.areaHa && x.areaHa > 0
-          ? numero(`cen.${id}.esforcoHa`, "Subtotal por hectare, antes do dano moral coletivo", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área lavrada", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área lavrada", `${num(x.areaHa, 2)} ha`)], S.perda)
+          ? numero(`cen.${id}.esforcoHa`, "Subtotal por hectare, antes do dano moral coletivo", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área lavrada", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área lavrada", `${num(x.areaHa, 2)} ha`, SOMA_AREAS)], S.perda)
           : null,
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,

@@ -5,6 +5,8 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
+import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { textoCampo } from "./reuniao";
 import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
 import { blocosPaginaDeRostoModulo } from "./reuniaoModulos";
@@ -14,7 +16,7 @@ import { dataBR } from "./datas";
 import { avisoDoDocumento, fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, numCurto, porcento, reais } from "./formato";
 import { CIRCUNSTANCIAS_DM_INCENDIO, type CalculoIncendio, type CasoIncendio, type CircunstanciaDanoMoral, type DanoMoral } from "./incendio";
-import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, NOME_COMPONENTE, prazoReconformacao, type CalculoMineracao, type CasoMineracao } from "./mineracao";
+import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, fonteDaLinha, NOME_COMPONENTE, prazoReconformacao, type CalculoMineracao, type CasoMineracao } from "./mineracao";
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
 import { blocosLinguagemSimplesModulo } from "./simplesmemoria";
 import type { Numero } from "./tipos";
@@ -179,7 +181,7 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
   return [
     tabela(
       "Formas de cumprir, lado a lado (antes de monitoramento e garantia)",
-      ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro, antes do dano moral coletivo", "Subtotal antes do dano moral coletivo", `Desembolso em dinheiro ${com}`, `Esforço total ${com}`, "Observações"],
+      ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro, antes do dano moral coletivo", "Subtotal antes do dano moral coletivo", `Desembolso em dinheiro ${com}`, `${cen.some((c) => c.parcial) ? "Soma das parcelas já apuradas" : "Esforço total"} ${com}`, "Observações"],
       cen.map((c) => [
         c.titulo,
         reais(c.fazer.valor),
@@ -200,8 +202,8 @@ function blocosDeducoes(lista: DeducaoOutraEsfera[], r: ResultadoDeducoes, parce
   const nome = (id: string): string => parcelas.find((x) => x.id === id)?.nome ?? (id || "não escolhida");
   return [
     tabela(`Pagamentos ou execuções em outra esfera (${fonte})`, ["Tipo e base", "Descrição", "Parcela", "Valor", "Abatido", "Motivo"], [
-      ...r.aceitas.map((a) => [nomeDeducao(a.deducao), a.deducao.descricao || "sem descrição", nome(a.parcela), a.deducao.valor !== null ? reais(a.deducao.valor) : "não informado", reais(a.abatido), `prova: ${a.deducao.prova}`]),
-      ...r.recusadas.map((x) => [nomeDeducao(x.deducao), x.deducao.descricao || "sem descrição", nome(x.deducao.parcela), x.deducao.valor !== null ? reais(x.deducao.valor) : "não informado", "R$ 0", x.motivo]),
+      ...r.aceitas.map((a) => [nomeDeducao(a.deducao, fonte), a.deducao.descricao || "sem descrição", nome(a.parcela), a.deducao.valor !== null ? reais(a.deducao.valor) : "não informado", reais(a.abatido), `prova: ${a.deducao.prova}`]),
+      ...r.recusadas.map((x) => [nomeDeducao(x.deducao, fonte), x.deducao.descricao || "sem descrição", nome(x.deducao.parcela), x.deducao.valor !== null ? reais(x.deducao.valor) : "não informado", "R$ 0", x.motivo]),
     ]),
     p("O que foi pago ou executado pelo mesmo objeto abate-se na extensão demonstrada, até o valor da parcela; a multa é sanção e não se abate. As deduções não mudam o valor do dano."),
   ];
@@ -253,7 +255,7 @@ export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: R
   );
   b.push(tabela("O que a restauração ativa cumpre em espécie", ["Parcela", "Situação", "Detalhe"], res.quitacao.map((q) => [q.parcela, q.situacao, q.detalhe])));
   if (res.custo) b.push(...blocosNumerosCompactos([res.custo], "Custo da restauração ativa"));
-  b.push(p(`O investimento em restauração ativa não reduz a medida do dano e cumpre em espécie as parcelas a que corresponde (${fonte}). O que ele cumpre aparece como quitado em espécie, nunca como abatido do dano, e não alcança a perda passada, as sanções nem o dano moral coletivo (regra de aplicação da calculadora, a partir da NT 026/2026, seção 5.4).`));
+  b.push(p(`O investimento em restauração ativa não reduz a medida do dano e cumpre em espécie as parcelas a que corresponde (${fonte}). O que ele cumpre aparece como quitado em espécie, nunca como abatido do dano, e não alcança a perda passada, as sanções nem o dano moral coletivo.`));
   return b;
 }
 
@@ -389,6 +391,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       ["Fogo sobre desmatamento", `${hectares(c.areaQueimada - c.areaEfetiva)} sobrepostos seguem a conta da supressão`],
       ["Fogos sucessivos", "Cada evento responde pela perda que acrescentou; registrar fogos anteriores no rito"],
       ["Custos de combate e dano de vizinhos", `${c.combate.recusados.length} item(ns) fora da soma; o prejuízo de vizinhos permanece com o prejudicado`],
+      ["Perda passada, correção e juros", "Só a compensação paga em dinheiro recebe juros, por parcela anual e sobre a fração da perda passada (seção 3.5)"],
       ["Reparação em outra esfera e sanção", (caso.multaInformada !== null ? `Multa de ${reais(caso.multaInformada)} só registrada; ` : "") + (caso.reparacaoOutraEsfera || "Sem reparação em outra esfera registrada")],
       ["Queima prescrita ou controlada autorizada (seção 1)", caso.queimaAutorizada.resposta.resposta === "sim" ? `Sim (${caso.queimaAutorizada.resposta.evidencia || "sem evidência"}); autorização ou plano: ${caso.queimaAutorizada.documento || "não informado"}; só o dano excedente entra no cálculo: ${caso.queimaAutorizada.excedente || "não descrito"}` : `${NOME_RESPOSTA[caso.queimaAutorizada.resposta.resposta]}${caso.queimaAutorizada.resposta.evidencia ? ` (${caso.queimaAutorizada.resposta.evidencia})` : ""}`],
     ]),
@@ -430,7 +433,11 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
   const nota = inc ? "NT 027/2026" : "NT 028/2026";
   const base = { id: "proposta" as const, titulo: inc ? "Proposta de compromisso (atribui responsabilidade)" : "Proposta de compromisso", subtitulo: cabecalho(caso, meta), rodape: rodape(nota, meta) };
   if (inc && !(c as CalculoIncendio).imputacao.permitida) return fechar({ ...base, blocos: [aviso(`Documento bloqueado. ${(c as CalculoIncendio).imputacao.motivo}`)] }, meta);
+  const bloqueio = bloqueioDasPecas(c.problemas);
+  if (bloqueio) return fechar({ ...base, blocos: blocosPecaBloqueada(bloqueio) }, meta);
   const parcelas = c.parcelas as Parcela[];
+  const faltam = parcelasAApurar(parcelas);
+  const campo = (v: number) => textoCampo({ recuperacaoAApurar: !custo("recuperacao") }, v);
   const custo = (id: string) => parcelas.find((x) => x.id === id)?.valor ?? null;
   const entreParenteses = (v: Numero | null) => (v ? ` (custo estimado de ${reais(v.valor)})` : " (custo a orçar)");
   const area = inc ? (c as CalculoIncendio).areaEfetiva : (c as CalculoMineracao).areaDegradada;
@@ -470,12 +477,13 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
   if (unicos.length < lista.length) b.push(p(`${lista.filter((x) => !unicos.includes(x)).map((x) => x.titulo).join(" e ")}: igual à forma anterior, sem parecer de ganho adicional produzido pelo termo.`));
   if (c.cenarios[0]) b.push(...blocosDmcNaAcao(c.cenarios[0].comDmc.dmc, caso.atualizacao?.jurosDmcAcao, inc ? caso.datas.fogo : (caso as CasoMineracao).datas.inicioLavra, `${nota}, seção 2`));
   b.push(p("A multa administrativa não abate a reparação. A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória."));
+  if (faltam.length) b.push(p(`O quadro traz a soma das parcelas já apuradas. ${textoFaltaApurar(faltam)}`));
   // O quadro fica por último: se faltar espaço, as últimas linhas descem com o Encerramento.
   b.push(
     tabela(
       `Formas de cumprir, ${arbitrado ? "com o dano moral coletivo arbitrado" : "antes do dano moral coletivo, que falta arbitrar"} (o quadro completo está na memória de cálculo)`,
-      ["Forma de cumprir", "Obrigações de fazer (custo estimado)", "Em dinheiro", "Esforço total"],
-      cens.map((x) => [x.titulo, reais(x.fazer.valor), reais(arbitrado ? x.comDmc.dinheiroComDmc!.valor : x.dinheiro.valor), reais(arbitrado ? x.comDmc.esforcoComDmc!.valor : x.esforco.valor)]),
+      ["Forma de cumprir", "Obrigações de fazer (custo estimado)", "Em dinheiro", rotuloDaSoma(faltam)],
+      cens.map((x) => [x.titulo, campo(x.fazer.valor), reais(arbitrado ? x.comDmc.dinheiroComDmc!.valor : x.dinheiro.valor), reais(arbitrado ? x.comDmc.esforcoComDmc!.valor : x.esforco.valor)]),
     ),
   );
   return fechar({ ...base, blocos: b }, meta);
@@ -527,7 +535,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Componente e atributo", "d", "t (anos)", "T (anos)", "r", "Entra na soma", "Confiança", "Fonte"],
       caso.linhas.map((l) => {
         const r = c.linhas.find((x) => x.id === l.id);
-        return [r?.nome ?? l.id, l.d === null ? "não informado" : porcento(l.d, 1), r?.t === null || r?.t === undefined ? "não informado" : numCurto(r.t, 3), l.T === null ? "não informado" : numCurto(l.T, 2), l.r === null ? "não informado" : porcento(l.r, 1), r?.usada ? (r.peso === 1 ? "sim" : `sim, peso ${numCurto(r.peso, 4)}`) : "não (regra de agregação)", (l.confianca ? NOME_CONFIANCA[l.confianca] : "não informada"), l.fonte || "não informada"];
+        return [r?.nome ?? l.id, l.d === null ? "não informado" : porcento(l.d, 1), r?.t === null || r?.t === undefined ? "não informado" : numCurto(r.t, 3), l.T === null ? "não informado" : numCurto(l.T, 2), l.r === null ? "não informado" : porcento(l.r, 1), r?.usada ? (r.peso === 1 ? "sim" : `sim, peso ${numCurto(r.peso, 4)}`) : "não (regra de agregação)", (l.confianca ? NOME_CONFIANCA[l.confianca] : "não informada"), fonteDaLinha(caso, l) || "não informada"];
       }),
     ),
   );
@@ -610,6 +618,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Vegetação suprimida e mineração", "A supressão para abrir a lavra entra uma só vez, nesta conta"],
       ["Dano hídrico e perda interina", "Ficha própria por trecho e atributo, sem conversão em hectare-ano"],
       ["Obrigação de fazer e dinheiro", "O orçamento dimensiona a obrigação e a garantia e só vira dinheiro na execução substitutiva"],
+      ["Perda passada, correção e juros", "Só a compensação paga em dinheiro recebe juros, por parcela anual e sobre a fração da perda passada (seção 3.6)"],
       ["Ganho do projeto e várias parcelas", "A memória indica que função de cada projeto foi creditada a cada parcela"],
     ]),
   );

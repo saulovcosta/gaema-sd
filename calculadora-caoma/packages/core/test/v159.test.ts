@@ -109,7 +109,7 @@ describe("1.5.9: juros da perda passada na compensação paga em dinheiro", () =
     }
   });
 
-  it("desmatamento 9.1 com compensação em dinheiro: três anos com 10, 10 e 10 hectares-ano (média simples); R$ 2.111,11 a 13,2882%", () => {
+  it("desmatamento 9.1 com compensação em dinheiro: três anos com 10, 10 e 10 hectares-ano (média simples); 13,2882% sobre R$ 2.303,64, parte da perda passada sem a ponderação de 3% ao ano (1.5.11)", () => {
     const c = supressao91Dinheiro();
     const anos = c.atualizacao!.jurosAno!;
     expect(anos.length).toBe(3);
@@ -118,7 +118,7 @@ describe("1.5.9: juros da perda passada na compensação paga em dinheiro", () =
     const ls = perdaPassadaDe(calc.cenarios!.lista);
     expect(ls.length).toBeGreaterThan(0);
     for (const l of ls) {
-      expect(Math.abs(l.valor - 2111.11)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(l.valor - 2303.64)).toBeLessThanOrEqual(0.01);
       expect(l.jurosPercentual).toBeCloseTo(13.2882, 4);
       expect(l.jurosPercentual).toBeCloseTo(media, 5);
     }

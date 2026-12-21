@@ -360,3 +360,17 @@ Conferência feita por programa contra as NT 027 e 028/2026 anexadas ao pedido d
 | Juntada da ficha depois do acordo e controle do Conselho Superior, na ficha do incêndio e da mineração ("Celebrado o compromisso, a ficha da versão do cálculo usada na decisão [...] do Ministério Público.") | 2 | idêntica nas NT 027, seção 2.3, e NT 028, seção 2.4, anexadas na segunda remessa de 19/12/2026, logo depois da frase da Lei nº 12.527/2011; seções conferidas pelo título "Limites da negociação" |
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+## 18. Versão 1.5.11 (21/12/2026)
+
+Conferência feita por programa contra as NT 026, 027 e 028/2026 anexadas ao pedido de 21/12/2026, depois de normalizar espaços.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Regra das peças ("Proposta, resumo de reunião e termo só levam valores de memória sem entrada ausente ou incoerente [...]") na NT 026, seção 8.1, e no Anexo III das NT 027 e 028 | 3 | presentes nas seções citadas; na calculadora, paráfrase fiel na página Sobre |
+| Juros no lugar da ponderação e piso no custo em espécie (NT 026, seção 5.5: "O valor em dinheiro nunca fica abaixo do custo do projeto em espécie [...]") | 1 | presente; na calculadora, paráfrase fiel |
+| Data do evento climático na lavra (NT 028, seção 3.6) | 1 | presente; na calculadora, paráfrase fiel, com o limite de não haver campo próprio para a data da supressão |
+| Frases literais já usadas: seção 1 das NT 027 e 028; juros por parcela anual nas NT 027 e 028; juntada da ficha nas três notas | 7 | idênticas |
+| Cláusulas do Anexo IV da NT 026 reproduzidas por inteiro no documento de cláusulas | 8 | idênticas |
+
+Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.

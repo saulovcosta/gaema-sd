@@ -50,6 +50,8 @@ export interface LimitesSeries {
   fimSeries: string;
   /** Última data da PTAX nas séries embutidas. */
   fimPtax: string;
+  /** Data do cálculo recebida com as séries (versão 1.5.11), para recusar data de fato no futuro. */
+  hoje?: string;
 }
 
 /** Atualização da parcela climática gravada no caso. Os parâmetros vêm das séries; no modo completo, podem ser substituídos com fonte. */
@@ -100,6 +102,22 @@ export interface BasePerdaPassada {
   R: number;
   ta: number;
   cum: (tau: number) => number;
+  /**
+   * Só no desmatamento com ponderação temporal (versão 1.5.11; NT 026/2026, seção 5.5), em hectares-ano: Pc, perda
+   * passada capitalizada a 3% ao ano até o acordo; P0, a mesma perda sem capitalização; F, perda futura ponderada; R,
+   * dano residual ponderado. Os juros entram no lugar da ponderação da perda passada (Pc − P0).
+   */
+  ponderada?: { Pc: number; P0: number; F: number; R: number } | null;
+}
+
+/** Um ano da perda passada na conta dos juros por parcela anual (versão 1.5.11). */
+export interface JurosDoAno {
+  /** Ordem do ano, a partir do evento. */
+  ano: number;
+  meio: DataISO;
+  haAno: number;
+  peso: number;
+  juros: number;
 }
 
 /** Hectares-ano por hectare equivalente de dano residual na regra simples: 20,25 ÷ 0,9. */
@@ -349,7 +367,7 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
   c.atualizacao = a;
   c.clima.cambio = trocar(c.clima.cambio, cambioPtax(s, evento));
   const base = mesBaseEfetivo(a, s);
-  a.limites = { mesBase: base, fimSeries: mesFinalDasSeries(s), fimPtax: s.ptax.atualizadoAte };
+  a.limites = { mesBase: base, fimSeries: mesFinalDasSeries(s), fimPtax: s.ptax.atualizadoAte, ...(dataValida(s.hoje) ? { hoje: s.hoje } : {}) };
   const fim = base > mesFinalDasSeries(s) ? mesFinalDasSeries(s) : base;
   // Clima: moeda do mês do câmbio (o valor convertido está em moeda dessa data); juros desde o evento.
   const moedaClima = dataValida(c.clima.cambio.dataBase) ? c.clima.cambio.dataBase.slice(0, 7) : dataValida(evento) ? evento.slice(0, 7) : null;
@@ -396,6 +414,11 @@ export function carregarAtualizacao<C extends { clima: { cambio: Parametro }; at
     for (let k = 0; k < ta; k++) {
       const f = Math.min(k + 1, ta);
       const meio = new Date(d0 + ((k + f) / 2) * 365.25 * 864e5).toISOString().slice(0, 10);
+      // 1.5.11: ano cujo meio cai depois do mês da data-base ainda não rendeu juros. Vale zero, e os outros anos seguem.
+      if (meio.slice(0, 7) > fim) {
+        lista.push({ ini: k, fim: f, meio, juros: 0 });
+        continue;
+      }
       const g = regimesDasSeries(s, meio, fim, fim);
       lista.push({ ini: k, fim: f, meio, juros: g ? g.juros.valor : null });
     }
@@ -421,6 +444,13 @@ export function pendenciaPtax(a: AtualizacaoClima | undefined, cambio: Parametro
   const l = a?.limites;
   if (!l || !dataValida(evento) || evento <= l.fimPtax || cambio.valor !== null) return null;
   return `A série de câmbio da calculadora vai até ${dataBR(l.fimPtax)}. Informe a cotação de venda (PTAX) de ${dataBR(evento)}, ou do último dia útil anterior, pelo botão do Banco Central.`;
+}
+
+/** Erro da data de fato (evento, fogo ou início da lavra) posterior ao dia do cálculo (versão 1.5.11). */
+export function erroDataFutura(a: AtualizacaoClima | undefined, data: DataISO | null | undefined, nome: string): string | null {
+  const hoje = a?.limites?.hoje;
+  if (!dataValida(hoje) || !dataValida(data) || data <= hoje) return null;
+  return `${nome} (${dataBR(data)}) é posterior à data de hoje (${dataBR(hoje)}). Corrija a data.`;
 }
 
 /** Frase em destaque da memória e da ficha: até quando a pecúnia foi atualizada. */
@@ -453,7 +483,16 @@ export interface LinhaAtualizacao {
   jurosDesde: DataISO | null;
   /** Texto da coluna "Juros desde" quando não há uma data só (versão 1.5.9: "meio de cada ano da perda"). */
   jurosDesdeTexto?: string;
+  /** Conta da taxa ponderada, ano a ano (versão 1.5.11). */
+  porAno?: JurosDoAno[];
+  /** Fração do valor em dinheiro que corresponde à perda passada: numerador e denominador em hectares-ano. */
+  fracao?: { num: number; den: number; de: number; ponderada: boolean };
+  /** Ponderação de 3% ao ano retirada da perda passada, em reais (só no desmatamento com ponderação temporal). */
+  ponderacaoRetirada?: number;
 }
+
+export const PARCELA_PERDA_PASSADA = "Compensação paga em dinheiro: parte da perda anterior ao acordo";
+export const PARCELA_PONDERACAO = "Compensação paga em dinheiro: ponderação de 3% ao ano da perda passada, que dá lugar aos juros";
 
 /**
  * Linha da compensação paga em dinheiro que corresponde à perda passada (versão 1.5.9; NT 026/2026, seção 5.5): valor
@@ -462,26 +501,34 @@ export interface LinhaAtualizacao {
  */
 function linhaPerdaPassada(semAtualizacao: number, a: AtualizacaoClima, g: BasePerdaPassada | null | undefined): LinhaAtualizacao | null {
   if (!(semAtualizacao > 0) || !g || !a.jurosAno || !a.jurosAno.length || !(g.P > 0) || !(g.PI > 0)) return null;
-  const tot = g.PI + (g.R || 0) * HA_ANO_POR_HA_RESIDUAL;
+  const w = g.ponderada && g.ponderada.P0 > 0 ? g.ponderada : null;
+  const tot = w ? w.Pc + w.F + w.R : g.PI + (g.R || 0) * HA_ANO_POR_HA_RESIDUAL;
   const cT = g.cum(g.ta);
   if (!(tot > 0) || !(cT > 0)) return null;
   let J = 0;
+  const porAno: JurosDoAno[] = [];
   for (const x of a.jurosAno) {
     if (x.juros === null || x.juros === undefined) return null;
-    J += ((g.cum(x.fim) - g.cum(x.ini)) / cT) * x.juros;
+    const haAno = g.cum(x.fim) - g.cum(x.ini);
+    J += (haAno / cT) * x.juros;
+    porAno.push({ ano: porAno.length + 1, meio: x.meio, haAno, peso: haAno / cT, juros: x.juros });
   }
   J = Math.round(J * 1e6) / 1e6;
-  const valor = semAtualizacao * Math.min(1, g.P / tot);
+  const parte = w ? w.P0 : g.P;
+  const valor = semAtualizacao * Math.min(1, parte / tot);
   return {
-    parcela: "Compensação paga em dinheiro: parte da perda anterior ao acordo",
+    parcela: PARCELA_PERDA_PASSADA,
     valor,
     selicPercentual: 0,
     fatorIpca: 1,
     jurosPercentual: J,
     total: valor * (1 + J / 100),
-    fontes: `Juros por parcela anual, do meio de cada ano da perda, com peso igual aos hectares-ano de cada ano (${a.jurosAno.map((x) => `${dataBR(x.meio)}: ${num(x.juros ?? 0, 4)}%`).join("; ")}); a fração da compensação em dinheiro que corresponde à perda passada é ${num(g.P, 2)} ÷ ${num(tot, 2)} hectares-ano, com o dano residual convertido pela razão 20,25 ÷ 0,9`,
+    fontes: `Juros por parcela anual, do meio de cada ano da perda, com peso igual aos hectares-ano de cada ano (${a.jurosAno.map((x) => `${dataBR(x.meio)}: ${num(x.juros ?? 0, 4)}%`).join("; ")}); a fração da compensação em dinheiro que corresponde à perda passada é ${num(parte, 2)} ÷ ${num(tot, 2)} hectares-ano, ${w ? "com a perda passada sem capitalização no numerador e a soma ponderada a 3% ao ano no denominador" : "com o dano residual convertido pela razão 20,25 ÷ 0,9"}`,
     jurosDesde: null,
     jurosDesdeTexto: "meio de cada ano da perda",
+    porAno,
+    fracao: { num: parte, den: tot, de: semAtualizacao, ponderada: !!w },
+    ...(w ? { ponderacaoRetirada: Math.max(0, (semAtualizacao * (w.Pc - w.P0)) / tot) } : {}),
   };
 }
 
@@ -492,6 +539,8 @@ export interface NumerosAtualizacao {
   juros: Numero;
   atualizada: Numero;
   linhas: LinhaAtualizacao[];
+  /** Total em dinheiro na data-base, antes de correção, juros e troca da ponderação (versão 1.5.11). */
+  naDataBase: number;
 }
 
 function linha(parcela: string, valor: number, selic: Parametro, fator: Parametro, juros: Parametro, jurosDesde: DataISO | null = null): LinhaAtualizacao | null {
@@ -531,7 +580,15 @@ export function numerosAtualizacao(
   if ((partes.clima > 0 && !lc) || (partes.proveito > 0 && !lp) || lcs.some((k) => !k.l)) return null;
   if (partes.clima <= 0 && partes.proveito <= 0 && itensCombate.length === 0 && a.jurosPercentual.valor === null) return null;
   const lpp = linhaPerdaPassada(partes.semAtualizacao, a, perdaPassada);
+  // 1.5.11 (NT 026/2026, seção 5.5): os juros entram no lugar da ponderação de 3% ao ano da perda passada; se somarem
+  // menos que ela, a diferença conserva-se, e o dinheiro nunca fica abaixo do custo do projeto em espécie.
+  const retirada = lpp?.ponderacaoRetirada ?? 0;
+  const conservada = Math.max(0, retirada - (lpp ? lpp.total - lpp.valor : 0));
+  const lpond: LinhaAtualizacao | null = lpp && retirada > 0
+    ? { parcela: PARCELA_PONDERACAO, valor: retirada, selicPercentual: 0, fatorIpca: 1, jurosPercentual: 0, total: conservada, fontes: `Ponderação da perda passada (NT 026/2026, seção 5.5)`, jurosDesde: null, jurosDesdeTexto: "não se aplica" }
+    : null;
   const semAtualizacao = partes.semAtualizacao - (lpp ? lpp.valor : 0);
+  const troca = conservada - retirada;
   const linhas = [lc, lp, ...lcs.map((k) => k.l), lpp].filter((x): x is LinhaAtualizacao => x !== null);
   const base = partes.clima + partes.proveito + itensCombate.reduce((s, x) => s + x.valor, 0) + (lpp ? lpp.valor : 0);
   const corr = (l: LinhaAtualizacao) => l.valor * (1 + l.selicPercentual / 100) * l.fatorIpca;
@@ -556,7 +613,8 @@ export function numerosAtualizacao(
     base: numero(`${id}.atualizacao.base`, `Pecúnia sujeita a correção e juros (${forma})`, base, "R$", "saldo climático pago em dinheiro + proveito + custos de combate pagos em dinheiro + parte da compensação em dinheiro que corresponde à perda passada", contaBase, [], secao, regra),
     correcao: numero(`${id}.atualizacao.correcao`, `Correção até ${ate} (${forma})`, correcao, "R$", "valor × (1 + Selic até 29/08/2024) × fator do IPCA desde set/2024 − valor", contaCorr, entradas, secao, "Até 29/08/2024, a Selic, que já abrange correção e juros, sem cumulação com o IPCA; depois, o IPCA (Código Civil, arts. 389 e 406)."),
     juros: numero(`${id}.atualizacao.juros`, `Juros de mora pela taxa legal até ${ate} (${forma})`, juros, "R$", "valor corrigido × juros acumulados", contaJur, entradas, secao, "Juros simples sobre o valor corrigido (Resolução CMN nº 5.171/2024, arts. 6º e 7º), desde o evento (Súmula 54 do STJ)."),
-    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + semAtualizacao, "R$", "pecúnia + correção + juros", `${reaisCentavos(base + semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}`, entradas, secao, "Fora dos totais, que seguem sem atualização."),
-    linhas,
+    atualizada: numero(`${id}.atualizacao.total`, `Pecúnia atualizada até ${ate} (${forma})`, base + correcao + juros + semAtualizacao + troca, "R$", lpond ? "pecúnia + correção + juros − ponderação da perda passada que dá lugar aos juros" : "pecúnia + correção + juros", `${reaisCentavos(base + semAtualizacao)} + ${reaisCentavos(correcao)} + ${reaisCentavos(juros)}${lpond ? ` − ${reaisCentavos(-troca)}` : ""}`, entradas, secao, "Fora dos totais, que seguem sem atualização."),
+    linhas: lpond ? [...linhas, lpond] : linhas,
+    naDataBase: base + semAtualizacao,
   };
 }

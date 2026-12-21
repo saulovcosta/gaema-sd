@@ -2,6 +2,7 @@
  * Passos e resultado do módulo de mineração ilegal (NT 028/2026).
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
+import { bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
 import {
   aplicarReferenciasMineracao,
   calcularMineracao,
@@ -583,16 +584,19 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
     (v: number) => quadroSensibilidade(aplicarReferenciasMineracao(caso, tabelasDeHoje()), calcularMineracao, (c) => JSON.parse(JSON.stringify(c)) as typeof c, VARIAVEIS_MINERACAO, INDICADORES_MINERACAO, v),
     [caso],
   );
+  const bloqueio = useMemo(() => bloqueioDasPecas(calc.problemas), [calc]);
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaMineracao(caso, calc, meta) },
       { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("mineracao", caso, meta) },
-      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaMineracao(caso, calc, meta) },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaMineracao(caso, calc, meta), bloqueio },
       { id: "comunicacao", rotulo: "Comunicação à ANM e ao MPF", sufixo: "comunicacao-anm-mpf", doc: gerarComunicacaoMineracao(caso, calc, meta) },
     ],
-    [caso, calc, meta],
+    [caso, calc, meta, bloqueio],
   );
   const erros = calc.problemas.filter((p) => p.nivel === "erro");
+  const faltam = parcelasAApurar(calc.parcelas);
+  const semRecuperacao = calc.parcelas.some((x) => x.id === "recuperacao" && !x.valor);
   const naEtapa = useContext(EtapaContexto) !== null;
   return (
     <>
@@ -626,12 +630,12 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
           titulo: c.titulo,
           descricao: c.descricao,
           linhas: [
-            { rotulo: "Serviço executado pelo responsável (custo estimado)", numero: c.fazer },
+            { rotulo: "Serviço executado pelo responsável (custo estimado)", numero: semRecuperacao && c.fazer.valor <= 0 ? null : c.fazer, ...(semRecuperacao ? (c.fazer.valor > 0 ? { menor: "sem a recuperação, a apurar" } : { vazio: "a apurar" }) : {}) },
             { rotulo: "Clima, a pagar em dinheiro", numero: c.climaDinheiro },
             { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.dinheiro, campo: "dinheiro" },
             { rotulo: "Subtotal antes do dano moral coletivo", numero: c.esforco, campo: "esforco" },
             { rotulo: `Desembolso em dinheiro ${c.comDmc.dmc.com}`, numero: c.comDmc.dinheiroComDmc, classe: "total" as const, campo: "dinheiro-dmc", vazio: maisDmcAArbitrar(c.dinheiro.valor) },
-            { rotulo: `Esforço total ${c.comDmc.dmc.com}`, numero: c.comDmc.esforcoComDmc, classe: "soma" as const, campo: "esforco-dmc", vazio: maisDmcAArbitrar(c.esforco.valor) },
+            { rotulo: `${rotuloDaSoma(faltam)} ${c.comDmc.dmc.com}`, numero: c.comDmc.esforcoComDmc, classe: "soma" as const, campo: "esforco-dmc", vazio: maisDmcAArbitrar(c.esforco.valor) },
             { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.esforcoPorHa },
           ],
           notas: c.notas,
@@ -639,6 +643,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
         }))}
       />
       )}
+      {faltam.length && !erros.length ? <p className="ajuda">{textoFaltaApurar(faltam)}</p> : null}
       {calc.cenarios[0] ? <BlocoDmcNaAcao dmc={calc.cenarios[0].comDmc.dmc} juros={caso.atualizacao?.jurosDmcAcao ?? null} evento={caso.datas.inicioLavra} secao="NT 028/2026, seção 2" /> : null}
       <ListaParcelas parcelas={calc.parcelas} />
       <div className="rito-atribuicao">
@@ -647,7 +652,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
       </div>
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
       <QuadroSensibilidadeBloco calcularQuadro={quadroMin} />
-      {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />}
+      {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={casoId} nomes={NOMES_PASSOS_MINERACAO} />}
     </>
   );
 }
@@ -804,20 +809,21 @@ function Proposta(p: PropsMineracao): ReactNode {
   const { caso, calc, mudar } = p;
   const r = useMemo(() => dadosReuniaoModulo(caso, calc), [caso, calc]);
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
+  const bloqueio = useMemo(() => bloqueioDasPecas(calc.problemas), [calc]);
   const docs = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaMineracao(caso, calc, meta) },
       { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("mineracao", caso, meta) },
-      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaMineracao(caso, calc, meta) },
-      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaMineracao(caso, calc, meta), bloqueio },
+      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), bloqueio, formatos: ["pdf"] as ("pdf" | "docx")[] },
       { id: "ficha", rotulo: "Ficha interna", sufixo: "ficha-interna", doc: gerarFichaModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
       { id: "comunicacao", rotulo: "Comunicação à ANM e ao MPF", sufixo: "comunicacao-anm-mpf", doc: gerarComunicacaoMineracao(caso, calc, meta) },
     ],
-    [caso, calc, meta],
+    [caso, calc, meta, bloqueio],
   );
   return (
     <EtapaContexto.Provider value="proposta">
-      <ParaReuniaoVista r={r} />
+      <ParaReuniaoVista r={r} bloqueio={bloqueio} casoId={p.casoId} nomes={NOMES_PASSOS_MINERACAO} />
       <details className="recolhivel" id="memoria-na-tela">
         <summary>A conta completa, com as formas de cumprir</summary>
         <Resultado {...p} />
@@ -827,7 +833,7 @@ function Proposta(p: PropsMineracao): ReactNode {
         <p className="ajuda">{fraseFichaModulo(caso)}</p>
         <CampoTexto campo="alternativaEscolhida" rotulo="Alternativa escolhida e motivação" valor={caso.alternativaEscolhida ?? ""} linhas={4} onChange={(v) => mudar((c) => void (c.alternativaEscolhida = v))} exemplo="Qual forma de cumprir foi escolhida e por quê. Vai só para a ficha interna." />
       </details>
-      <Documentos itens={docs} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} />
+      <Documentos itens={docs} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={p.casoId} nomes={NOMES_PASSOS_MINERACAO} />
     </EtapaContexto.Provider>
   );
 }

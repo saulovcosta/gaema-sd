@@ -4,7 +4,7 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
-import { entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao, type BasePerdaPassada } from "./atualizacao";
+import { erroDataFutura, entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao, type BasePerdaPassada } from "./atualizacao";
 import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
@@ -267,6 +267,9 @@ export const TEXTO_CONFERENCIA_PACOTE_ACORDO =
 export const TEXTO_CONFERENCIA_PACOTE =
   "O pacote da faixa 1 usa o fator do Quadro A5 para a linha do isolamento comprovado e a coluna pactuada (NT 026/2026, seções 5.1 e 8.2); a conta abaixo mostra de onde vem o fator.";
 
+/** Só para apontar erro de digitação: acima disso, a conta ano a ano travaria a página. Sem sentido técnico de prazo. */
+const LIMITE_DIGITACAO_ANOS = 1000;
+
 export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo {
   const L = new Leitor(caso);
   const completo = caso.modo === "completo";
@@ -314,6 +317,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   let td: number | null = null;
   const { t0, t1 } = caso.marcos;
   if (!dataValida(t0)) L.erro("quando", "t0.falta", "Informe a data do evento (tE).");
+  { const f = erroDataFutura(caso.atualizacao, t0, "A data do evento"); if (f) L.erro("quando", "t0.futura", f); }
   if (!dataValida(t1)) {
     L.erro("quando", "t1.falta", `Informe a data do ${caso.marcos.tipoT1 === "acordo" ? "acordo" : "ajuizamento"} (tA).`);
   }
@@ -348,6 +352,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     L.erro("perda", "tR.falta", "Informe o prazo de recuperação, em anos, contado do acordo ou do ajuizamento.");
   } else if (caso.perda.prazoRecuperacaoAnos < 0) {
     L.erro("perda", "tR.valor", "O prazo de recuperação não pode ser negativo.");
+  } else if (caso.perda.prazoRecuperacaoAnos > LIMITE_DIGITACAO_ANOS) {
+    L.erro("perda", "tR.digitacao", "Confira o prazo de recuperação: o número passa de 1.000 anos e parece erro de digitação.");
   } else {
     tR = caso.perda.prazoRecuperacaoAnos;
   }
@@ -356,7 +362,11 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
   const esperaLancada: unknown = caso.perda.esperaAnos;
   if (typeof esperaLancada === "number") {
     if (!Number.isFinite(esperaLancada) || esperaLancada < 0) L.erro("perda", "espera.valor", "O tempo de espera até o início da recuperação não pode ser negativo.");
+    else if (esperaLancada > LIMITE_DIGITACAO_ANOS) L.erro("perda", "espera.digitacao", "Confira o tempo de espera: o número passa de 1.000 anos e parece erro de digitação.");
     else espera = esperaLancada;
+  }
+  if (caso.evento === "supressao" && tR === 0 && d !== null && r !== null && d > r) {
+    L.erro("perda", "tR.zero", "Prazo de recuperação de zero ano com perda a recuperar (déficit inicial maior que o residual). Informe prazo maior que zero ou corrija os déficits.", SECOES.perda);
   }
   if (d !== null && r !== null && r > d) {
     L.erro("perda", "r.maior", "O déficit residual não pode ser maior que o déficit inicial.");
@@ -737,6 +747,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     L.erro("compensacao", "tp.falta", "Informe em quantos anos o projeto de compensação atinge o ganho previsto (tp).");
   } else if (comp.prazoAnos < 0) {
     L.erro("compensacao", "tp.valor", "O prazo do projeto não pode ser negativo.");
+  } else if (comp.prazoAnos > LIMITE_DIGITACAO_ANOS) {
+    L.erro("compensacao", "tp.digitacao", "Confira o prazo do projeto de compensação: o número passa de 1.000 anos e parece erro de digitação.");
   } else {
     tp = comp.prazoAnos;
   }
@@ -837,6 +849,15 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const fd = fdC
       ? { ...fd0, passada: pR * fd0.passada + pC * fdC.passada, futura: pR * fd0.futura, residuoPerda: pR * fd0.residuoPerda, interina: pR * fd0.interina + pC * fdC.interina, residuo: pR * fd0.residuo, total: pR * fd0.total + pC * fdC.total }
       : fd0;
+    // 1.5.11: parcelas ponderadas para trocar, no pagamento em dinheiro, a ponderação da perda passada pelos juros (NT
+    // 026/2026, seção 5.5). Com o isolamento do pacote, a data-base volta a ser o acordo, porque a perda passada e os
+    // juros contam-se até ele.
+    if (basePassada && permanente) {
+      const bAc = isolamentoDoPacote ? { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) } : base;
+      const f0 = isolamentoDoPacote ? fatorComDesconto({ ...bAc, permanente }) : fd0;
+      const passada = pR * f0.passada + pC * (fdC?.passada ?? 0);
+      basePassada = { ...(basePassada as BasePerdaPassada), ponderada: { Pc: A * passada, P0: (basePassada as BasePerdaPassada).P, F: A * pR * f0.futura, R: A * pR * f0.residuoPerda } };
+    }
     if (aut) L.info("compensacao", "autorizacao.fator", `Fatores médios por hectare: ${hectares(A - aut.Ac)} seguem a conta comum; ${hectares(aut.Ac)} cobertos pela autorização posterior entram só com a perda passada até a autorização, sem perda futura nem resíduo (NT 026/2026, seção 5.2).`, "Seção 5.2");
     const taxaTexto = porcento(TAXA_DESCONTO);
     const desconto: ResultadoFator = {
@@ -1225,7 +1246,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     };
     const credArea: CreditoArea = {
       previsto: numero("conta.area.previsto", "Fixação prevista na área recuperada", previstos.areaRecuperada, "tCO2", "fração do estoque recomposta × emissão", `${numCurto(fracValida)} × ${num(emissaoCO2, 0)}`, [entP("Fração do estoque que a área recuperada recompõe", frac, porcento(fracValida))], SECOES.contaCarbono, obsPrevisto),
-      aceitoPrevisto: numero("conta.area.aceito", "Previsto que atende às condições (área recuperada)", aceitoArea, "tCO2", "previsto, se houver proteção permanente e declaração; senão, zero", condArea.atendidas ? num(previstos.areaRecuperada, 0) : "0", [ent("Regime de proteção", nomeRegime(cc.areaRecuperada.regimeProtecao))], SECOES.contaCarbono, obsPrevisto),
+      aceitoPrevisto: numero("conta.area.aceito", "Previsto que atende às condições (área recuperada)", aceitoArea, "tCO2", "previsto, se houver proteção permanente e declaração; senão, zero", condArea.atendidas ? num(previstos.areaRecuperada, 0) : "0", [ent("Regime de proteção", nomeRegime(cc.areaRecuperada.regimeProtecao), "conta de carbono do caso")], SECOES.contaCarbono, obsPrevisto),
       condicoesAtendidas: condArea.atendidas,
       motivos: condArea.motivos,
     };

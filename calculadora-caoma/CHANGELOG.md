@@ -2,6 +2,17 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.11 (2026-12-21)
+
+- Juros por parcela anual no lugar da ponderação de 3% ao ano na compensação do desmatamento paga em dinheiro (NT 026, seção 5.5).
+- Resumo, Proposta e Cláusulas indisponíveis com entrada ausente ou incoerente; Ficha com "Cálculo incompleto".
+- Soma das parcelas já apuradas e lista do que falta apurar; recuperação sem orçamento "a apurar".
+- Quadro com a conta da taxa ponderada dos juros; fonte em todo número calculado; links no PDF e no Word.
+- Formas de cumprir empilhadas em cartão estreito; teste `npm run e2e:pecas` em seis larguras.
+- Corrigido: juros da perda passada que sumiam na lavra e no incêndio quando o meio do último ano caía depois da data-base (defeito desde a 1.5.9).
+- Corrigido: citação da NT 026 em documento do incêndio e da mineração; prazo acima de 1.000 anos vira erro de digitação.
+- Testes novos: `casos-sorteados.test.ts` e `npm run e2e:varredura`.
+
 ## 1.5.10 (2026-12-19)
 
 Cada módulo cita a própria nota para os juros da perda passada paga em dinheiro (NT 027, seção 3.5; NT 028, seção 3.6; NT 026, seção 5.5). Quadro do rito com "sujeita a revisão"; fauna sem indício em "O que fica fora da conta" na proposta do incêndio. Nenhum número muda. Detalhes em [`docs/Nota_de_versao_1.5.10.md`](docs/Nota_de_versao_1.5.10.md).

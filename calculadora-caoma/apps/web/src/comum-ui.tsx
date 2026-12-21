@@ -2,8 +2,8 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, infoDeducao, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, trechosComLigacao, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { BloqueioDasPecas, DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { EtapaContexto, FonteComumContexto } from "./fonte-comum";
 import { TABELAS } from "@caoma/params";
@@ -258,7 +258,7 @@ export function VerBloco({ bloco }: { bloco: Bloco }): ReactNode {
     case "titulo":
       return <h4 className={`doc-t${bloco.nivel}`}>{bloco.texto}</h4>;
     case "paragrafo":
-      return <p className={bloco.destaque ? "doc-destaque" : undefined}>{bloco.texto}</p>;
+      return <p className={bloco.destaque ? "doc-destaque" : undefined}>{trechosComLigacao(bloco.texto, bloco.ligacoes).map((x, n) => (x.url ? <a key={n} href={x.url} target="_blank" rel="noreferrer">{x.texto}</a> : x.texto))}</p>;
     case "lista":
       return (
         <ol className="doc-lista">
@@ -308,6 +308,36 @@ export interface ItemDocumento {
   doc: Documento;
   /** Formatos de download (versão 1.5.4). Vazio = PDF e Word. */
   formatos?: ("pdf" | "docx")[];
+  /** Entrada ausente ou incoerente (versão 1.5.11): a peça fica indisponível até a correção. */
+  bloqueio?: BloqueioDasPecas | null;
+}
+
+/** Mensagem no lugar da peça ou dos valores, com o caminho até cada correção (versão 1.5.11). */
+export function PecaBloqueada(p: { bloqueio: BloqueioDasPecas; casoId?: string | undefined; nomes?: Record<string, string> | undefined; id?: string; pecas?: string }): ReactNode {
+  return (
+    <div className="peca-bloqueada" data-bloqueio="entrada" id={p.id} role="note">
+      <p>
+        {p.pecas ? <strong>{p.pecas}. </strong> : null}
+        {p.bloqueio.pendencias.length === 1 ? p.bloqueio.mensagem : "Disponível depois de corrigir:"}
+      </p>
+      <ul>
+        {p.bloqueio.pendencias.map((x) => {
+          const nome = p.nomes?.[x.passo];
+          const caminho = p.casoId && nome && x.passo !== "resultado" ? (
+            <Ligacao casoId={p.casoId} passo={x.passo} className="ir-ao-passo">
+              Ir ao passo “{nome}”
+            </Ligacao>
+          ) : null;
+          if (p.bloqueio.pendencias.length === 1) return caminho ? <li key={x.codigo}>{caminho}</li> : null;
+          return (
+            <li key={`${x.codigo}-${x.mensagem}`}>
+              {x.mensagem} {caminho}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 /** Linha da ação civil pública na tela (versão 1.5.4, item B.2): informativa, fora da memória do compromisso. */
@@ -336,7 +366,7 @@ export function BlocoDmcNaAcao(p: { dmc: DmcNasContas; juros: Parametro | null; 
 }
 
 /** Abas de documentos, download em PDF e DOCX e arquivo do caso. */
-export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: string, ext: string) => string; textoDoCaso: () => string; titulo?: string; idTitulo?: string }): ReactNode {
+export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: string, ext: string) => string; textoDoCaso: () => string; titulo?: string; idTitulo?: string; casoId?: string | undefined; nomes?: Record<string, string> }): ReactNode {
   const idTitulo = p.idTitulo ?? "titulo-documentos";
   // 1.5.7: com duas seções de documentos na mesma tela, as abas e o painel levam o prefixo da seção.
   const pre = p.idTitulo ? `${p.idTitulo}-` : "";
@@ -383,6 +413,8 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
     }
   };
   const ids = p.itens.map((i) => i.id);
+  const bloqueados = p.itens.filter((i) => i.bloqueio);
+  const bloqueio = bloqueados[0]?.bloqueio ?? null;
   return (
     <section className="documentos" aria-labelledby={idTitulo}>
       <h2 id={idTitulo}>{p.titulo ?? "Documentos do caso"}</h2>
@@ -414,7 +446,7 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
         {p.itens.map((i) => (
           <div className="grupo-baixar" key={i.id} role="group" aria-label={`Baixar ${i.rotulo.toLowerCase()}`}>
             {(i.formatos ?? ["pdf", "docx"]).map((f) => (
-              <button key={f} type="button" className={i.id === p.itens[0]?.id ? "botao" : "botao secundario"} onClick={() => void baixar(f, i)}>
+              <button key={f} type="button" className={i.id === p.itens[0]?.id ? "botao" : "botao secundario"} disabled={!!i.bloqueio} aria-describedby={i.bloqueio ? `${pre}pecas-bloqueadas` : undefined} onClick={() => void baixar(f, i)}>
                 {i.rotulo} em {f === "pdf" ? "PDF" : "Word"}
               </button>
             ))}
@@ -424,6 +456,7 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
           Salvar o caso em arquivo
         </button>
       </div>
+      {bloqueio ? <PecaBloqueada id={`${pre}pecas-bloqueadas`} bloqueio={bloqueio} casoId={p.casoId} nomes={p.nomes} pecas={bloqueados.map((i) => i.rotulo).join(" e ")} /> : null}
       <p className="estado" role="status" aria-live="polite">
         {estado}
       </p>
@@ -685,6 +718,8 @@ export function QuadroSensibilidadeBloco(p: { calcularQuadro: (variacao: number)
 
 /** Pagamentos ou execuções pelo mesmo objeto em outra esfera (abatem na extensão demonstrada; multa nunca). */
 export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: { id: string; nome: string }[]; fonte: string; alterar: (f: (lista: DeducaoOutraEsfera[]) => void) => void; novoId: () => string }): ReactNode {
+  // Só a nota e a seção, sem o quadro: "NT 026/2026, seção 7.1 e Quadro 2" vira "NT 026/2026, seção 7.1".
+  const secaoDaNota = p.fonte.replace(/ e Quadro .*$/, "");
   return (
     <Grupo titulo="Pagamentos ou execuções em outra esfera" ajuda={`O que já foi pago ou executado pelo mesmo objeto abate-se na extensão demonstrada, até o valor da parcela; o que a outra esfera não alcançou continua exigível; a multa, ainda que convertida em serviços, é sanção e não se abate (${p.fonte}).`}>
       {p.lista.map((d, i) => (
@@ -694,7 +729,7 @@ export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: 
             <Selecao
               rotulo="Tipo do pagamento ou da execução"
               valor={d.tipo ?? ""}
-              opcoes={[{ valor: "", rotulo: "Escolha" }, ...(Object.keys(TIPOS_DEDUCAO) as TipoDeducao[]).map((k) => ({ valor: k, rotulo: `${TIPOS_DEDUCAO[k].nome} (${TIPOS_DEDUCAO[k].base})${TIPOS_DEDUCAO[k].bloqueio ? ": sanção, não se abate" : ""}` }))]}
+              opcoes={[{ valor: "", rotulo: "Escolha" }, ...(Object.keys(TIPOS_DEDUCAO) as TipoDeducao[]).map((k) => ({ valor: k, rotulo: `${TIPOS_DEDUCAO[k].nome} (${infoDeducao(k, secaoDaNota).base})${TIPOS_DEDUCAO[k].bloqueio ? ": sanção, não se abate" : ""}` }))]}
               onChange={(v) =>
                 p.alterar((l) => {
                   const t = v === "" ? null : (v as TipoDeducao);
@@ -703,7 +738,7 @@ export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: 
                   l[i]!.multa = false;
                 })
               }
-              ajuda={d.tipo && TIPOS_DEDUCAO[d.tipo].bloqueio ? TIPOS_DEDUCAO[d.tipo].bloqueio ?? undefined : undefined}
+              ajuda={d.tipo ? infoDeducao(d.tipo, secaoDaNota).bloqueio ?? undefined : undefined}
             />
             <Selecao rotulo="Parcela do mesmo objeto" valor={d.parcela} opcoes={[{ valor: "", rotulo: "Escolha" }, ...p.parcelas.map((x) => ({ valor: x.id, rotulo: x.nome }))]} onChange={(v) => p.alterar((l) => void (l[i]!.parcela = v))} />
             <CampoTexto rotulo="Descrição" valor={d.descricao} onChange={(v) => p.alterar((l) => void (l[i]!.descricao = v))} exemplo="Projeto aprovado no órgão ambiental, prestação pecuniária" />
@@ -900,7 +935,7 @@ export function CamposAtualizacao(p: {
           {p.formas.map((f) =>
             f.atualizacao ? (
               <li key={f.titulo} data-forma={f.titulo}>
-                {f.titulo}: total na data-base {reais(f.atualizacao.atualizada.valor - f.atualizacao.correcao.valor - f.atualizacao.juros.valor)}; desembolso atualizado para a data da proposta {reais(f.atualizacao.atualizada.valor)} (correção {reais(f.atualizacao.correcao.valor)}; juros {reais(f.atualizacao.juros.valor)}, {num(p.atualizacao.jurosPercentual.valor ?? 0, 2)}%). Não se soma de novo aos totais.
+                {f.titulo}: total na data-base {reais(f.atualizacao.naDataBase)}; desembolso atualizado para a data da proposta {reais(f.atualizacao.atualizada.valor)} (correção {reais(f.atualizacao.correcao.valor)}; juros {reais(f.atualizacao.juros.valor)}, {num(p.atualizacao.jurosPercentual.valor ?? 0, 2)}%). Não se soma de novo aos totais.
               </li>
             ) : null,
           )}

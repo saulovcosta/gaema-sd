@@ -12,6 +12,7 @@ import { calcularExtrasDesmatamento, type ExtrasDesmatamento } from "./desmatame
 import { dmcNaAcao, PENDENCIA_ARBITRAR, type DmcNaAcao, type DmcNasContas } from "./dmcContas";
 import { desembolsoSemDmc, fechar, totaisDaMemoria, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, reais, reaisCentavos } from "./formato";
+import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import type { Parcelamento, Periodicidade } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
@@ -67,6 +68,16 @@ export interface DadosReuniao {
    * alternativa de menor pecúnia não pareça a de menor custo.
    */
   alternativas?: { titulo: string; pecunia: number; campo: number; esforco: number }[];
+  /** Parcelas pendentes de prova ou de perícia, sem valor (versão 1.5.11): com elas, a soma é parcial. */
+  faltaApurar?: string[];
+  /** Recuperação sem orçamento: o custo de campo sai "a apurar", nunca R$ 0 (versão 1.5.11). */
+  recuperacaoAApurar?: boolean;
+}
+
+/** Custo de campo por escrito (versão 1.5.11). */
+export function textoCampo(r: Pick<DadosReuniao, "recuperacaoAApurar">, valor: number): string {
+  if (!r.recuperacaoAApurar) return reais(valor);
+  return valor > 0 ? `${reais(valor)}, sem a recuperação, a apurar` : "a apurar";
 }
 
 /** Desmatamento: as duas formas da seção 8.1 (executar em espécie ou pagar em dinheiro o que admite espécie). */
@@ -132,6 +143,7 @@ export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, par
     },
     semAcordo: dAcao,
     dmc: d,
+    faltaApurar: parcelasAApurar(ex.parcelas),
     alternativas: alternativasDesmatamento(t.dois, c.cenarios ? { total: c.cenarios.fazer.valor, partes: c.cenarios.fazerParcelas.map((n) => ({ id: n.id, valor: n.valor })) } : null),
   };
 }
@@ -149,6 +161,7 @@ function h(nivel: 1 | 2 | 3, texto: string): Bloco {
  */
 export function textoCustoExecucao(r: DadosReuniao): string | null {
   const k = r.fazer.custo;
+  if (r.recuperacaoAApurar && (!k || k.total <= 0)) return "Custo estimado da recuperação: a apurar.";
   if (!k || k.total <= 0) return null;
   const nome: Record<string, string> = {
     "fazer.recuperacao": `recuperação ${r.fazer.recuperarHa !== null ? `dos ${hectares(r.fazer.recuperarHa)}` : "da área atingida"}`,
@@ -157,7 +170,7 @@ export function textoCustoExecucao(r: DadosReuniao): string | null {
   };
   // 1.5.7: com uma parte só, o parêntese leva só o nome, sem repetir o valor.
   const partes = k.partes.length === 1 ? (k.partes[0]!.nome ?? nome[k.partes[0]!.id] ?? k.partes[0]!.id) : k.partes.map((x) => `${x.nome ?? nome[x.id] ?? x.id}, ${reais(x.valor)}`).join("; ");
-  return `Custo estimado da execução, pela referência da nota: ${reais(k.total)} (${partes}). O custo real depende do projeto e do orçamento do caso.`;
+  return `Custo estimado da execução${r.recuperacaoAApurar ? ", com a recuperação ainda a apurar" : ""}, pela referência da nota: ${reais(k.total)} (${partes}). O custo real depende do projeto e do orçamento do caso.`;
 }
 
 /** Blocos do resumo para a reunião: sem margens, R1, R2, Quadro A13 nem quadro de sensibilidade. */
@@ -185,8 +198,10 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
   const linhaDinheiro = !alts && r.pagar.emDinheiro !== null ? ` Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(r.pagar.emDinheiro)}.` : "";
   const linhaDmc = r.pagar.pendenteDmc ? " Dano moral coletivo: a arbitrar, com motivação, e o valor arbitrado soma-se a este desembolso." : "";
   b.push(p(`${linhaPagar}${composicao}${linhaCalendario}${linhaDinheiro}${linhaDmc}`));
+  const faltam = r.faltaApurar ?? [];
   if (alts)
-    b.push({ tipo: "lista", itens: alts.map((x) => `${x.titulo}: ${reais(x.pecunia)} em dinheiro, ${reais(x.campo)} em campo, esforço total de ${reais(x.esforco)}.`) });
+    b.push({ tipo: "lista", itens: alts.map((x) => `${x.titulo}: ${reais(x.pecunia)} em dinheiro, ${r.recuperacaoAApurar && x.campo <= 0 ? "custo de campo a apurar" : r.recuperacaoAApurar ? `${reais(x.campo)} em campo, sem a recuperação` : `${reais(x.campo)} em campo`}, ${rotuloDaSoma(faltam).toLocaleLowerCase("pt-BR")} de ${reais(x.esforco)}.`).concat(faltam.length ? [`${textoFaltaApurar(faltam)} Ficam sem quitação.`] : []) });
+  else if (faltam.length) b.push(p(`Os valores são a soma das parcelas já apuradas. ${textoFaltaApurar(faltam)}`));
   if (r.pagar.calendario) {
     b.push({ tipo: "tabela", legenda: `Calendário de pagamento, ${r.pagar.periodicidade}, em parcelas iguais`, cabecalho: ["Parcela", "Vencimento", "Valor"], linhas: r.pagar.calendario.map((x) => [String(x.numero), dataBR(x.vencimento), reaisCentavos(x.valor)]) });
     b.push(p("A mora só corre sobre parcela vencida e não paga."));
@@ -202,7 +217,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
   if (r.garantido.climaPendente !== null) g.push(`Saldo climático pendente: ${reais(r.garantido.climaPendente)}, exigível em dinheiro se o marco falhar.`);
   for (const x of r.garantido.provisorios) g.push(`${x.rotulo}: ${reais(x.diferenca)}.`);
   for (const x of r.pendencias ?? []) g.push(x);
-  b.push(g.length ? { tipo: "lista", itens: g } : p("Nada fica pendente além das obrigações acima."));
+  b.push(g.length ? { tipo: "lista", itens: g } : p(faltam.length ? "As parcelas que faltam apurar ficam sem quitação, com a diligência na memória de cálculo." : "Nada fica pendente além das obrigações acima."));
   b.push(h(2, "4. Se não houver acordo"));
   if (r.semAcordo) {
     b.push(p(`No compromisso, o dano moral coletivo de ${reais(r.semAcordo.valor.valor)} é corrigido desde o arbitramento (Súmula 362 do STJ). Na ação civil pública, pede-se também juros de mora desde o evento (Súmula 54 do STJ; Tema Repetitivo 440; AgInt no REsp 1.990.643/PR). ${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}, diferença de ${reais(r.semAcordo.diferenca.valor)}.`));
@@ -213,8 +228,8 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
 /** Resumo para a reunião, em PDF: para o proprietário, só com o valor arbitrado do dano moral coletivo. */
 export function gerarResumoReuniao(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const ex = calcularExtrasDesmatamento(caso, c);
-  const r = dadosReuniao(caso, c, ex, true);
-  const b: Bloco[] = [...blocosReuniao(r)];
+  const bloqueio = bloqueioDasPecas(c.problemas, ex.problemas);
+  const b: Bloco[] = bloqueio ? blocosPecaBloqueada(bloqueio) : blocosReuniao(dadosReuniao(caso, c, ex, true));
   return fechar(
     {
       id: "resumo",
@@ -247,7 +262,7 @@ export function blocosPaginaDeRosto(caso: Caso, c: Calculo, ex: ExtrasDesmatamen
     ...(t.doisDesembolsos
       ? [["Dois desembolsos (seção 8.1)", `${reais(t.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro, contra ${reais(t.doisDesembolsos.especie.valor)} com elas em espécie${t.pendente ? ", antes do dano moral coletivo, que falta arbitrar" : ""} (${t.doisDesembolsos.dinheiro.secao})`]]
       : []),
-    ...(t.esforco ? [[t.pendente ? "Esforço total, antes do dano moral coletivo" : `Esforço total, ${t.com}`, `${valorFormatado(t.esforco)} (${t.esforco.secao})`]] : []),
+    ...(t.esforco ? [[`${rotuloDaSoma(r.faltaApurar ?? [])}, ${t.pendente ? "antes do dano moral coletivo" : t.com}`, `${valorFormatado(t.esforco)} (${t.esforco.secao})${r.faltaApurar?.length ? `. ${textoFaltaApurar(r.faltaApurar)}` : ""}`]] : []),
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar (${pk.clima.pendente.secao})`]] : []),
   ];
   const pend: string[] = [];

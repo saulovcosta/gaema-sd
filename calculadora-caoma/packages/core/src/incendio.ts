@@ -11,7 +11,7 @@
  */
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
-import { entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
+import { erroDataFutura, entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
 import { projetoAprovadoVazio, usaProjetoAprovado,
   referenciaDaCompensacao,
   avaliarRestauracaoAtiva,
@@ -29,6 +29,7 @@ import { projetoAprovadoVazio, usaProjetoAprovado,
   type CompensacaoModulo,
   ent,
   entP,
+  FONTE_RESULTADO,
   numero,
   perdaAte,
   perdaAteComIntervalos,
@@ -631,6 +632,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   // Datas
   let anosAteAcordo: number | null = null;
   if (!dataValida(caso.datas.fogo)) L.erro("evento", "data.fogo", "Informe a data do fogo.", S.perda);
+  { const f = erroDataFutura(caso.atualizacao, caso.datas.fogo, "A data do fogo"); if (f) L.erro("evento", "data.futura", f, S.perda); }
   if (!dataValida(caso.datas.acordo)) L.erro("evento", "data.acordo", "Informe a data do acordo ou do ajuizamento.", S.perda);
   if (dataValida(caso.datas.fogo) && dataValida(caso.datas.acordo)) {
     anosAteAcordo = anosEntre(caso.datas.fogo, caso.datas.acordo);
@@ -690,6 +692,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       if (r === null) (L.erro(passo, `estrato.${e.id}.r`, `${nome}: informe a fração que restará ao fim do horizonte (r). Zero só se o diagnóstico confirmar o retorno do atributo à referência.`, S.residuo), (ok = false));
       if (d !== null && (d < 0 || d > 1)) (L.erro(passo, `estrato.${e.id}.dfaixa`, `${nome}: d deve ficar entre 0% e 100%.`), (ok = false));
       if (r !== null && d !== null && (r < 0 || r > d)) (L.erro(passo, `estrato.${e.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`), (ok = false));
+      if (T === 0 && d !== null && r !== null && d > r) (L.erro(passo, `estrato.${e.id}.Tzero`, `${nome}: horizonte de regeneração (T) de zero ano com perda a recuperar (d maior que r). Informe T maior que zero ou corrija d e r.`, S.perda), (ok = false));
       if (te < 0 || (T !== null && T < 0)) (L.erro(passo, `estrato.${e.id}.prazos`, `${nome}: prazos não podem ser negativos.`), (ok = false));
       if (r === 0) L.info(passo, `estrato.${e.id}.r0`, `${nome}: dano residual nulo só quando o diagnóstico confirma o retorno do atributo à referência; no incêndio severo ou recorrente, precisa ser demonstrado.`, S.residuo);
     }
@@ -779,7 +782,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
           "tCO2",
           "E = A × M × FC × FE ÷ 1.000",
           `${num(A, 2)} × ${numCurto(M, 3)} × ${numCurto(FC, 3)} × ${numCurto(FE, 1)} ÷ 1.000 = ${num(E, 2)} tCO₂`,
-          [ent("A (área efetiva)", hectares(A)), entP("M (t de matéria seca/ha)", e.material, numCurto(M, 3)), entP("FC", e.fatorCombustao, numCurto(FC, 3)), entP("FE (g/kg)", e.fatorEmissao, numCurto(FE, 1))],
+          [ent("A (área efetiva)", hectares(A), e.fonte), entP("M (t de matéria seca/ha)", e.material, numCurto(M, 3)), entP("FC", e.fatorCombustao, numCurto(FC, 3)), entP("FE (g/kg)", e.fatorEmissao, numCurto(FE, 1))],
           S.clima,
         );
       }
@@ -808,15 +811,15 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     if (anosAteAcordo !== null) basePassada = { P: pas, PI: tot, R: res, ta: anosAteAcordo, cum: (tau: number) => completos.reduce((s, e) => s + (e.perdaAte ? e.perdaAte(tau) : 0), 0) };
     const lista = completos.map((e) => `${e.nome}: ${num(e.interina.valor, 2)}`).join("; ");
     perda = {
-      interina: numero("pi", "Perda interina", tot, "ha-ano", "Soma da perda interina dos estratos", `${lista} = ${num(tot, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.interina.valor, 2))), S.perda),
-      passada: numero("pi.passada", "Perda anterior ao acordo (definitiva)", pas, "ha-ano", "Soma das partes anteriores ao acordo", `${num(pas, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.passada.valor, 2))), S.perda),
-      futura: numero("pi.futura", "Perda posterior ao acordo (projetada, revisável)", fut, "ha-ano", "Soma das partes posteriores ao acordo", `${num(fut, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.futura.valor, 2))), S.perda),
-      residualEquivalente: numero("res", "Dano residual", res, "ha", "Soma de A × r dos estratos", `${num(res, 2)} ha equivalentes`, completos.map((e) => ent(e.nome, `${num(e.residualEquivalente.valor, 2)} ha`)), S.residuo),
+      interina: numero("pi", "Perda interina", tot, "ha-ano", "Soma da perda interina dos estratos", `${lista} = ${num(tot, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.interina.valor, 2), FONTE_RESULTADO)), S.perda),
+      passada: numero("pi.passada", "Perda anterior ao acordo (definitiva)", pas, "ha-ano", "Soma das partes anteriores ao acordo", `${num(pas, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.passada.valor, 2), FONTE_RESULTADO)), S.perda),
+      futura: numero("pi.futura", "Perda posterior ao acordo (projetada, revisável)", fut, "ha-ano", "Soma das partes posteriores ao acordo", `${num(fut, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.futura.valor, 2), FONTE_RESULTADO)), S.perda),
+      residualEquivalente: numero("res", "Dano residual", res, "ha", "Soma de A × r dos estratos", `${num(res, 2)} ha equivalentes`, completos.map((e) => ent(e.nome, `${num(e.residualEquivalente.valor, 2)} ha`, FONTE_RESULTADO)), S.residuo),
     };
     const aPerda = areaParaPerda(tot);
     const aRes = areaParaResiduo(res);
-    const areaPerda = numero("comp.perda", "Projeto para a perda interina", aPerda, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aPerda, 4)} ha`, [ent("Perda interina", haAno(tot, 2)), ent("Ganho por hectare de projeto (convenção do CAOMA)", `${num(HA_ANO_POR_HA_PROJETO, 2)} ha-ano`, S.perda)], S.perda);
-    const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aRes, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aRes, 4)} ha`, [ent("Dano residual", `${num(res, 2)} ha equivalentes`), ent("Ganho permanente", "90%", S.residuo)], S.residuo);
+    const areaPerda = numero("comp.perda", "Projeto para a perda interina", aPerda, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aPerda, 4)} ha`, [ent("Perda interina", haAno(tot, 2), FONTE_RESULTADO), ent("Ganho por hectare de projeto (convenção do CAOMA)", `${num(HA_ANO_POR_HA_PROJETO, 2)} ha-ano`, S.perda)], S.perda);
+    const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aRes, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aRes, 4)} ha`, [ent("Dano residual", `${num(res, 2)} ha equivalentes`, FONTE_RESULTADO), ent("Ganho permanente", "90%", S.residuo)], S.residuo);
     const areaTotal = numero("comp.total", "Compensação total", aPerda + aRes, "ha", "Projeto da perda interina + projeto do residual", `${num(aPerda, 4)} + ${num(aRes, 4)} = ${num(aPerda + aRes, 4)} ha`, [], S.perda);
     conferirCorrecao(L, "recuperar", S.recuperacao, caso.compensacao.correcao);
     const custo = custoDaCompensacao(L, "recuperar", S.recuperacao, aPerda + aRes, caso.compensacao);
@@ -849,7 +852,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
         "R$",
         porConducao ? "Área queimada × custo de condução da regeneração natural (custo de referência)" : "Área que precisa de intervenção × custo por hectare",
         `${num(area, 2)} ha × ${reais(cph.valor)} = ${reais(v)}`,
-        [ent(porConducao ? "Área queimada (fora do desmatamento)" : "Área que precisa de intervenção", hectares(area)), entP("Custo por hectare", cph, reais(cph.valor))],
+        [ent(porConducao ? "Área queimada (fora do desmatamento)" : "Área que precisa de intervenção", hectares(area), porConducao ? "soma das áreas dos estratos, no quadro \"Estratos\"" : cph.fonte), entP("Custo por hectare", cph, reais(cph.valor))],
         S.recuperacao,
         porConducao ? "Custo de referência da proteção e da condução da regeneração natural; o orçamento do caso prevalece sobre as referências (NT 027/2026, seção 3.2)." : undefined,
       );
@@ -877,21 +880,21 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     { const a = pendenciaSeries(caso.atualizacao); if (a) L.erro("clima", "atualizacao.dataBase", a, S.clima); }
     if (todasEmissoes && preco !== null && cambio !== null && !(caso.clima.acrescimoDemaisGases && caso.clima.demaisGasesEmSeparado)) {
       const E = soma(emissoes.map((e) => (e.emissao as Numero).valor));
-      const emissaoCO2 = numero("e", "Emissão de CO₂", E, "tCO2", "Soma das emissões dos estratos", emissoes.map((e) => `${e.nome}: ${num((e.emissao as Numero).valor, 2)}`).join("; ") + ` = ${num(E, 2)} tCO₂`, emissoes.map((e) => ent(e.nome, `${num((e.emissao as Numero).valor, 2)} tCO₂`)), S.clima);
+      const emissaoCO2 = numero("e", "Emissão de CO₂", E, "tCO2", "Soma das emissões dos estratos", emissoes.map((e) => `${e.nome}: ${num((e.emissao as Numero).valor, 2)}`).join("; ") + ` = ${num(E, 2)} tCO₂`, emissoes.map((e) => ent(e.nome, `${num((e.emissao as Numero).valor, 2)} tCO₂`, FONTE_RESULTADO)), S.clima);
       let demais: Numero | null = null;
       if (caso.clima.demaisGasesEmSeparado) {
         const g = caso.clima.demaisGasesTCO2e;
         if (g.valor === null) L.erro("clima", "gases.separado", "Informe a estimativa em separado dos demais gases (tCO₂e), com a fonte.", S.clima);
         else demais = numero("e.demais", "Demais gases (estimativa em separado)", g.valor, "tCO2e", "Estimativa própria do parecer", `${num(g.valor, 2)} tCO₂e`, [entP("Demais gases", g, `${num(g.valor, 2)} tCO₂e`)], S.clima);
       } else if (caso.clima.acrescimoDemaisGases) {
-        demais = numero("e.demais", "Demais gases (acréscimo de 6%)", E * ACRESCIMO_DEMAIS_GASES, "tCO2e", "E × 6%", `${num(E, 2)} × 0,06 = ${num(E * ACRESCIMO_DEMAIS_GASES, 2)} tCO₂e`, [ent("E", `${num(E, 2)} tCO₂`), ent("Acréscimo sugerido pelo Protocolo", "6%", "Protocolo do CNJ; NT 027/2026, seção 3.5")], S.clima);
+        demais = numero("e.demais", "Demais gases (acréscimo de 6%)", E * ACRESCIMO_DEMAIS_GASES, "tCO2e", "E × 6%", `${num(E, 2)} × 0,06 = ${num(E * ACRESCIMO_DEMAIS_GASES, 2)} tCO₂e`, [ent("E", `${num(E, 2)} tCO₂`, FONTE_RESULTADO), ent("Acréscimo sugerido pelo Protocolo", "6%", "Protocolo do CNJ; NT 027/2026, seção 3.5")], S.clima);
       }
       const total = E + (demais?.valor ?? 0);
       const pReais = preco * cambio;
       const precoReaisPorT = numero("clima.preco", "Preço em reais por tonelada", pReais, "R$/t", "Preço (US$) × câmbio", `US$ ${num(preco, 2)} × ${reaisCentavos(cambio)} = ${reaisCentavos(pReais)}`, [entP("Preço", caso.clima.preco, `US$ ${num(preco, 2)}`), entS("Câmbio", caso.clima.cambio, reaisCentavos(cambio))], S.clima);
       const unidade = demais ? "tCO2e" : "tCO2";
       const emissaoTotal = numero("e.total", demais ? "Emissão em CO₂ equivalente" : "Emissão de CO₂", total, unidade, demais ? "E + demais gases" : "E", demais ? `${num(E, 2)} + ${num(demais.valor, 2)} = ${num(total, 2)} tCO₂e` : `${num(E, 2)} tCO₂`, [], S.clima);
-      const valorIntegral = numero("clima.valor", "Dano climático (emissão integral)", total * pReais, "R$", "Emissão × preço em reais", `${num(total, 2)} × ${reaisCentavos(pReais)} = ${reais(total * pReais)}`, [ent("Emissão", `${num(total, 2)}`), ent("Preço em reais", reaisCentavos(pReais), "preço (US$) × câmbio", caso.clima.cambio.dataBase)], S.clima, "A rebrota espontânea não gera crédito: integra o cenário de referência, porque ocorreria sem o acordo.");
+      const valorIntegral = numero("clima.valor", "Dano climático (emissão integral)", total * pReais, "R$", "Emissão × preço em reais", `${num(total, 2)} × ${reaisCentavos(pReais)} = ${reais(total * pReais)}`, [ent("Emissão", `${num(total, 2)}`, FONTE_RESULTADO), ent("Preço em reais", reaisCentavos(pReais), "preço (US$) × câmbio", caso.clima.cambio.dataBase)], S.clima, "A rebrota espontânea não gera crédito: integra o cenário de referência, porque ocorreria sem o acordo.");
       let remocoes: Numero | null = null;
       if (caso.clima.remocoesTCO2.valor !== null) {
         remocoes = numero("remocoes", "Remoções posteriores (registro à parte)", caso.clima.remocoesTCO2.valor, "tCO2", "Registro do parecer", `${num(caso.clima.remocoesTCO2.valor, 2)} tCO₂`, [entP("Remoções", caso.clima.remocoesTCO2, num(caso.clima.remocoesTCO2.valor, 2))], S.clima, "Registradas à parte; não se abatem da emissão.");
@@ -903,7 +906,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
           L.aviso("clima", "ganho.parecer", "O ganho de carbono adicional só cumpre parte do CO₂ com parecer técnico que o demonstre e com a medida do próprio termo que o produz (restauração ativa, controle de gramíneas exóticas, enriquecimento).", S.clima);
         } else {
           const cred = Math.min(g.tCO2, E);
-          creditoAdicional = numero("clima.adicional", "Ganho adicional previsto, limitado ao CO₂", cred, "tCO2", "mín(ganho adicional, E)", `mín(${num(g.tCO2, 2)}; ${num(E, 2)}) = ${num(cred, 2)} tCO₂`, [ent("Ganho adicional previsto", `${num(g.tCO2, 2)} tCO₂`, g.parecer), ent("Medida do termo", g.medidaDoTermo)], S.clima, "Projeção: só a medição nos marcos confirma; exige permanência, garantia do saldo desde a assinatura e ausência de dupla imputação. Não alcança os demais gases.");
+          creditoAdicional = numero("clima.adicional", "Ganho adicional previsto, limitado ao CO₂", cred, "tCO2", "mín(ganho adicional, E)", `mín(${num(g.tCO2, 2)}; ${num(E, 2)}) = ${num(cred, 2)} tCO₂`, [ent("Ganho adicional previsto", `${num(g.tCO2, 2)} tCO₂`, g.parecer), ent("Medida do termo", g.medidaDoTermo, g.parecer)], S.clima, "Projeção: só a medição nos marcos confirma; exige permanência, garantia do saldo desde a assinatura e ausência de dupla imputação. Não alcança os demais gases.");
           if (g.tCO2 > E) L.aviso("clima", "ganho.maior", "O ganho adicional informado é maior que a emissão de CO₂; o crédito fica limitado ao CO₂.", S.clima);
         }
       }
@@ -996,7 +999,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   const pv = caso.proveito;
   let proveitoNum: Numero | null = null;
   if (pv.estado === "comprovado" && pv.valor.valor !== null) {
-    proveitoNum = numero("proveito", "Proveito econômico ilícito", pv.valor.valor, "R$", "Custo evitado de alternativa lícita, comparável e demonstrada", reais(pv.valor.valor), [entP("Proveito", pv.valor, reais(pv.valor.valor)), ent("Medida", pv.medida), ent("Prova", pv.prova)], S.proveito);
+    proveitoNum = numero("proveito", "Proveito econômico ilícito", pv.valor.valor, "R$", "Custo evitado de alternativa lícita, comparável e demonstrada", reais(pv.valor.valor), [entP("Proveito", pv.valor, reais(pv.valor.valor)), ent("Medida", pv.medida, pv.valor.fonte || pv.prova), ent("Prova", pv.prova, pv.valor.fonte || pv.prova)], S.proveito);
     if (vazio(pv.prova)) L.aviso("proveito", "proveito.prova", "Proveito comprovado exige a prova da vantagem e de sua relação com o fogo.", S.proveito);
   } else if (pv.estado === "comprovado") {
     L.erro("proveito", "proveito.valor", "Proveito marcado como comprovado: informe o valor.", S.proveito);
@@ -1027,7 +1030,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     id: "dano_moral",
     nome: "Dano moral coletivo",
     estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "pendente_prova" : "a_arbitrar",
-    valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado as number), [ent("Data-base", dataBR(dm.dataBase))], S.danoMoral) : null,
+    valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado (REsp 2.200.069/MT)", reais(dm.valorArbitrado as number), [ent("Data-base", dataBR(dm.dataBase), "arbitramento motivado do órgão de execução")], S.danoMoral) : null,
     natureza: "dinheiro",
     motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dmOk ? "Arbitrado com motivação própria. Soma-se ao desembolso." : restrita && dm.poluicaoAtmosferica.resposta !== "sim" ? "Exige demonstração de poluição atmosférica relevante." : "A arbitrar, com motivação.",
     diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT, explicando cada um.",
@@ -1056,7 +1059,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   if (!vazio(caso.reparacaoOutraEsfera)) {
     L.info("resultado", "outraEsfera", "A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória (Quadro 1).", "NT 027/2026, seção 2.2 e Quadro 1");
   }
-  const deducoes = conciliarDeducoes(L, "resultado", "NT 027/2026, seção 2.2 e Quadro 1", caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa);
+  const deducoes = conciliarDeducoes(L, "resultado", "NT 027/2026, seção 2.2 e Quadro 1", caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa, "NT 027/2026, seção 2.2");
 
   // Queima prescrita ou controlada autorizada (NT 027/2026, seção 1)
   const qa = caso.queimaAutorizada ?? { resposta: { resposta: "nao_apurado", evidencia: "" }, documento: "", excedente: "" };
@@ -1135,7 +1138,7 @@ function montarCenarios(
       esforco: esf,
       esforcoPorHa:
         x.areaHa && x.areaHa > 0
-          ? numero(`cen.${id}.esforcoHa`, "Subtotal por hectare, antes do dano moral coletivo", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área queimada (fora do desmatamento)", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área queimada (fora do desmatamento)", `${num(x.areaHa, 2)} ha`)], S.perda)
+          ? numero(`cen.${id}.esforcoHa`, "Subtotal por hectare, antes do dano moral coletivo", (fazer + dinheiro) / x.areaHa, "R$/ha", "Esforço total ÷ área queimada (fora do desmatamento)", `${reais(fazer + dinheiro)} ÷ ${num(x.areaHa, 2)} ha = ${reais((fazer + dinheiro) / x.areaHa)} por hectare`, [ent("Área queimada (fora do desmatamento)", `${num(x.areaHa, 2)} ha`, "soma das áreas dos estratos, no quadro \"Estratos\"")], S.perda)
           : null,
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,

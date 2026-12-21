@@ -27,5 +27,6 @@ export * from "./fichaRemota";
 export * from "./danoMoral";
 export * from "./orcamento";
 export * from "./dmcContas";
+export * from "./pecas";
 export * from "./reuniao";
 export * from "./reuniaoModulos";

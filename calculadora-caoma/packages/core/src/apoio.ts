@@ -10,6 +10,9 @@ export function ent(nome: string, valor: string, fonte = "", dataBase: string | 
   return { nome, valor, fonte, dataBase, tabela };
 }
 
+/** Fonte da entrada que é resultado da própria memória, com o quadro onde está a conta (versão 1.5.11). */
+export const FONTE_RESULTADO = 'resultado desta memória, com a conta no quadro "Fórmula e conta de cada número"';
+
 export function entP(nome: string, p: Parametro, valor: string): Entrada {
   return ent(nome, valor, p.fonte, p.dataBase, p.tabela ? `${p.tabela.id} ${p.tabela.versao}` : null);
 }
@@ -285,7 +288,7 @@ export function custoDaCompensacao(L: Registro, passo: string, secao: string, ar
     "R$",
     "Área de compensação × custo por hectare",
     `${num(area, 4)} ha × ${reaisCentavos(cph.valor)} = ${reais(v)}`,
-    [ent("Área de compensação", hectares(area, 4)), entP("Custo por hectare", cph, reaisCentavos(cph.valor))],
+    [ent("Área de compensação", hectares(area, 4), FONTE_RESULTADO), entP("Custo por hectare", cph, reaisCentavos(cph.valor))],
     secao,
     daPortaria ? `${ROTULO_PORTARIA_118}.` : undefined,
   );
@@ -339,9 +342,22 @@ export const TIPOS_DEDUCAO: Record<TipoDeducao, InfoTipoDeducao> = {
   servicos_comunidade: { nome: "Prestação de serviços à comunidade", esfera: "penal", base: "NT 026/2026, seção 7.1", bloqueio: "A prestação de serviços à comunidade é sanção penal propriamente dita e não se abate da reparação (NT 026/2026, seção 7.1)." },
 };
 
+/**
+ * Tipo com a citação da nota do módulo em uso. A regra é a mesma nas notas (NT 026/2026, seção 7.1; NT 027/2026,
+ * seção 2.2), e cada módulo cita a própria.
+ */
+export function infoDeducao(tipo: TipoDeducao, secaoNota?: string): InfoTipoDeducao {
+  const i = TIPOS_DEDUCAO[tipo];
+  if (!secaoNota) return i;
+  const trocar = (t: string): string => t.replace("NT 026/2026, seção 7.1", secaoNota);
+  return { ...i, base: trocar(i.base), bloqueio: i.bloqueio === null ? null : trocar(i.bloqueio) };
+}
+
 /** Rótulo do tipo para quadros e listas. */
-export function nomeDeducao(d: DeducaoOutraEsfera): string {
-  return d.tipo ? `${TIPOS_DEDUCAO[d.tipo].nome} (${TIPOS_DEDUCAO[d.tipo].base})` : "tipo não escolhido";
+export function nomeDeducao(d: DeducaoOutraEsfera, secaoNota?: string): string {
+  if (!d.tipo) return "tipo não escolhido";
+  const i = infoDeducao(d.tipo, secaoNota);
+  return `${i.nome} (${i.base})`;
 }
 
 export interface DeducaoOutraEsfera {
@@ -383,6 +399,7 @@ export function conciliarDeducoes(
   lista: DeducaoOutraEsfera[],
   parcelas: { id: string; nome: string; valor: number | null }[],
   secaoMulta: string,
+  secaoNota?: string,
 ): ResultadoDeducoes {
   const aceitas: ResultadoDeducoes["aceitas"] = [];
   const recusadas: ResultadoDeducoes["recusadas"] = [];
@@ -390,7 +407,7 @@ export function conciliarDeducoes(
   for (const x of lista) {
     const p = parcelas.find((k) => k.id === x.parcela);
     let motivo = "";
-    const info = x.tipo ? TIPOS_DEDUCAO[x.tipo] : null;
+    const info = x.tipo ? infoDeducao(x.tipo, secaoNota) : null;
     if (info?.bloqueio) motivo = info.bloqueio;
     else if (x.multa) motivo = `A multa, ainda que convertida em serviços ambientais, é sanção e não se abate (${secaoMulta}).`;
     else if (!info) motivo = "Escolha o tipo do pagamento ou da execução: só os tipos reparatórios se abatem.";
@@ -427,7 +444,7 @@ export function conciliarDeducoes(
           "R$",
           "Σ min(valor comprovado, saldo da parcela do mesmo objeto)",
           aceitas.map((a) => reais(a.abatido)).join(" + ") + ` = ${reais(soma)}`,
-          aceitas.map((a) => ent(`${nomeDeducao(a.deducao)}: ${a.deducao.descricao || a.deducao.id}`, `${reais(a.abatido)} na parcela ${parcelas.find((k) => k.id === a.parcela)?.nome ?? a.parcela}`, a.deducao.prova)),
+          aceitas.map((a) => ent(`${nomeDeducao(a.deducao, secaoNota)}: ${a.deducao.descricao || a.deducao.id}`, `${reais(a.abatido)} na parcela ${parcelas.find((k) => k.id === a.parcela)?.nome ?? a.parcela}`, a.deducao.prova)),
           secao,
           "O que a outra esfera não alcançou continua exigível. Não muda o valor do dano: abate o que já foi pago ou executado.",
         )
@@ -534,10 +551,10 @@ export function avaliarRestauracaoAtiva(
       if (fatorGanho < 1) L.aviso(passo, "restauracao.ganhoMenor", "Restauração ativa: ganho relativo menor que 1 aumenta a área exigida; confira o parecer.", secao);
     }
   } else if (r.receptoraPedeIntervencao.resposta === "nao") {
-    L.info(passo, "restauracao.semCredito", "A área receptora não pede intervenção ativa: plantio onde a regeneração bastaria não aumenta os hectares de crédito, salvo parecer que demonstre ganho mais rápido ou maior (NT 026/2026, seção 5.4).", secao);
+    L.info(passo, "restauracao.semCredito", "A área receptora não pede intervenção ativa: plantio onde a regeneração bastaria não aumenta os hectares de crédito, salvo parecer que demonstre ganho mais rápido ou maior.", secao);
   }
   if (r.receptoraPedeIntervencao.resposta === "sim" && e.tecnicaCompensacao === "conducao") {
-    L.aviso(passo, "restauracao.orcamento", "O diagnóstico da área receptora indica intervenção ativa: a compensação é orçada pelo custo da técnica indicada, e não pela condução da regeneração natural (NT 026/2026, seção 5.4).", secao);
+    L.aviso(passo, "restauracao.orcamento", "O diagnóstico da área receptora indica intervenção ativa: a compensação é orçada pelo custo da técnica indicada, e não pela condução da regeneração natural.", secao);
   }
   const quitacao: QuitacaoEmEspecie[] = [];
   const lesada = r.areaLesadaHa ?? 0;
