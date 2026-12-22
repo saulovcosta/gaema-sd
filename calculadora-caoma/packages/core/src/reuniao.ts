@@ -13,7 +13,7 @@ import { calcularExtrasDesmatamento, type ExtrasDesmatamento } from "./desmatame
 import { dmcNaAcao, PENDENCIA_ARBITRAR, type DmcNaAcao, type DmcNasContas } from "./dmcContas";
 import { desembolsoSemDmc, fechar, totaisDaMemoria, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, reais, reaisCentavos } from "./formato";
-import { blocosPecaBloqueada, bloqueioDasPecas, climaFaltaApurar, faltasDoDesmatamento, faltasSemClima, valorOuAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { blocosPecaBloqueada, bloqueioDoDesmatamento, climaFaltaApurar, faltasDoDesmatamento, faltasSemClima, valorOuAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import type { Parcelamento, Periodicidade } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
@@ -259,7 +259,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
 /** Resumo para a reunião, em PDF: para o proprietário, só com o valor arbitrado do dano moral coletivo. */
 export function gerarResumoReuniao(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const ex = calcularExtrasDesmatamento(caso, c);
-  const bloqueio = bloqueioDasPecas(c.problemas, ex.problemas);
+  const bloqueio = bloqueioDoDesmatamento(c, ex);
   const b: Bloco[] = bloqueio ? blocosPecaBloqueada(bloqueio) : blocosReuniao(dadosReuniao(caso, c, ex, true));
   return fechar(
     {

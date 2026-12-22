@@ -163,7 +163,8 @@ describe("E.3: incêndio sem nexo", () => {
     expect(k.imputacao.permitida).toBe(false);
     expect(pendenciasDoModulo(caso, k)[0]).toMatch(/^Nexo causal: /);
     expect(k.cenarios[0]?.fazer.valor).toBeGreaterThan(0);
-    expect(txt(gerarResumoReuniaoModulo(caso, k, META))).toContain("Nexo causal");
+    // 1.5.17: o resumo é a folha levada ao investigado e fica bloqueado junto com a proposta.
+    expect(txt(gerarResumoReuniaoModulo(caso, k, META))).toContain("Documento bloqueado");
   });
 });
 

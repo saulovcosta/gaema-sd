@@ -636,3 +636,11 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Duas revisões de tela, autorizadas pelo coordenador: o destaque da proposta passa a ser o desembolso dos documentos, sem a referência a arbitrar do dano moral coletivo, que continua visível em linha própria. A etapa fica "com aviso" até o arbitramento.
 - A ajuda dos campos segue o sentido do Quadro 5 da NT 027 e da NT 028 (seção 6.3) e da seção 6 da NT 026, em redação própria.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
+## DEC-066 — Calculadora CAOMA, versão 1.5.17: folhas ao responsável sem nexo e decisão única do cálculo incompleto (22/12/2026)
+
+- Proveniência: pedido do coordenador de 22/12/2026, com a conferência da 1.5.16 publicada.
+- No incêndio, proposta e resumo para a reunião só saem com o nexo fundamentado (Lei nº 14.944/2024, art. 45, § 2º; NT 027/2026, seção 2.2). Memória, ficha e quesitos estimam a extensão do dano sem imputá-lo e continuam disponíveis.
+- O nexo dos exemplos da NT 027 é dado hipotético do aplicativo, identificado no próprio campo. A nota não o traz.
+- Tela e peças decidem o cálculo incompleto pela mesma função, que no desmatamento soma os erros do cálculo e os do pacote.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

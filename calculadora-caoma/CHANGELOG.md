@@ -2,6 +2,14 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.17 (2026-12-22)
+
+- Incêndio sem nexo causal fundamentado: o resumo para a reunião fica bloqueado junto com a proposta, com a mesma mensagem e o link para "Enquadrar". Memória, ficha e quesitos continuam.
+- Os botões da proposta bloqueada ficam desativados, com o motivo ao lado.
+- Os exemplos da NT 027 abrem com nexo hipotético e a proposta liberada, sem mudança de valor.
+- Com a redução ou o afastamento do dano moral coletivo recusado, a tela da proposta traz "a apurar", como as peças.
+- Nenhuma conta, tabela ou esquema mudou. Detalhes em [`docs/Nota_de_versao_1.5.17.md`](docs/Nota_de_versao_1.5.17.md).
+
 ## 1.5.16 (2026-12-22)
 
 - O arquivo de caso abre direto no primeiro passo, com ou sem aviso. O aviso fica no topo do caso até a pessoa fechar.

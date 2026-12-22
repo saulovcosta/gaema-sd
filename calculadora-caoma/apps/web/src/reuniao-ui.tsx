@@ -1,5 +1,5 @@
 /** "Para a reunião" (versão 1.5.4, item E.1): o que fazer, quanto pagar e quando, o que fica garantido, e sem acordo. */
-import { bloqueioDasPecas, climaFaltaApurar, dadosReuniao, rotuloDaSoma, textoCampo, textoCustoExecucao, textoClimaAApurar, textoFaltaApurar, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type BloqueioDasPecas, type DadosReuniao, type Periodicidade } from "@caoma/core";
+import { bloqueioDoDesmatamento, climaFaltaApurar, dadosReuniao, rotuloDaSoma, textoCampo, textoCustoExecucao, textoClimaAApurar, textoFaltaApurar, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type BloqueioDasPecas, type DadosReuniao, type Periodicidade } from "@caoma/core";
 import type { ReactNode } from "react";
 import { PecaBloqueada } from "./comum-ui";
 import { NOME_PASSO } from "./numeros";
@@ -12,7 +12,7 @@ export function ParaReuniao({ caso, calculo, extras, mudar, casoId }: PropsPasso
   return (
     <ParaReuniaoVista
       r={r}
-      bloqueio={bloqueioDasPecas(calculo.problemas, extras.problemas)}
+      bloqueio={bloqueioDoDesmatamento(calculo, extras)}
       casoId={casoId}
       nomes={NOME_PASSO}
       marcosAjuda='A fixar no termo. Informe as datas em “Acompanhar os marcos”.'

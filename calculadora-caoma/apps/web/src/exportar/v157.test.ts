@@ -22,11 +22,12 @@ describe("Resumo dos módulos em uma página", () => {
   const mercurio = exemploMineracaoNT028();
   mercurio.agua.toxico = { resposta: "sim", evidencia: "indício hipotético" };
   const mineracoes = [exemploMineracaoNT028(), exemploMineracaoComProveito(), mercurio].map((c) => aplicarReferenciasMineracao(c, T));
-  it("incêndio (exemplos da NT 027, sem nexo) e mineração (exemplos da NT 028 e indício de mercúrio)", async () => {
+  it("incêndio (exemplos da NT 027) e mineração (exemplos da NT 028 e indício de mercúrio)", async () => {
     for (const c of incendios) {
       const { paginas, texto } = await pdfEmTexto(gerarResumoReuniaoModulo(c, calcularIncendio(c), META));
       expect(paginas, c.identificacao.procedimento).toBe(1);
-      expect(texto).toContain("Nexo causal");
+      expect(texto).toMatch(/O que fazer na área/i);
+      expect(texto).not.toContain("Nexo causal");
     }
     for (const c of mineracoes) {
       const { paginas } = await pdfEmTexto(gerarResumoReuniaoModulo(c, calcularMineracao(c), META));

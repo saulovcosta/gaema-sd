@@ -154,6 +154,7 @@ describe("Travas do incêndio", () => {
   });
   it("sem nexo fundamentado, o documento de imputação fica bloqueado", () => {
     const c = exemploIncendioNT027();
+    c.nexo = { ...c.nexo, origem: null, fundamentacao: "" };
     expect(calc(c).imputacao.permitida).toBe(false);
     c.nexo = { origem: "indeterminada", fundamentacao: "x", propagacao: "", deverDeAgir: "", provasPrevencao: "" };
     expect(calc(c).imputacao.permitida).toBe(false);

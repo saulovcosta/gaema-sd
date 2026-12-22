@@ -7,7 +7,7 @@
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
 import { reterValores } from "./retencao";
-import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, faltasDoDesmatamento, valorOuAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDoDesmatamento, faltasDoDesmatamento, valorOuAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { ORCAMENTO_DESMATAMENTO, rotuloFonteOrcamento, type ContextoOrcamento, type OrcamentoFonte } from "./orcamento";
 import { ENDERECOS_FONTES, linhaAtualizadaAte, type LinhaAtualizacao } from "./atualizacao";
 import { avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, FRASE_CORRECAO_DMC } from "./danoMoral";
@@ -776,7 +776,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(...entradas);
   if (!demais.length && !entradas.length) b.push(p("Nenhuma entrada adicional além das registradas nos itens anteriores."));
 
-  return reterValores(fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: remeterFontesRepetidas(b) }, meta), bloqueioDasPecas(c.problemas, ex.problemas), caso);
+  return reterValores(fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: remeterFontesRepetidas(b) }, meta), bloqueioDoDesmatamento(c, ex), caso);
 }
 
 // ---------------------------------------------------------------------------
@@ -974,7 +974,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   const ex = calcularExtrasDesmatamento(caso, c);
   const pk = ex.pacote;
   b.push({ tipo: "aviso", texto: AVISO_FICHA });
-  b.push(...blocosCalculoIncompleto(bloqueioDasPecas(c.problemas, ex.problemas)));
+  b.push(...blocosCalculoIncompleto(bloqueioDoDesmatamento(c, ex)));
   b.push(...blocoProblemas({ ...c, problemas: c.problemas.filter((x) => x.nivel !== "erro") }));
   { const ate = linhaAtualizadaAte(caso.atualizacao); if (ate && c.cenarios?.lista.some((x) => x.atualizacao)) b.push({ tipo: "aviso", texto: ate }); }
   b.push(p("A ficha traduz a memória de cálculo em indicadores para conduzir a reunião, sem alterar a medida do dano. Se a parte contestar a área, a trajetória ou o valor anual, registram-se o parâmetro contestado e a prova necessária; se aceitar o dimensionamento e contestar a capacidade de pagar, negociam-se prazo, forma e garantia."));
@@ -1066,7 +1066,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   });
   b.push(...blocosMargensDesmatamento(caso, c, ex, opcoes.sensibilidade === true));
   b.push(p(FRASE_FICHA_AUTOS));
-  return reterValores(fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b, marca: "CONFIDENCIAL" }, meta), bloqueioDasPecas(c.problemas, ex.problemas), caso);
+  return reterValores(fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b, marca: "CONFIDENCIAL" }, meta), bloqueioDoDesmatamento(c, ex), caso);
 }
 
 // ---------------------------------------------------------------------------
@@ -1083,7 +1083,7 @@ function regimeNaClausula(regime: string | null): string {
 
 export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Documento {
   const b: Bloco[] = [];
-  const bloqueio = bloqueioDasPecas(c.problemas, calcularExtrasDesmatamento(caso, c).problemas);
+  const bloqueio = bloqueioDoDesmatamento(c, calcularExtrasDesmatamento(caso, c));
   if (bloqueio) return fechar({ id: "clausulas", titulo: "Cláusulas de referência (Anexo IV)", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: blocosPecaBloqueada(bloqueio) }, meta);
   b.push(...blocoProblemas(c));
   b.push(p("As redações seguintes reproduzem o Anexo IV da NT 026/2026 e servem de ponto de partida para o termo. Devem ser adaptadas ao caso, à memória de cálculo e às normas locais. Os trechos entre colchetes ficam a preencher."));

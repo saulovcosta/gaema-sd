@@ -1,7 +1,8 @@
 /**
  * 1.5.16, em NAVEGADOR AUTOMATIZADO (Chromium): o arquivo de caso abre direto no caso, com e sem aviso, inclusive o de
  * versão antiga; o arquivo inválido fica na página inicial, com o motivo; o caso D34 da bateria, com cálculo incompleto,
- * não mostra valor calculado na tela nem na ficha; larguras de 360 a 1.700 px e axe-core em 390 e 1.300 px.
+ * não mostra valor calculado na tela nem na ficha; os 14 casos incompletos sem número do motor na Proposta, o incêndio sem
+ * nexo com resumo e proposta bloqueados e os exemplos liberados (1.5.17); larguras de 360 a 1.700 px e axe-core em 390 e 1.300 px.
  */
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -223,13 +224,157 @@ async function correcoes() {
   } else conferir("caso da bateria com dano moral arbitrado", false, "nenhum");
 }
 
+/** Números calculados pelo motor no caso, já formatados, sem os que a pessoa informou ou que vêm de tabela com fonte. */
+function doMotor(id) {
+  const k = NUCLEO;
+  const c0 = k.importarQualquer(JSON.stringify(CASOS[id])).caso;
+  const T = TABELAS;
+  let c;
+  let raizes;
+  if (id[0] === "D") {
+    c = c0.modo === "triagem" ? k.aplicarPadroesDasNotas(c0, T) : c0;
+    const calc = k.calcularCaso(c, { precoMinimoUSD: k.precoMinimoDaTabela(T) });
+    raizes = [calc, k.calcularExtrasDesmatamento(c, calc)];
+  } else {
+    c = id[0] === "I" ? k.aplicarReferenciasIncendio(c0, T) : k.aplicarReferenciasMineracao(c0, T);
+    raizes = [id[0] === "I" ? k.calcularIncendio(c) : k.calcularMineracao(c)];
+  }
+  // 24,59 e 20,25 são as constantes da nota (hectares-ano por hectare), citadas na ajuda: não saem da conta do caso.
+  const informados = new Set(["0", "0,00", "24,59", "20,25"]);
+  const entradas = (x) => {
+    if (typeof x === "number") for (const d of [0, 1, 2]) informados.add(k.num(Math.abs(x), d));
+    else if (typeof x === "string") for (const m of x.matchAll(/\d[\d.]*(?:,\d+)?/g)) informados.add(m[0]);
+    else if (x && typeof x === "object") Object.values(x).forEach(entradas);
+  };
+  entradas(c);
+  const achados = new Set();
+  const vistos = new Set();
+  const anda = (x) => {
+    if (!x || typeof x !== "object" || vistos.has(x)) return;
+    vistos.add(x);
+    if (typeof x.valor === "number" && Number.isFinite(x.valor) && typeof x.unidade === "string") {
+      const v = Math.abs(x.valor);
+      // Inteiro pequeno se confunde com texto corrido (seção, ano, prazo): entram os de três dígitos ou mais e os com decimais.
+      const formas = [k.num(v, 2), k.num(v, 1), ...(v >= 100 ? [k.num(v, 0)] : [])];
+      if (!formas.some((f) => informados.has(f))) formas.forEach((f) => achados.add(f));
+    }
+    Object.values(x).forEach(anda);
+  };
+  raizes.forEach(anda);
+  return { achados, informados };
+}
+const VTN = () => new Set((TABELAS.vtn.linhas ?? []).flatMap((l) => Object.values(l).filter((x) => typeof x === "number").flatMap((x) => [NUCLEO.num(x, 0), NUCLEO.num(x, 2)])));
+
+/** Abre a Proposta do caso, com todos os blocos e todas as abas de documento, e devolve o texto visível. */
+async function textoDaProposta(page, id, texto) {
+  await carregar(page, id, texto);
+  await page.waitForFunction(() => location.hash.includes("/"));
+  await page.locator(".caso h1").waitFor();
+  await page.evaluate(() => void (location.hash = location.hash.replace(/\/[^/]*$/, "/proposta")));
+  await page.locator("#ficha-interna").waitFor();
+  await page.evaluate(() => document.querySelectorAll("#conteudo details").forEach((d) => (d.open = true)));
+  const partes = [await page.locator("#conteudo").innerText()];
+  const abas = page.locator('#conteudo [role="tab"]');
+  for (let i = 0; i < (await abas.count()); i += 1) {
+    await abas.nth(i).click();
+    partes.push(await page.locator(".papel").last().innerText());
+  }
+  return partes.join("\n");
+}
+const INCOMPLETOS = ["D21", "D23", "D28", "D29", "D30", "D31", "D32", "D33", "D34", "I11", "I13", "I17", "M16", "M17"];
+
+async function vazamentos() {
+  const vtn = VTN();
+  const { ctx, page } = await nova();
+  for (const id of INCOMPLETOS) {
+    await page.goto(BASE);
+    const t = await textoDaProposta(page, id, JSON.stringify(CASOS[id]));
+    const { achados, informados } = doMotor(id);
+    const numeros = new Set([...t.matchAll(/(?<![\d.,/])\d[\d.]*(?:,\d+)?(?![\d/])/g)].map((m) => m[0].replace(/\.$/, "")));
+    const vazou = [...achados].filter((x) => numeros.has(x));
+    conferir(`${id}: nenhum número do motor na Proposta, com tudo aberto`, vazou.length === 0, `${achados.size} números procurados${vazou.length ? `; apareceram ${vazou.map((v) => t.match(new RegExp(`.{0,50}${v.replace(/[.]/g, "\\.")}.{0,20}`))?.[0]).join(" | ")}` : ""}`);
+    const reais = [...t.matchAll(/(?<!US|U)R\$ ?[−-]?(\d(?:[\d.]*\d)?(?:,\d+)?)/g)].map((m) => m[1]).filter((v) => !informados.has(v) && !vtn.has(v) && v !== "1.580,50");
+    conferir(`${id}: nenhuma cifra além das informadas e das de tabela`, reais.length === 0, reais.join(" | "));
+    conferir(`${id}: aviso do alto e lista do que falta`, /para fechar a conta/.test(t) && /O que falta preencher/.test(t));
+    if (id === "D21") await larguras(page, "D21 incompleto");
+  }
+  // Contraprova: em caso completo, os mesmos números aparecem. Sem isso, a conferência acima poderia passar sem ver nada.
+  for (const id of ["D01", "I03", "M01"]) {
+    await page.goto(BASE);
+    const t = await textoDaProposta(page, id, JSON.stringify(CASOS[id]));
+    const n = [...doMotor(id).achados].filter((x) => t.includes(x)).length;
+    conferir(`${id}, completo: a conferência enxerga os números do motor`, n > 10, `${n} números`);
+  }
+  await ctx.close();
+}
+
+const botoesDe = (page, nome) => page.getByRole("group", { name: `Baixar ${nome.toLowerCase()}` }).last().getByRole("button");
+async function semNexo() {
+  const { ctx, page } = await nova();
+  for (const id of ["I01", "I02", "I07", "I17"]) {
+    await page.goto(BASE);
+    await textoDaProposta(page, id, JSON.stringify(CASOS[id]));
+    for (const [b, preso] of [["Resumo para a reunião", true], ["Proposta de compromisso", true], ["Memória de cálculo", false], ["Ficha interna", false], ["Quesitos", false]]) {
+      const l = botoesDe(page, b);
+      conferir(`${id} sem nexo: ${b} ${preso ? "bloqueado" : "disponível"}`, (await l.count()) > 0 && (await l.evaluateAll((x, p) => x.every((y) => y.disabled === p), preso)));
+      if (preso) {
+        await page.getByRole("tab", { name: b }).last().click();
+        const t = await page.locator(".papel").last().innerText();
+        conferir(`${id} sem nexo: ${b} na tela sem obrigação nem valor`, /Documento bloqueado/.test(t) && !/R\$|O que fazer na área|Recuperar \d|ação civil pública/.test(t), t.slice(0, 120));
+      }
+    }
+    const motivo = await page.locator(".peca-bloqueada").last().innerText();
+    conferir(`${id} sem nexo: o motivo fica junto dos botões`, /nexo fundamentado/.test(motivo) && /Proposta de compromisso e Resumo para a reunião/.test(motivo), motivo.slice(0, 160));
+    if (id === "I01") await larguras(page, "I01 sem nexo");
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await page.locator(".peca-bloqueada .ir-ao-passo").first().click();
+    await page.waitForFunction(() => location.hash.endsWith("/enquadrar"));
+    conferir(`${id} sem nexo: o link leva a "Enquadrar"`, true);
+  }
+  await ctx.close();
+}
+
+async function exemplos() {
+  const { ctx, page } = await nova();
+  const n = await page.locator(".lista-exemplos .caso-abrir").count();
+  for (let i = 0; i < n; i += 1) {
+    await page.goto(BASE);
+    const b = page.locator(".lista-exemplos .caso-abrir").nth(i);
+    const nome = (await b.innerText()).split("\n")[0];
+    await b.click();
+    await page.locator(".caso h1").waitFor();
+    await page.evaluate(() => void (location.hash = location.hash.replace(/\/[^/]*$/, "/proposta")));
+    await page.locator("#ficha-interna").waitFor();
+    const presos = await page.locator(".grupo-baixar button:disabled, .peca-bloqueada, [data-proposta='bloqueada']").count();
+    conferir(`exemplo "${nome}": abre com a proposta e os documentos liberados`, presos === 0 && (await page.locator(".reuniao").count()) === 1);
+    if (/^Incêndio em 10 ha/.test(nome)) {
+      await page.evaluate(() => document.querySelectorAll("#conteudo details").forEach((d) => (d.open = true)));
+      const t = await page.locator("#conteudo").innerText();
+      conferir("exemplo da NT 027: R$ 736, R$ 6.865 e R$ 7.601", ["736", "6.865", "7.601"].every((v) => t.includes(`R$ ${v}`)));
+      await larguras(page, "exemplo da NT 027");
+      await page.setViewportSize({ width: 1300, height: 900 });
+      await page.evaluate(() => void (location.hash = location.hash.replace(/\/[^/]*$/, "/enquadrar")));
+      await page.waitForTimeout(400);
+      const campos = await page.locator("main textarea, main input").evaluateAll((l) => l.map((x) => x.value).join(" | "));
+      conferir("exemplo da NT 027: nexo identificado como hipotético", /Hipotético: ponto de ignição dentro do imóvel, em período de proibição do uso do fogo/.test(campos));
+    }
+  }
+  await ctx.close();
+}
+
 let NUCLEO;
+let TABELAS;
 try {
   const { build } = await import("esbuild");
   const saida = join(pasta, "nucleo.mjs");
   await build({ entryPoints: [join(nucleo, "../src/index.ts")], bundle: true, format: "esm", platform: "node", outfile: saida, logLevel: "error" });
   NUCLEO = await import(saida);
-  const r = await Promise.allSettled([abertura(), incompleto("D34"), incompleto("I11"), incompleto("M16"), correcoes()]);
+  const saidaT = join(pasta, "tabelas.mjs");
+  await build({ entryPoints: [join(nucleo, "../../params/src/index.ts")], bundle: true, format: "esm", platform: "node", outfile: saidaT, logLevel: "error", alias: { "@caoma/core": join(nucleo, "../src/index.ts") } });
+  const dia = new Date();
+  TABELAS = (await import(saidaT)).TABELAS;
+  TABELAS = { ...TABELAS, series: { ...TABELAS.series, hoje: `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, "0")}-${String(dia.getDate()).padStart(2, "0")}` } };
+  const r = await Promise.allSettled([abertura(), incompleto("D34"), incompleto("I11"), incompleto("M16"), correcoes(), vazamentos(), semNexo(), exemplos()]);
   for (const x of r) if (x.status === "rejected") conferir("execução", false, String(x.reason).slice(0, 500));
 } finally {
   await nav.close();

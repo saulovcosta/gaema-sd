@@ -18,6 +18,8 @@ export interface BloqueioDasPecas {
   /** Texto que ocupa o lugar da peça. */
   mensagem: string;
   pendencias: { passo: string; codigo: string; mensagem: string }[];
+  /** Incêndio sem nexo fundamentado: a peça traz só a mensagem (versão 1.5.17). */
+  semNexo?: true;
 }
 
 /** Erros de entrada do cálculo: nulo quando a memória pode instruir o resumo e a proposta. */
@@ -32,9 +34,25 @@ export function bloqueioDasPecas(...listas: ProblemaLido[][]): BloqueioDasPecas 
   return { mensagem: `Disponível depois de corrigir: ${pendencias[0]!.mensagem}${outras ? ` Há mais ${outras === 1 ? "1 pendência" : `${outras} pendências`} na lista.` : ""}`, pendencias };
 }
 
+/** Desmatamento: os erros do cálculo e os do pacote, na mesma lista. Decide para as peças e para a tela (versão 1.5.17). */
+export function bloqueioDoDesmatamento(c: { problemas: ProblemaLido[] }, ex: { problemas: ProblemaLido[] }): BloqueioDasPecas | null {
+  return bloqueioDasPecas(c.problemas, ex.problemas);
+}
+
+/**
+ * Folhas destinadas ao responsável no incêndio e na mineração, a proposta e o resumo para a reunião. No incêndio, sem
+ * nexo fundamentado, as duas ficam bloqueadas (Lei nº 14.944/2024, art. 45, § 2º; NT 027/2026, seção 2.2). A memória,
+ * a ficha e os quesitos continuam, porque estimam a extensão do dano sem imputá-lo.
+ */
+export function bloqueioParaResponsavel(c: { problemas: ProblemaLido[]; imputacao?: { permitida: boolean; motivo: string } }): BloqueioDasPecas | null {
+  const entrada = bloqueioDasPecas(c.problemas);
+  if (!c.imputacao || c.imputacao.permitida) return entrada;
+  return { mensagem: `Documento bloqueado. ${c.imputacao.motivo}`, pendencias: [{ passo: "enquadrar", codigo: "nexo", mensagem: c.imputacao.motivo }, ...(entrada?.pendencias ?? [])], semNexo: true };
+}
+
 /** Conteúdo da peça bloqueada: só a pendência, sem cifra. */
 export function blocosPecaBloqueada(b: BloqueioDasPecas): Bloco[] {
-  return [{ tipo: "aviso", texto: b.mensagem }, ...(b.pendencias.length > 1 ? [{ tipo: "lista" as const, itens: b.pendencias.map((x) => x.mensagem) }] : [])];
+  return [{ tipo: "aviso", texto: b.mensagem }, ...(b.pendencias.length > 1 && !b.semNexo ? [{ tipo: "lista" as const, itens: b.pendencias.map((x) => x.mensagem) }] : [])];
 }
 
 /** Aviso do alto da peça que ainda pode ser gerada com o cálculo incompleto. */

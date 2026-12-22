@@ -464,7 +464,7 @@ try {
   await irAoPasso(page, "Dados do caso");
   await axe(page, "incêndio, dados do caso");
   await irAoPasso(page, "Proposta");
-  conferir("incêndio: a proposta mostra a pendência do nexo, sem esconder a conta", /Nexo causal/.test(await page.locator("#conteudo").innerText()));
+  conferir("incêndio: o exemplo abre com a proposta liberada", (await page.locator("[data-proposta='bloqueada'], .peca-bloqueada").count()) === 0 && (await page.locator(".reuniao").count()) > 0);
   await axe(page, "incêndio, proposta");
   await irAoPasso(page, "Quanto se perdeu");
   conferir("incêndio: 9,0 ha-ano de perda interina", (await page.locator("#conteudo").innerText()).includes("9,0 ha-ano"));
@@ -481,11 +481,11 @@ try {
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   const textoResI = await page.locator("#conteudo").innerText();
-  conferir("incêndio: memória preliminar sem nexo e proposta bloqueada", textoResI.includes("Memória preliminar"));
+  conferir("incêndio: com o nexo hipotético do exemplo, a memória não é preliminar", !textoResI.includes("Memória preliminar"));
   conferir("incêndio: custos de combate pendentes de prova, nunca R$ 0", (await page.locator('[data-parcela="combate"]').getAttribute("data-estado")) === "pendente_prova");
   conferir("incêndio: faixa 1 e Promotoria local", (await page.locator(".rito").getAttribute("data-faixa")) === "1" && (await page.locator('.atribuicao [data-orgao="local"]').count()) === 1);
   await page.getByRole("tab", { name: "Proposta de compromisso" }).click();
-  conferir("incêndio: proposta de compromisso bloqueada", (await page.locator(".papel").innerText()).includes("Documento bloqueado"));
+  conferir("incêndio: proposta de compromisso com a obrigação de recuperar", /Recuperar 10,00 ha/.test(await page.locator(".papel").innerText()));
   await page.getByRole("tab", { name: "Memória de cálculo" }).click();
   const pdfFogo = await baixar(page, "Memória de cálculo em PDF");
   conferir("incêndio: PDF da memória gerado", readFileSync(pdfFogo).subarray(0, 5).toString() === "%PDF-");

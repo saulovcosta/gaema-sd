@@ -77,6 +77,11 @@ describe("Bateria de casos simulados", () => {
     expect(Math.abs((x.calc.compensacao?.custo?.valor ?? 0) - e.compensacao!)).toBeLessThanOrEqual(1);
     if (x.r.alternativas) perto(formas(x.r.alternativas), e.formas);
     else expect(Math.abs((x.r.pagar.total?.valor ?? 0) - e.formas[0]![0])).toBeLessThanOrEqual(1);
+    if (!x.bloqueio && k.bloqueioParaResponsavel(x.calc)) {
+      // 1.5.17: sem nexo, o resumo sai bloqueado. Os números seguem conferidos nas cinco saídas com um nexo hipotético.
+      expect(txt(k.gerarResumoReuniaoModulo(x.c, x.calc, META))).not.toMatch(/R\$ \d/);
+      (x.c as k.CasoIncendio).nexo = { ...(x.c as k.CasoIncendio).nexo, origem: "confirmada", fundamentacao: "Hipotético, só para o teste." };
+    }
     if (!x.bloqueio) expect(divergenciasModulo(x.c)).toEqual([]);
   });
 

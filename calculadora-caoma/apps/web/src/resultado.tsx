@@ -2,7 +2,7 @@
  * Resultado do desmatamento em três camadas (versão 1.5.4, item E): "Para a reunião" em uma tela; a memória de cálculo
  * para os autos; a ficha interna, recolhida e em documento separado. Nada se esconde: cada parte abre em um clique.
  */
-import { bloqueioDasPecas, faltasDoDesmatamento, textoClimaAApurar, valorOuAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
+import { bloqueioDoDesmatamento, faltasDoDesmatamento, textoClimaAApurar, valorOuAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { Numero, Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
@@ -23,7 +23,7 @@ export function Resultado(props: PropsPasso): ReactNode {
       quadroSensibilidade(caso.modo === "triagem" ? aplicarPadroesDasNotas(caso, tabelasDeHoje()) : caso, (c) => calcularCaso(c, { precoMinimoUSD: precoMinimoDaTabela(TABELAS) }), clonarCaso, VARIAVEIS_DESMATAMENTO, INDICADORES_DESMATAMENTO, v),
     [caso],
   );
-  const bloqueio = useMemo(() => bloqueioDasPecas(calculo.problemas, extras.problemas), [calculo, extras]);
+  const bloqueio = useMemo(() => bloqueioDoDesmatamento(calculo, extras), [calculo, extras]);
   const faltam = faltasDoDesmatamento(extras);
   const itens = useMemo(
     () => [
@@ -34,9 +34,10 @@ export function Resultado(props: PropsPasso): ReactNode {
     ],
     [caso, calculo, meta, bloqueio],
   );
-  const incompleto = calculo.problemas.some((x) => x.nivel === "erro");
+  // 1.5.17: a tela usa a mesma decisão das peças, que inclui a recusa da redução ou do afastamento do dano moral coletivo.
+  const incompleto = bloqueio !== null;
   const cen = incompleto ? null : calculo.cenarios;
-  const pendencias: Problema[] = calculo.problemas.filter((p) => p.nivel === "erro");
+  const pendencias = [...calculo.problemas, ...(extras.problemas as Problema[])].filter((p, i, l) => p.nivel === "erro" && l.findIndex((y) => y.codigo === p.codigo && y.mensagem === p.mensagem) === i);
   const resumo = useMemo(() => resumoSimples(caso, calculo), [caso, calculo]);
   const hf = extras.hectaresFazer;
   const pk = extras.pacote;
@@ -46,7 +47,7 @@ export function Resultado(props: PropsPasso): ReactNode {
 
   return (
     <>
-      {temErro(calculo) ? (
+      {incompleto ? (
         <section className="bloqueio" role="alert">
           <h2>{pendencias.length === 1 ? "Falta 1 resposta para fechar a conta" : `Faltam ${pendencias.length} respostas para fechar a conta`}</h2>
           <p>Cada item da lista abaixo leva ao passo em que a resposta é dada. Até a correção, os valores calculados saem como “a apurar”, e os documentos trazem a lista do que falta.</p>

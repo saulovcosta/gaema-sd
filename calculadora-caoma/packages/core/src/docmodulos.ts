@@ -6,7 +6,7 @@
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
 import { reterValores } from "./retencao";
-import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { blocosPecaBloqueada, bloqueioDasPecas, bloqueioParaResponsavel, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { textoCampo } from "./reuniao";
 import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao, textoFonteOrcamento } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
@@ -475,8 +475,7 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
   const inc = caso.modulo === "incendio";
   const nota = inc ? "NT 027/2026" : "NT 028/2026";
   const base = { id: "proposta" as const, titulo: inc ? "Proposta de compromisso (atribui responsabilidade)" : "Proposta de compromisso", subtitulo: cabecalho(caso, meta), rodape: rodape(nota, meta) };
-  if (inc && !(c as CalculoIncendio).imputacao.permitida) return fechar({ ...base, blocos: [aviso(`Documento bloqueado. ${(c as CalculoIncendio).imputacao.motivo}`)] }, meta);
-  const bloqueio = bloqueioDasPecas(c.problemas);
+  const bloqueio = bloqueioParaResponsavel(c);
   if (bloqueio) return fechar({ ...base, blocos: blocosPecaBloqueada(bloqueio) }, meta);
   const parcelas = c.parcelas as Parcela[];
   const faltam = parcelasAApurar(parcelas);

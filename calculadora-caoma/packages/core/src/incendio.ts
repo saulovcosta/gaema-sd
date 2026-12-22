@@ -375,6 +375,8 @@ export function exemploIncendioNT027(): CasoIncendio {
   };
   caso.datas = { fogo: "2023-09-01", fonteFogo: "Data hipotética do aplicativo", acordo: "2026-09-01", tipoT1: "acordo", fonteAcordo: "Data hipotética do aplicativo" };
   caso.queimaRestrita = nao("A queima atingiu cerrado nativo (exemplo)");
+  // 1.5.17: a nota não traz o nexo do exemplo. O dado é hipotético e identificado como tal, para mostrar um caso completo.
+  caso.nexo = { ...caso.nexo, origem: "confirmada", fundamentacao: "Hipotético: ponto de ignição dentro do imóvel, em período de proibição do uso do fogo." };
   caso.mortandadeFauna = nao("Exemplo hipotético");
   caso.estratos = [
     {

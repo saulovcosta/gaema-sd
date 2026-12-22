@@ -4,7 +4,8 @@
  */
 import { AJUDA_INCENDIO } from "./ajudas";
 import { CamposAfastamentoDmc } from "./comum-ui";
-import { ORCAMENTO_INCENDIO, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
+import { Ligacao } from "./ligacao";
+import { ORCAMENTO_INCENDIO, bloqueioDasPecas, bloqueioParaResponsavel, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
 import { coerenciaIncendioSupressao,
   aplicarReferenciasIncendio,
   calcularIncendio,
@@ -555,6 +556,9 @@ function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
   );
 }
 
+/** Nomes dos passos na lista de pendências dos documentos, com a etapa em que o nexo é respondido. */
+const NOMES_DOCUMENTOS: Record<string, string> = { ...NOMES_PASSOS_INCENDIO, enquadrar: "Enquadrar" };
+
 function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const quadroInc = useCallback(
@@ -563,13 +567,15 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
   );
   const coerencia = useMemo(() => coerenciaIncendioSupressao(caso, calc, TABELAS), [caso, calc]);
   const bloqueio = useMemo(() => bloqueioDasPecas(calc.problemas), [calc]);
+  // 1.5.17: proposta e resumo também esperam o nexo. A conta na tela segue só os erros de entrada.
+  const retida = useMemo(() => bloqueioParaResponsavel(calc), [calc]);
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaIncendio(caso, calc, meta, { coerencia }) },
       { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("incendio", caso, meta) },
-      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaIncendio(caso, calc, meta), bloqueio },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaIncendio(caso, calc, meta), bloqueio: retida },
     ],
-    [caso, calc, meta, coerencia, bloqueio],
+    [caso, calc, meta, coerencia, retida],
   );
   const erros = calc.problemas.filter((p) => p.nivel === "erro");
   const faltam = parcelasAApurar(calc.parcelas);
@@ -586,7 +592,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       ) : null}
       <ListaAvisos avisos={erros} titulo="O que falta preencher" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
       {coerencia && !bloqueio ? <p className={coerencia.alerta ? "nota-lateral" : "nota-lateral ok"} data-coerencia={coerencia.alerta ? "alerta" : "ok"}>{coerencia.mensagem}</p> : null}
-      {!calc.imputacao.permitida ? <p className="nota-lateral">Memória preliminar: estima a extensão do dano sem imputá-lo. A proposta de compromisso fica bloqueada até o nexo ser fundamentado.</p> : null}
+      {!calc.imputacao.permitida ? <p className="nota-lateral">Memória preliminar: estima a extensão do dano sem imputá-lo. A proposta de compromisso e o resumo para a reunião ficam bloqueados até o nexo ser fundamentado.</p> : null}
       {erros.length ? (
         <p className="cenarios-explica parcial" data-aviso="incompleto">{TEXTO_A_APURAR}</p>
       ) : (
@@ -622,7 +628,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       </div>
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
       {bloqueio ? null : <QuadroSensibilidadeBloco calcularQuadro={quadroInc} />}
-      {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />}
+      {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={casoId} nomes={NOMES_DOCUMENTOS} />}
     </>
   );
 }
@@ -774,15 +780,17 @@ function Proposta(p: PropsIncendio): ReactNode {
   const meta = useMemo(() => ({ dataEmissao: hojeISO(), versaoAplicativo: __VERSAO_APLICATIVO__, orgao: lerOrgao() }), []);
   const coerencia = useMemo(() => coerenciaIncendioSupressao(caso, calc, TABELAS), [caso, calc]);
   const bloqueio = useMemo(() => bloqueioDasPecas(calc.problemas), [calc]);
+  // 1.5.17: proposta e resumo também esperam o nexo. A conta na tela segue só os erros de entrada.
+  const retida = useMemo(() => bloqueioParaResponsavel(calc), [calc]);
   const docs = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoriaIncendio(caso, calc, meta, { coerencia }) },
       { id: "quesitos", rotulo: "Quesitos", sufixo: "quesitos", doc: gerarQuesitos("incendio", caso, meta) },
-      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaIncendio(caso, calc, meta), bloqueio },
-      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), bloqueio, formatos: ["pdf"] as ("pdf" | "docx")[] },
+      { id: "proposta", rotulo: "Proposta de compromisso", sufixo: "proposta-de-compromisso", doc: gerarPropostaIncendio(caso, calc, meta), bloqueio: retida },
+      { id: "resumo", rotulo: "Resumo para a reunião", sufixo: "resumo-reuniao", doc: gerarResumoReuniaoModulo(caso, calc, meta), bloqueio: retida, formatos: ["pdf"] as ("pdf" | "docx")[] },
       { id: "ficha", rotulo: "Ficha interna", sufixo: "ficha-interna", doc: gerarFichaModulo(caso, calc, meta), formatos: ["pdf"] as ("pdf" | "docx")[] },
     ],
-    [caso, calc, meta, coerencia, bloqueio],
+    [caso, calc, meta, coerencia, retida],
   );
   return (
     <EtapaContexto.Provider value="proposta">
@@ -792,7 +800,7 @@ function Proposta(p: PropsIncendio): ReactNode {
         <section className="bloqueio" role="alert" data-proposta="bloqueada">
           <h2>Proposta bloqueada: falta o nexo causal</h2>
           <p>{calc.imputacao.motivo}</p>
-          <p>Diligência: fundamentar a origem do fogo, a propagação e o dever de agir, com prova técnica, na etapa "Enquadrar". A conta abaixo estima a extensão do dano, sem imputá-lo.</p>
+          <p>Diligência: fundamentar a origem do fogo, a propagação e o dever de agir, com prova técnica, na etapa "Enquadrar". A conta abaixo estima a extensão do dano, sem imputá-lo. <Ligacao casoId={p.casoId} passo="enquadrar" className="ir-ao-passo">Ir ao passo “Enquadrar”</Ligacao></p>
         </section>
       )}
       <details className="recolhivel" id="memoria-na-tela">
@@ -804,7 +812,7 @@ function Proposta(p: PropsIncendio): ReactNode {
         <p className="ajuda">{fraseFichaModulo(caso)}</p>
         <CampoTexto campo="alternativaEscolhida" rotulo="Alternativa escolhida e motivação" valor={caso.alternativaEscolhida ?? ""} linhas={4} onChange={(v) => mudar((c) => void (c.alternativaEscolhida = v))} exemplo="Qual forma de cumprir foi escolhida e por quê. Vai só para a ficha interna." />
       </details>
-      <Documentos itens={docs} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={p.casoId} nomes={NOMES_PASSOS_INCENDIO} />
+      <Documentos itens={docs} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={p.casoId} nomes={NOMES_DOCUMENTOS} />
     </EtapaContexto.Provider>
   );
 }

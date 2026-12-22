@@ -14,7 +14,7 @@ import { hectares, reais } from "./formato";
 import type { CalculoIncendio, CasoIncendio } from "./incendio";
 import type { CalculoMineracao, CasoMineracao } from "./mineracao";
 import { reterValores } from "./retencao";
-import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, bloqueioParaResponsavel, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { blocosReuniao, textoCampo, type DadosReuniao } from "./reuniao";
 import type { FonteEmBloco, Numero } from "./tipos";
 
@@ -229,8 +229,8 @@ function pendenciasCurtas(caso: CasoModulo, c: CalcModulo): string[] {
 /** Resumo para a reunião do incêndio e da mineração, em uma página, só com o dano moral coletivo arbitrado. */
 export function gerarResumoReuniaoModulo(caso: CasoModulo, c: CalcModulo, meta: MetaDocumento): Documento {
   // 1.5.7: no resumo, as parcelas pendentes vão pelo nome, agrupadas por estado, para caber em uma página; a diligência de
-  // cada uma fica na tela e na memória. A pendência do nexo segue por inteiro.
-  const bloqueio = bloqueioDasPecas(c.problemas);
+  // cada uma fica na tela e na memória. Sem nexo fundamentado, o resumo fica bloqueado (versão 1.5.17).
+  const bloqueio = bloqueioParaResponsavel(c);
   const r = { ...dadosReuniaoModulo(caso, c), pendencias: pendenciasCurtas(caso, c) };
   return fechar(
     {

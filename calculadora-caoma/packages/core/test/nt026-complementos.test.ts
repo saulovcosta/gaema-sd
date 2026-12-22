@@ -295,11 +295,13 @@ describe("Memória dos módulos novos sai com fórmulas e critérios", () => {
   it("incêndio: fórmula, conta, critérios do rito e atribuição", () => {
     const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
     const t = texto(gerarMemoriaIncendio(i, calcularIncendio(i), META));
-    for (const trecho of ["PI = A × d × D + A × (d + r) ÷ 2 × T", "E = A × M × FC × FE ÷ 1.000", "Critérios do rito", "Atribuição sugerida", "Memória de cálculo preliminar"]) expect(t).toContain(trecho);
+    for (const trecho of ["PI = A × d × D + A × (d + r) ÷ 2 × T", "E = A × M × FC × FE ÷ 1.000", "Critérios do rito", "Atribuição sugerida"]) expect(t).toContain(trecho);
     expect(t).not.toContain("Conflitos registrados");
   });
   it("proposta de compromisso do incêndio bloqueada sem nexo", () => {
     const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
+    i.nexo = { ...i.nexo, origem: null, fundamentacao: "" };
+    expect(texto(gerarMemoriaIncendio(i, calcularIncendio(i), META))).toContain("Memória de cálculo preliminar");
     expect(texto(gerarPropostaIncendio(i, calcularIncendio(i), META))).toContain("Documento bloqueado");
   });
   it("mineração: fórmula, critérios e minuta à ANM e ao MPF", () => {
