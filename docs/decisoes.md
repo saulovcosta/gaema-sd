@@ -633,5 +633,6 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - O arquivo de caso abre sempre no caso, e o aviso fica no topo até o fechamento manual. O aviso vive só na memória da página.
 - Com erro de entrada, valor calculado sai como "a apurar" em toda peça que ainda pode ser gerada. A regra atua no texto pronto da peça, sem tocar no motor. Preço, câmbio, custo por hectare e Valor da Terra Nua ficam, porque são dado do caso ou referência de tabela com fonte.
 - A mesma regra vale para a memória e a ficha na tela da proposta. A conta parcial ao lado dos campos, durante o preenchimento, continua.
+- Duas revisões de tela, autorizadas pelo coordenador: o destaque da proposta passa a ser o desembolso dos documentos, sem a referência a arbitrar do dano moral coletivo, que continua visível em linha própria. A etapa fica "com aviso" até o arbitramento.
 - A ajuda dos campos segue o sentido do Quadro 5 da NT 027 e da NT 028 (seção 6.3) e da seção 6 da NT 026, em redação própria.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

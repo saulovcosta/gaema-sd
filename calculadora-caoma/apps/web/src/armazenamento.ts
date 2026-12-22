@@ -92,6 +92,11 @@ export function guardaSoNaMemoria(): boolean {
   return memoria !== null;
 }
 
+/** Há caso que se perde ao fechar a página, porque o navegador não permitiu guardar (versão 1.5.16). */
+export function casosSoNaMemoria(): boolean {
+  return memoria !== null && memoria.size > 0;
+}
+
 export function listarCasos(): Promise<Registro[]> {
   return comReserva(
     () => operar<Registro[]>("readonly", (l) => l.getAll() as IDBRequest<Registro[]>),

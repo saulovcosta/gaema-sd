@@ -7,6 +7,8 @@ O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esq
 - O arquivo de caso abre direto no primeiro passo, com ou sem aviso. O aviso fica no topo do caso até a pessoa fechar.
 - Com cálculo incompleto, memória, ficha e comunicação trazem "a apurar" no lugar dos valores calculados, e os dados informados ficam. A tela da proposta segue a mesma regra.
 - Ajuda dos campos do parecer com o sentido das notas (NT 027 e NT 028, seção 6.3; NT 026, seção 6).
+- Na proposta do desmatamento, o número em destaque é o dos documentos, e o total com a referência a arbitrar do dano moral coletivo fica em linha própria. A etapa mostra "com aviso" até o arbitramento.
+- Botão "Ir para os documentos", foco do teclado ao apagar caso, confirmação ao fechar quando o navegador não guarda dados e erro de número anunciado ao leitor de tela.
 - Nenhuma conta, tabela ou esquema mudou. Detalhes em [`docs/Nota_de_versao_1.5.16.md`](docs/Nota_de_versao_1.5.16.md).
 
 ## 1.5.15 (2026-12-22)

@@ -724,6 +724,11 @@ legend {
   margin: 0.6rem 0 0;
 }
 
+.estado[data-estado]:empty {
+  min-height: 0;
+  margin: 0;
+}
+
 /* Razão: os números que o núcleo devolve */
 .razao {
   margin: 0 0 1.5rem;
@@ -3042,6 +3047,21 @@ summary {
   padding: 0.6rem 0;
   border-top: 2px solid var(--mata);
   border-bottom: 2px solid var(--mata);
+}
+
+.reuniao-total.menor {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.reuniao-total.menor strong {
+  font-size: 1.05rem;
+}
+
+.reuniao-total:has(+ .menor) {
+  margin-bottom: 0;
+  border-bottom: 0;
 }
 
 .reuniao-total strong {

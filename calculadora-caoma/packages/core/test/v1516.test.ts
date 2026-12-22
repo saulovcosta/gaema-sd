@@ -110,3 +110,27 @@ describe("1.5.16: cálculo incompleto sem valor calculado nas peças", () => {
     expect(texto(docs.ficha!)).toMatch(/Desembolso em dinheiro[^\n]*\| R\$ \d/);
   });
 });
+
+describe("1.5.16: total em destaque na tela da proposta", () => {
+  it("sem arbitramento, o destaque é o desembolso da memória e do resumo; arbitrado ou afastado, há um só total", () => {
+    let comReferencia = 0;
+    for (const id of Object.keys(CASOS).filter((x) => x.startsWith("D"))) {
+      const { c, bloqueio } = pecas(id);
+      if (bloqueio) continue;
+      const calc = k.calcularCaso(c as k.Caso, { precoMinimoUSD: k.precoMinimoDaTabela(T) });
+      const ex = k.calcularExtrasDesmatamento(c as k.Caso, calc);
+      const tela = k.dadosReuniao(c as k.Caso, calc, ex, false);
+      const pdf = k.dadosReuniao(c as k.Caso, calc, ex, true);
+      expect(pdf.pagar.antesDmc, id).toBeUndefined();
+      if (tela.dmc.origem !== "referencia") {
+        expect(tela.pagar.antesDmc, id).toBeUndefined();
+        expect(tela.pagar.total?.valor, id).toBe(pdf.pagar.total?.valor);
+        continue;
+      }
+      comReferencia += 1;
+      expect(tela.pagar.antesDmc?.valor, id).toBe(pdf.pagar.total?.valor);
+      expect(tela.pagar.total!.valor, id).toBeCloseTo(tela.pagar.antesDmc!.valor + tela.dmc.valor!.valor, 6);
+    }
+    expect(comReferencia).toBeGreaterThan(5);
+  });
+});

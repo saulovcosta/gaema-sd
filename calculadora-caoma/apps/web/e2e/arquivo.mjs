@@ -126,6 +126,7 @@ async function incompleto(id) {
     const t = await page.locator(s).innerText();
     conferir(`${id}: ${s} na tela sem valor calculado`, !/R\$ ?−?\d/.test(t) && (s === "#ficha-interna" && id[0] !== "D" ? true : /ficam a apurar/.test(t)), t.match(/.{0,40}R\$ ?−?\d.{0,20}/)?.[0] ?? "");
   }
+  conferir(`${id}: aviso do alto com a regra do "a apurar"`, /os valores calculados saem como “a apurar”/.test(await page.locator("main").innerText()) && !/ausentes ou parciais|memória sai parcial/.test(await page.locator("main").innerText()));
   conferir(`${id}: o campo da alternativa escolhida continua na ficha`, await page.getByLabel("Alternativa escolhida e motivação").isVisible());
   await page.getByRole("tab", { name: "Ficha interna" }).last().click();
   const papel = await page.locator(".papel").last().innerText();
@@ -134,13 +135,101 @@ async function incompleto(id) {
   await ctx.close();
 }
 
+/** Correções da revisão de tela da 1.5.16: destaque da proposta, marcador, apagar caso, guarda só na memória e erro lido. */
+async function correcoes() {
+  const { ctx, page } = await nova();
+  await page.locator(".lista-exemplos .caso-abrir").first().click();
+  await page.waitForSelector(".caso");
+  const ir = async (p) => {
+    await page.evaluate((x) => void (location.hash = location.hash.replace(/\/[^/]*$/, `/${x}`)), p);
+    await page.waitForTimeout(500);
+  };
+  await ir("proposta");
+  const antes = await page.locator('[data-campo="desembolso-destaque"]').innerText();
+  const com = await page.locator('.reuniao [data-campo="desembolso-com"]').innerText();
+  const papel = await page.locator(".papel").last().innerText();
+  conferir("proposta 9.1: destaque igual ao da memória, R$ 9.000", /9\.000/.test(antes) && !/17\.756/.test(antes) && /R\$ 9\.000/.test(papel), antes);
+  conferir("proposta 9.1: a referência a arbitrar fica em linha própria", /17\.756/.test(com) && /referência a arbitrar/.test(com), com);
+  const tam = await page.evaluate(() => ["destaque", "com"].map((x) => parseFloat(getComputedStyle(document.querySelector(`.reuniao [data-campo="desembolso-${x}"] strong`)).fontSize)));
+  conferir("proposta 9.1: o destaque é maior que a referência", tam[0] > tam[1] * 1.3, tam.join(" e "));
+  const marca = (pg) => pg.locator('.trilho-largo a[href$="/proposta"]').first().getAttribute("class");
+  conferir("proposta 9.1: marcador com aviso enquanto falta arbitrar", /atencao/.test(await marca(page)));
+  conferir('botão "Ir para os documentos"', (await page.getByRole("link", { name: "Ir para os documentos" }).count()) === 1 && (await page.getByText("Baixar documentos", { exact: true }).count()) === 0);
+  await larguras(page, "proposta 9.1");
+  if (capturas)
+    for (const w of [390, 1300]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      await page.screenshot({ path: join(capturas, `proposta-9.1-${w}.png`), fullPage: true });
+    }
+  await page.setViewportSize({ width: 1300, height: 900 });
+  await ir("enquadrar");
+  const numero = page.locator('main input[inputmode="decimal"]').first();
+  await numero.fill("12x");
+  conferir("número inválido: o erro é anunciado", /Digite só o número/.test(await page.getByRole("alert").first().innerText()));
+  await numero.fill("");
+
+  await page.getByRole("link", { name: "Meus casos" }).click();
+  const apagar = page.locator("[data-apagar]");
+  await apagar.first().waitFor();
+  const n = await apagar.count();
+  await apagar.first().focus();
+  await page.keyboard.press("Enter");
+  const foco = () => page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.textContent?.trim() ?? ""}`);
+  conferir("apagar: o foco vai à confirmação", /^BUTTON Manter/.test(await foco()), await foco());
+  await page.keyboard.press("Enter");
+  conferir("manter: o foco volta ao botão Apagar", /^BUTTON Apagar/.test(await foco()) && (await apagar.count()) === n, await foco());
+  await page.keyboard.press("Enter");
+  await page.locator(".confirmar .perigo").click();
+  await page.waitForFunction((x) => document.querySelectorAll("[data-apagar]").length === x - 1, n);
+  conferir("apagado: o foco vai ao título da lista", /^H2 Casos neste aparelho/.test(await foco()), await foco());
+  conferir("apagado: o aviso é anunciado", /^Caso apagado: /.test(await page.locator('[data-estado="apagado"]').innerText()));
+  await larguras(page, "inicial depois de apagar");
+  await ctx.close();
+
+  for (const semGuarda of [true, false]) {
+    const c2 = await nav.newContext({ viewport: { width: 1300, height: 900 }, serviceWorkers: "block" });
+    const p2 = await c2.newPage();
+    if (semGuarda) await p2.addInitScript(() => Object.defineProperty(window, "indexedDB", { value: { open: () => { throw new Error("sem guarda"); } } }));
+    await p2.goto(BASE);
+    await p2.locator(".modulo-abrir").first().click();
+    await p2.waitForSelector(".caso");
+    await p2.waitForTimeout(900);
+    let pediu = false;
+    p2.on("dialog", (d) => {
+      pediu = d.type() === "beforeunload";
+      void d.dismiss();
+    });
+    await p2.close({ runBeforeUnload: true });
+    await new Promise((r) => setTimeout(r, 900));
+    conferir(semGuarda ? "sem guarda no navegador: fechar pede confirmação" : "com guarda no navegador: fechar não pede confirmação", pediu === semGuarda);
+    await c2.close();
+  }
+
+  const casoArbitrado = Object.keys(CASOS).find((id) => {
+    if (id[0] !== "D") return false;
+    const x = NUCLEO.importarQualquer(JSON.stringify(CASOS[id])).caso;
+    const k = NUCLEO.calcularCaso(x);
+    return !k.problemas.some((p) => p.nivel === "erro") && NUCLEO.calcularExtrasDesmatamento(x, k).pacote.dmc.contas.origem === "arbitrado";
+  });
+  if (casoArbitrado) {
+    const { ctx: c3, page: p3 } = await nova();
+    await carregar(p3, casoArbitrado, JSON.stringify(CASOS[casoArbitrado]));
+    await p3.waitForSelector(".caso");
+    conferir(`${casoArbitrado}, dano moral arbitrado: marcador sem aviso`, /\bok\b/.test(await marca(p3)), await marca(p3));
+    await p3.evaluate(() => void (location.hash = location.hash.replace(/\/[^/]*$/, "/proposta")));
+    await p3.waitForTimeout(500);
+    conferir(`${casoArbitrado}, dano moral arbitrado: um só total`, (await p3.locator('[data-campo="desembolso-destaque"]').count()) === 0 && (await p3.locator('.reuniao [data-campo="desembolso-com"]').count()) === 1);
+    await c3.close();
+  } else conferir("caso da bateria com dano moral arbitrado", false, "nenhum");
+}
+
 let NUCLEO;
 try {
   const { build } = await import("esbuild");
   const saida = join(pasta, "nucleo.mjs");
   await build({ entryPoints: [join(nucleo, "../src/index.ts")], bundle: true, format: "esm", platform: "node", outfile: saida, logLevel: "error" });
   NUCLEO = await import(saida);
-  const r = await Promise.allSettled([abertura(), incompleto("D34"), incompleto("I11"), incompleto("M16")]);
+  const r = await Promise.allSettled([abertura(), incompleto("D34"), incompleto("I11"), incompleto("M16"), correcoes()]);
   for (const x of r) if (x.status === "rejected") conferir("execução", false, String(x.reason).slice(0, 500));
 } finally {
   await nav.close();

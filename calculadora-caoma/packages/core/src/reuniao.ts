@@ -58,7 +58,7 @@ export function calendarioPagamentos(total: number, p: Parcelamento | undefined)
 
 export interface DadosReuniao {
   fazer: { recuperarHa: number | null; tecnica: string; restauracaoHa: number | null; restauracaoEmDinheiro: boolean; marcos: { rotulo: string; data: string }[]; custo: { total: number; partes: { id: string; valor: number; nome?: string }[] } | null };
-  pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string; emDinheiro: number | null };
+  pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string; emDinheiro: number | null; /** Desembolso dos documentos, sem a referência a arbitrar do dano moral coletivo (versão 1.5.16). */ antesDmc?: Numero | null };
   garantido: { saldoHa: number | null; saldoReais: number | null; lentaHa: number | null; naoVerificado: boolean; climaPendente: number | null; /** Emissão integral, quando falta o parecer sobre a fixação (versão 1.5.14). */ climaAApurar?: number | null; provisorios: { rotulo: string; diferenca: number }[]; leitura: string | null };
   semAcordo: DmcNaAcao | null;
   dmc: DmcNasContas;
@@ -148,6 +148,7 @@ export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, par
       itens,
       total: t.desembolso,
       com: t.com,
+      ...(usaRef ? { antesDmc: totaisDaMemoria(pk).desembolso } : {}),
       pendenteDmc: t.pendente || d.origem === "pendente",
       calendario: t.desembolso ? calendarioPagamentos(t.desembolso.valor, caso.pacote.parcelamento) : null,
       emDinheiro: t.dois && t.desembolso && t.dois.dinheiro.valor > t.desembolso.valor + 0.5 ? t.dois.dinheiro.valor : null,

@@ -33,7 +33,7 @@ export function ParaReuniao({ caso, calculo, extras, mudar, casoId }: PropsPasso
                 {r.pagar.calendario ? (
                   <div className="rolagem" tabIndex={0} role="group" aria-label="Calendário de pagamento">
                     <table className="numeros-tabela" data-campo="calendario">
-                      <caption>Parcelas iguais, {r.pagar.periodicidade}. A mora só corre sobre parcela vencida e não paga.</caption>
+                      <caption>Parcelas iguais, {r.pagar.periodicidade}{r.pagar.antesDmc ? `, ${r.pagar.com}` : ""}. A mora só corre sobre parcela vencida e não paga.</caption>
                       <thead>
                         <tr>
                           <th scope="col">Parcela</th>
@@ -68,10 +68,18 @@ const emMinuscula = (t: string): string => (/^\p{Lu}\p{Ll}/u.test(t) ? t.charAt(
 const juntos = (t: string): string => t.replace(/R\$ /g, "R$\u00a0");
 const reaisJuntos = (v: number): string => juntos(reais(v));
 
+/** Total em dinheiro: "a apurar" quando só há parcela pendente, e a ressalva do clima quando ele falta. */
+function textoTotal(n: { valor: number } | null, faltam: string[]): string {
+  if (!n) return "não calculado";
+  if (Math.abs(n.valor) < 0.005 && faltam.length) return "a apurar";
+  return climaFaltaApurar(faltam) ? `${reaisJuntos(n.valor)}, sem o clima` : reaisJuntos(n.valor);
+}
+
 /** Vista da reunião, comum aos três módulos (versão 1.5.7). */
 export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId, nomes }: { r: DadosReuniao; bloqueio?: BloqueioDasPecas | null; casoId?: string | undefined; nomes?: Record<string, string>; calendario?: ReactNode; marcosAjuda?: string }): ReactNode {
   const ref = r.dmc.origem === "referencia";
   const faltam = r.faltaApurar ?? [];
+  const antes = r.pagar.antesDmc ?? null;
   if (bloqueio)
     return (
       <section className="reuniao" aria-labelledby="titulo-reuniao">
@@ -131,13 +139,20 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
               </tbody>
             </table>
           ) : null}
-          <p className="reuniao-total" data-campo="desembolso-com">
-            <span>Desembolso em dinheiro, {r.pagar.com}</span>
-            <strong>{r.pagar.total ? (Math.abs(r.pagar.total.valor) < 0.005 && faltam.length ? "a apurar" : climaFaltaApurar(faltam) ? `${reaisJuntos(r.pagar.total.valor)}, sem o clima` : reaisJuntos(r.pagar.total.valor)) : "não calculado"}</strong>
+          {/* 1.5.16: o número em destaque é o dos documentos. A referência a arbitrar vem depois, em linha própria. */}
+          <p className="reuniao-total" data-campo={antes ? "desembolso-destaque" : "desembolso-com"}>
+            <span>Desembolso em dinheiro, {antes ? "antes do dano moral coletivo, que falta arbitrar" : r.pagar.com}</span>
+            <strong>{textoTotal(antes ?? r.pagar.total, faltam)}</strong>
           </p>
+          {antes ? (
+            <p className="reuniao-total menor" data-campo="desembolso-com">
+              <span>Com a referência a arbitrar do dano moral coletivo</span>
+              <strong>{textoTotal(r.pagar.total, faltam)}</strong>
+            </p>
+          ) : null}
           {r.pagar.emDinheiro !== null ? (
             <p className="ajuda" data-campo="em-dinheiro">
-              Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: <strong>{reaisJuntos(r.pagar.emDinheiro)}</strong>.
+              Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie{antes ? ", com a mesma referência" : ""}: <strong>{reaisJuntos(r.pagar.emDinheiro)}</strong>.
             </p>
           ) : null}
           {r.alternativas && r.alternativas.length > 1 ? (
@@ -176,7 +191,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           ) : null}
           {ref ? (
             <p className="nota-lateral" data-aviso="arbitrar" role="note">
-              Falta: {PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.
+              Falta: {PENDENCIA_ARBITRAR} Os demais totais usam a referência a arbitrar, só para simulação.
             </p>
           ) : r.pagar.pendenteDmc ? (
             <p className="nota-lateral" data-aviso="arbitrar" role="note">

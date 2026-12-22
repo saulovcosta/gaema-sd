@@ -10,6 +10,7 @@ import {
   calcularIncendio,
   calcularMineracao,
   clonarCaso,
+  dadosReuniaoModulo,
   importarQualquer,
   MODULOS,
   precoMinimoDaTabela,
@@ -22,7 +23,7 @@ import { TABELAS } from "@caoma/params";
 import { avisosDoArquivo, recalculoDoCaso } from "./recalculo";
 import { tabelasDeHoje } from "./tabelas";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { gravarCaso, lerCaso, prepararSalvamento, nomeDoCaso } from "./armazenamento";
+import { casosSoNaMemoria, gravarCaso, lerCaso, prepararSalvamento, nomeDoCaso } from "./armazenamento";
 import { Inicio } from "./inicio";
 import { ModuloDoCaso } from "./selos";
 import { Ligacao } from "./ligacao";
@@ -50,6 +51,8 @@ interface Config<C, R> {
   calcular: (c: C) => R;
   avisos: (r: R) => Aviso[];
   rotuloModo: (c: C) => string;
+  /** Dano moral coletivo ainda a arbitrar: a "Proposta" mostra "com aviso" (versão 1.5.16). */
+  aArbitrar: (c: C, r: R) => boolean;
   /** Botão "Usar padrões das notas": preenche o que as notas tabelam, sem trocar valor digitado. */
   padroes: (c: C) => C;
   /**
@@ -116,6 +119,7 @@ const CONFIG_DESMATAMENTO: Config<Caso, CalcDesmatamento> = {
     return { calculo, extras: calcularExtrasDesmatamento(c, calculo) };
   },
   avisos: (r) => [...r.calculo.problemas, ...r.extras.problemas],
+  aArbitrar: (_c, r) => dmcAArbitrar(r.extras.pacote.dmc.contas),
   rotuloModo: (c) => (c.modo === "triagem" ? "Modo simples" : "Modo completo"),
 };
 
@@ -166,6 +170,7 @@ const CONFIG_INCENDIO: Config<CasoIncendio, ReturnType<typeof calcularIncendio>>
   padroes: (c) => aplicarReferenciasIncendio(c, tabelasDeHoje()),
   calcular: calcularIncendio,
   avisos: (r) => r.problemas,
+  aArbitrar: (c, r) => dmcAArbitrar(dadosReuniaoModulo(c, r).dmc),
   rotuloModo: () => "Incêndio florestal e queimada ilegal",
 };
 
@@ -181,6 +186,7 @@ const CONFIG_MINERACAO: Config<CasoMineracao, ReturnType<typeof calcularMineraca
   padroes: (c) => aplicarReferenciasMineracao(c, tabelasDeHoje()),
   calcular: calcularMineracao,
   avisos: (r) => r.problemas,
+  aArbitrar: (c, r) => dmcAArbitrar(dadosReuniaoModulo(c, r).dmc),
   rotuloModo: () => "Mineração ilegal",
 };
 
@@ -191,6 +197,9 @@ function situacao(avisos: Aviso[], passo: string): "falta" | "atencao" | "ok" {
   if (doPasso.some((p) => p.nivel === "aviso")) return "atencao";
   return "ok";
 }
+
+/** Dano moral coletivo sem arbitramento: a mesma condição do aviso "Falta" da proposta. */
+const dmcAArbitrar = (d: { origem: string }): boolean => d.origem === "referencia" || d.origem === "pendente";
 
 const TEXTO_SITUACAO = { falta: "falta preencher", atencao: "há avisos", ok: "nenhum campo obrigatório em aberto" } as const;
 
@@ -272,10 +281,12 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
     );
   const avisos = config.avisos(calc);
   const agrega = config.expresso?.agrega ?? {};
+  const aArbitrar = config.aArbitrar(caso, calc);
   const ordemSit = { falta: 2, atencao: 1, ok: 0 } as const;
   const situacaoDe = (av: Aviso[], id: string): "falta" | "atencao" | "ok" => {
     const ids = agrega[id];
     if (!ids) return situacao(av, id);
+    if (id === "proposta" && aArbitrar && situacao(av, "resultado") === "ok") return "atencao";
     return ids.map((x) => situacao(av, x)).reduce((a, b) => (ordemSit[b] > ordemSit[a] ? b : a), "ok" as "falta" | "atencao" | "ok");
   };
   const principais = passos.filter((p) => !p.depois);
@@ -356,7 +367,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
               alvo?.scrollIntoView({ block: "start" });
               alvo?.closest("details")?.setAttribute("open", "");
             }}>
-              Baixar documentos
+              Ir para os documentos
             </a>
           ) : proximo ? (
             <Ligacao className="botao" casoId={casoId} passo={proximo.id}>
@@ -491,6 +502,15 @@ export function App(): ReactNode {
       window.removeEventListener("online", rede);
       window.removeEventListener("offline", rede);
     };
+  }, []);
+
+  // 1.5.16: sem guarda no navegador, fechar a página perde os casos, e o navegador pede confirmação.
+  useEffect(() => {
+    const aoFechar = (e: BeforeUnloadEvent): void => {
+      if (casosSoNaMemoria()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", aoFechar);
+    return () => window.removeEventListener("beforeunload", aoFechar);
   }, []);
 
   useEffect(() => {

@@ -37,6 +37,18 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
   const [mensagens, setMensagens] = useState<string[]>([]);
   const [aApagar, setAApagar] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
+  // 1.5.16: ao apagar, o foco vai à confirmação e volta à lista, com o aviso do que foi apagado.
+  const [apagado, setApagado] = useState("");
+  const tituloCasos = useRef<HTMLHeadingElement>(null);
+  const manter = useRef<HTMLButtonElement>(null);
+  const voltarPara = useRef<string | null>(null);
+  useEffect(() => {
+    if (aApagar) manter.current?.focus();
+    else if (voltarPara.current) {
+      document.querySelector<HTMLElement>(`[data-apagar="${voltarPara.current}"]`)?.focus();
+      voltarPara.current = null;
+    }
+  }, [aApagar]);
   const [orgao, setOrgao] = useState(lerOrgao);
 
   const recarregar = (): void => void listarCasos().then(setCasos);
@@ -110,12 +122,15 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       </section>
 
       <section aria-labelledby="titulo-casos">
-        <h2 id="titulo-casos">Casos neste aparelho</h2>
+        <h2 id="titulo-casos" ref={tituloCasos} tabIndex={-1}>Casos neste aparelho</h2>
         <p className="ajuda">
           {NO_ARTEFATO
             ? "Os casos ficam guardados só neste navegador e podem se perder. Antes de sair, use ‘Salvar o caso em arquivo’. Nada é enviado a servidor."
             : "Os casos ficam guardados só neste aparelho. Nada é enviado pela internet. Para levar um caso a outro aparelho, use “Salvar o caso em arquivo”, no último passo."}
           {guardaSoNaMemoria() ? " Atenção: este navegador não permitiu guardar dados; os casos somem ao fechar a página. Salve o caso em arquivo antes de sair." : ""}
+        </p>
+        <p className="estado" role="status" aria-live="polite" data-estado="apagado">
+          {apagado}
         </p>
         {casos === null ? (
           <p>Carregando.</p>
@@ -135,24 +150,28 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
                     </span>
                   </button>
                   {aApagar === r.id ? (
-                    <span className="confirmar">
+                    <span className="confirmar" role="group" aria-label={`Apagar ${nome} deste aparelho?`}>
                       Apagar deste aparelho?
                       <button
                         type="button"
                         className="botao perigo"
                         onClick={() => {
                           setAApagar(null);
-                          void apagarCaso(r.id).then(recarregar);
+                          void apagarCaso(r.id).then(() => {
+                            recarregar();
+                            setApagado(`Caso apagado: ${nome}.`);
+                            tituloCasos.current?.focus();
+                          });
                         }}
                       >
                         Apagar {nome}
                       </button>
-                      <button type="button" className="botao discreto" onClick={() => setAApagar(null)}>
+                      <button ref={manter} type="button" className="botao discreto" onClick={() => { voltarPara.current = r.id; setAApagar(null); }}>
                         Manter
                       </button>
                     </span>
                   ) : (
-                    <button type="button" className="botao discreto" onClick={() => setAApagar(r.id)} aria-label={`Apagar ${nome}`}>
+                    <button type="button" className="botao discreto" data-apagar={r.id} onClick={() => { setApagado(""); setAApagar(r.id); }} aria-label={`Apagar ${nome}`}>
                       Apagar
                     </button>
                   )}

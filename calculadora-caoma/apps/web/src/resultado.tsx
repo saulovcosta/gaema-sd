@@ -49,7 +49,7 @@ export function Resultado(props: PropsPasso): ReactNode {
       {temErro(calculo) ? (
         <section className="bloqueio" role="alert">
           <h2>{pendencias.length === 1 ? "Falta 1 resposta para fechar a conta" : `Faltam ${pendencias.length} respostas para fechar a conta`}</h2>
-          <p>Cada item da lista abaixo leva ao passo em que a resposta é dada. Enquanto houver pendência, os totais podem estar ausentes ou parciais, e os documentos saem com a lista do que falta.</p>
+          <p>Cada item da lista abaixo leva ao passo em que a resposta é dada. Até a correção, os valores calculados saem como “a apurar”, e os documentos trazem a lista do que falta.</p>
         </section>
       ) : null}
       <ListaProblemas problemas={pendencias} titulo="O que falta preencher" casoId={casoId} />

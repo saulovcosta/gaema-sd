@@ -10,7 +10,7 @@ Abra a página da calculadora no celular e siga os cinco passos. Anote, em cada 
 
 3. **Digitar um número.** No passo "Onde e quanto", toque num campo de área e digite 12,5. Confira: a página não dá zoom sozinha, o teclado não cobre o campo e o número aparece como 12,5.
 
-4. **Baixar documentos.** Vá a "Resultado" e toque em "Baixar documentos". Confira: a página desce até "Documentos do caso". Toque em "Baixar em PDF" e depois em "Baixar em Word (DOCX)". Confira: os dois arquivos chegam ao celular e abrem. Se usar a página dentro do aplicativo do Claude, anote se o download funcionou ali.
+4. **Ir para os documentos.** Vá a "Resultado" e toque em "Ir para os documentos". Confira: a página desce até "Documentos do caso". Toque em "Baixar em PDF" e depois em "Baixar em Word (DOCX)". Confira: os dois arquivos chegam ao celular e abrem. Se usar a página dentro do aplicativo do Claude, anote se o download funcionou ali.
 
 5. **Menu Mais e giro da tela.** Toque em "Mais" no topo, abra "Palavras usadas" e feche. Depois gire o celular para a horizontal. Confira: o topo não ocupa mais de um terço da tela e o conteúdo continua legível.
 

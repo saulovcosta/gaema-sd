@@ -101,7 +101,7 @@ export function CampoNumero(
         ) : null}
       </div>
       {invalido ? (
-        <p className="erro-campo" id={`${id}-erro`}>
+        <p className="erro-campo" id={`${id}-erro`} role="alert">
           Digite só o número, com vírgula para os decimais.
         </p>
       ) : null}

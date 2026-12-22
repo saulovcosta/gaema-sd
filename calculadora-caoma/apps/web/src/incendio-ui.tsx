@@ -581,7 +581,7 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       {erros.length ? (
         <section className="bloqueio" role="alert">
           <h2>{erros.length === 1 ? "Falta 1 resposta para fechar a conta" : `Faltam ${erros.length} respostas para fechar a conta`}</h2>
-          <p>A memória sai parcial, com o rótulo de cada parcela em aberto. Cada item leva ao passo em que a resposta é dada.</p>
+          <p>Cada item da lista abaixo leva ao passo em que a resposta é dada. Até a correção, os valores calculados saem como “a apurar”, e os documentos trazem a lista do que falta.</p>
         </section>
       ) : null}
       <ListaAvisos avisos={erros} titulo="O que falta preencher" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
