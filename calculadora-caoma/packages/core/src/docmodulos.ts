@@ -9,8 +9,8 @@ import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, t
 import { textoCampo } from "./reuniao";
 import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
-import { blocosPaginaDeRostoModulo } from "./reuniaoModulos";
-import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
+import { blocosPaginaDeRostoModulo, cenarioDaProposta, cenariosNaOrdem } from "./reuniaoModulos";
+import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, saldoDaParcela, textoAbatido, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
 import { avisoDoDocumento, fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
@@ -197,6 +197,12 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
   ];
 }
 
+/** Frase do já pago, junto das formas de cumprir (versão 1.5.12). */
+function paragrafoAbatido(r: ResultadoDeducoes, parcelas: Parcela[]): Bloco[] {
+  const t = textoAbatido(r, parcelas);
+  return t ? [p(t)] : [];
+}
+
 function blocosDeducoes(lista: DeducaoOutraEsfera[], r: ResultadoDeducoes, parcelas: Parcela[], fonte: string): Bloco[] {
   if (lista.length === 0) return [p("Nenhum pagamento ou execução em outra esfera foi informado.")];
   const nome = (id: string): string => parcelas.find((x) => x.id === id)?.nome ?? (id || "não escolhida");
@@ -260,6 +266,12 @@ export function blocosRestauracao(r: RestauracaoAtiva | null | undefined, res: R
 }
 
 /** Parcela climática em quatro linhas no incêndio e na mineração (versão 1.5.8). */
+/** Parte da parcela climática já paga em outra esfera, com o saldo. */
+function jaPago(c: CalculoIncendio | CalculoMineracao): string {
+  const v = c.deducoes.porParcela["clima"] ?? 0;
+  return v > 0.005 && c.clima ? `, dos quais ${reais(v)} já pagos em outra esfera (saldo de ${reais(saldoDaParcela(c.clima.valorIntegral.valor, v))})` : "";
+}
+
 export function climaQuatroModulo(caso: CasoIncendio | CasoMineracao, c: CalculoIncendio | CalculoMineracao): Bloco[] {
   if (caso.modulo === "incendio") {
     const k = (c as CalculoIncendio).clima;
@@ -269,7 +281,7 @@ export function climaQuatroModulo(caso: CasoIncendio | CasoMineracao, c: Calculo
       emissaoR: k.valorIntegral.valor,
       previstaT: k.creditoAdicional?.valor ?? null,
       notaPrevista: k.creditoAdicional ? "ganho adicional produzido por medida do termo, com parecer, só para o CO₂" : "nenhuma: a rebrota espontânea não gera crédito",
-      saldo: `${reais(k.valorIntegral.valor)} da emissão integral, em dinheiro${k.creditoAdicional ? ", com a parte do ganho adicional cumprida em espécie se a medição confirmar" : ""}`,
+      saldo: `${reais(k.valorIntegral.valor)} da emissão integral, em dinheiro${jaPago(c)}${k.creditoAdicional ? ", com a parte do ganho adicional cumprida em espécie se a medição confirmar" : ""}`,
       nota: "A rebrota espontânea ocorreria sem o acordo e não gera crédito climático (NT 027/2026, seção 3.5).",
     });
   }
@@ -280,7 +292,7 @@ export function climaQuatroModulo(caso: CasoIncendio | CasoMineracao, c: Calculo
     emissaoR: k.valorIntegral.valor,
     previstaT: k.creditoPrevisto?.valor ?? null,
     notaPrevista: k.creditoPrevisto ? "pela conta de carbono, só se confirma pela medição nos marcos" : "nenhuma",
-    saldo: `${reais(k.valorIntegral.valor)} da emissão integral${k.creditoPrevisto ? ", exigível em dinheiro na parte que a medição não confirmar" : ", em dinheiro"}`,
+    saldo: `${reais(k.valorIntegral.valor)} da emissão integral${jaPago(c)}${k.creditoPrevisto ? ", exigível em dinheiro na parte que a medição não confirmar" : ", em dinheiro"}`,
   });
 }
 
@@ -295,12 +307,12 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     ],
     parcelas: c.parcelas,
     erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
-    cenarios: blocosCenarios(c.cenarios),
+    cenarios: [...blocosCenarios(c.cenarios), ...paragrafoAbatido(c.deducoes, c.parcelas)],
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: [...(c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo]), ...(opcoes.coerencia?.alerta ? [opcoes.coerencia.mensagem] : [])],
     aviso: avisoDoDocumento(rodape("NT 027/2026", meta), meta.versaoAplicativo),
-    simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: false }),
+    simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: cenarioDaProposta(caso, c)?.esforco.valor ?? null, esforcoPorHa: cenarioDaProposta(caso, c)?.esforcoPorHa?.valor ?? null, abatido: textoAbatido(c.deducoes, c.parcelas), piso: false }),
   })];
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Evento"));
@@ -452,13 +464,16 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
       `Implantar ${hectares(comp.areaTotal.valor)} de restauração adicional${caso.compensacao.forma === "dinheiro" ? ", convertida em dinheiro pelo custo do projeto" : ", em área equivalente"}${entreParenteses(comp.custo ?? null)}${residuo > 0 ? `, dos quais ${hectares(residuo)} pelo dano residual, com proteção permanente, averbada` : ""}.`,
     );
   }
-  const dinheiro = parcelas.filter((x) => x.natureza === "dinheiro" && x.id !== "dano_moral" && x.valor && x.valor.valor > 0).map((x) => `${x.nome}: ${reais(x.valor!.valor)}, em dinheiro.`);
+  const ab = c.deducoes.porParcela;
+  const dinheiro = parcelas
+    .filter((x) => x.natureza === "dinheiro" && x.id !== "dano_moral" && x.valor && x.valor.valor > 0)
+    .map((x) => (ab[x.id] ? (saldoDaParcela(x.valor!.valor, ab[x.id]) > 0.005 ? `${x.nome}: saldo de ${reais(saldoDaParcela(x.valor!.valor, ab[x.id]))}, em dinheiro, descontado o já pago.` : `${x.nome}: já paga por inteiro em outra esfera.`) : `${x.nome}: ${reais(x.valor!.valor)}, em dinheiro.`));
   const semIndicio = parcelas.filter((x) => x.estado === "sem_indicio").map((x) => `${x.nome}: sem indício, fora da conta e sem quitação.`);
   // 1.5.10: fauna com resposta "não" entra na lista, como o combate e o proveito sem indício (a fauna não vira parcela).
   if (inc && (caso as CasoIncendio).mortandadeFauna.resposta === "nao") semIndicio.push("Mortandade de fauna silvestre: sem indício, fora da conta e sem quitação.");
   const abertas = parcelas.filter((x) => x.estado === "pendente_prova" || x.estado === "exige_pericia").filter((x) => x.id !== "recuperacao" || !custo("recuperacao")).map((x) => `${x.nome}: ${NOME_ESTADO[x.estado]}, sem quitação.${x.diligencia ? ` Diligência: ${x.diligencia}` : ""}`);
   const dm = parcelas.find((x) => x.id === "dano_moral");
-  const dmc = dm?.estado === "quantificada" && dm.valor ? `Dano moral coletivo: ${reais(dm.valor.valor)}, arbitrado com motivação.` : dm?.estado === "nao_aplicavel" ? "Dano moral coletivo: afastado por decisão motivada." : "Dano moral coletivo: a arbitrar, com motivação.";
+  const dmc = dm?.estado === "quantificada" && dm.valor ? `Dano moral coletivo: ${reais(saldoDaParcela(dm.valor.valor, ab["dano_moral"]))}, arbitrado com motivação${ab["dano_moral"] ? ", descontado o já pago" : ""}.` : dm?.estado === "nao_aplicavel" ? "Dano moral coletivo: afastado por decisão motivada." : "Dano moral coletivo: a arbitrar, com motivação.";
   const b: Bloco[] = [p("Ponto de partida para a negociação, a adaptar ao caso. Os valores vêm da memória de cálculo anexa.")];
   b.push(h(2, "1. Obrigações de fazer"));
   b.push({ tipo: "lista", itens: fazer });
@@ -470,13 +485,15 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
   }
   b.push(h(2, `${semIndicio.length || abertas.length ? 4 : 3}. Formas de cumprir`));
   // Forma igual à anterior (ganho adicional sem parecer) sai do quadro da proposta, com uma frase.
-  const lista = c.cenarios as { id: string; fazer: Numero; dinheiro: Numero; titulo: string }[];
+  // 1.5.12: a forma registrada no caso abre o quadro.
+  const lista = cenariosNaOrdem(caso, c) as { id: string; fazer: Numero; dinheiro: Numero; titulo: string }[];
   const unicos = lista.filter((x, i) => i === 0 || !(Math.abs(x.fazer.valor - lista[i - 1]!.fazer.valor) < 0.5 && Math.abs(x.dinheiro.valor - lista[i - 1]!.dinheiro.valor) < 0.5));
   const cens = unicos as unknown as { titulo: string; fazer: Numero; dinheiro: Numero; esforco: Numero; comDmc: { dinheiroComDmc: Numero | null; esforcoComDmc: Numero | null } }[];
   const arbitrado = cens.length > 0 && cens.every((x) => x.comDmc.dinheiroComDmc !== null);
   if (unicos.length < lista.length) b.push(p(`${lista.filter((x) => !unicos.includes(x)).map((x) => x.titulo).join(" e ")}: igual à forma anterior, sem parecer de ganho adicional produzido pelo termo.`));
   if (c.cenarios[0]) b.push(...blocosDmcNaAcao(c.cenarios[0].comDmc.dmc, caso.atualizacao?.jurosDmcAcao, inc ? caso.datas.fogo : (caso as CasoMineracao).datas.inicioLavra, `${nota}, seção 2`));
   b.push(p("A multa administrativa não abate a reparação. A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória."));
+  b.push(...paragrafoAbatido(c.deducoes, parcelas));
   if (faltam.length) b.push(p(`O quadro traz a soma das parcelas já apuradas. ${textoFaltaApurar(faltam)}`));
   // O quadro fica por último: se faltar espaço, as últimas linhas descem com o Encerramento.
   b.push(
@@ -504,12 +521,12 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     ],
     parcelas: c.parcelas,
     erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
-    cenarios: blocosCenarios(c.cenarios),
+    cenarios: [...blocosCenarios(c.cenarios), ...paragrafoAbatido(c.deducoes, c.parcelas)],
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: [AVISO_ESFERA_FEDERAL, ...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
     aviso: avisoDoDocumento(rodape("NT 028/2026", meta), meta.versaoAplicativo),
-    simples: blocosLinguagemSimplesModulo({ modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: c.cenarios[0]?.esforco.valor ?? null, esforcoPorHa: c.cenarios[0]?.esforcoPorHa?.valor ?? null, piso: !!c.piso }),
+    simples: blocosLinguagemSimplesModulo({ modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: cenarioDaProposta(caso, c)?.esforco.valor ?? null, esforcoPorHa: cenarioDaProposta(caso, c)?.esforcoPorHa?.valor ?? null, abatido: textoAbatido(c.deducoes, c.parcelas), piso: !!c.piso }),
   })];
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Lavra"));
@@ -622,6 +639,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
       ["Ganho do projeto e várias parcelas", "A memória indica que função de cada projeto foi creditada a cada parcela"],
     ]),
   );
+  b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 028/2026, seção 3.9"));
   b.push(h(3, "A.9. Execução"));
   b.push(p("As medidas urgentes, a recuperação aprovada e o monitoramento de resultado têm marcos próprios; um único marco não dá quitação de todos os atributos."));
   return fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta);

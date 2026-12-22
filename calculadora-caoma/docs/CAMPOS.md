@@ -226,6 +226,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | compensacao.snuc.prova | Restauração adicional | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | compensacao.tecnica | Restauração adicional | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | schemaVersion | schemaVersion | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
+| alternativaEscolhida | alternativaEscolhida | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | estratos.areaHa | Áreas e perda | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | estratos.atributo | Áreas e perda | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | estratos.confianca | Áreas e perda | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
@@ -317,6 +318,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | modulo | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | nota | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | schemaVersion | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
+| municipio | municipio | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | combate.houve | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | proveito.estado | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | proveito.medida | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
@@ -337,7 +339,8 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | recuperacao.projetoAprovado.orgao | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | recuperacao.projetoAprovado.prazoAnos | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | recuperacao.projetoAprovado.processo | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
-| recuperacao.tecnica | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| recuperacao.referencia | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
+| recuperacao.tecnica | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | restauracaoAtiva.areaLesadaHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | restauracaoAtiva.areaReceptoraHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | restauracaoAtiva.custoComprovado | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
@@ -347,6 +350,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | restauracaoAtiva.parecerGanho | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | restauracaoAtiva.receptoraPedeIntervencao | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | restauracaoAtiva.tecnica | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
+| alternativaEscolhida | alternativaEscolhida | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | agregacao.justificativa | Áreas e perda | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | ocultar no modo completo |
 | agregacao.regra | Áreas e perda | Mineração ilegal (NT 028/2026) | só registra | ocultar no modo completo |
 | componentes.areaHa | Áreas e perda | Mineração ilegal (NT 028/2026) | entra na conta | manter |
@@ -369,7 +373,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | volumes.conversoes | Áreas e perda | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | volumes.incerteza | Áreas e perda | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | volumes.metodo | Áreas e perda | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
-| volumes.movimentadoM3 | Áreas e perda | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
+| volumes.movimentadoM3 | Áreas e perda | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | manter |
 | volumes.vendidoM3 | Áreas e perda | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | atribuicao.anuenciaPromotorNatural | atribuicao | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | atribuicao.descricao.extensaoDireta | atribuicao | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
@@ -429,6 +433,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | datas.inicioLavra | Evento e datas | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | datas.tipoT1 | Evento e datas | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | reconformacao.DAnos | Evento e datas | Mineração ilegal (NT 028/2026) | entra na conta | manter |
+| reconformacao.dataConclusao | Evento e datas | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | manter |
 | reconformacao.fonte | Evento e datas | Mineração ilegal (NT 028/2026) | só registra | fundir em "Fonte e prova" do passo |
 | rito.agregadosCeuAberto | Faixa, nexo e atribuição | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | rito.app | Faixa, nexo e atribuição | Mineração ilegal (NT 028/2026) | entra na conta | manter |
@@ -452,6 +457,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | modulo | Identificação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | nota | Identificação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | schemaVersion | Identificação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
+| municipio | municipio | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | proveito.custoPorM3 | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | proveito.custosEvitados | Proveito e custos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | proveito.estado | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |

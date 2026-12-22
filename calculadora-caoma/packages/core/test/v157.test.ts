@@ -235,9 +235,9 @@ describe("Ficha, rosto e esquemas", () => {
       expect(s).not.toMatch(/margem|Quadro A13/i);
     }
   });
-  it("esquemas 11 (1.5.8), com município e alternativa; caso de esquema 9 migra", () => {
+  it("esquemas 11 (incêndio) e 12 (mineração, 1.5.12), com município e alternativa; caso de esquema 9 migra", () => {
     expect(VERSAO_ESQUEMA_INCENDIO).toBe(11);
-    expect(VERSAO_ESQUEMA_MINERACAO).toBe(11);
+    expect(VERSAO_ESQUEMA_MINERACAO).toBe(12);
     for (const c of [exemploIncendioNT027(), exemploMineracaoNT028()]) {
       const velho = JSON.parse(JSON.stringify(c)) as Record<string, unknown>;
       delete velho.municipio;
@@ -245,7 +245,7 @@ describe("Ficha, rosto e esquemas", () => {
       velho.schemaVersion = 9;
       const ida = importarQualquer(JSON.stringify({ aplicativo: "calculadora-caoma-dano-ambiental", schemaVersion: 9, caso: velho }));
       const novo = ida.caso as CasoIncendio | CasoMineracao;
-      expect(novo.schemaVersion).toBe(11);
+      expect(novo.schemaVersion).toBe(novo.modulo === "mineracao" ? 12 : 11);
       expect(novo.municipio).toBeNull();
       expect(novo.alternativaEscolhida).toBe("");
     }

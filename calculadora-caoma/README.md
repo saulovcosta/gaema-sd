@@ -18,10 +18,10 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 739 aprovados (versão 1.5.11) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 764 aprovados (versão 1.5.12) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
-| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 123 de 123 conferências aprovadas (versão 1.5.11) |
-| Peças com entrada incoerente e seis larguras de tela, nos três módulos (`npm run e2e:pecas`) | NAVEGADOR AUTOMATIZADO | 88 de 88 conferências aprovadas (versão 1.5.11) |
+| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 123 de 123 conferências aprovadas (versão 1.5.12) |
+| Peças com entrada incoerente e seis larguras de tela, nos três módulos (`npm run e2e:pecas`) | NAVEGADOR AUTOMATIZADO | 88 de 88 conferências aprovadas (versão 1.5.12) |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Voltar e Avançar; seis tamanhos de tela, na vertical e na horizontal | NAVEGADOR AUTOMATIZADO | 30 de 30 conferências aprovadas |
 | Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
 | Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 109 itens, nenhum divergente; pendências listadas na matriz |

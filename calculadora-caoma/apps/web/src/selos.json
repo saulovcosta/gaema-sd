@@ -890,6 +890,10 @@
   ]
  },
  "incendio": {
+  "alternativaEscolhida": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "estratos.areaHa": [
    "entra na conta",
    ""
@@ -1254,6 +1258,10 @@
    "sem efeito nos exemplos",
    ""
   ],
+  "municipio": [
+   "só registra",
+   ""
+  ],
   "combate.houve": [
    "só registra",
    ""
@@ -1334,8 +1342,12 @@
    "sem efeito nos exemplos",
    ""
   ],
+  "recuperacao.referencia": [
+   "entra na conta",
+   ""
+  ],
   "recuperacao.tecnica": [
-   "sem efeito nos exemplos",
+   "só registra",
    ""
   ],
   "restauracaoAtiva.areaLesadaHa": [
@@ -1376,6 +1388,10 @@
   ]
  },
  "mineracao": {
+  "alternativaEscolhida": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "agregacao.justificativa": [
    "sem efeito nos exemplos",
    ""
@@ -1465,8 +1481,8 @@
    ""
   ],
   "volumes.movimentadoM3": [
-   "só registra",
-   ""
+   "condiciona parcela",
+   "avisos"
   ],
   "volumes.vendidoM3": [
    "entra na conta",
@@ -1704,6 +1720,10 @@
    "entra na conta",
    ""
   ],
+  "reconformacao.dataConclusao": [
+   "condiciona parcela",
+   "avisos"
+  ],
   "reconformacao.fonte": [
    "só registra",
    ""
@@ -1794,6 +1814,10 @@
   ],
   "schemaVersion": [
    "sem efeito nos exemplos",
+   ""
+  ],
+  "municipio": [
+   "só registra",
    ""
   ],
   "proveito.custoPorM3": [

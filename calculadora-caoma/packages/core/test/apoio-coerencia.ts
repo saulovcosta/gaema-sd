@@ -95,7 +95,9 @@ export function divergencias(caso: Caso): string[] {
   igual("área de compensação (pacote × conta)", comp, calc.compensacao?.areaExigida.valor, 0.005);
   igual("custo da compensação (pacote × conta)", compR, calc.compensacao?.custoProjeto?.valor);
   const rec = calc.cenarios?.fazerParcelas[0]?.valor ?? null;
-  igual("obrigações de fazer (cenários × pacote)", calc.cenarios?.fazer.valor, rec !== null && compR !== undefined ? rec + compR : null);
+  // 1.5.12: o já pago em outra esfera e a compensação paga em dinheiro saem das obrigações de fazer.
+  const ab = (id: string): number => ex.deducoes.porParcela[id] ?? 0;
+  igual("obrigações de fazer (cenários × pacote)", calc.cenarios?.fazer.valor, rec !== null && compR !== undefined ? rec + (caso.compensacao.forma === "dinheiro" ? 0 : compR) - ab("recomposicao") - (caso.compensacao.forma === "dinheiro" ? 0 : ab("restauracao")) : null);
   igual("esforço antes do dano moral coletivo (pacote × cenário da conta)", pk.antesDmc.esforco?.valor, calc.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.esforcoTotal.valor);
   igual("desembolso antes do dano moral coletivo (pacote × cenário da conta)", pk.antesDmc.desembolso.valor, calc.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.pecunia.valor);
   for (const cen of calc.cenarios?.lista ?? []) {

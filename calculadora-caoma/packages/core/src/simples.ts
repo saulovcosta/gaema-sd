@@ -86,6 +86,7 @@ export function resumoSimples(caso: Caso, calculo: Calculo): ItemResumo[] {
   });
 
   const saldos = cen.lista.filter((c) => !c.pendente).map((c) => c.saldoClimaReais.valor);
+  const abClima = cen.abatidos.find((x) => x.parcela === "clima")?.numero.valor ?? 0;
   const menor = Math.min(...saldos);
   const maior = Math.max(...saldos);
   const emissao = calculo.clima.emissaoTotal;
@@ -93,9 +94,9 @@ export function resumoSimples(caso: Caso, calculo: Calculo): ItemResumo[] {
     id: "clima",
     titulo: "Responder pelo clima",
     texto:
-      `A emissão foi de ${toneladas(emissao.valor, emissao.unidade === "tCO2e" ? 1 : 0, emissao.unidade === "tCO2e" ? "tCO₂e" : "tCO₂")}, que valem ${reais(calculo.clima.valorIntegral.valor)} ao preço adotado. ` +
+      `A emissão foi de ${toneladas(emissao.valor, emissao.unidade === "tCO2e" ? 1 : 0, emissao.unidade === "tCO2e" ? "tCO₂e" : "tCO₂")}, que valem ${reais(calculo.clima.valorIntegral.valor)} ao preço adotado. ${abClima > 0 ? `Desse valor, ${reais(abClima)} já foram pagos em outra esfera. ` : ""}` +
       (maior - menor < 0.5
-        ? `Neste caso, a parcela é paga em dinheiro: ${reais(maior)}.`
+        ? maior < 0.005 ? "Nada resta a pagar em dinheiro por esta parcela." : `Neste caso, a parcela é paga em dinheiro: ${reais(maior)}.`
         : `A parcela pode ser paga em dinheiro ou cumprida em espécie, pela conta de carbono medida nos marcos. Conforme o cenário, o que fica a pagar em dinheiro vai de ${reais(menor)} a ${reais(maior)}.`),
   });
 

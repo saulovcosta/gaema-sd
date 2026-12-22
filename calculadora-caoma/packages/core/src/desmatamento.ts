@@ -476,9 +476,6 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
 
   const referenciaDmc = referenciaArbitramento(caso, rito.faixaMinima === 3, L);
   const semProv = referenciaDmc ? referenciaArbitramento(caso, rito.faixaMinima === 3, undefined, true) : null;
-  const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L, carbono: carbonoPrevisto(caso) });
-  const pdm = parcelas.find((x) => x.id === "dano_moral");
-  if (pdm && dm.valorArbitrado === null && pacote.dmc.valor) pdm.motivo = "A arbitrar pelo órgão de execução, com motivação pelos critérios do REsp 2.200.069/MT.";
   const deducoes = conciliarDeducoes(
     L,
     "conferencia",
@@ -487,6 +484,9 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })),
     "NT 026/2026, seção 7.1",
   );
+  const pacote = calcularPacote(caso, calculo, { rito, dmcReferencia: referenciaDmc?.valor ?? null, dmcSemProvisorios: semProv?.valor.valor ?? null, L, carbono: carbonoPrevisto(caso), abatidos: deducoes.porParcela });
+  const pdm = parcelas.find((x) => x.id === "dano_moral");
+  if (pdm && dm.valorArbitrado === null && pacote.dmc.valor) pdm.motivo = "A arbitrar pelo órgão de execução, com motivação pelos critérios do REsp 2.200.069/MT.";
 
   return {
     problemas: L.lista,

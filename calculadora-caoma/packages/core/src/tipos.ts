@@ -516,6 +516,11 @@ export interface ResultadoCenarios {
   lista: Cenario[];
   maisOneroso: Numero | null;
   aviso: string;
+  /**
+   * Já pago ou executado em outra esfera (versão 1.5.12). As parcelas acima ficam cheias; o total das obrigações de
+   * fazer, a pecúnia e os saldos do clima saem líquidos.
+   */
+  abatidos: { parcela: "recomposicao" | "restauracao" | "clima" | "proveito"; onde: "fazer" | "dinheiro" | "clima"; numero: Numero }[];
 }
 
 export interface RazaoTerra {

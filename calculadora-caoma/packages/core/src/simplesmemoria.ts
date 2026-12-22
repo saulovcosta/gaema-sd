@@ -7,6 +7,7 @@
 import type { Bloco } from "./documentos";
 import { dataBR } from "./datas";
 import type { ExtrasDesmatamento } from "./desmatamento";
+import { semRotuloAbatido, textoAbatido } from "./apoio";
 import { hectares, num, porcento, reais } from "./formato";
 import type { Calculo, Caso } from "./tipos";
 
@@ -43,6 +44,8 @@ export function blocosLinguagemSimples(caso: Caso, c: Calculo, ex: ExtrasDesmata
   if (pk.desembolso) {
     const t = o === "arbitrado" || o === "afastado" ? { d: pk.desembolso, e: pk.esforco, com: pk.dmc.contas.com } : { d: pk.antesDmc.desembolso, e: pk.antesDmc.esforco, com: "antes do dano moral coletivo, que falta arbitrar" };
     itens.push(`Quanto sai em dinheiro? ${reais(t.d.valor)}${t.e ? `. Somado ao que o responsável executa na área, o esforço total é de ${reais(t.e.valor)}` : ""}, ${t.com}. Nenhum valor do dano foi reduzido. O que muda é a forma de cumprir.`);
+    const ja = textoAbatido(ex.deducoes, ex.parcelas);
+    if (ja) itens.push(`Algo já foi pago? Sim. ${semRotuloAbatido(ja)}`);
   }
   itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova; só a parte futura da perda pode ser revista, para mais ou para menos.");
   return [h("Em linguagem simples"), { tipo: "lista", itens }];
@@ -62,6 +65,7 @@ export function blocosLinguagemSimplesModulo(o: {
   esforco: number | null;
   esforcoPorHa: number | null;
   piso: boolean;
+  abatido?: string | null;
 }): Bloco[] {
   if (o.areaHa === null) return [];
   const oque = o.modulo === "incendio" ? "queimados" : "lavrados";
@@ -71,6 +75,7 @@ export function blocosLinguagemSimplesModulo(o: {
   if (o.compensacaoHa !== null) itens.push(`Como compensar o tempo de perda? Recuperando ${hectares(o.compensacaoHa)} de área nova${o.compensacaoReais !== null ? `, que custam cerca de ${reais(o.compensacaoReais)}` : ""}.`);
   if (o.emissaoT !== null && o.climaReais !== null) itens.push(`E o clima? ${o.modulo === "incendio" ? "O fogo" : "A supressão para a lavra"} liberou ${num(o.emissaoT, 1)} toneladas de gás carbônico, que valem ${reais(o.climaReais)}.${o.modulo === "incendio" ? " A rebrota natural não apaga essa conta." : ""}`);
   if (o.esforco !== null) itens.push(`Quanto é, ao todo? Cerca de ${reais(o.esforco)}${o.esforcoPorHa !== null ? `, ou ${reais(o.esforcoPorHa)} por hectare` : ""}, somando o que se executa e o que se paga. O dano moral coletivo é decidido à parte.`);
+  if (o.abatido) itens.push(`Algo já foi pago? Sim. ${semRotuloAbatido(o.abatido)}`);
   if (o.piso) itens.push("Há algo que ainda não foi medido? Sim: a contaminação depende de perícia; por isso o valor ainda pode aumentar.");
   itens.push("Como acompanhar? A recuperação é verificada em marcos, com prova.");
   return [h("Em linguagem simples"), { tipo: "lista", itens }];

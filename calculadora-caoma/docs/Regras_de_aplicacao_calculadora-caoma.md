@@ -210,6 +210,14 @@ Com entrada ausente ou incoerente, o resumo da reunião, a proposta e as cláusu
 
 Fonte: NT 026/2026, seção 8.1; NT 027/2026 e NT 028/2026, Anexo III.
 
+## Correção e juros depois de pagamento em outra esfera
+
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
+
+O que já foi pago ou executado pelo mesmo objeto em outra esfera sai do que falta cumprir, até o valor da parcela, e o valor do dano fica inteiro na memória. O pagamento da parcela do clima abate primeiro o saldo em dinheiro, e o que sobrar abate o saldo pendente até a medição. A correção e os juros incidem só sobre o saldo que falta pagar em dinheiro. A calculadora não pede a data do pagamento. Os juros do valor já pago, do evento até essa data, ficam fora da conta e se apuram à parte, se forem exigidos.
+
+Fonte: NT 026/2026, seção 7.1; NT 027/2026, seção 2.2; NT 028/2026, seção 3.9; convenção da calculadora quanto à ordem do abatimento e aos juros.
+
 ## Correção e juros do dano moral coletivo
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).

@@ -44,7 +44,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
 import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
@@ -512,6 +512,12 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
       <Grupo titulo="Outras esferas">
         <CampoNumero campo="multaInformada" rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} />
       </Grupo>
+      <DeducoesOutraEsfera lista={caso.deducoes} parcelas={calc.parcelas.map((x) => ({ id: x.id, nome: x.nome }))} fonte="NT 028/2026, seção 3.9" alterar={(f) => mudar((c) => f(c.deducoes))} novoId={novoId} />
+      {calc.deducoes.total ? (
+        <Razao titulo="Já pago ou executado em outra esfera">
+          <LinhaNumero numero={calc.deducoes.total} forte />
+        </Razao>
+      ) : null}
       <Avisos calc={calc} passo="dano_moral" casoId={casoId} />
     </>
   );

@@ -2,6 +2,15 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.12 (2026-12-22)
+
+- O já pago ou executado em outra esfera, pelo mesmo objeto, sai das formas de cumprir, do desembolso, do resumo, da proposta, das cláusulas e da ficha. O valor do dano fica inteiro na memória.
+- No desmatamento de faixa 1, a compensação registrada em dinheiro vale em toda a proposta.
+- No incêndio e na mineração, a proposta abre pela forma de cumprir registrada no caso.
+- Quadro de deduções de outra esfera na mineração (NT 028, seção 3.9). Esquema da mineração 12.
+- Regra nova na página Sobre: correção e juros só sobre o saldo que falta pagar em dinheiro.
+- Detalhes em [`docs/Nota_de_versao_1.5.12.md`](docs/Nota_de_versao_1.5.12.md).
+
 ## 1.5.11 (2026-12-21)
 
 - Juros por parcela anual no lugar da ponderação de 3% ao ano na compensação do desmatamento paga em dinheiro (NT 026, seção 5.5).

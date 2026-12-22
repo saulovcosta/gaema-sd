@@ -668,6 +668,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
   c.danoMoral.afastamento = normalizarAfastamento(c.danoMoral.afastamento);
   numerosOuNulo(c, ["multaInformada"]);
+  c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.datas.inicioLavra = textoOuNulo(c.datas.inicioLavra);
   c.datas.acordo = textoOuNulo(c.datas.acordo);
   c.atividade.substancia = escolher(c.atividade.substancia, ["agregados", "ouro", "outra"] as const, null);

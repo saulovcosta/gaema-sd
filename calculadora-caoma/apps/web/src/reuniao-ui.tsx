@@ -156,6 +156,11 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
               </tbody>
             </table>
           ) : null}
+          {r.abatido ? (
+            <p className="ajuda" data-campo="ja-pago">
+              {r.abatido}
+            </p>
+          ) : null}
           {faltam.length ? (
             <p className="ajuda" data-campo="falta-apurar">
               {r.alternativas && r.alternativas.length > 1 ? "" : "Os valores são a soma das parcelas já apuradas. "}

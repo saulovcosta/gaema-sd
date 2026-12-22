@@ -9,7 +9,7 @@
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
 import { erroDataFutura, entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
-import { referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, FONTE_RESULTADO, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
+import { conciliarDeducoes, notaAbatido, saldoDaParcela, type DeducaoOutraEsfera, type ResultadoDeducoes, referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, FONTE_RESULTADO, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
@@ -33,7 +33,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 11 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 12 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 const SOMA_AREAS = 'soma das áreas dos componentes, no quadro "Componentes"';
@@ -194,6 +194,8 @@ export interface CasoMineracao {
     descricao: { extensaoDireta: string; extensaoIndireta: string; volume: string; frentes: string; magnitude: string };
   };
   multaInformada: number | null;
+  /** Pagamentos ou execuções em outra esfera, pelo mesmo objeto (NT 028/2026, seção 3.9; esquema 12). */
+  deducoes: DeducaoOutraEsfera[];
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 028/2026, seção 3.2). */
   restauracaoAtiva: RestauracaoAtiva;
   /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
@@ -282,6 +284,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
       descricao: { extensaoDireta: "", extensaoIndireta: "", volume: "", frentes: "", magnitude: "" },
     },
     multaInformada: null,
+    deducoes: [],
     restauracaoAtiva: restauracaoAtivaVazia(),
     atualizacao: atualizacaoVazia(),
   };
@@ -423,6 +426,7 @@ export interface CalculoMineracao {
   clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null } | null;
   proveito: { bruto: Numero | null; deducao: Numero | null; exigivel: Numero | null; naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] };
   parcelas: Parcela[];
+  deducoes: ResultadoDeducoes;
   cenarios: CenarioMineracao[];
   rito: ResultadoRito;
   atribuicao: ResultadoAtribuicao;
@@ -935,8 +939,9 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
   if (caso.multaInformada !== null) L.info("resultado", "multa", `Multa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não abate a reparação nem serve de teto ou de piso.`, S.multa);
 
-  const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral });
-  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area, dmc: dmcContas, basePassada });
+  const deducoes = conciliarDeducoes(L, "resultado", S.multa, caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa, S.multa);
+  const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral, abatido: deducoes.porParcela["dano_moral"] });
+  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area, dmc: dmcContas, basePassada, abatidos: deducoes.porParcela });
   const rito = ritoMineracao(caso);
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
 
@@ -962,6 +967,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     clima,
     proveito: { bruto, deducao, exigivel, naoAbatidos },
     parcelas,
+    deducoes,
     cenarios,
     rito,
     atribuicao: atribuicaoMineracao(caso),
@@ -973,26 +979,32 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
 function cenariosMineracao(
   caso: CasoMineracao,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null; abatidos: Record<string, number> },
 ): CenarioMineracao[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
   const notaParcial = parcial ? [`Memória parcial: não incluem ${abertas.map((p) => `${p.nome.toLowerCase()} (${p.estado === "exige_pericia" ? "exige perícia" : "pendente de prova"})`).join("; ")}.`] : [];
-  const rec = x.recuperacao?.valor ?? 0;
-  const comp = x.compensacao?.valor ?? 0;
-  const prov = x.proveito?.valor ?? 0;
-  const climaInt = x.clima?.valorIntegral.valor ?? null;
-  const climaB = climaInt === null ? null : climaInt - (x.clima?.creditoPrevisto?.valor ?? 0) * (x.clima?.precoReaisPorT.valor ?? 0);
+  // As formas de cumprir levam o saldo de cada parcela, depois do já pago ou executado em outra esfera.
+  const ab = x.abatidos;
+  const abClima = ab["clima"] ?? 0;
+  const rec = saldoDaParcela(x.recuperacao?.valor ?? 0, ab["recuperacao"]);
+  const comp = saldoDaParcela(x.compensacao?.valor ?? 0, ab["compensacao"]);
+  const prov = saldoDaParcela(x.proveito?.valor ?? 0, ab["proveito"]);
+  const climaInt = x.clima ? saldoDaParcela(x.clima.valorIntegral.valor, abClima) : null;
+  const credito = (x.clima?.creditoPrevisto?.valor ?? 0) * (x.clima?.precoReaisPorT.valor ?? 0);
+  const climaB = climaInt === null ? null : credito > 0 ? Math.max(0, climaInt - credito) : climaInt;
+  const abFazer = (id: string): number => (ab["recuperacao"] ?? 0) + (id === "tudo_dinheiro" ? 0 : ab["compensacao"] ?? 0);
+  const abDinheiro = (id: string): number => abClima + (ab["proveito"] ?? 0) + (id === "tudo_dinheiro" ? ab["compensacao"] ?? 0 : 0);
   const mk = (id: CenarioMineracao["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, extra: number, notas: string[]): CenarioMineracao => {
     const dinheiro = (climaD ?? 0) + prov + extra;
-    const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + proveito" + (extra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda);
+    const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + proveito" + (extra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda, notaAbatido(abDinheiro(id)));
     const esf = numero(`cen.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda);
     return {
       id,
       titulo,
       descricao,
-      fazer: numero(`cen.${id}.fazer`, "Serviço executado pelo responsável (custo estimado)", fazer, "R$", "Plano + projeto em espécie", reais(fazer), [], S.plano),
-      climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima),
+      fazer: numero(`cen.${id}.fazer`, "Serviço executado pelo responsável (custo estimado)", fazer, "R$", "Plano + projeto em espécie", reais(fazer), [], S.plano, notaAbatido(abFazer(id))),
+      climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima, notaAbatido(abClima)),
       dinheiro: din,
       esforco: esf,
       esforcoPorHa:

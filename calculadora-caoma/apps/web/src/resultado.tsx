@@ -201,6 +201,9 @@ export function Resultado(props: PropsPasso): ReactNode {
               {cen.fazerParcelas.map((n) => (
                 <LinhaNumero key={n.id} numero={n} />
               ))}
+              {cen.abatidos.filter((x) => x.onde === "fazer").map((x) => (
+                <LinhaNumero key={x.parcela} numero={x.numero} />
+              ))}
               <LinhaNumero numero={cen.fazer} forte />
               <p className="ajuda">O custo das obrigações de fazer mostra o esforço do responsável. Ele fica fora do pagamento em dinheiro e da pecúnia.</p>
             </Razao>
@@ -208,6 +211,9 @@ export function Resultado(props: PropsPasso): ReactNode {
               <Razao titulo="Pecúnia comum aos três cenários">
                 {cen.pecuniaComum.map((n) => (
                   <LinhaNumero key={n.id} numero={n} />
+                ))}
+                {cen.abatidos.filter((x) => x.onde === "dinheiro").map((x) => (
+                  <LinhaNumero key={x.parcela} numero={x.numero} />
                 ))}
               </Razao>
             ) : null}

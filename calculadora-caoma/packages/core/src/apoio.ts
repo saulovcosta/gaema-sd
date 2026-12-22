@@ -388,6 +388,29 @@ export interface ResultadoDeducoes {
   porParcela: Record<string, number>;
 }
 
+/** Saldo da parcela depois do que já foi pago ou executado em outra esfera, sem valor negativo. */
+export function saldoDaParcela(valor: number, abatido: number | undefined): number {
+  return Math.max(0, valor - (abatido ?? 0));
+}
+
+/** Nota dos números que já saem líquidos (versão 1.5.12). */
+export function notaAbatido(valor: number): string | undefined {
+  return valor > 0.005 ? `Já descontados ${reais(valor)} pagos ou executados pelo mesmo objeto em outra esfera.` : undefined;
+}
+
+/** Frase única dos documentos e da tela: quanto já foi pago ou executado, por parcela (versão 1.5.12). */
+export function textoAbatido(r: ResultadoDeducoes, parcelas: { id: string; nome: string }[]): string | null {
+  const l = Object.entries(r.porParcela).filter(([, v]) => v > 0.005);
+  if (!l.length) return null;
+  const itens = l.map(([id, v]) => `${reais(v)} na parcela “${parcelas.find((x) => x.id === id)?.nome ?? id}”`);
+  return `Já pago ou executado em outra esfera, pelo mesmo objeto: ${itens.length === 1 ? itens[0] : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`}. O valor do dano fica inteiro na memória, e os valores a executar e a pagar trazem só o saldo.`;
+}
+
+/** A mesma frase, para o quadro cuja linha já traz o rótulo "Já pago ou executado em outra esfera". */
+export function semRotuloAbatido(t: string): string {
+  return t.replace(/^Já pago ou executado em outra esfera, pelo mesmo objeto: /, "Pelo mesmo objeto: ");
+}
+
 /**
  * Abate o que já foi pago ou executado pelo mesmo objeto, na extensão demonstrada, até o valor da
  * parcela; a multa nunca se abate; o que a outra esfera não alcançou continua exigível.

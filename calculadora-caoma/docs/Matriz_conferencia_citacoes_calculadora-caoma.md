@@ -374,3 +374,7 @@ Conferência feita por programa contra as NT 026, 027 e 028/2026 anexadas ao ped
 | Cláusulas do Anexo IV da NT 026 reproduzidas por inteiro no documento de cláusulas | 8 | idênticas |
 
 Limites: conferência feita por agente de IA, que não equivale a revisão humana nem à conferência do CAOMA.
+
+## 19. Versão 1.5.12 (22/12/2026)
+
+Nenhuma frase nova apresentada como literal. A versão usa seções já citadas pela calculadora: NT 026, seções 7.1 e 8.1; NT 027, seção 2.2; NT 028, seção 3.9. A regra dos juros sobre o saldo é convenção da calculadora e está rotulada assim na página Sobre.

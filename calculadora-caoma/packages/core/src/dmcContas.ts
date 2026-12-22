@@ -62,24 +62,26 @@ export function maisDmcAArbitrar(valor: number): string {
   return `${reais(valor)}, mais o dano moral coletivo, que falta arbitrar`;
 }
 
-export function dmcNasContas(x: { origem: OrigemDmc; valor: number | null; dataBase?: DataISO | null; fundamentoAfastamento?: string; secao: string }): DmcNasContas {
+export function dmcNasContas(x: { origem: OrigemDmc; valor: number | null; dataBase?: DataISO | null; fundamentoAfastamento?: string; secao: string; abatido?: number }): DmcNasContas {
   const origem = x.origem === "afastado" ? "afastado" : x.valor === null ? "pendente" : x.origem;
-  const v = origem === "afastado" ? 0 : x.valor;
+  const abatido = origem === "arbitrado" ? Math.min(x.abatido ?? 0, x.valor ?? 0) : 0;
+  const v = origem === "afastado" ? 0 : x.valor === null ? null : x.valor - abatido;
+  const nome = abatido > 0.005 ? `${NOME_DMC[origem]}, descontado o já pago` : NOME_DMC[origem];
   const valor =
     v === null
       ? null
       : numero(
           "dmc.nasContas",
-          NOME_DMC[origem],
+          nome,
           v,
           "R$",
           origem === "arbitrado" ? "valor arbitrado com motivação" : origem === "referencia" ? "referência de arbitramento da seção 5.9, para simulação" : "afastamento motivado",
-          reais(v),
+          abatido > 0.005 ? `${reais(x.valor as number)} − ${reais(abatido)} = ${reais(v)}` : reais(v),
           origem === "arbitrado" && x.dataBase ? [ent("Data-base do arbitramento", dataBR(x.dataBase))] : [],
           x.secao,
           origem === "referencia" ? PENDENCIA_ARBITRAR : origem === "afastado" ? x.fundamentoAfastamento ?? "" : undefined,
         );
-  return { origem, valor, nome: NOME_DMC[origem], com: COM_DMC[origem], dataBase: x.dataBase ?? null, fundamentoAfastamento: x.fundamentoAfastamento ?? "" };
+  return { origem, valor, nome, com: COM_DMC[origem], dataBase: x.dataBase ?? null, fundamentoAfastamento: x.fundamentoAfastamento ?? "" };
 }
 
 /** Soma o dano moral coletivo a um total; pendente devolve null (o total fica no subtotal antes dele). */

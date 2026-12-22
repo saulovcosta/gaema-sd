@@ -4,7 +4,7 @@
  * conta nova. As NT 027 e 028/2026 não trazem tabela para a fração perdida, o tempo de regeneração, a massa de
  * combustível, o volume ou o tempo de recuperação: esses dados vêm do parecer.
  */
-import { rotuloParcela, type Parcela } from "./apoio";
+import { rotuloParcela, saldoDaParcela, semRotuloAbatido, textoAbatido, type Parcela } from "./apoio";
 import type { ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
 import { dmcNaAcao, maisDmcAArbitrar, PENDENCIA_ARBITRAR, type CenarioComDmc } from "./dmcContas";
@@ -99,6 +99,7 @@ interface CenarioModulo {
   climaDinheiro: Numero | null;
   dinheiro: Numero;
   esforco: Numero;
+  esforcoPorHa: Numero | null;
   comDmc: CenarioComDmc;
   parcial: boolean;
 }
@@ -109,8 +110,17 @@ function nota(caso: CasoModulo): string {
 function evento(caso: CasoModulo): string | null {
   return caso.modulo === "incendio" ? caso.datas.fogo : caso.datas.inicioLavra;
 }
-function cenarioDaProposta(c: CalcModulo): CenarioModulo | null {
-  return (c.cenarios[0] as CenarioModulo | undefined) ?? null;
+/** Forma de cumprir da proposta (versão 1.5.12): a registrada no caso, e não a primeira da lista. */
+export function cenarioDaProposta(caso: CasoModulo, c: CalcModulo): CenarioModulo | null {
+  const l = c.cenarios as CenarioModulo[];
+  return (caso.compensacao.forma === "dinheiro" ? l.find((x) => x.id === "tudo_dinheiro") : undefined) ?? l[0] ?? null;
+}
+
+/** Formas de cumprir com a escolhida em primeiro lugar. */
+export function cenariosNaOrdem(caso: CasoModulo, c: CalcModulo): CenarioModulo[] {
+  const escolhido = cenarioDaProposta(caso, c);
+  const l = c.cenarios as CenarioModulo[];
+  return escolhido ? [escolhido, ...l.filter((x) => x !== escolhido)] : l;
 }
 
 /** Parcelas pendentes de prova ou de perícia, com a diligência, e o bloqueio do nexo no incêndio. */
@@ -126,18 +136,20 @@ export function pendenciasDoModulo(caso: CasoModulo, c: CalcModulo): string[] {
 }
 
 /**
- * Dados da reunião do incêndio e da mineração, na forma do desmatamento. A proposta é a primeira forma de cumprir (em
- * espécie); a forma toda em dinheiro aparece como a alternativa do responsável.
+ * Dados da reunião do incêndio e da mineração, na forma do desmatamento. A proposta é a forma de cumprir registrada
+ * no caso; as demais aparecem como alternativas.
  */
 export function dadosReuniaoModulo(caso: CasoModulo, c: CalcModulo): DadosReuniao {
-  const cen = cenarioDaProposta(c);
+  const cen = cenarioDaProposta(caso, c);
+  const ab = c.deducoes.porParcela;
+  const saldo = (p: Parcela): number => saldoDaParcela(p.valor?.valor ?? 0, ab[p.id]);
   const d = cen?.comDmc.dmc ?? { origem: "pendente", valor: null, com: "antes do dano moral coletivo, que falta arbitrar", nome: "Dano moral coletivo" } as unknown as CenarioComDmc["dmc"];
   const pendenteDmc = d.origem === "pendente";
   const parcelas = c.parcelas as Parcela[];
   const fazerParcelas = parcelas.filter((p) => p.natureza === "fazer" && p.valor);
   const itens: { nome: string; valor: number }[] = [];
-  if (cen?.climaDinheiro && cen.climaDinheiro.valor > 0) itens.push({ nome: "Parcela climática em dinheiro", valor: cen.climaDinheiro.valor });
-  for (const p of parcelas) if (p.natureza === "dinheiro" && p.valor && p.id !== "dano_moral" && p.id !== "clima" && p.valor.valor > 0) itens.push({ nome: p.nome, valor: p.valor.valor });
+  if (cen?.climaDinheiro && cen.climaDinheiro.valor > 0) itens.push({ nome: ab["clima"] ? "Parcela climática em dinheiro, descontado o já pago" : "Parcela climática em dinheiro", valor: cen.climaDinheiro.valor });
+  for (const p of parcelas) if (p.natureza === "dinheiro" && p.valor && p.id !== "dano_moral" && p.id !== "clima" && saldo(p) > 0.005) itens.push({ nome: ab[p.id] ? `${p.nome}, descontado o já pago` : p.nome, valor: saldo(p) });
   if (d.valor && !pendenteDmc) itens.push({ nome: d.nome, valor: d.valor.valor });
   const total = cen ? (pendenteDmc ? cen.dinheiro : cen.comDmc.dinheiroComDmc ?? cen.dinheiro) : null;
   const tudo = (c.cenarios as CenarioModulo[]).find((x) => x.id === "tudo_dinheiro");
@@ -153,7 +165,7 @@ export function dadosReuniaoModulo(caso: CasoModulo, c: CalcModulo): DadosReunia
       restauracaoHa: c.compensacao?.areaTotal.valor ?? null,
       restauracaoEmDinheiro: caso.compensacao.forma === "dinheiro",
       marcos: [],
-      custo: cen ? { total: cen.fazer.valor, partes: fazerParcelas.map((p) => ({ id: p.id, valor: p.valor!.valor, nome: p.nome.toLocaleLowerCase("pt-BR") })) } : null,
+      custo: cen ? { total: cen.fazer.valor, partes: fazerParcelas.filter((p) => !ab[p.id] || saldo(p) > 0.005).map((p) => ({ id: p.id, valor: saldo(p), nome: p.nome.toLocaleLowerCase("pt-BR") })) } : null,
     },
     pagar: {
       itens,
@@ -170,7 +182,8 @@ export function dadosReuniaoModulo(caso: CasoModulo, c: CalcModulo): DadosReunia
     pendencias: pendenciasDoModulo(caso, c),
     faltaApurar: parcelasAApurar(parcelas),
     recuperacaoAApurar: parcelas.some((x) => x.id === "recuperacao" && !x.valor),
-    alternativas: (c.cenarios as CenarioModulo[])
+    abatido: textoAbatido(c.deducoes, parcelas),
+    alternativas: cenariosNaOrdem(caso, c)
       .filter((x, i, l) => i === 0 || x.id === "tudo_dinheiro" || l.findIndex((y) => y.dinheiro.valor === x.dinheiro.valor && y.fazer.valor === x.fazer.valor) === i)
       .map((x) => {
         const pec = pendenteDmc ? x.dinheiro.valor : x.comDmc.dinheiroComDmc?.valor ?? x.dinheiro.valor;
@@ -231,15 +244,16 @@ function linhaEsforco(cen: CenarioModulo): string {
 export function blocosPaginaDeRostoModulo(caso: CasoModulo, c: CalcModulo): Bloco[] {
   const r = dadosReuniaoModulo(caso, c);
   const rito: ResultadoRito = c.rito;
-  const cen = cenarioDaProposta(c);
+  const cen = cenarioDaProposta(caso, c);
   const linhas: string[][] = [
     ["Município", caso.municipio ?? "não informado"],
     ["Faixa", `${rito.faixa}${rito.definitiva ? "" : " (provisória)"}. ${rito.motivos.length ? rito.motivos.join(" ") : "Nenhuma circunstância leva a faixa acima de 1."} (${rito.fonte})`],
     [
       "O que o responsável faz",
-      `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de compensação` : ""}. Obrigação de fazer (${nota(caso)}, seção 3.2).`,
+      `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de compensação` : ""}. ${r.fazer.restauracaoEmDinheiro ? "A recuperação é obrigação de fazer" : "Obrigação de fazer"} (${nota(caso)}, seção 3.2).`,
     ],
     ...(cen ? [[`Desembolso em dinheiro, ${cen.titulo.toLocaleLowerCase("pt-BR")}`, linhaDesembolso(cen)], [`${rotuloDaSoma(r.faltaApurar ?? [])} (executar + pagar)`, `${linhaEsforco(cen)}${r.faltaApurar?.length ? `. ${textoFaltaApurar(r.faltaApurar)}` : ""}`]] : [["Desembolso em dinheiro", "não calculado"]]),
+    ...(r.abatido ? [["Já pago ou executado em outra esfera", `${semRotuloAbatido(r.abatido)} (${caso.modulo === "incendio" ? "NT 027/2026, seção 2.2" : "NT 028/2026, seção 3.9"})`]] : []),
   ];
   const decisoes = [
     r.dmc.origem === "arbitrado" ? `Dano moral coletivo: arbitrado em ${reais(r.dmc.valor?.valor ?? 0)}, com motivação.` : r.dmc.origem === "afastado" ? "Dano moral coletivo: afastado com decisão motivada." : `Dano moral coletivo: ${PENDENCIA_ARBITRAR.replace("NT 026/2026, seção 5.9", `${nota(caso)}, seção 3.${caso.modulo === "incendio" ? "7" : "8"}`)}`,
@@ -274,9 +288,10 @@ export function gerarFichaModulo(caso: CasoModulo, c: CalcModulo, meta: MetaDocu
     tipo: "tabela",
     legenda: "Formas de cumprir lado a lado",
     cabecalho: ["Forma", "Obrigações de fazer", "A pagar em dinheiro", rotuloDaSoma(faltam)],
-    linhas: (c.cenarios as CenarioModulo[]).map((x) => [x.titulo, textoCampo(r, x.fazer.valor), linhaDesembolso(x), linhaEsforco(x)]),
+    linhas: cenariosNaOrdem(caso, c).map((x) => [x.titulo, textoCampo(r, x.fazer.valor), linhaDesembolso(x), linhaEsforco(x)]),
   });
   if (faltam.length) b.push(p(textoFaltaApurar(faltam)));
+  if (r.abatido) b.push(p(r.abatido));
   b.push(...climaQuatroModulo(caso, c));
   b.push({ tipo: "titulo", nivel: 2, texto: "2. Se não houver acordo" });
   b.push(r.semAcordo ? p(`${r.semAcordo.acao.rotulo}: ${reais(r.semAcordo.acao.valor)}. No compromisso: ${reais(r.semAcordo.valor.valor)}. Diferença: ${reais(r.semAcordo.diferenca.valor)}.`) : p("O dano moral coletivo ainda falta arbitrar: a linha da ação civil pública aparece depois do arbitramento."));

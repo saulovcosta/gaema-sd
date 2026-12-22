@@ -26,8 +26,10 @@ const FITO_POR_FORMACAO = { savanica: "cerrado_denso_tipico_ralo", florestal: "c
 
 export function coerenciaIncendioSupressao(caso: CasoIncendio, calc: CalculoIncendio, tabelas: TabelasTriagem): ResultadoCoerencia | null {
   const cen = calc.cenarios.find((c) => c.id === "especie_clima_dinheiro");
-  const porHaInc = cen?.esforcoPorHa?.valor ?? null;
   const area = calc.areaEfetiva;
+  // A comparação é do dano: o já pago ou executado em outra esfera volta à conta.
+  const abatido = Object.entries(calc.deducoes.porParcela).reduce((s, [id, v]) => s + (id === "dano_moral" ? 0 : v), 0);
+  const porHaInc = cen?.esforcoPorHa ? cen.esforcoPorHa.valor + (area ? abatido / area : 0) : null;
   if (porHaInc === null || area === null || area <= 0 || !caso.datas.fogo || !caso.datas.acordo) return null;
   // Formação predominante pela área dos estratos.
   let sav = 0;

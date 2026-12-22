@@ -493,6 +493,18 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA.
 
 
+## DEC-061 — Calculadora CAOMA, versão 1.5.12: abatimento e forma escolhida em toda a proposta (22/12/2026)
+
+- Proveniência: itens C-01 a C-04 do guia de edições de 22/12/2026, autorizados pelo usuário (NT 026, seções 7.1 e 8.1; NT 027, seção 2.2; NT 028, seção 3.9).
+- O já pago ou executado pelo mesmo objeto reduz só o que falta cumprir. A parcela e o valor do dano ficam inteiros.
+- Pagamento do clima abate primeiro o saldo em dinheiro e depois o pendente até a medição (convenção AUTORAL).
+- Correção e juros só sobre o saldo. Os juros do valor já pago, do evento ao pagamento, ficam fora da conta, porque a data do pagamento não é pedida (convenção AUTORAL, pendente de decisão do CAOMA).
+- A forma registrada para a compensação define a proposta nos três módulos. Compensação em dinheiro não gera crédito de carbono do projeto.
+- Mineração com quadro de deduções; esquema 12.
+- Risco: proposta já feita com a 1.5.11 com dedução ou compensação em dinheiro pode trazer outro total. Mitigação: nota de versão com os casos afetados.
+- Teste: `packages/core/test/v1512.test.ts`.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
 ## DEC-060 — Calculadora CAOMA, versão 1.5.11: juros no lugar da ponderação e peças sem cálculo inválido (21/12/2026)
 
 - Proveniência: pedido de 21/12/2026, com as NT 026, 027 e 028/2026 desta data (NT 026, seções 5.5 e 8.1; NT 027 e NT 028, Anexo III; NT 028, seção 3.6).

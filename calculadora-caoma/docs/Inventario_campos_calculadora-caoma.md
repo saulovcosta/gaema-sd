@@ -233,10 +233,11 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-121 campos.
+124 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
+| alternativaEscolhida | alternativaEscolhida |  |  |  | manter |
 | estratos.areaHa | Áreas e perda | sim |  |  | manter |
 | estratos.atributo | Áreas e perda |  |  | sim | manter (só descreve) |
 | estratos.confianca | Áreas e perda |  |  | sim | manter (só descreve) |
@@ -328,6 +329,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | modulo | Identificação |  |  |  | manter (identifica o arquivo) |
 | nota | Identificação |  |  |  | manter (identifica o arquivo) |
 | schemaVersion | Identificação |  |  |  | manter (identifica o arquivo) |
+| municipio | municipio |  |  | sim | manter (só descreve) |
 | combate.houve | Proveito e custos |  |  | sim | manter (só descreve) |
 | proveito.estado | Proveito e custos |  | sim |  | manter |
 | proveito.medida | Proveito e custos |  |  |  | manter |
@@ -348,7 +350,8 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | recuperacao.projetoAprovado.orgao | Recuperar e compensar |  |  |  | manter |
 | recuperacao.projetoAprovado.prazoAnos | Recuperar e compensar |  |  |  | manter |
 | recuperacao.projetoAprovado.processo | Recuperar e compensar |  |  |  | manter |
-| recuperacao.tecnica | Recuperar e compensar |  |  |  | manter |
+| recuperacao.referencia | Recuperar e compensar | sim |  |  | manter |
+| recuperacao.tecnica | Recuperar e compensar |  |  | sim | manter (só descreve) |
 | restauracaoAtiva.areaLesadaHa | Recuperar e compensar |  | sim |  | manter |
 | restauracaoAtiva.areaReceptoraHa | Recuperar e compensar |  | sim |  | manter |
 | restauracaoAtiva.custoComprovado | Recuperar e compensar |  |  |  | manter |
@@ -361,10 +364,11 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-143 campos.
+146 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
+| alternativaEscolhida | alternativaEscolhida |  |  |  | manter |
 | agregacao.justificativa | Áreas e perda |  |  |  | ocultar no modo completo |
 | agregacao.regra | Áreas e perda |  |  | sim | ocultar no modo completo |
 | componentes.areaHa | Áreas e perda | sim |  |  | manter |
@@ -387,7 +391,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | volumes.conversoes | Áreas e perda |  |  | sim | manter (só descreve) |
 | volumes.incerteza | Áreas e perda |  |  | sim | manter (só descreve) |
 | volumes.metodo | Áreas e perda |  |  | sim | manter (só descreve) |
-| volumes.movimentadoM3 | Áreas e perda |  |  | sim | manter (só descreve) |
+| volumes.movimentadoM3 | Áreas e perda |  | sim |  | manter |
 | volumes.vendidoM3 | Áreas e perda | sim |  |  | manter |
 | atribuicao.anuenciaPromotorNatural | atribuicao |  |  | sim | manter (só descreve) |
 | atribuicao.descricao.extensaoDireta | atribuicao |  |  |  | manter |
@@ -447,6 +451,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | datas.inicioLavra | Evento e datas | sim |  |  | manter |
 | datas.tipoT1 | Evento e datas |  |  | sim | manter (só descreve) |
 | reconformacao.DAnos | Evento e datas | sim |  |  | manter |
+| reconformacao.dataConclusao | Evento e datas |  | sim |  | manter |
 | reconformacao.fonte | Evento e datas |  |  | sim | fundir em "Fonte e prova" do passo |
 | rito.agregadosCeuAberto | Faixa, nexo e atribuição | sim |  |  | manter |
 | rito.app | Faixa, nexo e atribuição | sim |  |  | manter |
@@ -470,6 +475,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | modulo | Identificação |  |  |  | manter (identifica o arquivo) |
 | nota | Identificação |  |  |  | manter (identifica o arquivo) |
 | schemaVersion | Identificação |  |  |  | manter (identifica o arquivo) |
+| municipio | municipio |  |  | sim | manter (só descreve) |
 | proveito.custoPorM3 | Proveito e custos | sim |  |  | manter |
 | proveito.custosEvitados | Proveito e custos |  |  |  | manter |
 | proveito.estado | Proveito e custos | sim |  |  | manter |

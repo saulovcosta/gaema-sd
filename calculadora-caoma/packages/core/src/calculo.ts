@@ -5,7 +5,7 @@
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
 import { erroDataFutura, entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao, type BasePerdaPassada } from "./atualizacao";
-import { usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
+import { conciliarDeducoes, notaAbatido, Registro as RegistroDeducoes, saldoDaParcela, usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { ERRO_RECUPERACAO_DINHEIRO } from "./comum";
@@ -1443,21 +1443,45 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         ? numero("fazer.monitoramento", "Monitoramento da recuperação", monRec, "R$", "orçamento do monitoramento", reais(monRec), [entP("Monitoramento", caso.recuperacao.monitoramento, reais(monRec))], "Seção 8.2", "O custo do monitoramento integra o orçamento do projeto e cabe ao responsável (NT 026/2026, seção 8.2).")
         : null;
     const fazerParcelas = [fazerRec, ...(fazerMon ? [fazerMon] : []), ...(comp.forma === "especie" ? [compensacao.custoProjeto] : [])];
+    // 1.5.12: o que já foi pago ou executado em outra esfera sai do que falta cumprir, sem mudar a parcela. Os avisos da
+    // conciliação saem uma só vez, em calcularExtrasDesmatamento.
+    const ab = conciliarDeducoes(
+      new RegistroDeducoes(),
+      "conferencia",
+      "",
+      caso.deducoes ?? [],
+      [
+        { id: "recomposicao", nome: "", valor: fazerRec.valor },
+        { id: "restauracao", nome: "", valor: compensacao.custoProjeto.valor },
+        { id: "clima", nome: "", valor: clima.valorIntegral.valor },
+        { id: "proveito", nome: "", valor: proveito?.valor ?? null },
+      ],
+      "",
+    ).porParcela;
+    const emEspecie = comp.forma === "especie";
+    const mkAb = (parcela: ResultadoCenarios["abatidos"][number]["parcela"], onde: ResultadoCenarios["abatidos"][number]["onde"], nome: string): ResultadoCenarios["abatidos"] =>
+      (ab[parcela] ?? 0) > 0 ? [{ parcela, onde, numero: numero(`abatido.${parcela}`, `Já pago ou executado em outra esfera: ${nome}`, ab[parcela]!, "R$", "valor comprovado, até o valor da parcela", reais(ab[parcela]!), [], "NT 026/2026, seção 7.1", "Não muda o valor do dano: reduz só o que falta cumprir.") }] : [];
+    const abatidos = [...mkAb("recomposicao", "fazer", "recuperação da área"), ...mkAb("restauracao", emEspecie ? "fazer" : "dinheiro", "restauração adicional"), ...mkAb("clima", "clima", "clima"), ...mkAb("proveito", "dinheiro", "proveito")];
+    const somaAb = (onde: string): number => abatidos.filter((x) => x.onde === onde).reduce((s, x) => s + x.numero.valor, 0);
+    const abFazer = somaAb("fazer");
+    const abDinheiro = somaAb("dinheiro");
+    const abClima = ab["clima"] ?? 0;
+    const menos = (v: number): string => (v > 0 ? ` − ${num(v, 0)}` : "");
     const fazer = numero(
       "fazer.total",
       "Obrigações de fazer",
-      fazerParcelas.reduce((s, n) => s + n.valor, 0),
+      fazerParcelas.reduce((s, n) => s + n.valor, 0) - abFazer,
       "R$",
-      "recuperação da área + projeto de compensação em espécie",
-      fazerParcelas.map((n) => num(n.valor, 0)).join(" + "),
+      `recuperação da área + projeto de compensação em espécie${abFazer > 0 ? " − já pago ou executado em outra esfera" : ""}`,
+      fazerParcelas.map((n) => num(n.valor, 0)).join(" + ") + menos(abFazer),
       [],
       SECOES.acordo,
-      "Serve de base para a garantia, fora da pecúnia.",
+      ["Serve de base para a garantia, fora da pecúnia.", notaAbatido(abFazer)].filter(Boolean).join(" "),
     );
     const pecuniaComum: Numero[] = [];
     if (comp.forma === "dinheiro") pecuniaComum.push(compensacao.custoProjeto);
     if (proveito) pecuniaComum.push(proveito);
-    const somaComum = pecuniaComum.reduce((s, n) => s + n.valor, 0);
+    const somaComum = pecuniaComum.reduce((s, n) => s + n.valor, 0) - abDinheiro;
     const unidadeClima: Unidade = demaisGases > 0 ? "tCO2e" : "tCO2";
 
     const montar = (id: Cenario["id"], titulo: string, descricao: string, saldoCO2: number, contaSaldo: string, notas: string[], pendenteFixacao = false): Cenario => {
@@ -1465,28 +1489,34 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       // 1.5.6: antes da primeira medição, a conta de carbono só tem créditos previstos; o rótulo diz isso.
       const previsto = id !== "clima_dinheiro";
       const saldoClimaTCO2 = numero(`cenario.${id}.saldoT`, previsto ? "Saldo climático previsto a pagar em dinheiro" : "Saldo climático a pagar em dinheiro", tons, unidadeClima, demaisGases > 0 ? "saldo de CO₂ + demais gases" : previsto ? "débito − créditos previstos; mínimo zero" : "débito − créditos aceitos; mínimo zero", demaisGases > 0 ? `${contaSaldo} + ${num(demaisGases, 1)}` : contaSaldo, [], SECOES.contaCarbono);
-      const saldoClimaReais = numero(`cenario.${id}.saldoR`, previsto ? "Saldo climático previsto em dinheiro" : "Saldo climático em dinheiro", tons * precoReais!, "R$", "saldo em toneladas × preço por tonelada em reais", `${num(tons, demaisGases > 0 ? 1 : 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono);
+      // O pagamento do clima abate primeiro o saldo em dinheiro; o que sobrar abate o que está pendente até a medição.
+      const climaCheio = tons * precoReais!;
+      const abSaldo = Math.min(climaCheio, abClima);
+      const saldoClimaReais = numero(`cenario.${id}.saldoR`, previsto ? "Saldo climático previsto em dinheiro" : "Saldo climático em dinheiro", climaCheio - abSaldo, "R$", `saldo em toneladas × preço por tonelada em reais${abSaldo > 0 ? " − já pago em outra esfera" : ""}`, `${num(tons, demaisGases > 0 ? 1 : 0)} × ${num(precoReais!, 2)}${menos(abSaldo)}`, [], SECOES.contaCarbono);
       const semMedicao = !(conta?.marcos ?? []).some((m) => m.medido !== null);
       const naoCreditadas = previsto && semMedicao ? Math.max(0, emissaoCO2! - saldoCO2) : 0;
+      const abPendente = Math.min(naoCreditadas * precoReais!, abClima - abSaldo);
+      const valorPendente = naoCreditadas * precoReais! - abPendente;
       const pendenteMedicao =
-        naoCreditadas > 1e-9
-          ? numero(`cenario.${id}.pendenteMedicao`, "Pendente até a medição nos marcos", naoCreditadas * precoReais!, "R$", "toneladas previstas ainda não creditadas × preço por tonelada em reais", `${num(naoCreditadas, 0)} × ${num(precoReais!, 2)}`, [], SECOES.contaCarbono, `${reais(naoCreditadas * precoReais!)} (${num(naoCreditadas, 0)} tCO₂ ainda não creditados): exigível em dinheiro se a medição não confirmar a fixação.`)
+        naoCreditadas > 1e-9 && valorPendente > 0.005
+          ? numero(`cenario.${id}.pendenteMedicao`, "Pendente até a medição nos marcos", valorPendente, "R$", `toneladas previstas ainda não creditadas × preço por tonelada em reais${abPendente > 0 ? " − já pago em outra esfera" : ""}`, `${num(naoCreditadas, 0)} × ${num(precoReais!, 2)}${menos(abPendente)}`, [], SECOES.contaCarbono, `${reais(valorPendente)} (${num(naoCreditadas, 0)} tCO₂ ainda não creditados${abPendente > 0 ? `, descontados ${reais(abPendente)} já pagos` : ""}): exigível em dinheiro se a medição não confirmar a fixação.`)
           : null;
       const pecunia = numero(
         `cenario.${id}.pecunia`,
         "Pecúnia, antes do dano moral coletivo",
         somaComum + saldoClimaReais.valor,
         "R$",
-        "saldo climático em dinheiro + proveito" + (comp.forma === "dinheiro" ? " + compensação convertida em dinheiro" : ""),
-        [num(saldoClimaReais.valor, 0), ...pecuniaComum.map((n) => num(n.valor, 0))].join(" + "),
+        "saldo climático em dinheiro + proveito" + (comp.forma === "dinheiro" ? " + compensação convertida em dinheiro" : "") + (abDinheiro > 0 ? " − já pago em outra esfera" : ""),
+        [num(saldoClimaReais.valor, 0), ...pecuniaComum.map((n) => num(n.valor, 0))].join(" + ") + menos(abDinheiro),
         [],
         SECOES.acordo,
         "Não inclui o dano moral coletivo, arbitrado à parte.",
       );
       const esforcoTotal = numero(`cenario.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer.valor + pecunia.valor, "R$", "obrigações de fazer + pecúnia", `${num(fazer.valor, 0)} + ${num(pecunia.valor, 0)}`, [], SECOES.acordo, AVISO_SUBTOTAL);
       const esforcoPorHa = numero(`cenario.${id}.porHa`, "Subtotal por hectare, antes do dano moral coletivo", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
-      const compDinheiro = comp.forma === "dinheiro" ? (compensacao.custoProjeto?.valor ?? 0) : 0;
-      const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: proveito?.valor ?? 0, semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13", basePassada);
+      // Correção e juros só sobre o saldo que falta pagar em dinheiro (regra "juros-saldo").
+      const compDinheiro = comp.forma === "dinheiro" ? saldoDaParcela(compensacao.custoProjeto?.valor ?? 0, ab["restauracao"]) : 0;
+      const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: saldoDaParcela(proveito?.valor ?? 0, ab["proveito"]), semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13", basePassada);
       return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas: pendenteFixacao ? [`Pendente: ${DILIGENCIA_FIXACAO}`, ...notas] : notas, atualizacao, ...(pendenteFixacao ? { pendente: DILIGENCIA_FIXACAO } : {}), ...(pendenteMedicao && !pendenteFixacao ? { pendenteMedicao } : {}) };
     };
 
@@ -1529,7 +1559,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         "Só para comparação. A diferença para os cenários acima vem da técnica, da via de conversão e da forma de cumprir cada parcela, sem redução do dano.",
       );
     }
-    cenarios = { fazer, fazerParcelas, pecuniaComum, lista, maisOneroso, aviso: AVISO_SUBTOTAL };
+    cenarios = { fazer, fazerParcelas, pecuniaComum, lista, maisOneroso, aviso: AVISO_SUBTOTAL, abatidos };
   }
 
   // ------------------------------------------------------------------ Conferência (valor dos serviços e valor da terra)

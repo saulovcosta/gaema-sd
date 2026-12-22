@@ -41,6 +41,8 @@ import { projetoAprovadoVazio, usaProjetoAprovado,
   type Aviso,
   type Parcela,
   type Trajeto,
+  notaAbatido,
+  saldoDaParcela,
 } from "./apoio";
 import {
   circunstancia,
@@ -1050,8 +1052,9 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   }
 
   // Cenários
-  const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral });
-  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas, basePassada });
+  const deducoes = conciliarDeducoes(L, "resultado", "NT 027/2026, seção 2.2 e Quadro 1", caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa, "NT 027/2026, seção 2.2");
+  const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral, abatido: deducoes.porParcela["dano_moral"] });
+  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas, basePassada, abatidos: deducoes.porParcela });
 
   if (caso.multaInformada !== null) {
     L.info("resultado", "multa", `Multa administrativa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não mede o dano, não abate a reparação nem serve de teto ou de piso.`, S.multa);
@@ -1059,7 +1062,6 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   if (!vazio(caso.reparacaoOutraEsfera)) {
     L.info("resultado", "outraEsfera", "A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória (Quadro 1).", "NT 027/2026, seção 2.2 e Quadro 1");
   }
-  const deducoes = conciliarDeducoes(L, "resultado", "NT 027/2026, seção 2.2 e Quadro 1", caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa, "NT 027/2026, seção 2.2");
 
   // Queima prescrita ou controlada autorizada (NT 027/2026, seção 1)
   const qa = caso.queimaAutorizada ?? { resposta: { resposta: "nao_apurado", evidencia: "" }, documento: "", excedente: "" };
@@ -1111,29 +1113,40 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
 function montarCenarios(
   caso: CasoIncendio,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null; abatidos: Record<string, number> },
 ): CenarioIncendio[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro" && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
   const notaParcial = parcial ? [`Memória parcial: não incluem ${abertas.map((p) => `${p.nome.toLowerCase()} (${p.estado === "exige_pericia" ? "exige perícia" : "pendente de prova"})`).join("; ")}.`] : [];
-  const comum = (x.combate?.valor ?? 0) + (x.proveito?.valor ?? 0);
-  const combateAtual = x.combateItens.map((i) => ({ id: i.id, nome: i.item || "item", valor: (i.valor ?? 0) - (i.jaRessarcido ?? 0) })).filter((k) => k.valor > 0);
-  const rec = x.recuperacao?.valor ?? 0;
-  const comp = x.compensacao?.valor ?? 0;
-  const climaInt = x.clima?.valorIntegral.valor ?? null;
+  // 1.5.12: as formas de cumprir levam o saldo de cada parcela, depois do já pago ou executado em outra esfera.
+  const ab = x.abatidos;
+  const proveito = saldoDaParcela(x.proveito?.valor ?? 0, ab["proveito"]);
+  const comum = saldoDaParcela(x.combate?.valor ?? 0, ab["combate"]) + proveito;
+  let faltaAbater = ab["combate"] ?? 0;
+  const combateAtual = x.combateItens.map((i) => ({ id: i.id, nome: i.item || "item", valor: (i.valor ?? 0) - (i.jaRessarcido ?? 0) })).map((k) => {
+    const parte = Math.min(Math.max(0, k.valor), faltaAbater);
+    faltaAbater -= parte;
+    return { ...k, valor: k.valor - parte };
+  }).filter((k) => k.valor > 0.005);
+  const rec = saldoDaParcela(x.recuperacao?.valor ?? 0, ab["recuperacao"]);
+  const comp = saldoDaParcela(x.compensacao?.valor ?? 0, ab["compensacao"]);
+  const abClima = ab["clima"] ?? 0;
+  const climaInt = x.clima ? saldoDaParcela(x.clima.valorIntegral.valor, abClima) : null;
   const preco = x.clima?.precoReaisPorT.valor ?? 0;
   const credito = x.clima?.creditoAdicional?.valor ?? 0;
-  const climaB = climaInt === null ? null : climaInt - credito * preco;
+  const climaB = climaInt === null ? null : credito > 0 ? Math.max(0, climaInt - credito * preco) : climaInt;
+  const abFazer = (id: string): number => (ab["recuperacao"] ?? 0) + (id === "tudo_dinheiro" ? 0 : ab["compensacao"] ?? 0);
+  const abDinheiro = (id: string): number => abClima + (ab["combate"] ?? 0) + (ab["proveito"] ?? 0) + (id === "tudo_dinheiro" ? ab["compensacao"] ?? 0 : 0);
   const mk = (id: CenarioIncendio["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, dinheiroExtra: number, notas: string[]): CenarioIncendio => {
     const dinheiro = (climaD ?? 0) + comum + dinheiroExtra;
-    const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + combate + proveito" + (dinheiroExtra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda);
+    const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + combate + proveito" + (dinheiroExtra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda, notaAbatido(abDinheiro(id)));
     const esf = numero(`cen.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda);
     return {
       id,
       titulo,
       descricao,
-      fazer: numero(`cen.${id}.fazer`, "Serviço executado pelo responsável (custo estimado)", fazer, "R$", "Recuperação + projeto em espécie", reais(fazer), [], S.perda),
-      climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima),
+      fazer: numero(`cen.${id}.fazer`, "Serviço executado pelo responsável (custo estimado)", fazer, "R$", "Recuperação + projeto em espécie", reais(fazer), [], S.perda, notaAbatido(abFazer(id))),
+      climaDinheiro: climaD === null ? null : numero(`cen.${id}.clima`, "Clima, a pagar em dinheiro", climaD, "R$", "Parcela climática em dinheiro", reais(climaD), [], S.clima, notaAbatido(abClima)),
       dinheiro: din,
       esforco: esf,
       esforcoPorHa:
@@ -1143,7 +1156,7 @@ function montarCenarios(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
-      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: x.proveito?.valor ?? 0, semAtualizacao: dinheiro - (climaD ?? 0) - (x.proveito?.valor ?? 0) - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5", x.basePassada),
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito, semAtualizacao: dinheiro - (climaD ?? 0) - proveito - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5", x.basePassada),
     };
   };
   const semParecer = x.clima?.creditoAdicional ? [] : ["Sem parecer de ganho adicional produzido pelo termo: igual à coluna anterior."];

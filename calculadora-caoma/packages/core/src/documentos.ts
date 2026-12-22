@@ -26,7 +26,7 @@ import { blocosLinguagemSimples } from "./simplesmemoria";
 import { blocosPaginaDeRosto } from "./reuniao";
 import { NOME_APTIDAO } from "./triagem";
 import { NOME_RESPOSTA } from "./comum";
-import { nomeDeducao, usaProjetoAprovado, NOME_TECNICA_CUSTO } from "./apoio";
+import { nomeDeducao, semRotuloAbatido, textoAbatido, usaProjetoAprovado, NOME_TECNICA_CUSTO } from "./apoio";
 
 /** Origem dos custos de referência do desmatamento (versão 1.0.0). */
 function textoFonteOrcamento(o: OrcamentoFonte): string {
@@ -234,7 +234,7 @@ function todosOsNumeros(c: Calculo): Numero[] {
   }
   if (c.proveito) lista.push(c.proveito);
   if (c.cenarios) {
-    lista.push(...c.cenarios.fazerParcelas.filter((n) => !lista.includes(n)), c.cenarios.fazer);
+    lista.push(...c.cenarios.fazerParcelas.filter((n) => !lista.includes(n)), c.cenarios.fazer, ...c.cenarios.abatidos.map((x) => x.numero));
     for (const cen of c.cenarios.lista) {
       lista.push(cen.saldoClimaTCO2, cen.saldoClimaReais, cen.pecunia, cen.esforcoTotal, cen.esforcoPorHa);
       if (cen.atualizacao) lista.push(cen.atualizacao.base, cen.atualizacao.correcao, cen.atualizacao.juros, cen.atualizacao.atualizada);
@@ -282,7 +282,9 @@ function tabelaCenarios(c: Calculo, marcar?: Set<Numero>): Bloco[] {
   if (!c.cenarios) return [p("Cenários não calculados: há entradas pendentes.")];
   const cen = c.cenarios;
   const itens: ((x: (typeof cen.lista)[number]) => Numero)[] = [(x) => x.saldoClimaTCO2, (x) => x.saldoClimaReais, (x) => x.pecunia, (x) => x.esforcoTotal, (x) => x.esforcoPorHa];
+  // As parcelas em dinheiro ficam cheias, com o já pago em linha própria; as obrigações de fazer já saem líquidas.
   const linhas: string[][] = [["Obrigações de fazer", ...cen.lista.map(() => reais(cen.fazer.valor))], ...cen.pecuniaComum.map((n) => [n.rotulo, ...cen.lista.map(() => reais(n.valor))])];
+  for (const x of cen.abatidos) if (x.onde !== "clima") linhas.push([x.numero.rotulo, ...cen.lista.map(() => `− ${reais(x.numero.valor)}`)]);
   const obs = new Set<string>();
   for (const f of itens) {
     const ns = cen.lista.map(f);
@@ -375,11 +377,13 @@ export function blocoClimaQuatroLinhas(o: { emissaoT: number | null; emissaoR: n
 function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDesmatamento>): Bloco[] {
   const pk = ex.pacote;
   const s = totaisDaMemoria(pk);
+  const jaPago = textoAbatido(ex.deducoes, ex.parcelas);
   if (!pk.desembolso || !s.desembolso) return [];
   const afast = pk.dmc.contas.origem === "afastado" ? pk.dmc.contas.fundamentoAfastamento : undefined;
   const linhas: string[][] = [
     ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
-    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, pk.fatorA5?.interpolado ? 3 : 2)}, ${pk.fatorA5?.descricao ?? `linha de ${pk.linha} anos`} até o início da recuperação, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}` : "não calculada"],
+    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, pk.fatorA5?.interpolado ? 3 : 2)}, ${pk.fatorA5?.descricao ?? `linha de ${pk.linha} anos`} até o início da recuperação, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}${caso.compensacao.forma === "dinheiro" ? ", paga em dinheiro pelo custo do projeto" : ""}` : "não calculada"],
+    ...(jaPago ? [["Já pago ou executado em outra esfera", semRotuloAbatido(jaPago)]] : []),
     ["Parcela climática", pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas (projeção)` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
     ["Dano moral coletivo", dmcNaMemoria(caso.danoMoral, afast)],
@@ -395,13 +399,17 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
 
 function climaQuatroDesmatamento(ex: ReturnType<typeof calcularExtrasDesmatamento>): Bloco[] {
   const pk = ex.pacote;
-  const integral = pk.clima.pendente?.valor ?? null;
+  const abClima = ex.deducoes.porParcela["clima"] ?? 0;
+  // A emissão fica pelo valor integral, mesmo com parte já paga ou já no desembolso.
+  const integral = pk.clima.pendente || abClima > 0 || pk.clima.saldoNoDesembolso > 0 ? ex.parcelas.find((x) => x.id === "clima")?.valor?.valor ?? null : null;
+  const ja = abClima > 0.005 ? `${reais(abClima)} já pagos em outra esfera; ` : "";
+  const noDesembolso = pk.clima.saldoNoDesembolso > 0.005 ? `${reais(pk.clima.saldoNoDesembolso)} de saldo previsto, em dinheiro, já no desembolso; ` : "";
   return blocoClimaQuatroLinhas({
     emissaoT: pk.clima.debito?.valor ?? null,
     emissaoR: integral,
     previstaT: pk.clima.emEspecie ? pk.clima.creditaveis?.valor ?? null : null,
     notaPrevista: pk.clima.emEspecie ? "pela conta de carbono, só se confirma pela medição nos marcos" : "nenhuma: a parcela climática vai em dinheiro, pela emissão integral",
-    saldo: pk.clima.emEspecie ? (pk.clima.pendente ? `${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar` : "a medir nos marcos") : "a parcela climática paga em dinheiro, sem saldo a garantir",
+    saldo: pk.clima.emEspecie ? (pk.clima.pendente ? `${ja}${noDesembolso}${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar` : ja || noDesembolso ? `${ja}${noDesembolso}sem saldo pendente` : "a medir nos marcos") : ja ? `${ja}o saldo é pago em dinheiro` : "a parcela climática paga em dinheiro, sem saldo a garantir",
   });
 }
 
@@ -976,6 +984,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
     ]),
   );
   b.push(tabela("Desembolso e esforço com o dano moral coletivo", ["Total", "Valor"], linhasTotaisDuasLinhas(pk, parcelasAApurar(ex.parcelas))));
+  { const ja = textoAbatido(ex.deducoes, ex.parcelas); if (ja) b.push(p(ja)); }
   b.push(...climaQuatroDesmatamento(ex));
   if (pk.dmc.contas.origem === "referencia") b.push({ tipo: "aviso", texto: `Pendência: ${PENDENCIA_ARBITRAR} Os totais usam a referência a arbitrar, só para simulação.` });
   b.push(...tabelaCenarios(c));
@@ -993,7 +1002,13 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
 
   b.push(h(2, "3. O que é obrigação de fazer"));
   if (c.cenarios) {
-    b.push(tabela("Obrigações de fazer", ["Obrigação", "Conta", "Orçamento"], c.cenarios.fazerParcelas.map((n) => [n.rotulo, n.conta, valorFormatado(n)])));
+    b.push(
+      tabela("Obrigações de fazer", ["Obrigação", "Conta", "Orçamento"], [
+        ...c.cenarios.fazerParcelas.map((n) => [n.rotulo, n.conta, valorFormatado(n)]),
+        ...c.cenarios.abatidos.filter((x) => x.onde === "fazer").map((x) => [x.numero.rotulo, x.numero.conta, `− ${reais(x.numero.valor)}`]),
+        ...(c.cenarios.abatidos.some((x) => x.onde === "fazer") ? [["Saldo a executar", c.cenarios.fazer.conta, valorFormatado(c.cenarios.fazer)]] : []),
+      ]),
+    );
     b.push(p("A restauração da área lesada vem em primeiro plano. O orçamento serve à execução e à garantia, sem pagamento em dinheiro."));
   }
   b.push(h(2, "4. O que admite alternativas equivalentes"));
@@ -1087,16 +1102,19 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
   b.push(p("O dano residual estimado na memória de cálculo será confirmado no marco de resultado, conforme a medição prevista no plano. A parcela já comprovada constitui obrigação definitiva, e a parcela estimada será ajustada conforme a prova, nos termos deste compromisso."));
   if (c.perda) b.push({ tipo: "lista", itens: [`Número do caso: déficit residual estimado de ${porcento(caso.perda.deficitResidual ?? 0)}, isto é, ${valorFormatado(c.perda.residualHaEquivalente)} equivalentes de déficit permanente.`] });
 
+  const extrasClausulas = calcularExtrasDesmatamento(caso, c);
   b.push(h(2, "Conta de carbono"));
   if (c.clima && c.contaCarbono) {
     const cc = c.contaCarbono;
     const emissao = num(cc.debito.valor, 0);
     const saldo = num(cc.saldoPrevistoDuasAreas.valor, 0);
     const preco = reaisCentavos(c.clima.precoReaisPorT.valor);
+    const abClima = extrasClausulas.deducoes.porParcela["clima"] ?? 0;
     b.push(p(`A parcela climática corresponde à emissão de ${emissao} tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. Serão creditadas as toneladas fixadas no projeto de compensação permanente e na área recuperada, esta protegida por ${regimeNaClausula(caso.contaCarbono.areaRecuperada.regimeProtecao)}, conforme medição nos marcos de verificação, pelo método do plano e com parecer técnico; remoções projetadas não equivalem a prestações cumpridas. O saldo previsto na memória, de ${saldo} tCO₂, será pago em [•] parcelas. O saldo não fixado até o marco de resultado, em [data], será pago em dinheiro, ao preço de referência do Protocolo do CNJ vigente na data do marco ou a ${preco} por tonelada, atualizados pelo [índice], o que for maior. A diferença apurada em marco intermediário, em caso de atraso ou de insucesso, torna-se exigível na data do marco. A garantia cobre, desde a assinatura, a emissão ainda não creditada, e a perda da vegetação creditada, por fato imputável ao compromissário, restabelece o débito correspondente. As toneladas creditadas não serão imputadas a outro compromisso nem comercializadas como crédito de carbono.`));
     const itens = [
       `Preço inicial: ${preco} por tonelada (US$ ${num(caso.clima.preco.valor ?? 0, 2)} × ${reaisCentavos(caso.clima.cambio.valor ?? 0)}; data-base do câmbio: ${dataBR(caso.clima.cambio.dataBase)}).`,
       `Emissão integral em dinheiro: ${valorFormatado(c.clima.valorIntegral)}.`,
+      ...(abClima > 0 ? [`Já pago em outra esfera, pelo mesmo objeto: ${reais(abClima)}. Saldo da parcela climática: ${reais(Math.max(0, c.clima.valorIntegral.valor - abClima))}.`] : []),
       `Fixação prevista, por projeção: ${num(cc.projeto.previsto.valor, 0)} tCO₂ no projeto e ${num(cc.areaRecuperada.previsto.valor, 0)} tCO₂ na área recuperada.`,
       `Emissão ainda não creditada, coberta pela garantia: ${valorFormatado(cc.emissaoNaoCreditada)}.`,
     ];
@@ -1110,7 +1128,7 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
     b.push(p("A parcela climática corresponde à emissão de [•] tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. (Cláusula não preenchida: o dano climático ainda não foi calculado.)"));
   }
 
-  const exc = calcularExtrasDesmatamento(caso, c).viabilidade;
+  const exc = extrasClausulas.viabilidade;
   b.push(h(2, "Conversão do excedente"));
   b.push(p("O desembolso em dinheiro que exceder R$ [•], limite de viabilidade fixado na ficha de negociação, converte-se em obrigação de restaurar [•] hectares adicionais na área indicada no plano, na mesma bacia e fitofisionomia, pelo custo unitário de R$ [•] por hectare usado na memória de cálculo. A área convertida não pode ser a que o imóvel receptor já deve recompor como área de preservação permanente ou reserva legal. Descumprida a obrigação no marco fixado, o valor correspondente torna-se exigível em dinheiro, atualizado pelo [índice] desde a assinatura."));
   if (exc.limite) {
@@ -1127,6 +1145,8 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
   b.push(h(2, "Quitação"));
   b.push(p("A quitação será dada por obrigação, atributo, polígono e período efetivamente satisfeitos, com ressalva expressa do que não foi composto ou ainda não pôde ser avaliado, e os valores em dinheiro terão a destinação prevista nas normas aplicáveis, com preferência pelos locais e comunidades atingidos."));
 
+  const ja = textoAbatido(extrasClausulas.deducoes, extrasClausulas.parcelas);
+  if (ja) b.push({ tipo: "lista", itens: [`Número do caso: ${ja.charAt(0).toLocaleLowerCase("pt-BR")}${ja.slice(1)}`] });
   b.push(p("Em todos os casos, a memória de cálculo integra o termo como anexo, e as cláusulas remetem a ela para quantidades, prazos e fontes."));
   b.push({ tipo: "aviso", texto: "Os valores do termo ficam em reais, com data-base e índice de atualização definidos, sem referência ao salário mínimo. Multa administrativa não abate a reparação nem lhe serve de teto." });
   return fechar({ id: "clausulas", titulo: "Cláusulas de referência (Anexo IV), com os números do caso", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b }, meta);
