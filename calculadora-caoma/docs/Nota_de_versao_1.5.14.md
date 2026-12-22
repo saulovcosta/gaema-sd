@@ -83,4 +83,4 @@ A varredura achou um travamento criado nesta versão: prazo de recuperação ou 
 - Memórias com mais páginas por causa do quadro ano a ano: 14 no exemplo 9.1 e até 12 no incêndio e na mineração.
 
 ## Publicação
-NÃO publicada. Aguarda autorização do usuário.
+Publicada em 22/12/2026, com autorização do usuário, na versão `1797933448-7926` do artefato. Os 14 arquivos no ar têm o mesmo hash dos arquivos da compilação testada.
