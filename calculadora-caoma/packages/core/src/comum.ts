@@ -338,3 +338,11 @@ export const HA_ANO_POR_HA_PERMANENTE = ganhoPonderado(GANHO_PROJETO, ANOS_SUBID
 /** Convenção da compensação: transcrição literal das NT 027/2026 e NT 028/2026, seção 3.3. */
 export const TEXTO_CONVENCAO =
   "O padrão é o projeto com proteção permanente, por servidão ambiental averbada ou instrumento equivalente. Nele, o tempo é ponderado a 3% ao ano, com cada ano contado pelo meio: a perda passada é capitalizada até o acordo, a perda futura e o déficit permanente são descontados até a mesma data, e cada hectare de projeto devolve 24,59 hectares-ano. Sem proteção permanente, usa-se a conta simples, sem ponderação, num horizonte de 30 anos, em que cada hectare devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar).";
+
+/** Motivos de duas formas de cumprir coincidirem (versão 1.5.15), para as notas do cenário e a proposta. */
+export const CLIMA_PENDENTE = "porque a parcela climática ainda está pendente";
+export const CLIMA_JA_CUMPRIDO = "porque a parcela climática já foi cumprida em outra esfera";
+export function motivoSemCompensacao(custo: { valor: number } | null, abatido = 0): string {
+  if (!custo) return "porque a compensação ainda está pendente";
+  return abatido > 0 ? "porque a compensação já foi cumprida em outra esfera" : "porque a compensação apurada é zero";
+}

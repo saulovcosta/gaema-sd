@@ -116,6 +116,18 @@ export function cenarioDaProposta(caso: CasoModulo, c: CalcModulo): CenarioModul
   return (caso.compensacao.forma === "dinheiro" ? l.find((x) => x.id === "tudo_dinheiro") : undefined) ?? l[0] ?? null;
 }
 
+/** Formas que coincidem com a anterior no quadro da proposta, agrupadas pelo motivo de cada uma (versão 1.5.15). */
+export function frasesFormasIguais(lista: { id: string; titulo: string; motivoIgual?: string }[], iguais: (i: number) => boolean): string[] {
+  const grupos = new Map<string, string[]>();
+  lista.forEach((x, i) => {
+    if (i === 0 || !iguais(i)) return;
+    // A forma básica não tem motivo próprio: vale o da forma com que coincide.
+    const motivo = x.motivoIgual ?? lista[i - 1]!.motivoIgual ?? "porque os valores a cumprir coincidem";
+    grupos.set(motivo, [...(grupos.get(motivo) ?? []), x.titulo]);
+  });
+  return [...grupos].map(([motivo, t]) => `${t.join(" e ")}: ${t.length > 1 ? "iguais" : "igual"} à forma anterior, ${motivo}.`);
+}
+
 /** Formas de cumprir com a escolhida em primeiro lugar. */
 export function cenariosNaOrdem(caso: CasoModulo, c: CalcModulo): CenarioModulo[] {
   const escolhido = cenarioDaProposta(caso, c);

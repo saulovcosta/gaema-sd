@@ -62,6 +62,9 @@ import {
   type ResultadoRito,
   ERRO_RECUPERACAO_DINHEIRO,
   fontePrecoDoModulo,
+  CLIMA_JA_CUMPRIDO,
+  CLIMA_PENDENTE,
+  motivoSemCompensacao,
 } from "./comum";
 import { ponderarPerda, LIMITE_DIGITACAO_ANOS, somarPerdas, textoPrazoDigitado } from "./regua";
 import { faltasDoOrcamento, ORCAMENTO_INCENDIO, orcamentosVazios, type OrcamentosDoCaso } from "./orcamento";
@@ -505,6 +508,8 @@ export interface CenarioIncendio {
   /** Correção e juros só sobre o que é pago em dinheiro (NT 027/2026, seção 3.5); fora dos totais. */
   atualizacao: NumerosAtualizacao | null;
   notas: string[];
+  /** Por que esta forma coincide com outra, quando coincide (versão 1.5.15): vai à proposta no lugar de um motivo fixo. */
+  motivoIgual?: string;
 }
 
 export interface CalculoIncendio {
@@ -1150,7 +1155,7 @@ function montarCenarios(
   const climaB = climaInt === null ? null : credito > 0 ? Math.max(0, climaInt - credito * preco) : climaInt;
   const abFazer = (id: string): number => (ab["recuperacao"] ?? 0) + (id === "tudo_dinheiro" ? 0 : ab["compensacao"] ?? 0);
   const abDinheiro = (id: string): number => abClima + (ab["combate"] ?? 0) + (ab["proveito"] ?? 0) + (id === "tudo_dinheiro" ? ab["compensacao"] ?? 0 : 0);
-  const mk = (id: CenarioIncendio["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, dinheiroExtra: number, notas: string[]): CenarioIncendio => {
+  const mk = (id: CenarioIncendio["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, dinheiroExtra: number, notas: string[], motivoIgual?: string): CenarioIncendio => {
     const dinheiro = (climaD ?? 0) + comum + dinheiroExtra;
     const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + combate + proveito" + (dinheiroExtra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda, notaAbatido(abDinheiro(id)));
     const esf = numero(`cen.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda);
@@ -1169,10 +1174,13 @@ function montarCenarios(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
+      ...(motivoIgual ? { motivoIgual } : {}),
       atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito, semAtualizacao: dinheiro - (climaD ?? 0) - proveito - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5", x.basePassada, valoresPagos(x.deducoes, { clima: climaD !== null, proveito: true, combate: true, compensacao: id === "tudo_dinheiro" })),
     };
   };
-  const semParecer = x.clima?.creditoAdicional ? [] : ["Sem parecer de ganho adicional produzido pelo termo: igual à coluna anterior."];
+  const soPastagem = "porque a queima restrita a pastagem ou palhada fica sem compensação e sem parcela climática";
+  const semGanho = x.restrita ? soPastagem : !x.clima ? CLIMA_PENDENTE : abClima > 0 && climaInt === 0 ? CLIMA_JA_CUMPRIDO : "sem parecer de ganho adicional produzido pelo termo";
+  const semParecer = x.clima?.creditoAdicional ? [] : [`Igual à coluna anterior, ${semGanho}.`];
   return [
     mk("especie_clima_dinheiro", "Compensação em espécie, clima em dinheiro", "O responsável recupera e implanta o projeto de compensação; a parcela climática é paga em dinheiro.", rec + comp, climaInt, 0, x.restrita ? ["Queima restrita a pastagem ou palhada: sem compensação nem emissão."] : []),
     mk(
@@ -1183,8 +1191,9 @@ function montarCenarios(
       climaB,
       0,
       [...semParecer, ...(x.clima?.creditoAdicional ? ["Previsão: só a medição nos marcos confirma o crédito; a garantia cobre o saldo desde a assinatura."] : [])],
+      semGanho,
     ),
-    mk("tudo_dinheiro", "Compensação e clima em dinheiro", "A compensação é paga pelo custo do projeto, e a parcela climática, em dinheiro.", rec, climaInt, comp, []),
+    mk("tudo_dinheiro", "Compensação e clima em dinheiro", "A compensação é paga pelo custo do projeto, e a parcela climática, em dinheiro.", rec, climaInt, comp, [], x.restrita ? soPastagem : motivoSemCompensacao(x.compensacao, ab["compensacao"])),
   ];
 }
 

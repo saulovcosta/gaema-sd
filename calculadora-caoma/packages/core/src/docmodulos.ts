@@ -9,7 +9,7 @@ import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, t
 import { textoCampo } from "./reuniao";
 import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao, textoFonteOrcamento } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
-import { blocosPaginaDeRostoModulo, cenarioDaProposta, cenariosNaOrdem } from "./reuniaoModulos";
+import { blocosPaginaDeRostoModulo, cenarioDaProposta, cenariosNaOrdem, frasesFormasIguais } from "./reuniaoModulos";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, saldoDaParcela, textoAbatido, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
@@ -514,13 +514,14 @@ export function gerarPropostaModulo(caso: CasoIncendio | CasoMineracao, c: Calcu
     b.push({ tipo: "lista", itens: [...semIndicio, ...abertas] });
   }
   b.push(h(2, `${semIndicio.length || abertas.length ? 4 : 3}. Formas de cumprir`));
-  // Forma igual à anterior (ganho adicional sem parecer) sai do quadro da proposta, com uma frase.
+  // Forma igual à anterior sai do quadro da proposta, com uma frase e o motivo do caso.
   // 1.5.12: a forma registrada no caso abre o quadro.
-  const lista = cenariosNaOrdem(caso, c) as { id: string; fazer: Numero; dinheiro: Numero; titulo: string }[];
-  const unicos = lista.filter((x, i) => i === 0 || !(Math.abs(x.fazer.valor - lista[i - 1]!.fazer.valor) < 0.5 && Math.abs(x.dinheiro.valor - lista[i - 1]!.dinheiro.valor) < 0.5));
+  const lista = cenariosNaOrdem(caso, c) as { id: string; fazer: Numero; dinheiro: Numero; titulo: string; motivoIgual?: string }[];
+  const igual = (i: number): boolean => i > 0 && Math.abs(lista[i]!.fazer.valor - lista[i - 1]!.fazer.valor) < 0.5 && Math.abs(lista[i]!.dinheiro.valor - lista[i - 1]!.dinheiro.valor) < 0.5;
+  const unicos = lista.filter((_, i) => !igual(i));
   const cens = unicos as unknown as { titulo: string; fazer: Numero; dinheiro: Numero; esforco: Numero; comDmc: { dinheiroComDmc: Numero | null; esforcoComDmc: Numero | null } }[];
   const arbitrado = cens.length > 0 && cens.every((x) => x.comDmc.dinheiroComDmc !== null);
-  if (unicos.length < lista.length) b.push(p(`${lista.filter((x) => !unicos.includes(x)).map((x) => x.titulo).join(" e ")}: igual à forma anterior, sem parecer de ganho adicional produzido pelo termo.`));
+  for (const f of frasesFormasIguais(lista, igual)) b.push(p(f));
   if (c.cenarios[0]) b.push(...blocosDmcNaAcao(c.cenarios[0].comDmc.dmc, caso.atualizacao?.jurosDmcAcao, inc ? caso.datas.fogo : (caso as CasoMineracao).datas.inicioLavra, `${nota}, seção 2`));
   b.push(p("A multa administrativa não abate a reparação. A reparação efetivamente paga pelo mesmo objeto em outra esfera é conciliada na memória."));
   b.push(...paragrafoAbatido(c.deducoes, parcelas));

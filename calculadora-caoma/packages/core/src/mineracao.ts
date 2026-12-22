@@ -23,6 +23,9 @@ import {
   type ResultadoRito,
   ERRO_RECUPERACAO_DINHEIRO,
   fontePrecoDoModulo,
+  CLIMA_JA_CUMPRIDO,
+  CLIMA_PENDENTE,
+  motivoSemCompensacao,
 } from "./comum";
 import { ponderarPerda, LIMITE_DIGITACAO_ANOS, somarPerdas, textoPrazoDigitado } from "./regua";
 import { faltasDoOrcamento, ORCAMENTO_MINERACAO, orcamentosVazios, type OrcamentosDoCaso } from "./orcamento";
@@ -416,6 +419,8 @@ export interface CenarioMineracao {
   atualizacao: NumerosAtualizacao | null;
   parcial: boolean;
   notas: string[];
+  /** Por que esta forma coincide com outra, quando coincide (versão 1.5.15): vai à proposta no lugar de um motivo fixo. */
+  motivoIgual?: string;
 }
 
 export interface CalculoMineracao {
@@ -460,7 +465,8 @@ function soma(n: number[]): number {
 }
 
 function areaDegradada(caso: CasoMineracao): number | null {
-  if (caso.componentes.length === 0 || caso.componentes.some((c) => c.areaHa === null)) return null;
+  // 1.5.15: área zero ou negativa é dado a corrigir, e a soma fica por apurar.
+  if (caso.componentes.length === 0 || caso.componentes.some((c) => c.areaHa === null || !(c.areaHa > 0))) return null;
   return soma(caso.componentes.map((c) => c.areaHa ?? 0));
 }
 
@@ -608,7 +614,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     else if (c.areaHa !== null && c.vegetacaoSuprimidaHa > c.areaHa) L.erro("lavra", `comp.${c.id}.vegmaior`, `${nome}: a vegetação suprimida não pode ser maior que a área do componente.`, S.clima);
     if (vazio(c.fonte)) L.aviso("lavra", `comp.${c.id}.fonte`, `${nome}: informe a fonte da área (levantamento, imagem de várias datas).`, S.volumes);
   }
-  const areaSuprimida = caso.componentes.length > 0 && caso.componentes.every((c) => c.vegetacaoSuprimidaHa !== null) ? soma(caso.componentes.map((c) => c.vegetacaoSuprimidaHa ?? 0)) : null;
+  const areaSuprimida = area !== null && caso.componentes.every((c) => c.vegetacaoSuprimidaHa !== null) ? soma(caso.componentes.map((c) => c.vegetacaoSuprimidaHa ?? 0)) : null;
 
   // Linhas de perda
   const linhas: ResultadoLinha[] = [];
@@ -633,6 +639,11 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       if (l.inicioLavra) L.erro("perda", `linha.${l.id}.t`, `${nome}: o início da lavra é posterior ao acordo.`, S.perda);
       continue;
     }
+    // 1.5.15: a data da lavra abre a contagem dos juros por ano. Componente mais antigo deixaria parte da perda sem juros.
+    if (l.inicioLavra && dataValida(l.inicioLavra) && dataValida(caso.datas.inicioLavra) && (anosEntre(caso.datas.inicioLavra, l.inicioLavra) ?? 0) < 0) {
+      L.erro("perda", `linha.${l.id}.antesDaLavra`, `${nome}: o início neste componente (${dataBR(l.inicioLavra)}) é anterior ao início da lavra do caso (${dataBR(caso.datas.inicioLavra)}). Corrija uma das datas: o início da lavra é o do componente mais antigo.`, S.perda);
+      continue;
+    }
     res.t = t;
     res.inicio = inicio;
     if (vazio(l.atributo)) L.aviso("perda", `linha.${l.id}.atributo`, `${nome}: diga qual atributo a linha mede (solo, relevo, vegetação).`, S.perda);
@@ -652,7 +663,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       else if (l.r === l.d && l.d === 1) L.aviso("perda", `linha.${l.id}.lagoIntegral`, `${nomeComp}: a cava convertida em lago pode manter parte dos atributos, e a perda integral e perpétua de todos eles exige justificativa no parecer (NT 028/2026, seção 3.4).`, S.residuo);
     }
     if (l.d === 1 && comp.tipo !== "cava" && comp.tipo !== "cava_alagada") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d = 100% fora da cava exige justificativa: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
-    if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0 || prazoDigitado) continue;
+    if (comp.areaHa === null || !(comp.areaHa > 0) || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0 || prazoDigitado) continue;
     if (l.d < 0 || l.d > 1 || l.r < 0 || l.r > l.d) continue;
     const A = comp.areaHa;
     const traj: Trajeto = { area: A, d: l.d, r: l.r, espera: t + D, T: l.T };
@@ -1003,7 +1014,7 @@ function cenariosMineracao(
   const climaB = climaInt === null ? null : credito > 0 ? Math.max(0, climaInt - credito) : climaInt;
   const abFazer = (id: string): number => (ab["recuperacao"] ?? 0) + (id === "tudo_dinheiro" ? 0 : ab["compensacao"] ?? 0);
   const abDinheiro = (id: string): number => abClima + (ab["proveito"] ?? 0) + (id === "tudo_dinheiro" ? ab["compensacao"] ?? 0 : 0);
-  const mk = (id: CenarioMineracao["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, extra: number, notas: string[]): CenarioMineracao => {
+  const mk = (id: CenarioMineracao["id"], titulo: string, descricao: string, fazer: number, climaD: number | null, extra: number, notas: string[], motivoIgual?: string): CenarioMineracao => {
     const dinheiro = (climaD ?? 0) + prov + extra;
     const din = numero(`cen.${id}.dinheiro`, "A pagar em dinheiro, antes do dano moral coletivo", dinheiro, "R$", "Clima em dinheiro + proveito" + (extra ? " + compensação em dinheiro" : ""), reais(dinheiro), [], S.perda, notaAbatido(abDinheiro(id)));
     const esf = numero(`cen.${id}.esforco`, "Subtotal antes do dano moral coletivo", fazer + dinheiro, "R$", "Obrigações de fazer + dinheiro", reais(fazer + dinheiro), [], S.perda);
@@ -1022,12 +1033,14 @@ function cenariosMineracao(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
+      ...(motivoIgual ? { motivoIgual } : {}),
       atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: prov, semAtualizacao: extra }, caso.atualizacao, "NT 028/2026, seção 3.6", x.basePassada, valoresPagos(x.deducoes, { clima: climaD !== null, proveito: true, combate: false, compensacao: id === "tudo_dinheiro" })),
     };
   };
+  const semConta = !x.clima ? CLIMA_PENDENTE : x.clima.valorIntegral.valor === 0 ? "porque a lavra não suprimiu vegetação e a emissão é zero" : abClima > 0 && climaInt === 0 ? CLIMA_JA_CUMPRIDO : "sem conta de carbono com as condições da seção 3.6";
   return [
     mk("especie_clima_dinheiro", "Compensação em espécie, clima em dinheiro", "O responsável executa o plano e o projeto de compensação; a parcela climática é paga em dinheiro.", rec + comp, climaInt, 0, []),
-    mk("especie_conta_carbono", "Compensação em espécie, clima pela conta de carbono", "O carbono que a vegetação voltar a fixar, sob proteção permanente, cumpre parte da parcela, só por medição nos marcos.", rec + comp, climaB, 0, x.clima?.creditoPrevisto ? ["Previsão: só a medição nos marcos gera crédito; a garantia cobre o saldo desde a assinatura."] : ["Sem conta de carbono com as condições da seção 3.6: igual à coluna anterior."]),
-    mk("tudo_dinheiro", "Compensação e clima em dinheiro", "A compensação é paga pelo custo do projeto, e a parcela climática, em dinheiro.", rec, climaInt, comp, []),
+    mk("especie_conta_carbono", "Compensação em espécie, clima pela conta de carbono", "O carbono que a vegetação voltar a fixar, sob proteção permanente, cumpre parte da parcela, só por medição nos marcos.", rec + comp, climaB, 0, x.clima?.creditoPrevisto ? ["Previsão: só a medição nos marcos gera crédito; a garantia cobre o saldo desde a assinatura."] : [`Igual à coluna anterior, ${semConta}.`], semConta),
+    mk("tudo_dinheiro", "Compensação e clima em dinheiro", "A compensação é paga pelo custo do projeto, e a parcela climática, em dinheiro.", rec, climaInt, comp, [], motivoSemCompensacao(x.compensacao, ab["compensacao"])),
   ];
 }

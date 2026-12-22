@@ -2,6 +2,12 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.15 (2026-12-22)
+
+- Proposta e memória do incêndio e da mineração: a forma de cumprir repetida traz o motivo do caso. A mineração deixa de citar "ganho adicional".
+- Mineração: componente com área zero ou negativa deixa recuperação, compensação e clima pendentes, sem R$ 0.
+- Mineração: componente com início anterior ao início da lavra vira erro de entrada, com pedido de correção da data. Antes, parte da perda ficava sem juros.
+
 ## 1.5.14 (2026-12-22)
 
 - Uma só régua de perda e compensação nos três módulos: projeto com proteção permanente, perda ponderada a 3% ao ano. Sem proteção permanente, a conta simples de 20,25.

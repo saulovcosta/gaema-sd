@@ -1,6 +1,6 @@
 # Ficha remota: formato de importação da Calculadora CAOMA de Dano Ambiental
 
-Versão 1.5.14. Documento de apoio interno.
+Versão 1.5.15. Documento de apoio interno.
 
 ## Para que serve
 

@@ -617,3 +617,12 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - A bateria (`packages/core/test/bateria/`) tem os esperados do incêndio e da mineração contados à parte, em Python.
 - Depois desta versão, sem funções novas: piloto.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
+## DEC-064 — Calculadora CAOMA, versão 1.5.15: três correções (22/12/2026)
+
+- Proveniência: pedido do coordenador de 22/12/2026, sobre os três defeitos relatados na entrega da 1.5.14.
+- Motivo da forma de cumprir repetida vem do caso. O mesmo texto fixo saía nas propostas de mineração e foi corrigido junto.
+- Área zero ou negativa em componente da mineração: recuperação, compensação e clima ficam pendentes. Vegetação suprimida igual a zero continua dado válido, com emissão zero.
+- Componente com início anterior ao da lavra: erro de entrada, porque a data da lavra também define o câmbio e os juros do clima. A calculadora pede a correção e não escolhe a data sozinha.
+- Nenhum valor dos 71 casos da bateria mudou.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
