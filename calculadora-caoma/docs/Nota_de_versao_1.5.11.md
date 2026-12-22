@@ -42,7 +42,7 @@ Na compensação do desmatamento paga em dinheiro com a contabilidade ponderada,
 
 ## Decisões de execução
 1. Com o isolamento comprovado antes do acordo, a ponderação retirada conta-se até a data do acordo, como na seção 5.5.
-2. O erro do prazo de zero ano vale no módulo de desmatamento só para a supressão. O exemplo 9.3 da NT 026 (incêndio) usa prazo zero depois do acordo, porque a área já se recuperou, e segue válido.
+2. O erro do prazo de zero ano vale no módulo de desmatamento só para a supressão. O exemplo de incêndio da antiga seção 9.3 da NT 026, que passou para a NT 027 e hoje só serve aos testes, usa prazo zero depois do acordo, porque a área já se recuperou, e segue válido.
 3. A NT 028, seção 3.6, toma como data do câmbio o início da supressão da vegetação ou, sem prova de outra data, o início da lavra. A calculadora tem só a data do início da lavra. Como o pedido veda campo novo, a prova de supressão anterior entra pelo câmbio informado à mão, com a fonte. A página Sobre explica.
 4. O dano moral coletivo a arbitrar segue com linha própria e não entra em "Falta apurar".
 
@@ -55,4 +55,4 @@ Na compensação do desmatamento paga em dinheiro com a contabilidade ponderada,
 - NÃO EXECUTADOS: Firefox, WebKit, uso dentro do Claude, celular real, leitor de tela, abertura dos links do PDF em leitor de PDF.
 
 ## Publicação
-Pendente de autorização do usuário. No ar: 1.5.10 (1797722659-8505).
+Publicada em 22/12/2026, com autorização do usuário: artefato público na versão 1797898112-a795, 14 arquivos conferidos por hash. A 1.5.10 (1797722659-8505) fica no histórico.

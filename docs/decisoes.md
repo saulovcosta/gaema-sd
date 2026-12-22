@@ -500,9 +500,9 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Erro de entrada decide por função única (`bloqueioDasPecas`) e fecha Resumo, Proposta e Cláusulas; a Ficha sai com "Cálculo incompleto".
 - Parcela pendente de prova ou de perícia: soma das parcelas já apuradas, com a lista do que falta apurar.
 - Limite registrado: a data do início da supressão na lavra (NT 028, seção 3.6) não tem campo próprio, por determinação de não criar campo novo; a prova de data anterior entra pelo câmbio informado, com a fonte.
-- Prazo de zero ano com d maior que r: erro nos três módulos, salvo no evento de incêndio da NT 026 (exemplo 9.3). Prazo acima de 1.000 anos: erro de digitação.
+- Prazo de zero ano com d maior que r: erro nos três módulos, salvo no evento de incêndio do módulo de desmatamento (exemplo da antiga seção 9.3 da NT 026, hoje na NT 027, usado só nos testes). Prazo acima de 1.000 anos: erro de digitação.
 - Ano da perda cujo meio cai depois do mês da data-base: juros zero nesse ano, e os outros anos seguem. Antes, a linha inteira sumia (defeito desde a 1.5.9).
-- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicação pendente de autorização.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana. Publicada em 22/12/2026, com autorização do usuário (versão 1797898112-a795).
 
 ## DEC-059 — Calculadora CAOMA, versão 1.5.10: cada módulo cita a própria nota (19/12/2026)
 
