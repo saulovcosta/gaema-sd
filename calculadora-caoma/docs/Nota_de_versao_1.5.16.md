@@ -36,4 +36,4 @@ As passagens da NT 026, da NT 027 e da NT 028 usadas como literais (147 frases) 
 - Com cálculo incompleto, algumas frases que só existiam para apresentar um valor saem do texto em vez de virar "a apurar".
 
 ## Publicação
-Aguarda autorização do usuário.
+Publicada em 22/12/2026, com autorização do usuário, na versão `1797978353-3a28` do artefato. Os 14 arquivos no ar têm o mesmo hash dos arquivos da compilação testada.
