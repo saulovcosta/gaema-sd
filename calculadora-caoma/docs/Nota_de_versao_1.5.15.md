@@ -21,4 +21,4 @@ Nenhum valor mudou. Os testes da bateria mantêm os mesmos esperados. Nos 35 cas
 - NÃO EXECUTADOS: Firefox, Safari, celular real, leitor de tela, uso dentro do Claude, pessoas usuárias, conferência pelo CAOMA.
 
 ## Publicação
-NÃO publicada. Aguarda autorização do usuário.
+Publicada em 22/12/2026, com autorização do usuário, na versão `1797940196-8259` do artefato. Os 14 arquivos no ar têm o mesmo hash dos arquivos da compilação testada.
