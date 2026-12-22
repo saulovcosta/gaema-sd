@@ -626,3 +626,12 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Componente com início anterior ao da lavra: erro de entrada, porque a data da lavra também define o câmbio e os juros do clima. A calculadora pede a correção e não escolhe a data sozinha.
 - Nenhum valor dos 71 casos da bateria mudou.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
+## DEC-065 — Calculadora CAOMA, versão 1.5.16: abertura do arquivo, peças incompletas e ajuda dos campos (22/12/2026)
+
+- Proveniência: pedido do coordenador de 22/12/2026, com a bateria e o relatório de ajustes feitos sobre a 1.5.15 e as três notas técnicas atualizadas.
+- O arquivo de caso abre sempre no caso, e o aviso fica no topo até o fechamento manual. O aviso vive só na memória da página.
+- Com erro de entrada, valor calculado sai como "a apurar" em toda peça que ainda pode ser gerada. A regra atua no texto pronto da peça, sem tocar no motor. Preço, câmbio, custo por hectare e Valor da Terra Nua ficam, porque são dado do caso ou referência de tabela com fonte.
+- A mesma regra vale para a memória e a ficha na tela da proposta. A conta parcial ao lado dos campos, durante o preenchimento, continua.
+- A ajuda dos campos segue o sentido do Quadro 5 da NT 027 e da NT 028 (seção 6.3) e da seção 6 da NT 026, em redação própria.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

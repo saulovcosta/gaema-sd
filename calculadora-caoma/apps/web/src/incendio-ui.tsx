@@ -2,6 +2,7 @@
  * Passos e resultado do módulo de incêndio florestal (NT 027/2026).
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
+import { AJUDA_INCENDIO } from "./ajudas";
 import { CamposAfastamentoDmc } from "./comum-ui";
 import { ORCAMENTO_INCENDIO, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
 import { coerenciaIncendioSupressao,
@@ -40,7 +41,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas, TEXTO_A_APURAR } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
 import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
@@ -176,10 +177,10 @@ function CamposEstrato({ e, i, mudarE, remover }: { e: EstratoIncendio; i: numbe
         />
         <CampoNumero campo="estratos.areaHa" rotulo="Área queimada (A)" unidade="ha" valor={e.areaHa} onChange={(v) => mudarE((x) => void (x.areaHa = v))} />
         <CampoNumero campo="estratos.sobrepostaHa" rotulo="Parte sobreposta a desmatamento" unidade="ha" valor={e.sobrepostaHa} onChange={(v) => mudarE((x) => void (x.sobrepostaHa = v))} ajuda="Segue a conta da supressão e não gera segunda emissão." />
-        <CampoNumero campo="estratos.d" rotulo="Quanto dos serviços se perdeu logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudarE((x) => void (x.d = v))} />
-        <CampoNumero campo="estratos.esperaAnos" rotulo="Anos do fogo ao início efetivo da recuperação (D)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudarE((x) => void (x.esperaAnos = v))} ajuda="Por exemplo, o tempo em que o gado continuou na área. Zero se começou logo." />
-        <CampoNumero campo="estratos.T" rotulo="Horizonte de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudarE((x) => void (x.T = v))} />
-        <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudarE((x) => void (x.r = v))} ajuda="Zero só se o diagnóstico confirmar o retorno do atributo à referência." />
+        <CampoNumero campo="estratos.d" rotulo="Quanto dos serviços se perdeu logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudarE((x) => void (x.d = v))} ajuda={AJUDA_INCENDIO.d} />
+        <CampoNumero campo="estratos.esperaAnos" rotulo="Anos do fogo ao início efetivo da recuperação (D)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudarE((x) => void (x.esperaAnos = v))} ajuda={AJUDA_INCENDIO.D} />
+        <CampoNumero campo="estratos.T" rotulo="Horizonte de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudarE((x) => void (x.T = v))} ajuda={AJUDA_INCENDIO.T} />
+        <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudarE((x) => void (x.r = v))} ajuda={AJUDA_INCENDIO.r} />
         <Selecao campo="estratos.confianca" rotulo="Grau de confiança" valor={e.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarE((x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
         <CampoTexto campo="estratos.fonte" rotulo="Fonte (parecer)" valor={e.fonte} onChange={(v) => mudarE((x) => void (x.fonte = v))} />
       </div>
@@ -336,7 +337,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         {caso.estratos.map((e, i) => (
           <fieldset className="parametro" key={e.id}>
             <legend>{e.nome.trim() || `Estrato ${i + 1}`}</legend>
-            <CampoParametro campo="estratos.material" rotulo="M (material combustível)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />
+            <CampoParametro campo="estratos.material" rotulo="M (material combustível)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} ajuda={AJUDA_INCENDIO.M} />
             <details className="saiba-mais" open={e.unidadeMaterial === "carbono"}>
               <summary>Unidade do número de M (modo completo)</summary>
               <Escolha campo="estratos.unidadeMaterial"
@@ -584,10 +585,10 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
         </section>
       ) : null}
       <ListaAvisos avisos={erros} titulo="O que falta preencher" casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />
-      {coerencia ? <p className={coerencia.alerta ? "nota-lateral" : "nota-lateral ok"} data-coerencia={coerencia.alerta ? "alerta" : "ok"}>{coerencia.mensagem}</p> : null}
+      {coerencia && !bloqueio ? <p className={coerencia.alerta ? "nota-lateral" : "nota-lateral ok"} data-coerencia={coerencia.alerta ? "alerta" : "ok"}>{coerencia.mensagem}</p> : null}
       {!calc.imputacao.permitida ? <p className="nota-lateral">Memória preliminar: estima a extensão do dano sem imputá-lo. A proposta de compromisso fica bloqueada até o nexo ser fundamentado.</p> : null}
       {erros.length ? (
-        <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências acima forem resolvidas.</p>
+        <p className="cenarios-explica parcial" data-aviso="incompleto">{TEXTO_A_APURAR}</p>
       ) : (
       <BlocoCenarios
         titulo="Três formas de cumprir"
@@ -613,14 +614,14 @@ function Resultado({ caso, calc, casoId }: PropsIncendio): ReactNode {
       />
       )}
       {faltam.length && !erros.length ? <p className="ajuda">{textoFaltaApurar(faltam)}</p> : null}
-      {calc.cenarios[0] ? <BlocoDmcNaAcao dmc={calc.cenarios[0].comDmc.dmc} juros={caso.atualizacao?.jurosDmcAcao ?? null} evento={caso.datas.fogo} secao="NT 027/2026, seção 2" /> : null}
-      <ListaParcelas parcelas={calc.parcelas} />
+      {!bloqueio && calc.cenarios[0] ? <BlocoDmcNaAcao dmc={calc.cenarios[0].comDmc.dmc} juros={caso.atualizacao?.jurosDmcAcao ?? null} evento={caso.datas.fogo} secao="NT 027/2026, seção 2" /> : null}
+      {bloqueio ? null : <ListaParcelas parcelas={calc.parcelas} />}
       <div className="rito-atribuicao">
         <BlocoRito rito={calc.rito} />
         <BlocoAtribuicao atribuicao={calc.atribuicao} />
       </div>
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
-      <QuadroSensibilidadeBloco calcularQuadro={quadroInc} />
+      {bloqueio ? null : <QuadroSensibilidadeBloco calcularQuadro={quadroInc} />}
       {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={casoId} nomes={NOMES_PASSOS_INCENDIO} />}
     </>
   );
@@ -716,12 +717,12 @@ function Dados(p: PropsIncendio): ReactNode {
             ajuda="Define os fatores da emissão (NT 027/2026, seção 3.5). O nome Cerrado não basta."
           />
         <div className="linha-campos alinhados dois">
-          <CampoNumero campo="estratos.d" rotulo="Fração dos serviços perdida logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudar((c) => void (c.estratos[i]!.d = v))} />
-          <CampoNumero campo="estratos.T" rotulo="Tempo de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudar((c) => void (c.estratos[i]!.T = v))} />
-          <CampoNumero campo="estratos.esperaAnos" rotulo="Tempo até o início efetivo da recuperação (D)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudar((c) => void (c.estratos[i]!.esperaAnos = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico assim indicar." />
-          <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico confirmar o retorno do atributo à referência." />
+          <CampoNumero campo="estratos.d" rotulo="Fração dos serviços perdida logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudar((c) => void (c.estratos[i]!.d = v))} ajuda={AJUDA_INCENDIO.d} />
+          <CampoNumero campo="estratos.T" rotulo="Tempo de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudar((c) => void (c.estratos[i]!.T = v))} ajuda={AJUDA_INCENDIO.T} />
+          <CampoNumero campo="estratos.esperaAnos" rotulo="Tempo até o início efetivo da recuperação (D)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudar((c) => void (c.estratos[i]!.esperaAnos = v))} ajuda={AJUDA_INCENDIO.D} />
+          <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda={AJUDA_INCENDIO.r} />
         </div>
-          <CampoParametro campo="estratos.material" rotulo="Massa de material combustível (M)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />
+          <CampoParametro campo="estratos.material" rotulo="Massa de material combustível (M)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} ajuda={AJUDA_INCENDIO.M} />
           <CampoTexto campo="estratos.fonte" rotulo="Fonte (parecer)" valor={e.fonte} onChange={(v) => mudar((c) => void (c.estratos[i]!.fonte = v))} />
         </Grupo>
       ))}

@@ -32,3 +32,4 @@ export * from "./pecas";
 export * from "./reuniao";
 export * from "./reuniaoModulos";
 export * from "./recalculo";
+export * from "./retencao";

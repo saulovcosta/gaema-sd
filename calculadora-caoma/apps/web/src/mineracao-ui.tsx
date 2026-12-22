@@ -38,13 +38,14 @@ import {
   AJUDA_DADOS_MINERACAO,
 } from "@caoma/core";
 import type { CalculoMineracao, CasoMineracao, ComponenteLavra, Confianca, FichaHidrica, LinhaPerda, PagamentoFederal, Resposta, TipoComponente } from "@caoma/core";
+import { AJUDA_MINERACAO } from "./ajudas";
 import { CamposAfastamentoDmc, CampoRecuperacaoEmDinheiro } from "./comum-ui";
 import { useCallback, useContext, useMemo, type ReactNode } from "react";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { TEXTO_A_APURAR, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
 import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
@@ -206,9 +207,9 @@ function Perda({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
             <div className="parametro-grade">
               <Selecao campo="linhas.componenteId" rotulo="Componente" valor={l.componenteId} opcoes={[{ valor: "", rotulo: "Escolha" }, ...opcoesComp]} onChange={(v) => mudarL(i, (x) => void (x.componenteId = v))} />
               <CampoTexto campo="linhas.atributo" rotulo="Atributo" valor={l.atributo} onChange={(v) => mudarL(i, (x) => void (x.atributo = v))} exemplo="Solo, relevo, vegetação" />
-              <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(i, (x) => void (x.d = v))} />
-              <CampoNumero campo="linhas.T" rotulo="Horizonte de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(i, (x) => void (x.T = v))} />
-              <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(i, (x) => void (x.r = v))} />
+              <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(i, (x) => void (x.d = v))} ajuda={AJUDA_MINERACAO.d} />
+              <CampoNumero campo="linhas.T" rotulo="Horizonte de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(i, (x) => void (x.T = v))} ajuda={AJUDA_MINERACAO.T} />
+              <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(i, (x) => void (x.r = v))} ajuda={AJUDA_MINERACAO.r} />
               <CampoData campo="linhas.inicioLavra" rotulo="Início da lavra neste componente (se por etapa)" valor={l.inicioLavra} onChange={(v) => mudarL(i, (x) => void (x.inicioLavra = v))} />
               {caso.agregacao.regra === "pesos" ? <CampoNumero campo="linhas.peso" rotulo="Peso do atributo no componente" valor={l.peso} onChange={(v) => mudarL(i, (x) => void (x.peso = v))} ajuda="Entre 0 e 1; os pesos do componente somam 1." /> : null}
               <Selecao campo="linhas.confianca" rotulo="Grau de confiança" valor={l.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarL(i, (x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
@@ -363,7 +364,7 @@ function Clima({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   return (
     <>
       <Grupo titulo="Emissão da vegetação suprimida" ajuda={`DC = A_suprimida × C × 3,67 × P. A área é só a da vegetação efetivamente suprimida (soma dos componentes: ${calc.areaSuprimida === null ? "falta informar" : `${numCurto(calc.areaSuprimida, 4)} ha`}). O carbono do solo fica fora.`}>
-        <CampoParametro campo="clima.estoqueC" rotulo="C: estoque de carbono" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="De preferência pela calculadora de carbono do IPAM, como orienta o Protocolo do CNJ." />
+        <CampoParametro campo="clima.estoqueC" rotulo="C: estoque de carbono" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda={AJUDA_MINERACAO.C} />
         <CampoParametro campo="clima.preco" rotulo="Preço por tonelada" unidade="US$/tCO₂e" modo="completo" parametro={caso.clima.preco} onChange={(n) => mudar((c) => void (c.clima.preco = n))} ajuda="Mínimo de referência do Protocolo do CNJ: US$ 5,00." />
       </Grupo>
       <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calc.cenarios ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo="completo" nomeEvento="data do início da lavra" dataEvento={caso.datas.inicioLavra} mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
@@ -626,7 +627,7 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
         </p>
       ) : null}
       {erros.length ? (
-        <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências acima forem resolvidas.</p>
+        <p className="cenarios-explica parcial" data-aviso="incompleto">{TEXTO_A_APURAR}</p>
       ) : (
       <BlocoCenarios
         titulo="Três formas de cumprir"
@@ -652,14 +653,14 @@ function Resultado({ caso, calc, casoId }: PropsMineracao): ReactNode {
       />
       )}
       {faltam.length && !erros.length ? <p className="ajuda">{textoFaltaApurar(faltam)}</p> : null}
-      {calc.cenarios[0] ? <BlocoDmcNaAcao dmc={calc.cenarios[0].comDmc.dmc} juros={caso.atualizacao?.jurosDmcAcao ?? null} evento={caso.datas.inicioLavra} secao="NT 028/2026, seção 2" /> : null}
-      <ListaParcelas parcelas={calc.parcelas} />
+      {!bloqueio && calc.cenarios[0] ? <BlocoDmcNaAcao dmc={calc.cenarios[0].comDmc.dmc} juros={caso.atualizacao?.jurosDmcAcao ?? null} evento={caso.datas.inicioLavra} secao="NT 028/2026, seção 2" /> : null}
+      {bloqueio ? null : <ListaParcelas parcelas={calc.parcelas} />}
       <div className="rito-atribuicao">
         <BlocoRito rito={calc.rito} />
         <BlocoAtribuicao atribuicao={calc.atribuicao} />
       </div>
       <ListaAvisos avisos={calc.problemas.filter((p) => p.passo === "resultado")} titulo="Avisos do resultado" />
-      <QuadroSensibilidadeBloco calcularQuadro={quadroMin} />
+      {bloqueio ? null : <QuadroSensibilidadeBloco calcularQuadro={quadroMin} />}
       {naEtapa ? null : <Documentos itens={itens} nomeArquivo={(s, e) => nomeDoArquivo(caso, s, e)} textoDoCaso={() => exportarQualquer(caso)} casoId={casoId} nomes={NOMES_PASSOS_MINERACAO} />}
     </>
   );
@@ -755,7 +756,7 @@ function Dados(p: PropsMineracao): ReactNode {
         <div className="linha-campos alinhados">
         <CampoData campo="datas.inicioLavra" rotulo="Início da lavra" valor={caso.datas.inicioLavra} onChange={(v) => mudar((c) => void (c.datas.inicioLavra = v))} />
         <CampoData campo="datas.acordo" rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} ajuda="Data provável do acordo. Ajuste se for outra." />
-        <CampoData campo="reconformacao.dataConclusao" rotulo="Data prevista de conclusão da reconformação do terreno" valor={caso.reconformacao.dataConclusao ?? null} onChange={(v) => mudar((c) => void (c.reconformacao.dataConclusao = v))} ajuda="Se a reconformação ocorre logo após o acordo, use a data do acordo. A calculadora conta D, em anos, do acordo até esta data." />
+        <CampoData campo="reconformacao.dataConclusao" rotulo="Data prevista de conclusão da reconformação do terreno" valor={caso.reconformacao.dataConclusao ?? null} onChange={(v) => mudar((c) => void (c.reconformacao.dataConclusao = v))} ajuda={AJUDA_MINERACAO.reconformacao} />
         </div>
         <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteInicio} onChange={(v) => mudar((c) => void ((c.datas.fonteInicio = v), (c.datas.fonteAcordo = v), (c.reconformacao.fonte = v)))} />
       </Grupo>
@@ -769,9 +770,9 @@ function Dados(p: PropsMineracao): ReactNode {
           {caso.linhas.map((l, j) =>
             l.componenteId === k.id ? (
               <div className="linha-campos alinhados" key={l.id}>
-                <CampoNumero campo="linhas.T" rotulo="Tempo de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(j, (x) => void (x.T = v))} />
-                <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(j, (x) => void (x.d = v))} ajuda="Usado na conta (NT 028/2026, seções 3.3 e 3.4)." />
-                <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(j, (x) => void (x.r = v))} ajuda="Usado na conta (NT 028/2026, seções 3.3 e 3.4)." />
+                <CampoNumero campo="linhas.T" rotulo="Tempo de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(j, (x) => void (x.T = v))} ajuda={AJUDA_MINERACAO.T} />
+                <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(j, (x) => void (x.d = v))} ajuda={AJUDA_MINERACAO.d} />
+                <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(j, (x) => void (x.r = v))} ajuda={AJUDA_MINERACAO.r} />
               </div>
             ) : null,
           )}
@@ -781,7 +782,7 @@ function Dados(p: PropsMineracao): ReactNode {
       <Grupo titulo="Volume extraído e vegetação" ajuda={AJUDA_DADOS_MINERACAO}>
         <CampoNumero campo="volumes.movimentadoM3" rotulo="Volume extraído (movimentado)" unidade="m³" valor={caso.volumes.movimentadoM3} onChange={(x) => mudar((c) => void (c.volumes.movimentadoM3 = x))} />
         <CampoTexto campo="volumes.metodo" rotulo="Método do volume" valor={caso.volumes.metodo} onChange={(x) => mudar((c) => void (c.volumes.metodo = x))} exemplo="Topografia da cava, imagens, notas de venda" />
-        <CampoParametro campo="clima.estoqueC" rotulo="Carbono da vegetação que havia (C)" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda="Usado na conta (NT 028/2026, seção 3.6), de preferência pela calculadora de carbono do IPAM." />
+        <CampoParametro campo="clima.estoqueC" rotulo="Carbono da vegetação que havia (C)" unidade="tC/ha" modo="completo" parametro={caso.clima.estoqueC} onChange={(n) => mudar((c) => void (c.clima.estoqueC = n))} ajuda={AJUDA_MINERACAO.C} />
       </Grupo>
       <Grupo titulo="Orçamento do plano e custo de referência da compensação" ajuda="Usado na conta: orçamento do plano de recuperação (NT 028/2026, seção 3.2) e custo do projeto que compensa a perda (seção 3.3), com a técnica e a formação. O custo vem da Portaria Ibama nº 118/2022, corrigida pelo IPCA, salvo orçamento do caso.">
         <CampoParametro campo="recuperacao.orcamentoPorHa" rotulo="Orçamento do plano por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />

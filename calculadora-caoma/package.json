@@ -1,7 +1,7 @@
 {
   "name": "calculadora-caoma",
   "private": true,
-  "version": "1.5.15",
+  "version": "1.5.16",
   "description": "Calculadora CAOMA de Dano Ambiental (MPTO), conforme as Notas Técnicas CAOMA 026, 027 e 028/2026",
   "type": "module",
   "workspaces": [
@@ -22,6 +22,7 @@
     "atualizar-series": "node scripts/atualizar-series-mensal.mjs",
     "e2e:cliques": "node apps/web/e2e/cliques.mjs",
     "e2e:pecas": "node apps/web/e2e/pecas.mjs",
+    "e2e:arquivo": "node apps/web/e2e/arquivo.mjs",
     "e2e:varredura": "node apps/web/e2e/varredura.mjs"
   },
   "devDependencies": {

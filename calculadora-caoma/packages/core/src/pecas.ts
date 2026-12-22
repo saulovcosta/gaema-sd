@@ -37,11 +37,11 @@ export function blocosPecaBloqueada(b: BloqueioDasPecas): Bloco[] {
   return [{ tipo: "aviso", texto: b.mensagem }, ...(b.pendencias.length > 1 ? [{ tipo: "lista" as const, itens: b.pendencias.map((x) => x.mensagem) }] : [])];
 }
 
-/** Aviso do alto da ficha interna. */
+/** Aviso do alto da peça que ainda pode ser gerada com o cálculo incompleto. */
 export function blocosCalculoIncompleto(b: BloqueioDasPecas | null): Bloco[] {
   if (!b) return [];
   return [
-    { tipo: "aviso", texto: "Cálculo incompleto. Há pendências de entrada, por dado ausente ou incoerente, e os valores desta ficha só servem para conferência até a correção." },
+    { tipo: "aviso", texto: "Cálculo incompleto. Há pendências de entrada, por dado ausente ou incoerente, e os valores calculados saem como “a apurar” até a correção." },
     { tipo: "lista", itens: b.pendencias.map((x) => x.mensagem) },
   ];
 }

@@ -13,6 +13,7 @@ import { fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento 
 import { hectares, reais } from "./formato";
 import type { CalculoIncendio, CasoIncendio } from "./incendio";
 import type { CalculoMineracao, CasoMineracao } from "./mineracao";
+import { reterValores } from "./retencao";
 import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { blocosReuniao, textoCampo, type DadosReuniao } from "./reuniao";
 import type { FonteEmBloco, Numero } from "./tipos";
@@ -320,5 +321,5 @@ export function gerarFichaModulo(caso: CasoModulo, c: CalcModulo, meta: MetaDocu
     ],
   });
   b.push(p(fraseFichaModulo(caso)));
-  return fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cab(caso, meta), rodape: `Calculadora CAOMA de Dano Ambiental, versão ${meta.versaoAplicativo}, conforme a ${nota(caso)}.`, blocos: b, marca: "CONFIDENCIAL" }, meta);
+  return reterValores(fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cab(caso, meta), rodape: `Calculadora CAOMA de Dano Ambiental, versão ${meta.versaoAplicativo}, conforme a ${nota(caso)}.`, blocos: b, marca: "CONFIDENCIAL" }, meta), bloqueioDasPecas(c.problemas), caso);
 }

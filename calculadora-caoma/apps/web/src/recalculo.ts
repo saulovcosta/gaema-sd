@@ -15,3 +15,9 @@ export function recalculoDoCaso(caso: CasoQualquer, versaoOrigem: number): strin
     return [];
   }
 }
+
+/**
+ * Avisos do arquivo carregado, por caso (versão 1.5.16): o caso abre direto e mostra os avisos no topo até a pessoa
+ * fechar. Fica só na memória da página, nunca no caso nem em documento.
+ */
+export const avisosDoArquivo = new Map<string, string[]>();

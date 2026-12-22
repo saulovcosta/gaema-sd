@@ -6,6 +6,7 @@
  * A interface só o desenha na tela, em PDF e em DOCX: nenhum texto ou número nasce lá.
  * A data de emissão entra como parâmetro: o núcleo não lê o relógio.
  */
+import { reterValores } from "./retencao";
 import { blocosCalculoIncompleto, blocosPecaBloqueada, bloqueioDasPecas, faltasDoDesmatamento, valorOuAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { ORCAMENTO_DESMATAMENTO, rotuloFonteOrcamento, type ContextoOrcamento, type OrcamentoFonte } from "./orcamento";
 import { ENDERECOS_FONTES, linhaAtualizadaAte, type LinhaAtualizacao } from "./atualizacao";
@@ -775,7 +776,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
   b.push(...entradas);
   if (!demais.length && !entradas.length) b.push(p("Nenhuma entrada adicional além das registradas nos itens anteriores."));
 
-  return fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: remeterFontesRepetidas(b) }, meta);
+  return reterValores(fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: remeterFontesRepetidas(b) }, meta), bloqueioDasPecas(c.problemas, ex.problemas), caso);
 }
 
 // ---------------------------------------------------------------------------
@@ -1065,7 +1066,7 @@ export function gerarFicha(caso: Caso, c: Calculo, meta: MetaDocumento, opcoes: 
   });
   b.push(...blocosMargensDesmatamento(caso, c, ex, opcoes.sensibilidade === true));
   b.push(p(FRASE_FICHA_AUTOS));
-  return fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b, marca: "CONFIDENCIAL" }, meta);
+  return reterValores(fechar({ id: "ficha", titulo: "Ficha de negociação: CONFIDENCIAL", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b, marca: "CONFIDENCIAL" }, meta), bloqueioDasPecas(c.problemas, ex.problemas), caso);
 }
 
 // ---------------------------------------------------------------------------

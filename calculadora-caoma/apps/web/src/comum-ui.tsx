@@ -2,6 +2,7 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
+import { AJUDA_PROTECAO } from "./ajudas";
 import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ORCAMENTO_DESMATAMENTO, rotuloFonteOrcamento, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, infoDeducao, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, trechosComLigacao, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
 import type { ContextoOrcamento, BloqueioDasPecas, DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -301,7 +302,7 @@ export function VerBloco({ bloco }: { bloco: Bloco }): ReactNode {
             <tbody>
               {bloco.linhas.map((l, n) => (
                 <tr key={n}>
-                  {l.map((c, k) => (k === 0 ? <th scope="row" key={k}>{c}</th> : <td key={k}>{c}</td>))}
+                  {l.map((c, k) => (k === 0 && c.trim() ? <th scope="row" key={k}>{c}</th> : <td key={k}>{c}</td>))}
                 </tr>
               ))}
             </tbody>
@@ -323,6 +324,9 @@ export interface ItemDocumento {
 }
 
 /** Mensagem no lugar da peça ou dos valores, com o caminho até cada correção (versão 1.5.11). */
+/** No lugar dos valores da memória e da ficha na tela, enquanto há erro de entrada (versão 1.5.16). */
+export const TEXTO_A_APURAR = "Cálculo incompleto: as parcelas, os totais e as formas de cumprir ficam a apurar até a correção das pendências indicadas nesta tela.";
+
 export function PecaBloqueada(p: { bloqueio: BloqueioDasPecas; casoId?: string | undefined; nomes?: Record<string, string> | undefined; id?: string; pecas?: string }): ReactNode {
   return (
     <div className="peca-bloqueada" data-bloqueio="entrada" id={p.id} role="note">
@@ -644,6 +648,7 @@ export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar
         <summary>Proteção da área compensatória: {c.permanencia === "trinta_anos" ? "sem proteção permanente" : "permanente (padrão)"}</summary>
         <Escolha
           campo="compensacao.permanencia"
+          ajuda={AJUDA_PROTECAO}
           rotulo="Proteção permanente da área compensatória"
           valor={c.permanencia}
           onChange={(v) => p.alterar((x) => void (x.permanencia = v))}

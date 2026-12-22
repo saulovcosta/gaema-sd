@@ -3,6 +3,7 @@
  * cálculo continuam acessíveis em "Ver o cálculo e ajustar". Na faixa 1, o custo por hectare e o fator de
  * compensação vêm dos Quadros A5 e A7, sem exigir fonte do usuário (NT 026/2026, seção 5.1).
  */
+import { AJUDA_DESMATAMENTO } from "./ajudas";
 import { aplicarRespostasEmBloco, carbonoPrevisto, dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
 import { useState, type ReactNode } from "react";
 import { CampoParametro, Escolha, Grupo } from "./campos";
@@ -128,6 +129,7 @@ export function SeisDados(props: PropsPasso): ReactNode {
           </p>
           <Escolha
             campo="pacote.recuperacaoPactuada"
+            ajuda={AJUDA_DESMATAMENTO.pactuada}
             rotulo="Recuperação pactuada (coluna do Quadro A5)"
             valor={String(caso.pacote.recuperacaoPactuada) as "10" | "15" | "25"}
             onChange={(v) =>

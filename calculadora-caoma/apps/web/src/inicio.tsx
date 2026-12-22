@@ -4,7 +4,7 @@ import type { CasoQualquer, ModuloId } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apagarCaso, gravarCaso, hojeISO, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, nomeDoCaso, novoId, type Registro } from "./armazenamento";
 import { InstalarComoAplicativo } from "./instalar";
-import { recalculoDoCaso } from "./recalculo";
+import { avisosDoArquivo, recalculoDoCaso } from "./recalculo";
 import { NO_ARTEFATO } from "./rota";
 
 const EXEMPLOS: { modulo: ModuloId; rotulo: string; detalhe: string; criar: () => CasoQualquer }[] = [
@@ -54,9 +54,8 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
       const avisos = [...conversao, ...recalculoDoCaso(caso, versaoOrigem)];
       caso.id = novoId();
       await gravarCaso(caso);
-      setMensagens([`Arquivo aberto (esquema ${versaoOrigem}).`, ...avisos]);
-      recarregar();
-      if (avisos.length === 0) abrir(caso.id);
+      if (avisos.length) avisosDoArquivo.set(caso.id, avisos);
+      abrir(caso.id);
     } catch (erro) {
       setMensagens([erro instanceof ErroDeImportacao ? erro.message : "Não foi possível ler o arquivo."]);
     }

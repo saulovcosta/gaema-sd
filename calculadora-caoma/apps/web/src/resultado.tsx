@@ -8,7 +8,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { hojeISO, lerOrgao } from "./armazenamento";
-import { BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco } from "./comum-ui";
+import { BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, Documentos, ListaAvisos, ListaParcelas, QuadroSensibilidadeBloco, TEXTO_A_APURAR } from "./comum-ui";
 import { FiguraDaPerda } from "./figura";
 import { CampoTexto } from "./campos";
 import { LinhaNumero, ListaProblemas, NOME_PASSO, Razao } from "./numeros";
@@ -60,7 +60,7 @@ export function Resultado(props: PropsPasso): ReactNode {
         <summary>
           <h2 className="titulo-secao" id="titulo-autos">Memória de cálculo, para os autos</h2>
         </summary>
-        {resumo.length > 0 ? (
+        {!bloqueio && resumo.length > 0 ? (
           <section className="resumo" aria-labelledby="titulo-resumo">
             <h2 id="titulo-resumo">Em poucas palavras</h2>
             <dl>
@@ -76,7 +76,7 @@ export function Resultado(props: PropsPasso): ReactNode {
         ) : null}
         {cen ? <FiguraDaPerda caso={caso} calculo={calculo} /> : null}
 
-        {incompleto ? <p className="cenarios-explica parcial" data-aviso="incompleto">Cálculo incompleto: as formas de cumprir aparecem quando as pendências indicadas nesta tela forem resolvidas.</p> : null}
+        {incompleto ? <p className="cenarios-explica parcial" data-aviso="incompleto">{TEXTO_A_APURAR}</p> : null}
         {cen ? (
           <BlocoCenarios
             titulo="Três formas de cumprir a parcela do clima"
@@ -110,6 +110,8 @@ export function Resultado(props: PropsPasso): ReactNode {
         ) : null}
         {cen ? <p className="cenarios-explica fora">Os valores ainda não incluem o custo de monitorar nem a garantia, que são definidos no termo.</p> : null}
 
+        {bloqueio ? null : (
+          <>
         <section className="duas-moedas" aria-labelledby="titulo-moedas">
           <h2 id="titulo-moedas">Duas moedas: hectares de obrigação de fazer e reais de desembolso</h2>
           <div className="moedas">
@@ -194,6 +196,8 @@ export function Resultado(props: PropsPasso): ReactNode {
         </section>
 
         <ListaParcelas parcelas={extras.parcelas} />
+          </>
+        )}
 
         {cen ? (
           <>
@@ -237,6 +241,8 @@ export function Resultado(props: PropsPasso): ReactNode {
         <p className="aviso-confidencial" role="note">
           {AVISO_FICHA}
         </p>
+        {bloqueio ? <p className="cenarios-explica parcial" data-aviso="incompleto">{TEXTO_A_APURAR}</p> : (
+          <>
         <Razao titulo="Dano moral coletivo: referência de arbitramento (seção 5.9)">
           <LinhaNumero numero={pk.dmc.origem === "referencia" ? pk.dmc.valor : null} />
           {pk.dmc.origem !== "referencia" ? <p className="ajuda">{caso.danoMoral.valorArbitrado !== null ? `Valor arbitrado: ${reais(caso.danoMoral.valorArbitrado)}.` : d.origem === "afastado" ? "Afastado com decisão motivada." : "Referência não calculada: falta o Valor da Terra Nua ou as classes de área."}</p> : null}
@@ -327,6 +333,8 @@ export function Resultado(props: PropsPasso): ReactNode {
         ) : null}
         <ListaAvisos avisos={extras.problemas.filter((x) => avisoDeMargem(x.codigo))} titulo="Avisos da ficha" />
         <QuadroSensibilidadeBloco calcularQuadro={quadro} />
+          </>
+        )}
         <CampoTexto
           campo="pacote.alternativaEscolhida"
           rotulo="Alternativa escolhida e motivação"

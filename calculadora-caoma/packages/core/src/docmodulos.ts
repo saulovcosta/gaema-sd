@@ -5,6 +5,7 @@
  * A memória de cálculo sai junto com o resultado: cada número com fórmula, conta, entradas, fonte
  * e seção da nota; cada critério com a resposta e a evidência. A data entra como parâmetro.
  */
+import { reterValores } from "./retencao";
 import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { textoCampo } from "./reuniao";
 import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao, textoFonteOrcamento } from "./documentos";
@@ -441,7 +442,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
   b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 027/2026, seção 2.2"));
   b.push(h(3, "A.8. Execução"));
   b.push(p("Os marcos, o responsável pela verificação, o saldo, a garantia, a destinação e a quitação por parcela são fixados no termo. A quitação vem do termo, e o marco de verificação só mede o cumprimento."));
-  return fechar({ id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b }, meta);
+  return reterValores(fechar({ id: "memoria", titulo: c.imputacao.permitida ? "Memória de cálculo" : "Memória de cálculo preliminar (sem imputação)", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 027/2026", meta), blocos: b }, meta), bloqueioDasPecas(c.problemas), caso);
 }
 
 export function gerarQuesitos(modulo: "incendio" | "mineracao", caso: { identificacao: { procedimento: string; poligono: string; versaoCalculo: string } }, meta: MetaDocumento): Documento {
@@ -674,7 +675,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
   b.push(...blocosDeducoes(caso.deducoes, c.deducoes, c.parcelas, "NT 028/2026, seção 3.9"));
   b.push(h(3, "A.9. Execução"));
   b.push(p("As medidas urgentes, a recuperação aprovada e o monitoramento de resultado têm marcos próprios; um único marco não dá quitação de todos os atributos."));
-  return fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta);
+  return reterValores(fechar({ id: "memoria", titulo: "Memória de cálculo", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta), bloqueioDasPecas(c.problemas), caso);
 }
 
 /** Minuta de comunicação à ANM e ao MPF (texto da calculadora, a adaptar). */
@@ -692,5 +693,5 @@ export function gerarComunicacaoMineracao(caso: CasoMineracao, c: CalculoMinerac
     p("Segue anexa a memória de cálculo. A comunicação não suspende nem exclui a atuação do Ministério Público do Estado na reparação ambiental, e serve para evitar a dupla cobrança na esfera federal."),
     p("[Local e data]. [Assinatura]."),
   ];
-  return fechar({ id: "comunicacao", titulo: "Minuta de comunicação à ANM e ao MPF", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta);
+  return reterValores(fechar({ id: "comunicacao", titulo: "Minuta de comunicação à ANM e ao MPF", subtitulo: cabecalho(caso, meta), rodape: rodape("NT 028/2026", meta), blocos: b }, meta), bloqueioDasPecas(c.problemas), caso);
 }

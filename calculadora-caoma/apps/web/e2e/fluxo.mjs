@@ -421,8 +421,9 @@ try {
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
   await page.getByText(/convertido para o esquema 15/).waitFor();
-  conferir("aviso de migração do esquema 1 para o atual (14)", true);
-  await page.locator(".lista-casos .caso-abrir").first().click();
+  conferir("aviso de migração do esquema 1 para o atual (15), no topo do caso aberto", (await page.locator('[data-aviso="recalculo"]').count()) === 1 && /#.+\//.test(await page.evaluate(() => location.hash)));
+  await page.locator('[data-aviso="recalculo"]').getByRole("button", { name: "Entendi" }).click();
+  conferir("o aviso fecha com o botão", (await page.locator('[data-aviso="recalculo"]').count()) === 0);
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
   cen = await lerCenarios(page);
@@ -431,7 +432,7 @@ try {
   await page.getByRole("link", { name: "Meus casos" }).click();
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(saida, "invalido.json"));
   await page.getByText("O arquivo não é um JSON válido.").waitFor();
-  conferir("arquivo inválido é recusado com mensagem clara", true);
+  conferir("arquivo inválido é recusado na página inicial, com o motivo", (await page.locator(".modulo-abrir").count()) === 3);
 
   console.log("10. Modo de triagem (padrões da tabela)");
   await page.locator('.modulo-abrir[data-modulo="desmatamento"]').click();

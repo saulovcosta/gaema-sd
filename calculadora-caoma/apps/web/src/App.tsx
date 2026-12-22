@@ -19,7 +19,7 @@ import {
 } from "@caoma/core";
 import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
-import { recalculoDoCaso } from "./recalculo";
+import { avisosDoArquivo, recalculoDoCaso } from "./recalculo";
 import { tabelasDeHoje } from "./tabelas";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gravarCaso, lerCaso, prepararSalvamento, nomeDoCaso } from "./armazenamento";
@@ -386,7 +386,7 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): 
 
   useEffect(() => {
     let vivo = true;
-    setRecalculo([]);
+    setRecalculo(avisosDoArquivo.get(casoId) ?? []);
     setCaso(null);
     setNaoAchado(false);
     void lerCaso(casoId).then((r) => {
@@ -430,7 +430,11 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): 
           {recalculo.map((x) => (
             <p key={x}>{x}</p>
           ))}
-          <button type="button" className="botao secundario" onClick={() => setRecalculo([])}>
+          <button type="button" className="botao secundario" onClick={() => {
+              avisosDoArquivo.delete(casoId);
+              setRecalculo([]);
+            }}
+          >
             Entendi
           </button>
         </section>

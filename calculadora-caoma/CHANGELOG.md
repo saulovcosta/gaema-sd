@@ -2,6 +2,13 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.16 (2026-12-22)
+
+- O arquivo de caso abre direto no primeiro passo, com ou sem aviso. O aviso fica no topo do caso até a pessoa fechar.
+- Com cálculo incompleto, memória, ficha e comunicação trazem "a apurar" no lugar dos valores calculados, e os dados informados ficam. A tela da proposta segue a mesma regra.
+- Ajuda dos campos do parecer com o sentido das notas (NT 027 e NT 028, seção 6.3; NT 026, seção 6).
+- Nenhuma conta, tabela ou esquema mudou. Detalhes em [`docs/Nota_de_versao_1.5.16.md`](docs/Nota_de_versao_1.5.16.md).
+
 ## 1.5.15 (2026-12-22)
 
 - Proposta e memória do incêndio e da mineração: a forma de cumprir repetida traz o motivo do caso. A mineração deixa de citar "ganho adicional".

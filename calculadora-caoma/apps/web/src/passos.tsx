@@ -2,6 +2,7 @@
  * Os passos do módulo de desmatamento, na linguagem do Anexo V da NT 026/2026.
  * Esta tela só coleta entradas e mostra o que o núcleo devolve: nenhuma conta é feita aqui.
  */
+import { AJUDA_DESMATAMENTO } from "./ajudas";
 import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
 import { tituloComClima, aplicarRespostasEmBloco, areaDoEventoPelosRegimes, NOME_FONTE_EM_BLOCO, marcoCoberturaVazio, FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, nomeOficialMunicipio, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
@@ -1187,7 +1188,7 @@ export function GrupoDatas({ caso, mudar }: { caso: Caso; mudar: PropsPasso["mud
         <Marcar campo="pacote.isolamento.naoIsolada" rotulo="A área não foi isolada" valor={caso.pacote.isolamento.naoIsolada} onChange={(v) => mudar((c) => void (c.pacote.isolamento.naoIsolada = v))} />
         {!caso.pacote.isolamento.naoIsolada ? (
           <>
-            <CampoData campo="pacote.isolamento.data" rotulo="Data do isolamento comprovado" valor={caso.pacote.isolamento.data} onChange={(v) => mudar((c) => void (c.pacote.isolamento.data = v))} />
+            <CampoData campo="pacote.isolamento.data" rotulo="Data do isolamento comprovado" valor={caso.pacote.isolamento.data} onChange={(v) => mudar((c) => void (c.pacote.isolamento.data = v))} ajuda={AJUDA_DESMATAMENTO.isolamento} />
             <CampoTexto campo="pacote.isolamento.prova" rotulo="Prova do isolamento" valor={caso.pacote.isolamento.prova} onChange={(v) => mudar((c) => void (c.pacote.isolamento.prova = v))} exemplo="Fotografias georreferenciadas, vistoria ou imagem…" />
             <CampoResposta
               campo="pacote.isolamento.inicioRecuperacao"
@@ -1442,6 +1443,7 @@ function Rito({ caso, extras, mudar }: PropsPasso): ReactNode {
       <Grupo titulo={extras.pacote.faixa === 1 ? "Pacote da faixa 1" : "Pacote (faixa 2, se o termo pré-precificar a trajetória)"} ajuda="Na faixa 1 o cálculo é um pacote fechado: fator do Quadro A5, compensação mínima implantada desde logo e saldo garantido até a recuperação pactuada (NT 026/2026, seções 5.1 e 8.2).">
         {extras.pacote.faixa === 2 ? <Marcar campo="pacote.prePrecificar" rotulo="Pré-precificar a trajetória (faixa 2)" valor={caso.pacote.prePrecificar} onChange={(v) => mudar((c) => void (c.pacote.prePrecificar = v))} /> : null}
         <Escolha campo="pacote.recuperacaoPactuada"
+          ajuda={AJUDA_DESMATAMENTO.pactuada}
           rotulo="Recuperação pactuada"
           valor={String(caso.pacote.recuperacaoPactuada) as "10" | "15" | "25"}
           onChange={(v) => mudar((c) => void (c.pacote.recuperacaoPactuada = Number(v) as 10 | 15 | 25))}
