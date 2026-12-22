@@ -14,8 +14,13 @@ export function Palavras({ aberto, fechar }: { aberto: boolean; fechar: () => vo
 
   return (
     <dialog ref={caixa} className="palavras" aria-labelledby="titulo-palavras" onClose={fechar} onClick={(e) => (e.target === caixa.current ? fechar() : undefined)}>
-      <div className="palavras-corpo">
+      <div className="palavras-topo">
         <h2 id="titulo-palavras">Palavras usadas</h2>
+        <button type="button" className="botao" onClick={fechar}>
+          Fechar
+        </button>
+      </div>
+      <div className="palavras-corpo">
         <h3>NT 026/2026, Anexo V</h3>
         <dl>
           {VOCABULARIO_DA_NOTA.map((v) => (
@@ -50,9 +55,6 @@ export function Palavras({ aberto, fechar }: { aberto: boolean; fechar: () => vo
             </div>
           ))}
         </dl>
-        <button type="button" className="botao" onClick={fechar}>
-          Fechar
-        </button>
       </div>
     </dialog>
   );

@@ -83,6 +83,8 @@ async function varrer(nome, caso) {
     onde = `${nome}/${passo}`;
     await abrir();
     const h = await page.evaluate((x) => ((location.hash = x), x), `${casoHash}/${passo}`);
+    // As telas carregam sob demanda: espera o título, e não um tempo fixo.
+    await page.waitForSelector("main h1").catch(() => {});
     await page.waitForTimeout(200);
     const abertos = () => page.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true)));
     await abertos();

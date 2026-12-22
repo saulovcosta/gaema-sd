@@ -88,8 +88,18 @@ export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChang
             </label>
           ))}
         </div>
-        <details className="fonte-propria" open={propria || undefined}>
-          <summary>{p.valor.evidencia && p.valor.evidencia === comum ? "Fonte comum da etapa (trocar por fonte própria)" : "+ fonte própria deste item"}</summary>
+        <details className="fonte-propria">
+          <summary>
+            {propria ? (
+              <span className="fonte-resumo">
+                Fonte: <span className="fonte-texto">{p.valor.evidencia}</span>
+              </span>
+            ) : p.valor.evidencia && p.valor.evidencia === comum ? (
+              "Fonte comum da etapa (trocar por fonte própria)"
+            ) : (
+              "Informar fonte própria"
+            )}
+          </summary>
           <label className="evidencia">
             <span>Evidência</span>
             <input type="text" value={p.valor.evidencia} placeholder="Imagem, vistoria, documento, parecer" onChange={(e) => p.onChange({ ...p.valor, evidencia: e.target.value })} />
@@ -419,6 +429,44 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
     <section className="documentos" aria-labelledby={idTitulo}>
       <h2 id={idTitulo}>{p.titulo ?? "Documentos do caso"}</h2>
       <p className="ajuda">A memória de cálculo sai com o resultado: cada número com a fórmula, a conta, as entradas e a fonte, e cada critério com a resposta e a evidência.</p>
+      <div className="acoes acoes-documentos">
+        {p.itens.map((i) => (
+          <div className="linha-documento" key={i.id}>
+            <span className="nome-documento">{i.rotulo}</span>
+            <div className="grupo-baixar" role="group" aria-label={`Baixar ${i.rotulo.toLowerCase()}`}>
+            {(i.formatos ?? ["pdf", "docx"]).map((f) => (
+              <button key={f} type="button" className={i.id === p.itens[0]?.id ? "botao" : "botao secundario"} disabled={!!i.bloqueio} aria-describedby={i.bloqueio ? `${pre}pecas-bloqueadas` : undefined} onClick={() => void baixar(f, i)}>
+                <span className="so-leitor">{i.rotulo} em </span>
+                {f === "pdf" ? "PDF" : "Word"}
+              </button>
+            ))}
+            </div>
+          </div>
+        ))}
+        <div className="linha-documento">
+          <span className="nome-documento">
+            Dados do caso
+            <span className="detalhe-documento">Para continuar depois ou em outro aparelho.</span>
+          </span>
+          <button type="button" className="botao secundario" onClick={() => void baixarCaso()}>
+            Salvar o caso em arquivo
+          </button>
+        </div>
+      </div>
+      {bloqueio ? <PecaBloqueada id={`${pre}pecas-bloqueadas`} bloqueio={bloqueio} casoId={p.casoId} nomes={p.nomes} pecas={bloqueados.map((i) => i.rotulo).join(" e ")} /> : null}
+      <p className="estado" role="status" aria-live="polite">
+        {estado}
+      </p>
+      {texto !== null ? (
+        <div className="texto-caso">
+          <label htmlFor="texto-do-caso">Texto do caso (JSON)</label>
+          <textarea id="texto-do-caso" readOnly rows={8} value={texto} onFocus={(e) => e.target.select()} />
+          <button type="button" className="botao secundario" onClick={() => void copiar()}>
+            Copiar o texto do caso
+          </button>
+        </div>
+      ) : null}
+      <h3 className="ver-na-tela">Ver na tela</h3>
       <div className="abas" role="tablist" aria-label="Documento a visualizar">
         {p.itens.map((i) => (
           <button
@@ -442,33 +490,6 @@ export function Documentos(p: { itens: ItemDocumento[]; nomeArquivo: (sufixo: st
           </button>
         ))}
       </div>
-      <div className="acoes acoes-documentos">
-        {p.itens.map((i) => (
-          <div className="grupo-baixar" key={i.id} role="group" aria-label={`Baixar ${i.rotulo.toLowerCase()}`}>
-            {(i.formatos ?? ["pdf", "docx"]).map((f) => (
-              <button key={f} type="button" className={i.id === p.itens[0]?.id ? "botao" : "botao secundario"} disabled={!!i.bloqueio} aria-describedby={i.bloqueio ? `${pre}pecas-bloqueadas` : undefined} onClick={() => void baixar(f, i)}>
-                {i.rotulo} em {f === "pdf" ? "PDF" : "Word"}
-              </button>
-            ))}
-          </div>
-        ))}
-        <button type="button" className="botao secundario" onClick={() => void baixarCaso()}>
-          Salvar o caso em arquivo
-        </button>
-      </div>
-      {bloqueio ? <PecaBloqueada id={`${pre}pecas-bloqueadas`} bloqueio={bloqueio} casoId={p.casoId} nomes={p.nomes} pecas={bloqueados.map((i) => i.rotulo).join(" e ")} /> : null}
-      <p className="estado" role="status" aria-live="polite">
-        {estado}
-      </p>
-      {texto !== null ? (
-        <div className="texto-caso">
-          <label htmlFor="texto-do-caso">Texto do caso (JSON)</label>
-          <textarea id="texto-do-caso" readOnly rows={8} value={texto} onFocus={(e) => e.target.select()} />
-          <button type="button" className="botao secundario" onClick={() => void copiar()}>
-            Copiar o texto do caso
-          </button>
-        </div>
-      ) : null}
       <div className="papel" role="tabpanel" id={`${pre}painel-documento`} aria-labelledby={`${pre}aba-${atual.id}`} tabIndex={0}>
         <h3 className="doc-titulo">{doc.titulo}</h3>
         <p className="doc-subtitulo">{doc.subtitulo}</p>

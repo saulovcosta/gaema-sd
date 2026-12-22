@@ -110,7 +110,7 @@ export function SeisDados(props: PropsPasso): ReactNode {
   }
   return (
     <>
-      <p className="ajuda">Confira cada dado. Os valores das tabelas da nota já estão preenchidos, com a fonte. Use "alterar" só se houver prova diferente.</p>
+      <p className="ajuda">Confira cada dado. Os valores das tabelas da nota já estão preenchidos, com a fonte. Use “alterar” só se houver prova diferente.</p>
       <GrupoDatas caso={caso} mudar={mudar} />
       <Grupo titulo="Vegetação, uso atual e município">
         <GrupoFitofisionomia caso={caso} mudar={mudar} />

@@ -122,7 +122,7 @@ export function Resultado(props: PropsPasso): ReactNode {
                 </div>
                 <div className="par">
                   <dt>
-                    {ROTULO_RESTAURACAO} <span className="dica" title={AJUDA_RESTAURACAO}>?</span>
+                    {ROTULO_RESTAURACAO}
                   </dt>
                   <dd>{hf.restauracao === null ? "não calculado" : caso.compensacao.forma === "dinheiro" ? "convertida em dinheiro" : hectares(hf.restauracao)}</dd>
                 </div>

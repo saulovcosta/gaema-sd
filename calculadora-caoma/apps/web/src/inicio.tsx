@@ -108,24 +108,6 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
         </div>
       </section>
 
-      <section aria-labelledby="titulo-orgao" className="orgao">
-        <h2 id="titulo-orgao">Órgão de execução e endereço</h2>
-        <label className="campo">
-          <span className="rotulo">Vai ao cabeçalho e ao rodapé da memória e da ficha. Uma linha por item, de preferência até três linhas: nome do órgão, endereço e contato.</span>
-          <textarea
-            data-campo="orgao"
-            rows={3}
-            value={orgao}
-            placeholder={"Promotoria de Justiça de exemplo\nRua de exemplo, 100, Centro, Cidade/UF"}
-            onChange={(e) => {
-              setOrgao(e.target.value);
-              gravarOrgao(e.target.value);
-            }}
-          />
-        </label>
-        <p className="ajuda">Sem preenchimento, o rodapé leva só o nome da calculadora e a versão. Fica guardado neste aparelho.</p>
-      </section>
-
       <section aria-labelledby="titulo-casos">
         <h2 id="titulo-casos">Casos neste aparelho</h2>
         <p className="ajuda">
@@ -195,6 +177,25 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
           ))}
         </ul>
       </section>
+      <section aria-labelledby="titulo-orgao" className="orgao">
+        <h2 id="titulo-orgao">Órgão de execução e endereço</h2>
+        <label className="campo">
+          <span className="rotulo">Nome do órgão, endereço e contato</span>
+          <textarea
+            data-campo="orgao"
+            aria-describedby="ajuda-orgao"
+            rows={3}
+            value={orgao}
+            placeholder={"Promotoria de Justiça de exemplo\nRua de exemplo, 100, Centro, Cidade/UF"}
+            onChange={(e) => {
+              setOrgao(e.target.value);
+              gravarOrgao(e.target.value);
+            }}
+          />
+        </label>
+        <p className="ajuda" id="ajuda-orgao">Vai ao cabeçalho e ao rodapé da memória e da ficha. Uma linha por item, de preferência até três linhas. Sem preenchimento, o rodapé leva só o nome da calculadora e a versão. Fica guardado neste aparelho.</p>
+      </section>
+
       <InstalarComoAplicativo />
     </div>
   );

@@ -600,3 +600,10 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Esquemas: desmatamento 11, incêndio 9, mineração 8. Memória do 9.1 com 13 páginas; limite do teste J7 ajustado para 13, registrado como pergunta ao CAOMA.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
 - Complemento de 13/12/2026 (decisões do coordenador): regra de juros marcada como regra da calculadora, com fonte no AgInt no AREsp 2.059.743 (STJ, Quarta Turma, julgado em 11/02/2025; conferido só pelo Jusratio, SCON inacessível; o 2.995.256 foi retirado); itálico de "propter rem" no Quadro A13; custos de combate pagos em dinheiro entram na base de atualização (Súmulas 43 e 54 do STJ); hectares de cada trecho ao lado da fração por técnica; recuperação em dinheiro bloqueada por erro em todas as faixas (campo `recuperacao.emDinheiro`); "leitura do CAOMA" marcada no Sobre (pisos de 20 e 100 ha, d = 1 fora da cava, juros, recuperação em espécie). Nomes internos com "trava" mantidos. Não publicada.
+
+## DEC-062 — Calculadora CAOMA, versão 1.5.13: usabilidade e percurso (22/12/2026)
+
+- Proveniência: pedido do coordenador de 22/12/2026 (melhorias de design em cada página, com crítica de design e revisão de acessibilidade).
+- Só apresentação: conta, tabelas, esquemas e documentos ficam como na 1.5.12.
+- Da orientação visual para sites, só entrou o que serve a ferramenta de trabalho: consistência, alinhamento e movimento contido. Fotos, animações de entrada e texto promocional ficaram fora.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

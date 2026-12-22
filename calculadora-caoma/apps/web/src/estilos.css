@@ -3253,3 +3253,526 @@ summary {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ------------------------------------------------------------------
+ * 1.5.13: usabilidade e percurso, página por página
+ * ------------------------------------------------------------------ */
+
+/* Texto justificado de duas linhas: sem o equilíbrio de linhas, que abria vãos entre as palavras. */
+@media (min-width: 37.5rem) {
+  .ajuda,
+  .opcao-detalhe,
+  .explicacao,
+  :where(.conteudo, .rodape, .palavras) :where(p, li, dd) {
+    text-wrap: wrap;
+  }
+}
+
+/* Botão desabilitado: legível, sem parecer clicável. */
+.botao:disabled {
+  opacity: 1;
+  background: #e2e7e4;
+  border-color: #aab4af;
+  color: #4a5450;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .botao:disabled:hover {
+    background: #e2e7e4;
+    border-color: #aab4af;
+  }
+}
+
+/* Um só sinal de abrir e fechar, com alvo de 44 px, em todos os blocos recolhidos. */
+.conteudo summary,
+.palavras summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  color: var(--mata);
+  font-weight: 600;
+}
+
+.conteudo summary::-webkit-details-marker,
+.palavras summary::-webkit-details-marker {
+  display: none;
+}
+
+.conteudo summary::before,
+.palavras summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease-out;
+}
+
+.conteudo details[open] > summary::before,
+.palavras details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conteudo summary::before,
+  .palavras summary::before {
+    transition: none;
+  }
+}
+
+/* Barra lateral */
+.trilho-fixo .padroes {
+  width: calc(100% - 1.2rem);
+  margin: 0.4rem 0.6rem 0;
+  font-size: 0.92rem;
+  font-stretch: 100%;
+  border-width: 1.5px;
+}
+
+.padroes-feitos {
+  margin: 0.4rem 1rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--mata);
+}
+
+.padroes-feitos:empty {
+  margin: 0 0 0.4rem;
+}
+
+.trilho-legenda {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.trilho-legenda > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.trilho-legenda .marca,
+.trilho-legenda .marca:first-child {
+  margin: 0;
+}
+
+/* Páginas do caso: largura maior no computador e respostas curtas lado a lado. */
+@media (min-width: 60rem) {
+  .caso > .conteudo {
+    max-width: 60rem;
+  }
+
+  .ajuda,
+  .explicacao {
+    max-width: 46rem;
+  }
+
+  .grupo {
+    padding: 1.4rem 1.5rem 0.7rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .opcoes {
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+}
+
+.linha-campos.alinhados {
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 0 1.25rem;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .linha-campos.alinhados > .campo {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-content: start;
+  }
+
+  .linha-campos.alinhados .rotulo-linha {
+    align-self: end;
+  }
+}
+
+.caso > .conteudo > .parametro {
+  background: var(--papel);
+}
+
+/* Enquadrar: a faixa acompanha a rolagem, para o efeito de cada resposta ficar à vista. */
+@media (min-width: 60rem) and (min-height: 40rem) {
+  html:has(.faixa-topo) {
+    scroll-padding-top: 7rem;
+  }
+
+  .faixa-topo {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    max-height: 6.5rem;
+    overflow: auto;
+    box-shadow: 0 0 0 0.5rem var(--nevoa);
+  }
+}
+
+.nota-lateral.faixa-topo.ok {
+  background: #e1eee4;
+}
+
+.fonte-comum {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 1.1rem 1rem 0.3rem;
+  margin-bottom: 1.25rem;
+}
+
+.fonte-comum > h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.3rem;
+}
+
+@media (min-width: 60rem) {
+  .fonte-comum {
+    padding: 1.4rem 1.5rem 0.5rem;
+  }
+}
+
+/* Cada circunstância: pergunta, respostas e fonte em uma linha; a fonte só abre a pedido. */
+.resposta > legend {
+  float: left;
+  width: 100%;
+}
+
+.resposta > legend + * {
+  clear: both;
+}
+
+.resposta-linha {
+  align-items: start;
+}
+
+.opcoes-linha {
+  gap: 0.4rem;
+}
+
+.opcao-curta,
+.opcao {
+  border-color: #8a958f;
+}
+
+.conteudo .fonte-propria > summary {
+  font-size: 0.92rem;
+  color: var(--cerrado);
+  min-width: 0;
+}
+
+.fonte-resumo {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.fonte-texto {
+  font-weight: 400;
+  color: var(--texto-2);
+}
+
+.evidencia input {
+  min-height: 2.75rem;
+  border-color: #6c7772;
+  font-weight: 400;
+}
+
+/* Início: casos guardados logo depois do começo; exemplos em duas colunas. */
+.abertura h1 {
+  font-size: clamp(1.9rem, 7vw, 2.75rem);
+  max-width: none;
+}
+
+.lista-casos li {
+  background: var(--papel);
+  padding: 0.25rem 0.75rem;
+}
+
+.orgao .rotulo {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.orgao textarea {
+  font-weight: 400;
+}
+
+@media (min-width: 48rem) {
+  .lista-exemplos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+}
+
+/* Proposta: os blocos da esquerda seguem um ao outro, sem vão. */
+.reuniao-grade {
+  grid-template-rows: auto auto 1fr;
+  gap: 1.1rem 1.75rem;
+}
+
+.reuniao-bloco.destaque {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+
+.reuniao-bloco dl {
+  margin: 0 0 0.8rem;
+}
+
+.reuniao-bloco dt {
+  font-size: 0.92rem;
+  color: var(--texto-2);
+}
+
+.reuniao-bloco dd {
+  margin: 0 0 0.6rem;
+  font-weight: 700;
+}
+
+.reuniao-bloco li + li {
+  margin-top: 0.4rem;
+}
+
+/* Coluna estreita: à esquerda, como já ocorre no celular. */
+.reuniao-bloco :is(p, li, dd) {
+  text-align: left;
+}
+
+@media (max-width: 720px) {
+  .reuniao-grade {
+    grid-template-rows: none;
+  }
+
+  .reuniao-bloco.destaque {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}
+
+/* Memória e ficha recolhidas: mesma moldura do resto da página. */
+#memoria-na-tela,
+#ficha-interna {
+  margin: 0 0 1rem;
+  padding: 0.35rem 1.25rem;
+}
+
+#memoria-na-tela {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+}
+
+#memoria-na-tela[open] {
+  padding-bottom: 1rem;
+}
+
+#ficha-interna {
+  border-width: 1.5px;
+}
+
+#memoria-na-tela > summary,
+#ficha-interna > summary,
+#memoria-na-tela > summary .titulo-secao,
+#ficha-interna > summary .titulo-secao {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-stretch: 108%;
+}
+
+/* Documentos: uma linha por documento, com o nome e os formatos. */
+.documentos .acoes-documentos {
+  display: grid;
+  gap: 0;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  margin: 0.75rem 0 0.5rem;
+}
+
+.linha-documento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 1.25rem;
+}
+
+.linha-documento + .linha-documento {
+  border-top: 1px solid var(--linha);
+}
+
+.nome-documento {
+  flex: 1 1 14rem;
+  font-weight: 600;
+}
+
+.detalhe-documento {
+  display: block;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--texto-2);
+}
+
+.grupo-baixar .botao {
+  min-width: 5.5rem;
+}
+
+.ver-na-tela {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.6rem;
+}
+
+/* Aviso de cálculo incompleto sobre fundo claro: o âmbar não tinha contraste. No quadro escuro, segue âmbar. */
+.cenarios-explica.parcial[data-aviso] {
+  color: var(--falta);
+}
+
+/* Palavras usadas e Sobre: título e "Fechar" sempre à vista. */
+.palavras-topo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--papel);
+  border-bottom: 1px solid var(--linha);
+}
+
+.palavras .palavras-topo h2 {
+  margin: 0;
+}
+
+/* Celular: topo em uma linha dentro do caso. */
+@media (max-width: 39.99rem) {
+  #raiz:has(.caso) .topo-info:not(.sem-rede) {
+    display: none;
+  }
+
+  #raiz:has(.caso) .topo {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  #raiz:has(.caso) .topo:has(.sem-rede) {
+    flex-wrap: wrap;
+  }
+
+  #raiz:has(.caso) .marca-app {
+    flex: 1 1 0;
+  }
+
+  #raiz:has(.caso) .marca-app img {
+    display: none;
+  }
+
+  #raiz:has(.caso) .marca-nome {
+    font-size: 0.95rem;
+    font-stretch: 100%;
+  }
+
+  #raiz:has(.caso) .menu-topo-itens {
+    left: auto;
+    right: 0;
+  }
+
+  .topo-link,
+  .menu-topo > summary {
+    min-height: 44px;
+    flex: none;
+  }
+
+  .linha-documento {
+    padding: 0.55rem 0.9rem;
+  }
+
+  .palavras-topo {
+    padding: 0.6rem 1rem;
+  }
+}
+
+.linha-campos.alinhados.dois {
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+}
+
+.linha-campos .ajuda,
+.opcao-detalhe {
+  text-align: left;
+}
+
+@media (min-width: 48rem) {
+  .opcoes:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Grupo dentro de grupo: só um traço de separação, sem outra moldura. */
+.grupo .grupo {
+  border: 0;
+  border-top: 1px solid var(--linha);
+  border-radius: 0;
+  padding: 1rem 0 0;
+  margin-bottom: 0;
+}
+
+.palavras summary .ajuda {
+  margin: 0;
+}
+
+@media (max-width: 39.99rem) {
+  .trilho-fixo .padroes {
+    width: calc(100% - 2rem);
+    margin-inline: 1rem;
+  }
+
+  /* As três respostas cabem em uma linha a partir de 360 px. */
+  .resposta .opcoes-linha {
+    gap: 0.3rem;
+  }
+
+  .resposta .opcao-curta {
+    padding-inline: 0.45rem 0.5rem;
+    gap: 0.35rem;
+    font-size: 0.97rem;
+  }
+
+  .navegacao > * {
+    flex: 1 1 auto;
+  }
+
+  .navegacao .botao {
+    white-space: nowrap;
+  }
+}
+
+/* Campo de data: o contorno de foco também aparece quando o foco está no botão do calendário. */
+input:is([type="date"], [type="month"]):focus-within {
+  outline: 3px solid var(--sol);
+  outline-offset: 2px;
+}
+
+.conteudo .ir-ao-passo {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.parametro .ajuda {
+  text-align: left;
+}

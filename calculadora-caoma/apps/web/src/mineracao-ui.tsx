@@ -750,19 +750,23 @@ function Dados(p: PropsMineracao): ReactNode {
     <FonteComum casoId={casoId} etapa="dados">
       <p className="ajuda">{ENTRADAS_NT028.replace(/\.$/, "")} (NT 028/2026, seção 1). A nota não traz tabela para esses dados: cada um vem do parecer.</p>
       <Grupo titulo="Datas" ajuda={AJUDA_DADOS_MINERACAO}>
+        <div className="linha-campos alinhados">
         <CampoData campo="datas.inicioLavra" rotulo="Início da lavra" valor={caso.datas.inicioLavra} onChange={(v) => mudar((c) => void (c.datas.inicioLavra = v))} />
         <CampoData campo="datas.acordo" rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} ajuda="Data provável do acordo. Ajuste se for outra." />
         <CampoData campo="reconformacao.dataConclusao" rotulo="Data prevista de conclusão da reconformação do terreno" valor={caso.reconformacao.dataConclusao ?? null} onChange={(v) => mudar((c) => void (c.reconformacao.dataConclusao = v))} ajuda="Se a reconformação ocorre logo após o acordo, use a data do acordo. A calculadora conta D, em anos, do acordo até esta data." />
+        </div>
         <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteInicio} onChange={(v) => mudar((c) => void ((c.datas.fonteInicio = v), (c.datas.fonteAcordo = v), (c.reconformacao.fonte = v)))} />
       </Grupo>
       {caso.componentes.map((k, i) => (
         <Grupo key={k.id} titulo={k.nome.trim() || NOME_COMPONENTE[k.tipo]} ajuda={AJUDA_DADOS_MINERACAO}>
+        <div className="linha-campos alinhados">
           <Selecao campo="componentes.tipo" rotulo="Tipo" valor={k.tipo} opcoes={TIPOS} onChange={(v) => mudarC(i, (x) => void (x.tipo = v as TipoComponente))} />
           <CampoNumero campo="componentes.areaHa" rotulo="Área do componente" unidade="ha" valor={k.areaHa} onChange={(v) => mudarC(i, (x) => void (x.areaHa = v))} />
           <CampoNumero campo="componentes.vegetacaoSuprimidaHa" rotulo="Vegetação que havia: área suprimida" unidade="ha" valor={k.vegetacaoSuprimidaHa} onChange={(v) => mudarC(i, (x) => void (x.vegetacaoSuprimidaHa = v))} ajuda="Zero se não havia vegetação." />
+        </div>
           {caso.linhas.map((l, j) =>
             l.componenteId === k.id ? (
-              <div className="parametro-grade" key={l.id}>
+              <div className="linha-campos alinhados" key={l.id}>
                 <CampoNumero campo="linhas.T" rotulo="Tempo de recuperação depois da reconformação (T)" unidade="anos" valor={l.T} onChange={(v) => mudarL(j, (x) => void (x.T = v))} />
                 <CampoNumero campo="linhas.d" rotulo="Quanto dos serviços se perdeu (d)" percentual valor={l.d} onChange={(v) => mudarL(j, (x) => void (x.d = v))} ajuda="Usado na conta (NT 028/2026, seções 3.3 e 3.4)." />
                 <CampoNumero campo="linhas.r" rotulo="Quanto não voltará (r)" percentual valor={l.r} onChange={(v) => mudarL(j, (x) => void (x.r = v))} ajuda="Usado na conta (NT 028/2026, seções 3.3 e 3.4)." />
@@ -803,7 +807,7 @@ function Dados(p: PropsMineracao): ReactNode {
           </>
         ) : caso.proveito.estado === "comprovado" ? <details className="recolhivel" open><summary>Proveito</summary><Proveito {...p} /></details> : null}
       </Grupo>
-      <p className="ajuda">Pagamentos à União, dano hídrico e dano moral coletivo ficam em "Ver o cálculo e ajustar". O dano moral coletivo é arbitrado pelo órgão de execução, com motivação. O que faltar aparece como pendência na proposta.</p>
+      <p className="ajuda">Pagamentos à União, dano hídrico e dano moral coletivo ficam em “Ver o cálculo e ajustar”. O dano moral coletivo é arbitrado pelo órgão de execução, com motivação. O que faltar aparece como pendência na proposta.</p>
     </FonteComum>
       <ListaPendenciasEtapa avisos={calc.problemas.filter((x) => x.nivel === "erro" && ["lavra", "volumes", "perda", "clima", "recuperar", "proveito"].includes(x.passo))} modulo="mineracao" etapa="dados" casoId={casoId} aberta />
     </EtapaContexto.Provider>

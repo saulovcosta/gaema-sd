@@ -219,6 +219,8 @@ function ListaPassos({ passos, avisos, casoId, atual, situacao: sit, className }
 function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo }: { config: Config<C, R>; inicial: C; casoId: string; passo: string | null }): ReactNode {
   const [caso, setCaso] = useState<C>(() => config.preparar(inicial));
   const [gravado, setGravado] = useState("");
+  // 1.5.13: a resposta do botão "Usar padrões das notas" aparece junto dele, e não no fim da página.
+  const [padroesFeitos, setPadroesFeitos] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const todos = config.passos;
   const calcInicial = useMemo(() => config.calcular(caso), [caso, config]);
@@ -297,11 +299,14 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
             className="botao secundario padroes"
             onClick={() => {
               setCaso((anterior) => config.preparar(config.padroes(JSON.parse(JSON.stringify(anterior)) as C)));
-              setGravado("Padrões das notas aplicados onde o campo estava vazio. Valores digitados foram mantidos.");
+              setPadroesFeitos(true);
             }}
           >
             Usar padrões das notas
           </button>
+          <p className="padroes-feitos" role="status" aria-live="polite">
+            {padroesFeitos ? "Padrões aplicados aos campos vazios. Valores digitados foram mantidos." : ""}
+          </p>
           <div className="trilho-celular">
             <p className="trilho-progresso">
               <strong>{definicao.depois ? "Depois do acordo" : `Passo ${principais.indexOf(definicao) + 1} de ${principais.length}`}</strong>: {definicao.curto}
@@ -313,17 +318,17 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
               <summary>Ver todos os passos</summary>
               {menu("")}
               <p className="trilho-legenda">
-                <span className="marca ok" aria-hidden="true" /> nenhum campo obrigatório em aberto
-                <span className="marca atencao" aria-hidden="true" /> com aviso
-                <span className="marca falta" aria-hidden="true" /> falta preencher
+                <span><span className="marca ok" aria-hidden="true" /> nenhum campo obrigatório em aberto</span>
+            <span><span className="marca atencao" aria-hidden="true" /> com aviso</span>
+            <span><span className="marca falta" aria-hidden="true" /> falta preencher</span>
               </p>
             </details>
           </div>
           <div className="trilho-largo">{menu("largo")}</div>
           <p className="trilho-legenda trilho-largo">
-            <span className="marca ok" aria-hidden="true" /> nenhum campo obrigatório em aberto
-            <span className="marca atencao" aria-hidden="true" /> com aviso
-            <span className="marca falta" aria-hidden="true" /> falta preencher
+            <span><span className="marca ok" aria-hidden="true" /> nenhum campo obrigatório em aberto</span>
+            <span><span className="marca atencao" aria-hidden="true" /> com aviso</span>
+            <span><span className="marca falta" aria-hidden="true" /> falta preencher</span>
           </p>
         </div>
       </nav>
@@ -343,7 +348,7 @@ function TelaModulo<C extends CasoQualquer, R>({ config, inicial, casoId, passo 
           ) : (
             <span />
           )}
-          {definicao.id === "resultado" ? (
+          {definicao.id === "resultado" || definicao.id === "proposta" ? (
             <a className="botao" href="#titulo-documentos" onClick={(e) => {
               e.preventDefault();
               const alvo = document.getElementById("titulo-documentos");
@@ -481,16 +486,16 @@ export function App(): ReactNode {
             <span className="marca-sub">de Dano Ambiental</span>
           </span>
         </Ligacao>
-        <p className="topo-info">
+        <p className={semRede && !NO_ARTEFATO ? "topo-info sem-rede" : "topo-info"}>
           {semRede && !NO_ARTEFATO ? "Sem internet: tudo continua funcionando. " : ""}
           NT 026, 027 e 028/2026. {NO_ARTEFATO ? "Nada é enviado a servidor." : "Dados só neste aparelho."}
         </p>
         <nav className="topo-historico" aria-label="Histórico de telas">
-          <button type="button" className="topo-link" onClick={voltar} disabled={!podeVoltar()} title={podeVoltar() ? "Volta à tela anterior" : "Não há tela anterior nesta visita"}>
-            Voltar
+          <button type="button" className="topo-link" onClick={voltar} disabled={!podeVoltar()} title={podeVoltar() ? undefined : "Não há tela anterior nesta visita"}>
+            Tela anterior
           </button>
-          <button type="button" className="topo-link" onClick={avancar} disabled={!podeAvancar()} title={podeAvancar() ? "Vai à tela seguinte do histórico" : "Não há tela seguinte no histórico"}>
-            Avançar
+          <button type="button" className="topo-link" onClick={avancar} disabled={!podeAvancar()} title={podeAvancar() ? undefined : "Não há tela seguinte no histórico"}>
+            Tela seguinte
           </button>
         </nav>
         <button type="button" className="topo-link discreto topo-largo" onClick={() => setPalavras(true)}>

@@ -694,8 +694,10 @@ function Dados(p: PropsIncendio): ReactNode {
     <FonteComum casoId={casoId} etapa="dados">
       <p className="ajuda">{ENTRADAS_NT027} As entradas não dispensam o diagnóstico, a prova e a conferência do enquadramento (NT 027/2026, seção 1). A nota não traz tabela para esses dados: cada um vem do parecer.</p>
       <Grupo titulo="Datas">
+        <div className="linha-campos alinhados">
         <CampoData campo="datas.fogo" rotulo="Data do fogo" valor={caso.datas.fogo} onChange={(v) => mudar((c) => void (c.datas.fogo = v))} ajuda={AJUDA_DADOS_INCENDIO} />
         <CampoData campo="datas.acordo" rotulo="Data do acordo ou do ajuizamento" valor={caso.datas.acordo} onChange={(v) => mudar((c) => void (c.datas.acordo = v))} ajuda="Data provável do acordo. Ajuste se for outra." />
+        </div>
         <FonteProva rotulo="Fonte e prova das datas" valor={caso.datas.fonteFogo} onChange={(v) => mudar((c) => void ((c.datas.fonteFogo = v), (c.datas.fonteAcordo = v)))} />
       </Grupo>
       {caso.estratos.map((e, i) => (
@@ -711,10 +713,12 @@ function Dados(p: PropsIncendio): ReactNode {
             ]}
             ajuda="Define os fatores da emissão (NT 027/2026, seção 3.5). O nome Cerrado não basta."
           />
+        <div className="linha-campos alinhados dois">
           <CampoNumero campo="estratos.d" rotulo="Fração dos serviços perdida logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudar((c) => void (c.estratos[i]!.d = v))} />
           <CampoNumero campo="estratos.T" rotulo="Tempo de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudar((c) => void (c.estratos[i]!.T = v))} />
           <CampoNumero campo="estratos.esperaAnos" rotulo="Tempo até o início efetivo da recuperação (tₑ)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudar((c) => void (c.estratos[i]!.esperaAnos = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico assim indicar." />
           <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico confirmar o retorno do atributo à referência." />
+        </div>
           <CampoParametro campo="estratos.material" rotulo="Massa de material combustível (M)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />
           <CampoTexto campo="estratos.fonte" rotulo="Fonte (parecer)" valor={e.fonte} onChange={(v) => mudar((c) => void (c.estratos[i]!.fonte = v))} />
         </Grupo>
@@ -753,7 +757,7 @@ function Dados(p: PropsIncendio): ReactNode {
       <Grupo titulo="Município">
         <CampoMunicipio valor={caso.municipio} onChange={(v) => mudar((c) => void (c.municipio = v))} ajuda="Só identifica o caso." />
       </Grupo>
-      <p className="ajuda">O dano moral coletivo é arbitrado pelo órgão de execução, com motivação, em "Ver o cálculo e ajustar". O que faltar aparece como pendência na proposta.</p>
+      <p className="ajuda">O dano moral coletivo é arbitrado pelo órgão de execução, com motivação, em “Ver o cálculo e ajustar”. O que faltar aparece como pendência na proposta.</p>
     </FonteComum>
       <ListaPendenciasEtapa avisos={calc.problemas.filter((x) => ["evento", "estratos", "clima", "recuperar", "combate"].includes(x.passo) && x.nivel === "erro")} modulo="incendio" etapa="dados" casoId={casoId} aberta />
     </EtapaContexto.Provider>

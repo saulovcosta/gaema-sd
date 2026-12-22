@@ -93,17 +93,17 @@ try {
       conferir("fora do Claude: o arquivo do caso é o caso de incêndio", readFileSync(caminho, "utf8").includes('"modulo": "incendio"'));
     }
     // Voltar e Avançar
-    await page.getByRole("button", { name: "Voltar" }).click();
+    await page.getByRole("button", { name: "Tela anterior" }).click();
     await page.getByRole("heading", { level: 1, name: "Qual a faixa do caso?" }).waitFor({ timeout: 5000 });
     conferir("Voltar leva à tela anterior", true);
-    await page.getByRole("button", { name: "Avançar" }).click();
+    await page.getByRole("button", { name: "Tela seguinte" }).click();
     await page.locator("[data-cenario]").first().waitFor({ timeout: 5000 });
     conferir("Avançar volta ao Resultado", true);
-    conferir("Avançar fica desabilitado no fim do histórico", await page.getByRole("button", { name: "Avançar" }).isDisabled());
-    await page.getByRole("button", { name: "Voltar" }).click();
-    await page.getByRole("button", { name: "Voltar" }).click();
+    conferir("Avançar fica desabilitado no fim do histórico", await page.getByRole("button", { name: "Tela seguinte" }).isDisabled());
+    await page.getByRole("button", { name: "Tela anterior" }).click();
+    await page.getByRole("button", { name: "Tela anterior" }).click();
     await page.getByRole("button", { name: /Incêndio em 10 ha de cerrado/ }).waitFor({ timeout: 5000 });
-    conferir("Voltar chega à tela inicial e lá fica desabilitado", await page.getByRole("button", { name: "Voltar" }).isDisabled());
+    conferir("Voltar chega à tela inicial e lá fica desabilitado", await page.getByRole("button", { name: "Tela anterior" }).isDisabled());
     conferir("fora do Claude: sem erro na página", erros.length === 0, erros.slice(0, 2).join(" | "));
     await ctx.close();
   }

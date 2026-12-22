@@ -42,8 +42,15 @@ export function Sobre({ aberto, fechar, modulo = null }: { aberto: boolean; fech
   const { doModulo, outras } = separarRegras(modulo);
   return (
     <dialog ref={caixa} className="palavras" aria-labelledby="titulo-sobre" onClose={fechar} onClick={(e) => (e.target === caixa.current ? fechar() : undefined)}>
-      <div className="palavras-corpo">
+      <div className="palavras-topo">
         <h2 id="titulo-sobre">Sobre a calculadora</h2>
+        <form method="dialog">
+          <button type="submit" className="botao">
+            Fechar
+          </button>
+        </form>
+      </div>
+      <div className="palavras-corpo">
         <p>{ABERTURA_SOBRE}</p>
         <h3>{modulo ? `Regras do módulo em uso: ${NOME_MODULO[modulo]}` : "Regras de aplicação"}</h3>
         <ListaRegras regras={doModulo} />
@@ -53,11 +60,6 @@ export function Sobre({ aberto, fechar, modulo = null }: { aberto: boolean; fech
             <ListaRegras regras={outras} />
           </>
         ) : null}
-        <form method="dialog">
-          <button type="submit" className="botao">
-            Fechar
-          </button>
-        </form>
       </div>
     </dialog>
   );

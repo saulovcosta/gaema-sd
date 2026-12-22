@@ -2,6 +2,17 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.13 (2026-12-22)
+
+- Só apresentação: nenhuma conta, tabela, esquema ou texto de documento mudou.
+- Proposta sem vãos, documentos em lista com um botão por formato e "Baixar documentos" na barra do celular.
+- Enquadrar com a faixa sempre à vista no computador e a fonte própria recolhida, com o texto da fonte no resumo.
+- Dados do caso com datas e números lado a lado; início com os casos guardados antes dos exemplos.
+- Cabeçalho do celular em uma linha; "Tela anterior" e "Tela seguinte" no lugar de "Voltar" e "Avançar" do histórico.
+- "Palavras usadas" e "Sobre" com o botão Fechar sempre à vista.
+- Corrigido: aviso de cálculo incompleto sem contraste sobre fundo claro; rolagem lateral em quatro passos na tela de 320 a 360 px.
+- Detalhes em [`docs/Nota_de_versao_1.5.13.md`](docs/Nota_de_versao_1.5.13.md).
+
 ## 1.5.12 (2026-12-22)
 
 - O já pago ou executado em outra esfera, pelo mesmo objeto, sai das formas de cumprir, do desembolso, do resumo, da proposta, das cláusulas e da ficha. O valor do dano fica inteiro na memória.

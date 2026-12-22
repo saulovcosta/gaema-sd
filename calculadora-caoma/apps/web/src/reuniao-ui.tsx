@@ -15,7 +15,7 @@ export function ParaReuniao({ caso, calculo, extras, mudar, casoId }: PropsPasso
       bloqueio={bloqueioDasPecas(calculo.problemas, extras.problemas)}
       casoId={casoId}
       nomes={NOME_PASSO}
-      marcosAjuda='A fixar no termo. Informe as datas em "Acompanhar os marcos".'
+      marcosAjuda='A fixar no termo. Informe as datas em “Acompanhar os marcos”.'
       calendario={
           <details className="parcelamento" open={pc.parcelas !== null}>
                 <summary>Calendário de pagamento</summary>
@@ -61,6 +61,13 @@ export function ParaReuniao({ caso, calculo, extras, mudar, casoId }: PropsPasso
   );
 }
 
+/** Técnica no meio da frase: a inicial vai em minúscula, salvo sigla. */
+const emMinuscula = (t: string): string => (/^\p{Lu}\p{Ll}/u.test(t) ? t.charAt(0).toLocaleLowerCase("pt-BR") + t.slice(1) : t);
+
+/** "R$" e o número na mesma linha. */
+const juntos = (t: string): string => t.replace(/R\$ /g, "R$\u00a0");
+const reaisJuntos = (v: number): string => juntos(reais(v));
+
 /** Vista da reunião, comum aos três módulos (versão 1.5.7). */
 export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId, nomes }: { r: DadosReuniao; bloqueio?: BloqueioDasPecas | null; casoId?: string | undefined; nomes?: Record<string, string>; calendario?: ReactNode; marcosAjuda?: string }): ReactNode {
   const ref = r.dmc.origem === "referencia";
@@ -75,7 +82,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
   return (
     <section className="reuniao" aria-labelledby="titulo-reuniao">
       <h2 id="titulo-reuniao">Para a reunião</h2>
-      <p className="ajuda">O que o responsável faz, quanto paga e quando, o que fica garantido e o que acontece sem acordo. O resumo em PDF leva só o dano moral coletivo arbitrado.</p>
+      <p className="ajuda">O resumo em PDF leva só o dano moral coletivo arbitrado.</p>
 
       <div className="reuniao-grade">
         <section className="reuniao-bloco" aria-labelledby="r-fazer" data-reuniao="fazer">
@@ -83,7 +90,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           <dl>
             <div className="par">
               <dt>Recuperar a área atingida</dt>
-              <dd>{r.fazer.recuperarHa === null ? "área não informada" : hectares(r.fazer.recuperarHa)}, {r.fazer.tecnica}</dd>
+              <dd>{r.fazer.recuperarHa === null ? "área não informada" : hectares(r.fazer.recuperarHa)}, {emMinuscula(r.fazer.tecnica)}</dd>
             </div>
             <div className="par">
               <dt>Restauração adicional</dt>
@@ -92,7 +99,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           </dl>
           {textoCustoExecucao(r) ? (
             <p className="ajuda" data-campo="custo-execucao">
-              {textoCustoExecucao(r)}
+              {juntos(textoCustoExecucao(r) ?? "")}
             </p>
           ) : null}
           <h4>Marcos</h4>
@@ -118,7 +125,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
                 {r.pagar.itens.map((x) => (
                   <tr key={x.nome}>
                     <th scope="row">{x.nome}</th>
-                    <td>{reais(x.valor)}</td>
+                    <td>{reaisJuntos(x.valor)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -126,11 +133,11 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           ) : null}
           <p className="reuniao-total" data-campo="desembolso-com">
             <span>Desembolso em dinheiro, {r.pagar.com}</span>
-            <strong>{r.pagar.total ? reais(r.pagar.total.valor) : "não calculado"}</strong>
+            <strong>{r.pagar.total ? reaisJuntos(r.pagar.total.valor) : "não calculado"}</strong>
           </p>
           {r.pagar.emDinheiro !== null ? (
             <p className="ajuda" data-campo="em-dinheiro">
-              Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: <strong>{reais(r.pagar.emDinheiro)}</strong>.
+              Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: <strong>{reaisJuntos(r.pagar.emDinheiro)}</strong>.
             </p>
           ) : null}
           {r.alternativas && r.alternativas.length > 1 ? (
@@ -148,9 +155,9 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
                 {r.alternativas.map((x) => (
                   <tr key={x.titulo}>
                     <th scope="row">{x.titulo}</th>
-                    <td data-rotulo="Pecúnia">{reais(x.pecunia)}</td>
+                    <td data-rotulo="Pecúnia">{reaisJuntos(x.pecunia)}</td>
                     <td data-rotulo="Custo estimado de campo">{textoCampo(r, x.campo)}</td>
-                    <td data-rotulo={rotuloDaSoma(faltam)}>{reais(x.esforco)}</td>
+                    <td data-rotulo={rotuloDaSoma(faltam)}>{reaisJuntos(x.esforco)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -158,7 +165,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           ) : null}
           {r.abatido ? (
             <p className="ajuda" data-campo="ja-pago">
-              {r.abatido}
+              {juntos(r.abatido)}
             </p>
           ) : null}
           {faltam.length ? (
@@ -185,17 +192,17 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
             {r.garantido.saldoHa !== null ? (
               <li>
                 Saldo garantido: <strong>{hectares(r.garantido.saldoHa)}</strong>
-                {r.garantido.saldoReais !== null ? `, ou ${reais(r.garantido.saldoReais)}` : ""}. {r.garantido.leitura}
+                {r.garantido.saldoReais !== null ? `, ou ${reaisJuntos(r.garantido.saldoReais)}` : ""}. {juntos(r.garantido.leitura ?? "")}
               </li>
             ) : null}
             {r.garantido.climaPendente !== null ? (
               <li data-campo="clima-pendente">
-                Saldo climático pendente: <strong>{reais(r.garantido.climaPendente)}</strong>, exigível em dinheiro se o marco falhar.
+                Saldo climático pendente: <strong>{reaisJuntos(r.garantido.climaPendente)}</strong>, exigível em dinheiro se o marco falhar.
               </li>
             ) : null}
             {r.garantido.provisorios.map((x) => (
               <li key={x.rotulo}>
-                {x.rotulo}: {reais(x.diferenca)}.
+                {x.rotulo}: {reaisJuntos(x.diferenca)}.
               </li>
             ))}
             {(r.pendencias ?? []).map((x) => (
@@ -212,7 +219,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           {r.semAcordo ? (
             <>
               <p data-campo="dmc-acao">
-                {r.semAcordo.acao.rotulo}: <strong>{reais(r.semAcordo.acao.valor)}</strong>. No compromisso: {reais(r.semAcordo.valor.valor)}, corrigido desde o arbitramento. Diferença: {reais(r.semAcordo.diferenca.valor)}.
+                {r.semAcordo.acao.rotulo}: <strong>{reaisJuntos(r.semAcordo.acao.valor)}</strong>. No compromisso: {reaisJuntos(r.semAcordo.valor.valor)}, corrigido desde o arbitramento. Diferença: {reaisJuntos(r.semAcordo.diferenca.valor)}.
               </p>
               <details>
                 <summary>Ver a conta</summary>
