@@ -13,6 +13,7 @@ import {
   HORIZONTE_SIMPLES_ANOS,
   TAXA_DESCONTO,
 } from "./constantes";
+import { ganhoPonderado, ponderarPerda } from "./regua";
 
 // ---------------------------------------------------------------------------
 // 1. Perda em hectares-ano (seção 5.3)
@@ -137,7 +138,7 @@ interface Pedaco {
 const EPS = 1e-9;
 
 /**
- * Divide [a, b] em anos inteiros contados da data-base (e nos cortes dados) e devolve,
+ * Conta de carbono: divide [a, b] em anos inteiros contados da data-base (e nos cortes dados) e devolve,
  * de cada pedaço, o ponto médio e a largura. Com prazos inteiros, cada pedaço é um ano
  * e o ponto médio é k − 0,5, como no Quadro A10. Com prazo fracionário, a fração de ano
  * que sobra é contada pelo ponto médio do próprio pedaço (extensão declarada no README).
@@ -159,19 +160,6 @@ function pedacos(a: number, b: number, cortes: readonly number[] = []): Pedaco[]
 
 function integrar(a: number, b: number, f: (t: number) => number, cortes: readonly number[] = []): number {
   return pedacos(a, b, cortes).reduce((soma, p) => soma + p.largura * f(p.meio), 0);
-}
-
-/** Soma de (1 + taxa)^−(j − 0,5) para j > n, sem termo final. */
-function caudaDescontada(n: number, taxa: number): number {
-  const q = 1 / (1 + taxa);
-  return Math.pow(q, n + 0.5) / (1 - q);
-}
-
-/** Soma de (1 + taxa)^−t de `inicio` em diante, sem termo final. */
-function descontoAteInfinito(inicio: number, taxa: number): number {
-  const teto = Math.ceil(inicio - EPS);
-  const parcial = integrar(inicio, teto, (t) => Math.pow(1 + taxa, -t));
-  return parcial + caudaDescontada(teto, taxa);
 }
 
 export interface FatorDesconto {
@@ -202,38 +190,27 @@ export interface FatorDesconto {
  */
 export function fatorComDesconto(e: EntradaFator & { permanente: boolean; taxa?: number }): FatorDesconto {
   const taxa = e.taxa ?? TAXA_DESCONTO;
-  const capitalizar = (s: number): number => Math.pow(1 + taxa, s);
-  const descontar = (t: number): number => Math.pow(1 + taxa, -t);
-
-  // Perda passada: s = anos antes de tA.
-  let passada: number;
-  if (e.intervalosPassados?.length) {
-    // Intervalos informados do evento para o acordo; converte para "anos antes de tA".
-    const limites: { ini: number; fim: number; d: number }[] = [];
-    let cursor = e.td;
-    for (const i of e.intervalosPassados) {
-      const fim = cursor;
-      const ini = Math.max(0, cursor - i.anos);
-      limites.push({ ini, fim, d: i.deficitMedio });
-      cursor = ini;
-    }
-    passada = limites.reduce((soma, l) => soma + integrar(l.ini, l.fim, (s) => l.d * capitalizar(s)), 0);
-  } else {
-    passada = integrar(0, e.td, (s) => e.d * capitalizar(s));
-  }
-
-  // Perda futura: o déficit fica em d durante a espera (D) e cai de d a r, de modo uniforme, em tR anos.
   const espera = e.espera ?? 0;
   const dF = e.dFutura ?? e.d;
-  const deficitEm = (t: number): number => (t <= espera || e.tR <= EPS ? dF : dF - ((dF - e.r) * (t - espera)) / e.tR);
-  const futura = espera + e.tR > EPS ? integrar(0, espera + e.tR, (t) => deficitEm(t) * descontar(t), [espera]) : 0;
-  const residuoPerda = e.r * descontoAteInfinito(espera + e.tR, taxa);
-
-  const ganhoEm = (t: number): number => (e.tp > EPS ? e.g * Math.min(1, t / e.tp) : e.g);
-  const ganhoAte = (fim: number): number => integrar(0, fim, (t) => ganhoEm(t) * descontar(t), [e.tp]);
-  const ganhoPermanente = ganhoAte(Math.ceil(e.tp - EPS)) + e.g * caudaDescontada(Math.ceil(e.tp - EPS), taxa);
-  const ganho30 = ganhoAte(HORIZONTE_SIMPLES_ANOS);
-  const ganho = e.permanente ? ganhoPermanente : ganho30;
+  const ints = e.intervalosPassados?.length ? e.intervalosPassados : [{ anos: e.td, deficitMedio: e.d }];
+  // Perda acumulada por hectare: intervalos até o acordo; depois, déficit dF na espera e queda uniforme até r em tR anos.
+  const acumulada = (x: number): number => {
+    let s = 0;
+    let ini = 0;
+    for (const i of ints) {
+      s += i.deficitMedio * Math.max(0, Math.min(x, ini + i.anos) - ini);
+      ini += i.anos;
+    }
+    const u = Math.max(0, x - e.td);
+    const w = Math.max(0, Math.min(u - espera, e.tR));
+    return s + dF * Math.min(u, espera) + (e.tR > 0 ? dF * w - ((dF - e.r) * w * w) / (2 * e.tR) : 0);
+  };
+  const p = ponderarPerda({ acumulada, ta: e.td, fim: e.td + espera + e.tR, residual: e.r }, taxa);
+  const passada = p.Pc;
+  const futura = p.F;
+  const residuoPerda = p.R;
+  const ganhoPermanente = ganhoPonderado(e.g, e.tp, null, taxa);
+  const ganho = e.permanente ? ganhoPermanente : ganhoPonderado(e.g, e.tp, HORIZONTE_SIMPLES_ANOS, taxa);
 
   const interina = (passada + futura) / ganho;
   const residuo = residuoPerda / ganhoPermanente;

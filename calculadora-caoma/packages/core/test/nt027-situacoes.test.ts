@@ -19,7 +19,7 @@ describe("Fogos sucessivos: cálculo por intervalos (seção 3.3)", () => {
     return c;
   };
   it("PI = 10 × (0,6 × 1 + 0,9 × 1) + 10 × (0,9 + 0) ÷ 2 × 3 = 15 + 13,5 = 28,5 ha-ano", () => perto(calc(caso()).perda?.interina.valor, 28.5));
-  it("os intervalos precisam somar tₑ", () => {
+  it("os intervalos precisam somar D", () => {
     const c = caso();
     c.estratos[0]!.esperaAnos = 3;
     expect(calc(c).problemas.some((p) => p.codigo.endsWith("intervalos.soma") && p.nivel === "erro")).toBe(true);
@@ -44,8 +44,8 @@ describe("Deduções de outra esfera no incêndio (seção 2.2)", () => {
   it("abate o pago pelo mesmo objeto, até o valor da parcela; a multa não", () => {
     const c = exemploIncendioNT027();
     c.deducoes = [
-      { id: "a", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "clima", descricao: "pago (exemplo)", valor: 1000, prova: "guia", multa: false },
-      { id: "b", tipo: "multa_administrativa", esfera: "administrativa", parcela: "clima", descricao: "multa (exemplo)", valor: 5000, prova: "auto", multa: true },
+      { id: "a", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "clima", descricao: "pago (exemplo)", valor: 1000, prova: "guia", multa: false, dataPagamento: null },
+      { id: "b", tipo: "multa_administrativa", esfera: "administrativa", parcela: "clima", descricao: "multa (exemplo)", valor: 5000, prova: "auto", multa: true, dataPagamento: null },
     ];
     const r = calc(c).deducoes;
     perto(r.total?.valor, 1000);

@@ -49,12 +49,12 @@ const docsMineracao = (c = mineracao158()): Documento[] => {
   return [gerarMemoriaMineracao(c, k, META), gerarPropostaMineracao(c, k, META), gerarQuesitos("mineracao", c, META), gerarResumoReuniaoModulo(c, k, META), gerarFichaModulo(c, k, META), gerarComunicacaoMineracao(c, k, META)];
 };
 
-describe("F.1: exemplos das NTs sem mudança", () => {
-  it("incêndio R$ 7.708 e R$ 12.208; mineração R$ 72.152 e R$ 192.152", () => {
-    expect(r0(calcularIncendio(aplicarReferenciasIncendio(exemploIncendioNT027(), T)).cenarios[0]?.esforco.valor)).toBe(7708);
-    expect(r0(calcularIncendio(aplicarReferenciasIncendio(exemploIncendioResidual(), T)).cenarios[0]?.esforco.valor)).toBe(12208);
-    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoNT028(), T)).cenarios[0]?.esforco.valor)).toBe(72152);
-    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoComProveito(), T)).cenarios[0]?.esforco.valor)).toBe(192152);
+describe("F.1: exemplos das notas de 22/12/2026", () => {
+  it("incêndio R$ 7.601 e R$ 13.061; mineração R$ 70.854 e R$ 190.854", () => {
+    expect(r0(calcularIncendio(aplicarReferenciasIncendio(exemploIncendioNT027(), T)).cenarios[0]?.esforco.valor)).toBe(7601);
+    expect(r0(calcularIncendio(aplicarReferenciasIncendio(exemploIncendioResidual(), T)).cenarios[0]?.esforco.valor)).toBe(13061);
+    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoNT028(), T)).cenarios[0]?.esforco.valor)).toBe(70854);
+    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoComProveito(), T)).cenarios[0]?.esforco.valor)).toBe(190854);
   });
   it("9.1: R$ 37.500, R$ 59.720 e R$ 77.870 nas formas de cumprir", () => {
     const c = calcularCaso(exemploSupressao91());
@@ -114,7 +114,7 @@ describe("A e F.3: incêndio novo de faixa 1 sem combate, proveito ou fauna", ()
   it("proposta com hectares, técnica e custo estimado; dano moral coletivo a arbitrar, com motivação", () => {
     const pr = txt(gerarPropostaIncendio(c, k, META));
     expect(pr).toContain("Recuperar 40,00 ha");
-    expect(pr).toMatch(/Implantar 1,78 ha de restauração adicional, em área equivalente \(custo estimado de R\$ [\d.]+\)/);
+    expect(pr).toMatch(/Implantar 1,47 ha de restauração adicional, em área equivalente \(custo estimado de R\$ [\d.]+\)/);
     expect(pr).toContain("Dano moral coletivo: a arbitrar, com motivação.");
     expect(pr).toContain("sem indício, fora da conta e sem quitação");
   });
@@ -210,10 +210,10 @@ describe("F.7: coerência entre tela e documentos nos módulos", () => {
 describe("C: textos de regra e motor", () => {
   it("termos iniciais por parcela, recuperação em espécie, afastamento, atribuição e regra simples", () => {
     expect(regra("termos-iniciais")).toContain("O termo inicial de correção e de juros se define por parcela.");
-    expect(regra("termos-iniciais")).toContain("O proveito conta juros da data em que se realizou.");
+    expect(regra("termos-iniciais")).toContain("O proveito conta juros da data em que se realizou");
     expect(regra("recuperacao-especie")).toContain("A substituição pecuniária é excepcional");
     expect(regra("recuperacao-especie")).not.toContain("bloqueia qualquer forma em dinheiro");
-    expect(regra("dmc-afastamento")).toContain("No desmatamento, fica indisponível na faixa 3.");
+    expect(regra("dmc-afastamento")).toContain("Na faixa 3 ele fica indisponível, nos três módulos");
     expect(regra("incendio-faixa3")).toContain("um resultado não determina o outro");
     expect(JSON.stringify(REGRAS_DE_APLICACAO)).not.toContain("deixa a atribuição como estava");
     expect(JSON.stringify(REGRAS_DE_APLICACAO)).not.toContain("trajetória pactuada daí em diante");

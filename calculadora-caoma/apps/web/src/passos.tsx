@@ -4,7 +4,7 @@
  */
 import { hojeISO } from "./armazenamento";
 import { useCelular } from "./celular";
-import { aplicarRespostasEmBloco, areaDoEventoPelosRegimes, NOME_FONTE_EM_BLOCO, marcoCoberturaVazio, FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, nomeOficialMunicipio, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
+import { tituloComClima, aplicarRespostasEmBloco, areaDoEventoPelosRegimes, NOME_FONTE_EM_BLOCO, marcoCoberturaVazio, FRASE_CORRECAO_DMC, aplicarFichaRemota, lerFichaRemota, AJUDA_RESTAURACAO, COMPONENTES_CONDUTA, municipiosVtn, nomeOficialMunicipio, NOME_APTIDAO, marcoCarbonoVazio, nomeRegime, problemasDoPasso, revisaoVazia, num, reais, haAno, hectares, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { FonteEmBloco, MudancaFicha, AreaCarbono, Calculo, Caso, ClasseArbitramento, ExtrasDesmatamento, MedicaoArea, PassoId, RegimeProtecao, Tecnica } from "@caoma/core";
 import { CampoRecuperacaoEmDinheiro, CamposAfastamentoDmc, CamposReducaoMotivada, CamposOrcamentoFonte, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoRito, CampoResposta, CamposCorrecaoIpca, CamposTecnicas, CamposRestauracaoAtiva, DeducoesOutraEsfera, ListaAvisos } from "./comum-ui";
 import { TABELAS } from "@caoma/params";
@@ -442,7 +442,7 @@ function Clima({ caso, calculo, mudar }: PropsPasso): ReactNode {
       <Grupo titulo="Preço de referência" ajuda="O dano climático é a emissão do evento multiplicada pelo preço. Recuperar a área não apaga essa conta.">
         <CampoParametro campo="clima.preco" rotulo="Preço por tonelada" unidade="US$/tCO₂" comDataBase modo={caso.modo} parametro={caso.clima.preco} onChange={(novo) => mudar((c) => void (c.clima.preco = novo))} />
       </Grupo>
-      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calculo.cenarios?.lista ?? []).map((x) => ({ titulo: x.titulo, atualizacao: x.atualizacao }))} hoje={hojeISO()} modo={caso.modo} nomeEvento="data do evento (tE)" dataEvento={caso.marcos.t0} mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
+      <CamposAtualizacao cambio={caso.clima.cambio} atualizacao={caso.atualizacao} formas={(calculo.cenarios?.lista ?? []).map((x) => ({ titulo: tituloComClima(x), atualizacao: x.atualizacao }))} hoje={hojeISO()} modo={caso.modo} nomeEvento="data do evento (tE)" dataEvento={caso.marcos.t0} mudarCambio={(n) => mudar((c) => void (c.clima.cambio = n))} mudar={(f) => mudar((c) => f(c.atualizacao))} />
       {caso.evento === "supressao" ? (
         <Grupo titulo="Carbono que havia na vegetação">
           <CampoParametro campo="clima.supressao.estoqueCarbono"
@@ -733,7 +733,7 @@ function Proveito({ caso, calculo, extras, mudar }: PropsPasso): ReactNode {
         ) : null}
         <p className="ajuda">{FRASE_CORRECAO_DMC}</p>
       </Grupo>
-      <CamposAfastamentoDmc valor={dm.afastamento} faixa3={extras.rito.faixaMinima === 3} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
+      <CamposAfastamentoDmc valor={dm.afastamento} faixa3={extras.rito.faixa === 3} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
       <ListaAvisos avisos={extras.problemas.filter((x) => x.passo === "proveito")} />
       <ListaProblemas problemas={problemasDoPasso(calculo, "proveito")} />
     </>
@@ -1268,10 +1268,11 @@ export function GrupoUsoLugar({ caso, mudar }: { caso: Caso; mudar: PropsPasso["
 /** Circunstâncias do rito, com o botão de respostas em bloco (versão 1.5.4, item C.2). */
 export function GrupoCircunstancias({ caso, mudar, aposPrimeira, semBloco }: { caso: Caso; mudar: PropsPasso["mudar"]; aposPrimeira?: ReactNode; semBloco?: boolean }): ReactNode {
   const r = caso.rito;
-  type ChaveC = "appEmNascente" | "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
+  type ChaveC = "appEmNascente" | "veredaAreaUmida" | "ucProtecaoIntegral" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "potencialRegeneracao" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado";
   const perguntas: [ChaveC, string][] = [
     ...(((r.areaAppHa ?? 0) > 0 ? [["appEmNascente", "A área de preservação permanente suprimida é nascente ou fica no seu entorno?"]] : []) as [ChaveC, string][]),
     ["veredaAreaUmida", "A supressão atingiu vereda ou área úmida?"],
+    ["ucProtecaoIntegral", "A supressão atingiu unidade de conservação de proteção integral?"],
     ["reincidencia", "Há reincidência, com evento anterior no imóvel?"],
     ["fraudeDocumental", "Há fraude documental?"],
     ["quebraEmbargo", "Houve quebra de embargo ou de compromisso?"],
@@ -1305,7 +1306,7 @@ function RespostasEmBloco({ caso, mudar }: { caso: Caso; mudar: PropsPasso["muda
   return (
     <section className="em-bloco" aria-labelledby="titulo-em-bloco">
       <h3 id="titulo-em-bloco">Responder em bloco</h3>
-      <p className="ajuda">Marca não em vereda ou área úmida, reincidência, fraude documental, quebra de embargo ou de compromisso, conversão em lavoura ou ausência de regenerantes, imóvel acima de 1.000 ha, mais de uma comarca e fogo associado, e sim em potencial de regeneração. A evidência vale para cada resposta, e cada uma continua editável.</p>
+      <p className="ajuda">Marca não em vereda ou área úmida, unidade de conservação de proteção integral, reincidência, fraude documental, quebra de embargo ou de compromisso, conversão em lavoura ou ausência de regenerantes, imóvel acima de 1.000 ha, mais de uma comarca e fogo associado, e sim em potencial de regeneração. A evidência vale para cada resposta, e cada uma continua editável.</p>
       <div className="linha-campos">
         <Selecao rotulo="Fonte da evidência" valor={fonte} opcoes={[{ valor: "", rotulo: "Escolha" }, ...(Object.keys(NOME_FONTE_EM_BLOCO) as FonteEmBloco[]).map((k) => ({ valor: k, rotulo: NOME_FONTE_EM_BLOCO[k] }))]} onChange={(v) => setFonte(v as FonteEmBloco | "")} />
         <CampoTexto rotulo="Evidência" valor={evidencia} onChange={setEvidencia} exemplo="número e data da ficha, do auto ou do laudo" />

@@ -4,8 +4,9 @@
  *
  * Não lê relógio, rede nem armazenamento. Mesmo caso, mesmo resultado.
  */
+import { LIMITE_DIGITACAO_ANOS } from "./regua";
 import { erroDataFutura, entS, pendenciaPtax, pendenciaSeries, numerosAtualizacao, type BasePerdaPassada } from "./atualizacao";
-import { conciliarDeducoes, notaAbatido, Registro as RegistroDeducoes, saldoDaParcela, usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
+import { valoresPagos, conciliarDeducoes, notaAbatido, Registro as RegistroDeducoes, saldoDaParcela, usaProjetoAprovado, avaliarRestauracaoAtiva, conferirCorrecao, somaTecnicas } from "./apoio";
 import { custoEmDinheiro, faltasDoOrcamento, orcamentoFonteVazio } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOES, TAXA_DESCONTO } from "./constantes";
 import { ERRO_RECUPERACAO_DINHEIRO } from "./comum";
@@ -268,7 +269,6 @@ export const TEXTO_CONFERENCIA_PACOTE =
   "O pacote da faixa 1 usa o fator do Quadro A5 para a linha do isolamento comprovado e a coluna pactuada (NT 026/2026, seções 5.1 e 8.2); a conta abaixo mostra de onde vem o fator.";
 
 /** Só para apontar erro de digitação: acima disso, a conta ano a ano travaria a página. Sem sentido técnico de prazo. */
-const LIMITE_DIGITACAO_ANOS = 1000;
 
 export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo {
   const L = new Leitor(caso);
@@ -1067,10 +1067,10 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     if (aviso) L.erro("clima", "atualizacao.dataBase", aviso, SECOES.clima);
   }
   if (preco !== null && referencias.precoMinimoUSD != null && preco < referencias.precoMinimoUSD) {
-    L.aviso(
+    L.erro(
       "clima",
       "preco.abaixo",
-      `O preço lançado (US$ ${num(preco, 2)}) é inferior ao preço de referência do Protocolo do CNJ (US$ ${num(referencias.precoMinimoUSD, 2)}). O Protocolo recomenda não adotar preço menor.`,
+      `Preço de US$ ${num(preco, 2)}, abaixo da referência de US$ ${num(referencias.precoMinimoUSD, 2)} por tCO₂e do Protocolo do CNJ. Use a referência ou outro maior, com motivação técnica.`,
       SECOES.clima,
     );
   }
@@ -1445,7 +1445,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const fazerParcelas = [fazerRec, ...(fazerMon ? [fazerMon] : []), ...(comp.forma === "especie" ? [compensacao.custoProjeto] : [])];
     // 1.5.12: o que já foi pago ou executado em outra esfera sai do que falta cumprir, sem mudar a parcela. Os avisos da
     // conciliação saem uma só vez, em calcularExtrasDesmatamento.
-    const ab = conciliarDeducoes(
+    const conc = conciliarDeducoes(
       new RegistroDeducoes(),
       "conferencia",
       "",
@@ -1457,7 +1457,8 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         { id: "proveito", nome: "", valor: proveito?.valor ?? null },
       ],
       "",
-    ).porParcela;
+    );
+    const ab = conc.porParcela;
     const emEspecie = comp.forma === "especie";
     const mkAb = (parcela: ResultadoCenarios["abatidos"][number]["parcela"], onde: ResultadoCenarios["abatidos"][number]["onde"], nome: string): ResultadoCenarios["abatidos"] =>
       (ab[parcela] ?? 0) > 0 ? [{ parcela, onde, numero: numero(`abatido.${parcela}`, `Já pago ou executado em outra esfera: ${nome}`, ab[parcela]!, "R$", "valor comprovado, até o valor da parcela", reais(ab[parcela]!), [], "NT 026/2026, seção 7.1", "Não muda o valor do dano: reduz só o que falta cumprir.") }] : [];
@@ -1516,7 +1517,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       const esforcoPorHa = numero(`cenario.${id}.porHa`, "Subtotal por hectare, antes do dano moral coletivo", esforcoTotal.valor / A!, "R$/ha", "esforço total ÷ A", `${num(esforcoTotal.valor, 0)} ÷ ${numCurto(A!)}`, [], SECOES.valorTerra);
       // Correção e juros só sobre o saldo que falta pagar em dinheiro (regra "juros-saldo").
       const compDinheiro = comp.forma === "dinheiro" ? saldoDaParcela(compensacao.custoProjeto?.valor ?? 0, ab["restauracao"]) : 0;
-      const atualizacao = numerosAtualizacao(`cenario.${id}`, titulo, { clima: saldoClimaReais.valor, proveito: saldoDaParcela(proveito?.valor ?? 0, ab["proveito"]), semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13", basePassada);
+      const numerosAtu = numerosAtualizacao(`cenario.${id}`, titulo, { clima: pendenteFixacao ? 0 : saldoClimaReais.valor, proveito: saldoDaParcela(proveito?.valor ?? 0, ab["proveito"]), semAtualizacao: compDinheiro }, caso.atualizacao, "NT 026/2026, seção 3.5 e Quadro A13", basePassada, valoresPagos(conc.aceitas, { clima: !pendenteFixacao && saldoClimaReais.valor + abSaldo > 0, proveito: true, combate: false, compensacao: comp.forma === "dinheiro" }));
+      // 1.5.14: sem o parecer sobre a fixação, o clima fica fora do quadro de juros desta forma.
+      const atualizacao = pendenteFixacao && numerosAtu && numerosAtu.linhas.length === 0 ? null : numerosAtu;
       return { id, titulo, descricao, saldoClimaTCO2, saldoClimaReais, pecunia, esforcoTotal, esforcoPorHa, notas: pendenteFixacao ? [`Pendente: ${DILIGENCIA_FIXACAO}`, ...notas] : notas, atualizacao, ...(pendenteFixacao ? { pendente: DILIGENCIA_FIXACAO } : {}), ...(pendenteMedicao && !pendenteFixacao ? { pendenteMedicao } : {}) };
     };
 
@@ -1584,7 +1587,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       const linha = (rotulo: string, valor: number): void => {
         razoesTerra.push({ rotulo, valorPorHa: valor / A!, razao: valor / A! / terra });
       };
-      for (const c of cenarios.lista) linha(`Pecúnia, cenário "${c.titulo}"`, c.pecunia.valor);
+      for (const c of cenarios.lista) if (!c.pendente) linha(`Pecúnia, cenário "${c.titulo}"`, c.pecunia.valor);
       if (clima) linha("Parcela: dano climático em dinheiro (emissão integral)", clima.valorIntegral.valor);
       if (proveito) linha("Parcela: proveito econômico", proveito.valor);
       if (compensacao?.custoProjeto) linha("Parcela: compensação pelo custo do projeto", compensacao.custoProjeto.valor);

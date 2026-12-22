@@ -1,0 +1,7 @@
+{
+ "D21": { "bloqueia": true, "motivo": "Redução sem critério nem motivação: peças retidas, como na 1.5.13." },
+ "D22": { "formas": [[0, 17180, 17180], [27340, 11446, 38786]], "motivo": "Na bateria, a linha do dano moral coletivo afastado (R$ 0) entrou na primeira coluna e deslocou as demais; valores iguais aos da 1.5.13." },
+ "D23": { "bloqueia": true, "motivo": "Afastamento do dano moral coletivo recusado na faixa 3: peças retidas, como na 1.5.13." },
+ "D28": { "bloqueia": true, "motivo": "Recuperação em dinheiro: peças retidas, como na 1.5.13." },
+ "D32": { "bloqueia": true, "motivo": "1.5.14: preço abaixo de US$ 5 por tonelada retém as peças. Os valores do quadro ficam os mesmos." }
+}

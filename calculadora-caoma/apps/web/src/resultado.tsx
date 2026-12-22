@@ -2,7 +2,7 @@
  * Resultado do desmatamento em três camadas (versão 1.5.4, item E): "Para a reunião" em uma tela; a memória de cálculo
  * para os autos; a ficha interna, recolhida e em documento separado. Nada se esconde: cada parte abre em um clique.
  */
-import { bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
+import { bloqueioDasPecas, faltasDoDesmatamento, textoClimaAApurar, valorOuAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, temErro } from "@caoma/core";
 import type { Numero, Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
@@ -24,7 +24,7 @@ export function Resultado(props: PropsPasso): ReactNode {
     [caso],
   );
   const bloqueio = useMemo(() => bloqueioDasPecas(calculo.problemas, extras.problemas), [calculo, extras]);
-  const faltam = parcelasAApurar(extras.parcelas);
+  const faltam = faltasDoDesmatamento(extras);
   const itens = useMemo(
     () => [
       { id: "memoria", rotulo: "Memória de cálculo", sufixo: "memoria-de-calculo", doc: gerarMemoria(caso, calculo, meta), formatos: ["pdf", "docx"] as ("pdf" | "docx")[] },
@@ -89,14 +89,14 @@ export function Resultado(props: PropsPasso): ReactNode {
               linhas: [
                 { rotulo: "Serviço executado pelo responsável (custo estimado)", numero: cen.fazer },
                 c.pendente
-                  ? { rotulo: "Clima, a pagar em dinheiro", numero: null, vazio: `pendente: ${c.pendente}` }
+                  ? { rotulo: "Clima, a pagar em dinheiro", numero: null, vazio: `a apurar, com ${reais(calculo.clima?.valorIntegral.valor ?? 0)} pela emissão integral` }
                   : { rotulo: c.id === "clima_dinheiro" ? "Clima, a pagar em dinheiro" : "Clima previsto a pagar em dinheiro", numero: c.saldoClimaReais, menor: `${Math.round(c.saldoClimaTCO2.valor).toLocaleString("pt-BR")} ${c.saldoClimaTCO2.unidade === "tCO2e" ? "tCO₂e" : "tCO₂"}` },
                 ...(c.pendenteMedicao ? [{ rotulo: "Pendente até a medição nos marcos", numero: c.pendenteMedicao, menor: `${c.pendenteMedicao.conta.split(" × ")[0]} tCO₂ ainda não creditados` }] : []),
-                { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.pendente ? null : c.pecunia, campo: "pecunia", vazio: "pendente" },
-                { rotulo: "Subtotal antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoTotal, campo: "esforco", vazio: "pendente" },
-                { rotulo: `Desembolso em dinheiro ${d.com}`, numero: comDmc(c.id)?.desembolso ?? null, classe: "total" as const, campo: "desembolso-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.pecunia.valor) },
-                { rotulo: `${rotuloDaSoma(faltam)} ${d.com}`, numero: comDmc(c.id)?.esforco ?? null, classe: "soma" as const, campo: "esforco-dmc", vazio: c.pendente ? "pendente" : maisDmcAArbitrar(c.esforcoTotal.valor) },
-                { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoPorHa, vazio: "pendente" },
+                { rotulo: "A pagar em dinheiro, antes do dano moral coletivo", numero: c.pendente ? null : c.pecunia, campo: "pecunia", vazio: "a apurar" },
+                { rotulo: "Subtotal antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoTotal, campo: "esforco", vazio: "a apurar" },
+                { rotulo: `Desembolso em dinheiro ${d.com}`, numero: comDmc(c.id)?.desembolso ?? null, classe: "total" as const, campo: "desembolso-dmc", vazio: c.pendente ? "a apurar" : maisDmcAArbitrar(c.pecunia.valor) },
+                { rotulo: `${rotuloDaSoma(faltam)} ${d.com}`, numero: comDmc(c.id)?.esforco ?? null, classe: "soma" as const, campo: "esforco-dmc", vazio: c.pendente ? "a apurar" : maisDmcAArbitrar(c.esforcoTotal.valor) },
+                { rotulo: "Subtotal por hectare, antes do dano moral coletivo", numero: c.pendente ? null : c.esforcoPorHa, vazio: "a apurar" },
               ],
               notas: c.notas,
               origem: c.pendente
@@ -137,8 +137,8 @@ export function Resultado(props: PropsPasso): ReactNode {
               <h3>Reais de desembolso, {d.com}</h3>
               <dl>
                 <div className="par total">
-                  <dt>{pk.clima.emEspecie ? "Desembolso, clima em espécie" : "Desembolso, clima em dinheiro"}</dt>
-                  <dd data-campo="desembolso">{pk.desembolso ? reais(pk.desembolso.valor) : "não calculado"}</dd>
+                  <dt>{pk.clima.aApurar ? "Desembolso, clima a apurar" : pk.clima.emEspecie ? "Desembolso, clima em espécie" : "Desembolso, clima em dinheiro"}</dt>
+                  <dd data-campo="desembolso">{pk.desembolso ? valorOuAApurar(pk.desembolso.valor, faltam) : "não calculado"}</dd>
                 </div>
                 {pk.desembolsoClimaDinheiro && pk.clima.emEspecie ? (
                   <div className="par">
@@ -152,7 +152,7 @@ export function Resultado(props: PropsPasso): ReactNode {
                 </div>
                 <div className="par">
                   <dt>Subtotal antes do dano moral coletivo</dt>
-                  <dd data-campo="desembolso-antes">{reais(pk.antesDmc.desembolso.valor)} de desembolso{pk.antesDmc.esforco ? `, ${reais(pk.antesDmc.esforco.valor)} de esforço` : ""}</dd>
+                  <dd data-campo="desembolso-antes">{valorOuAApurar(pk.antesDmc.desembolso.valor, faltam)} de desembolso{pk.antesDmc.esforco ? `, ${reais(pk.antesDmc.esforco.valor)} de esforço` : ""}</dd>
                 </div>
               </dl>
               {faltam.length ? <p className="ajuda">{textoFaltaApurar(faltam)}</p> : null}
@@ -179,6 +179,7 @@ export function Resultado(props: PropsPasso): ReactNode {
           <Razao titulo="Clima e dois desembolsos">
             <LinhaNumero numero={pk.clima.debito} />
             <LinhaNumero numero={pk.clima.creditaveis} />
+            {pk.clima.aApurar ? <p className="ajuda">{textoClimaAApurar(pk.clima.aApurar.valor)}</p> : null}
             {pk.clima.pendente ? <p className="ajuda">{pk.clima.pendente.rotulo}.</p> : null}
             {pk.doisDesembolsos ? (
               <>

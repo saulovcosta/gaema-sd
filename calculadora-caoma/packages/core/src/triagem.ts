@@ -4,6 +4,7 @@
  */
 import { carregarAtualizacao } from "./atualizacao";
 import { custoCombinado, custoPortariaCorrigido, type CorrecaoIpca, type ParteTecnica, type TabelaCustosIpca } from "./apoio";
+import { classesNaoFecham } from "./desmatamento";
 import type { Caso, Formacao, Parametro, Tecnica } from "./tipos";
 
 export interface ItemTabela {
@@ -241,15 +242,16 @@ export function aplicarPadroesDasNotas(caso: Caso, tabelas: TabelasTriagem): Cas
   // Classes montadas pela calculadora (ids "fora", "rl" e "app") refazem-se enquanto incompletas ou com outra área:
   // o caso novo informa as áreas antes do uso e da vegetação (rito expresso, versão 1.5.4).
   const automaticas = ref.classes.length > 0 && ref.classes.every((k) => ["fora", "rl", "app"].includes(k.id));
-  const somaClasses = ref.classes.reduce((t, k) => t + (k.areaHa ?? 0), 0);
-  const refazer = automaticas && (ref.classes.some((k) => k.fg === null || k.ff === null) || (c.area.hectares !== null && Math.abs(somaClasses - c.area.hectares) > 1e-6));
+  const refazer = automaticas && (ref.classes.some((k) => k.fg === null || k.ff === null) || classesNaoFecham(c) !== null);
   if ((ref.classes.length === 0 || refazer) && c.area.hectares !== null) {
+    // 1.5.14: área por regime alterada refaz as classes e conserva os fatores que o técnico já tinha escolhido.
+    const antes = new Map(ref.classes.map((x) => [x.id, x]));
     const fg = c.pacote?.usoAtual === "pastagem" || c.pacote?.usoAtual === "lavoura" ? 1 : null;
     const ff = c.fitofisionomia.formacao === "savanica" ? 1 : c.fitofisionomia.formacao === "florestal" ? 1.5 : null;
     const app = c.rito.areaAppHa ?? 0;
     const rl = c.rito.areaReservaLegalHa ?? 0;
     const fora = Math.max(0, c.area.hectares - app - rl);
-    const k = (id: string, areaHa: number, regime: "fora" | "reserva_legal" | "app") => ({ id, areaHa, regime, fg, ff });
+    const k = (id: string, areaHa: number, regime: "fora" | "reserva_legal" | "app") => ({ id, areaHa, regime, fg: antes.get(id)?.fg ?? fg, ff: antes.get(id)?.ff ?? ff });
     ref.classes = [...(fora > 0 ? [k("fora", fora, "fora")] : []), ...(rl > 0 ? [k("rl", rl, "reserva_legal")] : []), ...(app > 0 ? [k("app", app, "app")] : [])];
   }
   return aplicarTriagem(c, tabelas);

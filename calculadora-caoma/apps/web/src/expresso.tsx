@@ -60,6 +60,7 @@ export function Enquadrar({ caso, extras, mudar, casoId }: PropsPasso): ReactNod
 const ROTULOS_RITO_DESMATAMENTO: Record<string, string> = {
   appEmNascente: "Nascente ou seu entorno",
   veredaAreaUmida: "Vereda ou área úmida",
+  ucProtecaoIntegral: "Unidade de conservação de proteção integral",
   reincidencia: "Reincidência",
   fraudeDocumental: "Fraude documental",
   quebraEmbargo: "Quebra de embargo ou de compromisso",

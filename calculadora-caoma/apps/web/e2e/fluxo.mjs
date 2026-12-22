@@ -347,7 +347,7 @@ try {
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 14 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 15 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
@@ -420,7 +420,7 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 14/).waitFor();
+  await page.getByText(/convertido para o esquema 15/).waitFor();
   conferir("aviso de migração do esquema 1 para o atual (14)", true);
   await page.locator(".lista-casos .caso-abrir").first().click();
   await irAoPasso(page, "Resultado");
@@ -475,7 +475,7 @@ try {
   await axe(page, "incêndio, clima");
   await irAoPasso(page, "Recuperar e compensar");
   const textoCompI = await page.locator("#conteudo").innerText();
-  conferir("incêndio: 0,4444 ha × R$ 1.898,15/ha (Portaria Ibama nº 118/2022 corrigida pelo IPCA) = R$ 844", textoCompI.includes("0,44 ha") && textoCompI.includes("R$ 844"), "");
+  conferir("incêndio: 0,3877 ha × R$ 1.898,15/ha (Portaria Ibama nº 118/2022 corrigida pelo IPCA) = R$ 736", textoCompI.includes("0,39 ha") && textoCompI.includes("R$ 736"), "");
   conferir("incêndio: rótulo da Portaria Ibama nº 118/2022 na tela", textoCompI.includes("Portaria Ibama nº 118/2022, corrigida pelo IPCA"));
   await irAoPasso(page, "Resultado");
   await page.locator("[data-cenario]").first().waitFor();
@@ -512,7 +512,7 @@ try {
   conferir("mineração: 4,0 + 26,0 = 30,0 ha-ano", textoMin.includes("4,0 ha-ano") && textoMin.includes("26,0 ha-ano") && textoMin.includes("30,0 ha-ano"));
   await irAoPasso(page, "Recuperar e compensar");
   const textoMinC = await page.locator("#conteudo").innerText();
-  conferir("mineração: 2,15 ha de compensação e plano de R$ 60.000", textoMinC.includes("2,15 ha") && textoMinC.includes("R$ 60.000"));
+  conferir("mineração: 1,46 ha de compensação e plano de R$ 60.000", textoMinC.includes("1,46 ha") && textoMinC.includes("R$ 60.000"));
   await irAoPasso(page, "Clima");
   const textoMinClima = await page.locator("#conteudo").innerText();
   conferir("mineração: 293,6 tCO₂ e R$ 8.074", textoMinClima.includes("293,6 tCO₂") && textoMinClima.includes("R$ 8.074"));

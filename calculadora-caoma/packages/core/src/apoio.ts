@@ -2,9 +2,12 @@
  * Apoio comum aos módulos de incêndio e de mineração: números com proveniência,
  * pendências por passo, parcelas e trajetória da perda em hectares-ano.
  */
-import { HA_ANO_POR_HA_PROJETO, GANHO_PROJETO, NOME_ESTADO, estadoEmAberto, type EstadoParcela } from "./comum";
+import { HA_ANO_POR_HA_PERMANENTE, HA_ANO_POR_HA_PROJETO, GANHO_PROJETO, NOME_ESTADO, estadoEmAberto, type EstadoParcela } from "./comum";
 import { haAno, hectares, num, numCurto, reais, reaisCentavos } from "./formato";
-import type { Entrada, Numero, Parametro, Unidade } from "./tipos";
+import type { Entrada, Numero, Parametro, Permanencia, Unidade } from "./tipos";
+import type { PerdaPonderada } from "./regua";
+import type { ValorPago } from "./atualizacao";
+import { custoEmDinheiro, faltasDoOrcamento, type ContextoOrcamento, type OrcamentoFonte } from "./orcamento";
 
 export function ent(nome: string, valor: string, fonte = "", dataBase: string | null = null, tabela: string | null = null): Entrada {
   return { nome, valor, fonte, dataBase, tabela };
@@ -179,6 +182,8 @@ export interface CompensacaoModulo {
   correcao: CorrecaoIpca;
   /** Técnicas combinadas, cada uma com a fração da área (versão 1.4.0); vazio = técnica única. */
   tecnicas: ParteTecnica[];
+  /** Proteção permanente do projeto (padrão) ou a declaração de que ela não haverá, que leva à conta simples (versão 1.5.14). */
+  permanencia: Permanencia;
 }
 
 export const ROTULO_PORTARIA_118 = "Portaria Ibama nº 118/2022, corrigida pelo IPCA; o orçamento do caso prevalece";
@@ -192,7 +197,7 @@ export const NOME_TECNICA_REF: Record<TecnicaRef, string> = {
 };
 
 export function compensacaoVazia(): CompensacaoModulo {
-  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, correcao: correcaoIpcaVazia(), tecnicas: [] };
+  return { forma: "especie", tecnica: null, formacao: null, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null }, correcao: correcaoIpcaVazia(), tecnicas: [], permanencia: "permanente" };
 }
 
 /** Item da tabela da Portaria para a técnica e a formação escolhidas ("conducao.savanica"). */
@@ -256,7 +261,66 @@ export function conferirCorrecao(L: { erro(passo: never, codigo: string, mensage
   }
 }
 
-/** Custo do projeto: área × custo por hectare. A correção monetária já vem no custo por hectare. */
+/** Áreas da compensação do incêndio e da mineração, pela régua única (versão 1.5.14). */
+export interface AreasDaCompensacao {
+  areaPerda: Numero;
+  areaResiduo: Numero;
+  areaTotal: Numero;
+  /** Perda ponderada e quadro ano a ano, só com proteção permanente. */
+  ponderada: PerdaPonderada | null;
+  /** A conta em uma frase, que abre a memória. */
+  frase: string;
+}
+
+const haAnoT = (v: number): string => `${num(v, 2)} hectares-ano`;
+
+/** A conta da compensação em uma frase: perda, valor na data do acordo e área. */
+export function fraseDaCompensacao(o: { PI: number; residuo: number; ponderada: { Pc: number; F: number; R: number } | null; area: number; marco?: string }): string {
+  const marco = o.marco ?? "data do acordo";
+  if (o.ponderada) {
+    const S = o.ponderada.Pc + o.ponderada.F + o.ponderada.R;
+    return o.residuo > 0
+      ? `A perda de ${haAnoT(o.PI)}, somada ao déficit permanente de ${num(o.residuo, 2)} hectares equivalentes e trazida à ${marco} a 3% ao ano, vale ${haAnoT(S)}. Cada hectare de projeto permanente devolve 24,59. Por isso, a compensação é de ${hectares(o.area)}.`
+      : `A perda de ${haAnoT(o.PI)}, trazida à ${marco} a 3% ao ano, vale ${haAnoT(S)}. Cada hectare de projeto permanente devolve 24,59. Por isso, a compensação é de ${hectares(o.area)}.`;
+  }
+  return `A perda soma ${haAnoT(o.PI)}. Sem proteção permanente, cada hectare de projeto devolve 20,25 em 30 anos${o.residuo > 0 ? `, e o déficit permanente de ${num(o.residuo, 2)} hectares equivalentes divide-se por 0,9` : ""}. Por isso, a compensação é de ${hectares(o.area)}.`;
+}
+
+/**
+ * Com proteção permanente, área = (perda passada capitalizada + perda futura descontada + déficit permanente) ÷ 24,59.
+ * Sem ela, conta simples: perda ÷ 20,25 + déficit ÷ 0,9 (NT 027/2026 e NT 028/2026, seções 3.3 e 3.4).
+ */
+export function dimensionarCompensacao(o: { PI: number; residuo: number; perda: PerdaPonderada; permanencia: Permanencia; secaoPerda: string; secaoResiduo: string }): AreasDaCompensacao {
+  const { PI, residuo, perda: w } = o;
+  const G = HA_ANO_POR_HA_PERMANENTE;
+  if (o.permanencia === "permanente") {
+    const aP = (w.Pc + w.F) / G;
+    const aR = w.R / G;
+    const eGanho = ent("Ganho por hectare de projeto permanente", "24,59 ha-ano, a 3% ao ano", o.secaoPerda);
+    return {
+      areaPerda: numero("comp.perda", "Projeto para a perda interina", aP, "ha", "(Perda passada capitalizada + perda futura descontada) ÷ 24,59 ha-ano por hectare de projeto permanente", `(${num(w.Pc, 4)} + ${num(w.F, 4)}) ÷ ${num(G, 4)} = ${num(aP, 4)} ha`, [ent("Perda passada, capitalizada até o acordo a 3% ao ano", haAno(w.Pc, 4), FONTE_RESULTADO), ent("Perda futura, descontada até o acordo a 3% ao ano", haAno(w.F, 4), FONTE_RESULTADO), eGanho], o.secaoPerda),
+      areaResiduo: numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Déficit permanente descontado ÷ 24,59 ha-ano por hectare de projeto permanente", `${num(w.R, 4)} ÷ ${num(G, 4)} = ${num(aR, 4)} ha`, [ent("Dano residual", `${num(residuo, 2)} ha equivalentes`, FONTE_RESULTADO), ent("Déficit permanente, desde o fim da recuperação, descontado até o acordo", haAno(w.R, 4), FONTE_RESULTADO), eGanho], o.secaoResiduo),
+      areaTotal: numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], o.secaoPerda),
+      ponderada: w,
+      frase: fraseDaCompensacao({ PI, residuo, ponderada: w, area: aP + aR }),
+    };
+  }
+  const aP = areaParaPerda(PI);
+  const aR = areaParaResiduo(residuo);
+  return {
+    areaPerda: numero("comp.perda", "Projeto para a perda interina", aP, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(PI, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aP, 4)} ha`, [ent("Perda interina", haAno(PI, 2), FONTE_RESULTADO), ent("Ganho por hectare de projeto, sem proteção permanente", `${num(HA_ANO_POR_HA_PROJETO, 2)} ha-ano`, o.secaoPerda)], o.secaoPerda),
+    areaResiduo: numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Área equivalente ÷ 0,9", `${num(residuo, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aR, 4)} ha`, [ent("Dano residual", `${num(residuo, 2)} ha equivalentes`, FONTE_RESULTADO), ent("Ganho permanente", "90%", o.secaoResiduo)], o.secaoResiduo),
+    areaTotal: numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], o.secaoPerda),
+    ponderada: null,
+    frase: fraseDaCompensacao({ PI, residuo, ponderada: null, area: aP + aR }),
+  };
+}
+
+/** Aviso do dano residual quando o técnico declara que não haverá proteção permanente. */
+export function avisoResidualSemPermanencia(areaResiduo: number, secao: string): string {
+  return `Sem proteção permanente, o dano residual não fica satisfeito. A compensação dele pede sempre projeto permanente, de cerca de ${hectares(areaResiduo)}, ou o pagamento do custo dessa área (${secao}).`;
+}
+
 /** Referência de custo da compensação: técnicas combinadas, se marcadas, ou a técnica única. */
 export function referenciaDaCompensacao(tabela: TabelaCustosIpca, c: CompensacaoModulo): Parametro | null {
   if ((c.tecnicas ?? []).length >= 2) return custoCombinado(tabela, c.formacao, c.tecnicas, c.correcao ?? null).param;
@@ -264,7 +328,7 @@ export function referenciaDaCompensacao(tabela: TabelaCustosIpca, c: Compensacao
   return item ? custoPortariaCorrigido(tabela, item, c.correcao ?? null) : null;
 }
 
-export function custoDaCompensacao(L: Registro, passo: string, secao: string, area: number, c: CompensacaoModulo): Numero | null {
+export function custoDaCompensacao(L: Registro, passo: string, secao: string, area: number, c: CompensacaoModulo, orc?: { fonte: OrcamentoFonte; ctx: ContextoOrcamento }): Numero | null {
   if ((c.tecnicas ?? []).length >= 2) {
     const soma = somaTecnicas(c.tecnicas);
     if (c.tecnicas.some((x) => x.fracao === null) || Math.abs(soma - 1) > 1e-6) {
@@ -280,6 +344,17 @@ export function custoDaCompensacao(L: Registro, passo: string, secao: string, ar
   const daPortaria = cph.tabela?.id === TABELA_PORTARIA_118;
   if (daPortaria) L.info(passo, "comp.portaria", `Custo por hectare da ${ROTULO_PORTARIA_118}.`, secao);
   if (cph.tabela === null && vazio(cph.fonte)) L.aviso(passo, "comp.fonte", "Informe a fonte do custo por hectare do projeto de compensação.", secao);
+  if (orc) for (const m of faltasDoOrcamento(orc.fonte, "Compensação", cph, orc.fonte.fonte === "projeto_aprovado", orc.ctx)) L.erro(passo, "orcamento.compensacao", m, orc.ctx.secao);
+  // Em dinheiro vale o custo da execução por terceiro, nunca abaixo do custo de quem executa.
+  if (orc && c.forma === "dinheiro" && orc.fonte.insumosProprios) {
+    const cd = custoEmDinheiro(orc.fonte, cph.valor, orc.ctx);
+    if (cd.falta) L.erro(passo, "orcamento.terceiro", cd.falta, orc.ctx.secao);
+    if (cd.custo) {
+      if (cd.custo.porHa + 0.005 < cph.valor) L.erro(passo, "esforco.dinheiro", `O valor em dinheiro (${reais(area * cd.custo.porHa)} = ${num(area, 4)} × ${reaisCentavos(cd.custo.porHa)}) fica abaixo do custo de quem executa (${reais(area * cph.valor)} = ${num(area, 4)} × ${reaisCentavos(cph.valor)}). Quem paga não desembolsa menos do que quem executa (${orc.ctx.secao}).`, orc.ctx.secao);
+      const vd = area * cd.custo.porHa;
+      return numero("comp.custo", "Custo do projeto de compensação", vd, "R$", "Área de compensação × custo por hectare da execução por terceiro", `${num(area, 4)} ha × ${reaisCentavos(cd.custo.porHa)} = ${reais(vd)}`, [ent("Área de compensação", hectares(area, 4), FONTE_RESULTADO), ent("Custo por hectare da execução por terceiro", reaisCentavos(cd.custo.porHa), cd.custo.origem), ...cd.custo.base.map((x) => entP(x.nome, x.p, reaisCentavos(x.p.valor ?? 0)))], secao, `Quem paga não desembolsa menos do que quem executa: vale o custo da execução por terceiro, sem abatimento de insumos próprios (${orc.ctx.secao}).`);
+    }
+  }
   const v = area * cph.valor;
   return numero(
     "comp.custo",
@@ -373,10 +448,12 @@ export interface DeducaoOutraEsfera {
   prova: string;
   /** Multa, ainda que convertida em serviços ambientais: é sanção e nunca se abate. */
   multa: boolean;
+  /** Data do pagamento ou da execução (versão 1.5.14): até ela, os juros da parcela correm sobre o total. */
+  dataPagamento: string | null;
 }
 
 export function deducaoVazia(id: string): DeducaoOutraEsfera {
-  return { id, tipo: null, esfera: "administrativa", parcela: "", descricao: "", valor: null, prova: "", multa: false };
+  return { id, tipo: null, esfera: "administrativa", parcela: "", descricao: "", valor: null, prova: "", multa: false, dataPagamento: null };
 }
 
 export interface ResultadoDeducoes {
@@ -391,6 +468,15 @@ export interface ResultadoDeducoes {
 /** Saldo da parcela depois do que já foi pago ou executado em outra esfera, sem valor negativo. */
 export function saldoDaParcela(valor: number, abatido: number | undefined): number {
   return Math.max(0, valor - (abatido ?? 0));
+}
+
+/** Valores já pagos nas parcelas que a forma de cumprir paga em dinheiro, para os juros até o pagamento (versão 1.5.14). */
+export function valoresPagos(aceitas: ResultadoDeducoes["aceitas"], emDinheiro: Record<ValorPago["parcela"], boolean>): ValorPago[] {
+  const alvo: Record<string, ValorPago["parcela"]> = { clima: "clima", proveito: "proveito", combate: "combate", compensacao: "compensacao", restauracao: "compensacao" };
+  return aceitas.flatMap((x) => {
+    const p = alvo[x.parcela];
+    return p && emDinheiro[p] ? [{ id: x.deducao.id, parcela: p, valor: x.abatido }] : [];
+  });
 }
 
 /** Nota dos números que já saem líquidos (versão 1.5.12). */

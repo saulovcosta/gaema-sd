@@ -22,7 +22,7 @@ Se você não tiver terminal, leia o código e os testes e diga claramente que n
 ## O que o autor afirma (trate como alegação a conferir)
 
 - 137 testes do núcleo aprovados; 82 de 82 conferências em navegador; 18 de 18 na versão de artefato servida localmente.
-- Os exemplos das seções 9.1 a 9.3 da nota e os Quadros A4, A5, A10 e A11 são reproduzidos sem ajuste de constante, salvo uma célula do Quadro A5 (0,3449 contra 0,35).
+- Os exemplos das seções 9.1 e 9.2 da NT 026/2026 e da seção 6 das NT 027 e 028/2026, e os Quadros A4, A5, A10 e A11, são reproduzidos sem ajuste de constante.
 - Sete frases do vocabulário e as cláusulas do Anexo IV são literais da nota.
 - O REsp 2.200.069/MT, as Recomendações CNJ nº 145/2023 e nº 156/2024, os parâmetros do Protocolo do CNJ e dois dispositivos da Constituição foram lidos em portal oficial.
 - Toda variável da tela altera o resultado ou é só registro.
@@ -31,7 +31,7 @@ Se você não tiver terminal, leia o código e os testes e diga claramente que n
 
 ## O que auditar
 
-**1. Contas.** Refaça por conta própria, em planilha ou script seu, sem usar o código do aplicativo, os exemplos das seções 9.1, 9.2 e 9.3 e ao menos seis células do Quadro A5. Compare com o que o aplicativo mostra na tela e com o que os testes esperam. Confira em especial: a perda futura com espera até o início da recuperação (seção 5.3); o fator com desconto de 3% ao ano; a conta de carbono e o saldo; os três cenários; o incêndio com o acréscimo de 6%. Verifique se algum teste foi escrito para passar (tolerância larga demais, valor esperado copiado do próprio código).
+**1. Contas.** Refaça por conta própria, em planilha ou script seu, sem usar o código do aplicativo, os exemplos das seções 9.1 e 9.2 da NT 026 e da seção 6 das NT 027 e 028 e ao menos seis células do Quadro A5. Compare com o que o aplicativo mostra na tela e com o que os testes esperam. Confira em especial: a perda futura com espera até o início da recuperação (seção 5.3); o fator com desconto de 3% ao ano; a conta de carbono e o saldo; os três cenários; o incêndio com o acréscimo de 6%. Verifique se algum teste foi escrito para passar (tolerância larga demais, valor esperado copiado do próprio código).
 
 **2. Fidelidade à nota.** Leia a nota inteira e procure o que o aplicativo faz diferente, o que omite e o que inventa. O aplicativo não pode ter redutor temporal do carbono, abatimento por conduta, fração do valor da terra, valores em salários mínimos nem multa abatendo a reparação. O README, seção 7, lista escolhas que não estão na nota; diga quais são aceitáveis e quais mudam resultado. A seção 12 lista o que o autor deixou sem tratar; diga se falta algo nessa lista.
 

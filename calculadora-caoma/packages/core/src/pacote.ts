@@ -159,7 +159,7 @@ export interface ResultadoPacote {
   custoUnitario: number | null;
   saldoGarantido: { minimoHa: Numero; saldoHa: Numero; saldoReais: Numero | null; lentaHa: Numero; aImplantarHa: number; leitura: string } | null;
   quadroA12: CelulaA12[];
-  clima: { debito: Numero | null; creditaveis: Numero | null; emEspecie: boolean; pendente: Numero | null; /** Saldo climático previsto que já está no desembolso (compensação em dinheiro). */ saldoNoDesembolso: number };
+  clima: { debito: Numero | null; creditaveis: Numero | null; emEspecie: boolean; pendente: Numero | null; /** Clima em espécie sem parecer sobre a fixação: a apurar, com a emissão integral ao lado (versão 1.5.14). */ aApurar: Numero | null; /** Saldo climático previsto que já está no desembolso (compensação em dinheiro). */ saldoNoDesembolso: number };
   dmc: { valor: Numero | null; origem: "arbitrado" | "referencia" | "afastado" | "nenhum"; provisorios: { rotulo: string; diferenca: number }[]; contas: DmcNasContas };
   /** Subtotais antes do dano moral coletivo (NT 027/2026 e NT 028/2026: "Subtotal antes do dano moral coletivo"). */
   antesDmc: { desembolso: Numero; esforco: Numero | null; desembolsoClimaDinheiro: Numero | null; esforcoClimaDinheiro: Numero | null; doisDesembolsos: { dinheiro: Numero; especie: Numero } | null };
@@ -190,6 +190,8 @@ export const TEXTO_EXCEDENTE =
   "O desembolso acima do limite de viabilidade pode converter-se em hectares adicionais de restauração, por decisão motivada para cada parcela, começando pelo dano moral coletivo; o proveito provado não se converte; descumprida a obrigação no marco, o valor volta a ser exigível em dinheiro (NT 026/2026, seção 7.2).";
 
 const S = SECOES_PACOTE;
+/** Conta escrita do desembolso quando nenhuma parcela em dinheiro foi apurada: nunca "R$ 0 (proveito)". */
+const SEM_PARCELA = "nenhuma parcela em dinheiro apurada";
 const LINHAS: LinhaA5[] = [1, 3, 5, 10];
 const COLUNAS: ColunaA5[] = [10, 15, 25];
 
@@ -456,12 +458,14 @@ export function calcularPacote(
   // Compensação em dinheiro com o clima pela conta de carbono: só a área recuperada credita, e o saldo previsto se paga.
   const conta = calculo.cenarios?.lista.find((x) => x.id === "conta_duas_areas");
   const climaSaldo = climaEmEspecie && caso.compensacao.forma === "dinheiro" && conta && !conta.pendente ? conta.saldoClimaReais.valor : 0;
+  // 1.5.14 (NT 026/2026, seção 5.7): sem parecer sobre a fixação, não há crédito a prever, e a parcela fica a apurar.
+  const semParecer = climaEmEspecie && !!conta?.pendente;
   if (climaEmEspecie && debito && creditaveis && creditaveis.valor < debito.valor) {
     L.aviso("clima", "pacote.climaSaldo", `As toneladas creditáveis previstas (${num(creditaveis.valor, 0)} tCO₂) não cobrem o débito (${num(debito.valor, 0)} tCO₂): o saldo é medido nos marcos e pago em dinheiro.`, S.clima);
   }
 
   // Dano moral coletivo: o arbitrado prevalece; sem ele, a referência da seção 5.9.
-  const afastado = avaliarAfastamento(caso.danoMoral.afastamento, e.rito.faixaMinima === 3);
+  const afastado = avaliarAfastamento(caso.danoMoral.afastamento, e.rito.faixa === 3);
   const dmArb = caso.danoMoral.valorArbitrado;
   const dmcValor = afastado.estado === "afastado" ? numero("pacote.dmc", "Dano moral coletivo afastado com decisão motivada", 0, "R$", "Afastamento motivado (REsp 2.200.069/MT)", reais(0), [], S.dmc, afastado.fundamento) : dmArb !== null ? numero("pacote.dmc", "Dano moral coletivo arbitrado", dmArb, "R$", "Arbitramento motivado", reais(dmArb), [], S.dmc) : e.dmcReferencia;
   const origem = afastado.estado === "afastado" ? "afastado" : dmArb !== null ? "arbitrado" : e.dmcReferencia ? "referencia" : "nenhum";
@@ -477,6 +481,8 @@ export function calcularPacote(
 
   // Desembolsos (seções 7.2 e 8.1): o dano moral coletivo entra no desembolso. Pendente, o total fica antes dele.
   const proveito = saldoDaParcela(calculo.proveito?.valor ?? 0, ab["proveito"]);
+  /** Proveito sem prova fica fora da conta escrita, nunca como R$ 0. */
+  const temProveito = calculo.proveito !== null;
   const dmc = contas.valor?.valor ?? 0;
   const com = contas.com;
   const recCheio = calculo.cenarios?.fazerParcelas[0]?.valor ?? null;
@@ -489,35 +495,35 @@ export function calcularPacote(
     if (comClima && climaReais) itens.push(["clima", climaReais.valor]);
     else if (climaSaldo > 0) itens.push(["saldo climático previsto", climaSaldo]);
     if (compEmDinheiro && comp !== null) itens.push(["compensação", comp]);
-    itens.push(["proveito", proveito]);
+    if (temProveito) itens.push(["proveito", proveito]);
     if (comDmc && contas.valor) itens.push([contas.nome.toLowerCase(), dmc]);
-    return { v: itens.reduce((a, [, x]) => a + x, 0), conta: itens.map(([n, x]) => `${reais(x)} (${n})`).join(" + ") };
+    return { v: itens.reduce((a, [, x]) => a + x, 0), conta: itens.map(([n, x]) => `${reais(x)} (${n})`).join(" + ") || SEM_PARCELA };
   };
   /** Abatido nas parcelas pagas em dinheiro nesta forma de cumprir. */
   const abNoDinheiro = (comClima: boolean): number => (comClima ? abClima : Math.min(abClima, Math.max(0, (conta?.saldoClimaTCO2.valor ?? 0) * (calculo.clima?.precoReaisPorT.valor ?? 0)) * (climaEmEspecie && compEmDinheiro ? 1 : 0))) + (compEmDinheiro ? ab["restauracao"] ?? 0 : 0) + (ab["proveito"] ?? 0);
   const mkDes = (id: string, rotulo: string, comClima: boolean, comDmc = true): Numero => {
     const p = partes(comClima, comDmc);
-    return numero(id, rotulo, p.v, "R$", comDmc ? `Parcelas pagas em dinheiro, ${com}` : "Parcelas pagas em dinheiro, antes do dano moral coletivo", `${p.conta} = ${reais(p.v)}`, [], S.desembolsos, notaAbatido(abNoDinheiro(comClima)));
+    return numero(id, rotulo, p.v, "R$", comDmc ? `Parcelas pagas em dinheiro, ${com}` : "Parcelas pagas em dinheiro, antes do dano moral coletivo", p.conta === SEM_PARCELA ? SEM_PARCELA : `${p.conta} = ${reais(p.v)}`, [], S.desembolsos, notaAbatido(abNoDinheiro(comClima)));
   };
   const temClima = !!climaReais;
-  const desembolso = mkDes("pacote.desembolso", `Desembolso em dinheiro ${com}, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`, !climaEmEspecie && temClima);
+  const desembolso = mkDes("pacote.desembolso", `Desembolso em dinheiro ${com}, ${semParecer ? "clima a apurar" : climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`, !climaEmEspecie && temClima);
   const desembolsoClimaDinheiro = temClima ? mkDes("pacote.desembolsoClima", `Desembolso em dinheiro ${com}, clima em dinheiro`, true) : null;
   const mkEsf = (id: string, d: Numero | null, rotulo: string): Numero | null =>
     d && fazer !== null ? numero(id, rotulo, fazer + d.valor, "R$", "obrigações de fazer + desembolso", `${reais(fazer)} + ${reais(d.valor)} = ${reais(fazer + d.valor)}`, [], S.desembolsos) : null;
-  const esforco = mkEsf("pacote.esforco", desembolso, `Esforço total ${com}, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`);
+  const esforco = mkEsf("pacote.esforco", desembolso, semParecer ? `Soma das parcelas já apuradas ${com}, clima a apurar` : `Esforço total ${com}, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`);
   const esforcoClimaDinheiro = mkEsf("pacote.esforcoClima", desembolsoClimaDinheiro, `Esforço total ${com}, clima em dinheiro`);
-  const desembolsoAntes = mkDes("pacote.desembolsoAntesDmc", `Desembolso em dinheiro antes do dano moral coletivo, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`, !climaEmEspecie && temClima, false);
+  const desembolsoAntes = mkDes("pacote.desembolsoAntesDmc", `Desembolso em dinheiro antes do dano moral coletivo, ${semParecer ? "clima a apurar" : climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`, !climaEmEspecie && temClima, false);
   const desembolsoClimaAntes = temClima ? mkDes("pacote.desembolsoClimaAntesDmc", "Desembolso em dinheiro antes do dano moral coletivo, clima em dinheiro", true, false) : null;
   const antesDmc = {
     desembolso: desembolsoAntes,
-    esforco: mkEsf("pacote.esforcoAntesDmc", desembolsoAntes, `Subtotal antes do dano moral coletivo, ${climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`),
+    esforco: mkEsf("pacote.esforcoAntesDmc", desembolsoAntes, `Subtotal antes do dano moral coletivo, ${semParecer ? "clima a apurar" : climaEmEspecie ? "clima em espécie" : "clima em dinheiro"}`),
     desembolsoClimaDinheiro: desembolsoClimaAntes,
     esforcoClimaDinheiro: mkEsf("pacote.esforcoClimaAntesDmc", desembolsoClimaAntes, "Subtotal antes do dano moral coletivo, clima em dinheiro"),
     doisDesembolsos:
       comp !== null && climaReais
         ? {
-            dinheiro: numero("pacote.dDinheiroAntesDmc", "Parcelas que admitem espécie convertidas em dinheiro, antes do dano moral coletivo", comp + climaReais.valor + proveito, "R$", "compensação + clima + proveito", `${reais(comp)} + ${reais(climaReais.valor)} + ${reais(proveito)} = ${reais(comp + climaReais.valor + proveito)}`, [], S.desembolsos),
-            especie: numero("pacote.dEspecieAntesDmc", "As mesmas parcelas executadas em espécie, antes do dano moral coletivo", proveito, "R$", "proveito", reais(proveito), [], S.desembolsos, "A recuperação da própria área é sempre obrigação de fazer."),
+            dinheiro: numero("pacote.dDinheiroAntesDmc", "Parcelas que admitem espécie convertidas em dinheiro, antes do dano moral coletivo", comp + climaReais.valor + proveito, "R$", `compensação + clima${temProveito ? " + proveito" : ""}`, `${reais(comp)} + ${reais(climaReais.valor)}${temProveito ? ` + ${reais(proveito)}` : ""} = ${reais(comp + climaReais.valor + proveito)}`, [], S.desembolsos),
+            especie: numero("pacote.dEspecieAntesDmc", "As mesmas parcelas executadas em espécie, antes do dano moral coletivo", proveito, "R$", "proveito", temProveito ? reais(proveito) : SEM_PARCELA, [], S.desembolsos, "A recuperação da própria área é sempre obrigação de fazer."),
           }
         : null,
   };
@@ -525,18 +531,18 @@ export function calcularPacote(
   const doisDesembolsos =
     comp !== null && climaReais
       ? {
-          dinheiro: numero("pacote.dDinheiro", `Parcelas que admitem espécie convertidas em dinheiro, ${com}`, comp + climaReais.valor + proveito + dmc, "R$", `compensação + clima + proveito${contas.valor ? ` + ${nomeDmc}` : ""}`, `${reais(comp)} + ${reais(climaReais.valor)} + ${reais(proveito)}${contas.valor ? ` + ${reais(dmc)}` : ""} = ${reais(comp + climaReais.valor + proveito + dmc)}`, [], S.desembolsos),
-          especie: numero("pacote.dEspecie", `As mesmas parcelas executadas em espécie, ${com}`, proveito + dmc, "R$", `proveito${contas.valor ? ` + ${nomeDmc}` : ""}`, contas.valor ? `${reais(proveito)} + ${reais(dmc)} = ${reais(proveito + dmc)}` : reais(proveito), [], S.desembolsos, "A recuperação da própria área é sempre obrigação de fazer."),
+          dinheiro: numero("pacote.dDinheiro", `Parcelas que admitem espécie convertidas em dinheiro, ${com}`, comp + climaReais.valor + proveito + dmc, "R$", `compensação + clima${temProveito ? " + proveito" : ""}${contas.valor ? ` + ${nomeDmc}` : ""}`, `${reais(comp)} + ${reais(climaReais.valor)}${temProveito ? ` + ${reais(proveito)}` : ""}${contas.valor ? ` + ${reais(dmc)}` : ""} = ${reais(comp + climaReais.valor + proveito + dmc)}`, [], S.desembolsos),
+          especie: numero("pacote.dEspecie", `As mesmas parcelas executadas em espécie, ${com}`, proveito + dmc, "R$", [...(temProveito ? ["proveito"] : []), ...(contas.valor ? [nomeDmc] : [])].join(" + "), [...(temProveito ? [reais(proveito)] : []), ...(contas.valor ? [reais(dmc)] : [])].join(" + ") + (temProveito && contas.valor ? ` = ${reais(proveito + dmc)}` : "") || SEM_PARCELA, [], S.desembolsos, "A recuperação da própria área é sempre obrigação de fazer."),
         }
       : null;
 
   // R1 e limite de viabilidade (seção 7.2).
   const vtn = valorParametro(caso.conferencia.valorTerra);
   const valorTerraArea = vtn !== null && A !== null && A > 0 ? numero("pacote.vtnArea", "Valor da Terra Nua da área afetada", vtn * A, "R$", "VTN por hectare × área", `${reais(vtn)} × ${num(A, 2)} ha = ${reais(vtn * A)}`, [ent("VTN por hectare", reais(vtn), caso.conferencia.valorTerra.fonte)], S.r1) : null;
-  const cenarioR = (emDinheiro: boolean) => (emDinheiro ? "clima em dinheiro" : "clima em espécie");
+  const cenarioR = (emDinheiro: boolean) => (emDinheiro ? "clima em dinheiro" : semParecer ? "clima a apurar" : "clima em espécie");
   const mkR = (id: string, nome: "R1" | "R2", d: Numero | null, emDinheiro: boolean): Numero | null =>
     d && valorTerraArea
-      ? numero(id, `${nome}, ${cenarioR(emDinheiro)}: ${nome === "R1" ? "desembolso em dinheiro" : "esforço total"} ${com} ÷ Valor da Terra Nua da área`, d.valor / valorTerraArea.valor, "razão", `${nome === "R1" ? "desembolso" : "esforço total"} ÷ VTN da área`, `${reais(d.valor)} ÷ ${reais(valorTerraArea.valor)} = ${num(d.valor / valorTerraArea.valor, 2)}`, [], S.r1, nome === "R2" ? "Informativo." : undefined)
+      ? numero(id, `${nome}, ${cenarioR(emDinheiro)}: ${nome === "R1" ? "desembolso em dinheiro" : semParecer && !emDinheiro ? "soma das parcelas já apuradas" : "esforço total"} ${com} ÷ Valor da Terra Nua da área`, d.valor / valorTerraArea.valor, "razão", `${nome === "R1" ? "desembolso" : "esforço total"} ÷ VTN da área`, `${reais(d.valor)} ÷ ${reais(valorTerraArea.valor)} = ${num(d.valor / valorTerraArea.valor, 2)}`, [], S.r1, nome === "R2" ? "Informativo." : undefined)
       : null;
   const r1 = mkR("pacote.r1", "R1", desembolso, !climaEmEspecie);
   const r1ClimaDinheiro = climaEmEspecie ? mkR("pacote.r1Clima", "R1", desembolsoClimaDinheiro, true) : null;
@@ -620,8 +626,12 @@ export function calcularPacote(
       creditaveis,
       emEspecie: climaEmEspecie,
       saldoNoDesembolso: climaSaldo,
+      aApurar:
+        semParecer && climaReais
+          ? numero("pacote.climaAApurar", "Parcela climática a apurar: valor da emissão integral", climaReais.valor, "R$", `emissão × preço por tonelada em reais${abClima > 0 ? " − já pago em outra esfera" : ""}`, abClima > 0 ? `${reais(climaCheio!.valor)} − ${reais(abClima)} = ${reais(climaReais.valor)}` : reais(climaReais.valor), [], S.clima, "Falta o parecer sobre a fixação de carbono do projeto. O valor fica fora do desembolso e da soma até o parecer ou a escolha do pagamento em dinheiro.")
+          : null,
       pendente:
-        climaEmEspecie && climaReais && climaReais.valor - climaSaldo > 0.005
+        climaEmEspecie && !semParecer && climaReais && climaReais.valor - climaSaldo > 0.005
           ? numero(
               "pacote.climaPendente",
               `Saldo climático pendente de satisfação em espécie: ${reais(climaReais.valor - climaSaldo)} se o marco falhar`,

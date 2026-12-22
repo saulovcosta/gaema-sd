@@ -58,15 +58,15 @@ describe("M: regras de redação nos textos próprios", () => {
     const temas = REGRAS_DE_APLICACAO.map((r) => r.tema);
     for (const t of ["Técnicas combinadas", "Valor da Terra Nua", "Memória e ficha"]) expect(temas).not.toContain(t);
   });
-  it("regras marcadas como leitura do CAOMA: pisos de 20 e 100 ha, d = 1 fora da cava, regra de juros e recuperação em espécie", () => {
-    expect(REGRAS_DE_APLICACAO.filter((r) => r.leituraCaoma).map((r) => r.id).sort()).toEqual(["corte-regimes", "mineracao-d1", "pisos-supressao", "recuperacao-especie", "termos-iniciais"]);
+  it("regras marcadas como leitura do CAOMA: d = 1 fora da cava e recuperação em espécie (as demais têm seção nas notas de 22/12/2026)", () => {
+    expect(REGRAS_DE_APLICACAO.filter((r) => r.leituraCaoma).map((r) => r.id).sort()).toEqual(["mineracao-d1", "recuperacao-especie"]);
   });
-  it("a frase da Selic menos o IPCA do mês cita o AgInt no AREsp 2.059.743, é leitura do CAOMA e não atribui à NT", () => {
+  it("a frase da Selic menos o IPCA do mês cita o AgInt no AREsp 2.059.743, e a regra cita a seção de cada nota", () => {
     const r = REGRAS_DE_APLICACAO.find((x) => x.id === "corte-regimes")!;
     expect(r.regra).toContain("Selic menos o IPCA do mês");
     expect(r.fonte).toContain("AgInt no AREsp 2.059.743");
     expect(r.fonte).not.toContain("2.995.256");
-    expect(r.leituraCaoma).toBe(true);
-    expect(r.fonte).not.toMatch(/NT 02/);
+    expect(r.leituraCaoma).toBeUndefined();
+    for (const s of ["NT 026/2026, seção 3.5", "NT 027/2026, seção 3.5", "NT 028/2026, seção 3.6"]) expect(r.fonte).toContain(s);
   });
 });

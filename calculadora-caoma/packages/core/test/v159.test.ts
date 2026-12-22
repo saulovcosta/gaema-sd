@@ -3,6 +3,8 @@
  * "Para a conta, a perda passada reparte-se pelos hectares-ano de cada ano, e os juros de cada parcela anual contam do
  * meio do ano a que ela se refere [...]"). Os números esperados são os da versão publicada 1797629574-8903, conferidos
  * no navegador com os mesmos casos (memória em PDF igual, salvo a citação por módulo da nota do quadro).
+ * Versão 1.5.14: esses números valem na conta simples, sem proteção permanente; na régua única, a fração é
+ * V × P0 ÷ S, e os esperados vêm de conta feita à parte em Python (P0 ÷ 24,5948 × R$ 1.907,65).
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -50,7 +52,7 @@ function incendio40(): ReturnType<typeof incendio158> {
 }
 
 describe("1.5.9: juros da perda passada na compensação paga em dinheiro", () => {
-  it("incêndio de 40 ha (fogo em 15/09/2025, acordo em 18/12/2026): R$ 2.247,28, 5,1404%, meios em 16/03 e 01/11/2026, pesos 20,00 e 3,86", () => {
+  it("incêndio de 40 ha (fogo em 15/09/2025, acordo em 18/12/2026): R$ 1.850,29 (R$ 2.247,28 na conta simples), 5,1404%, meios em 16/03 e 01/11/2026, pesos 20,00 e 3,86", () => {
     const c = incendio40();
     const anos = c.atualizacao!.jurosAno!;
     expect(anos.map((x) => x.meio)).toEqual(["2026-03-16", "2026-11-01"]);
@@ -60,19 +62,28 @@ describe("1.5.9: juros da perda passada na compensação paga em dinheiro", () =
     const ls = perdaPassadaDe(r.cenarios);
     expect(ls.length).toBeGreaterThan(0);
     for (const l of ls) {
-      expect(Math.abs(l.valor - 2247.28)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(l.valor - 1850.29)).toBeLessThanOrEqual(0.01);
       expect(l.jurosPercentual).toBeCloseTo(5.140438, 6);
       expect(l.fatorIpca).toBe(1);
       expect(l.jurosDesdeTexto).toBe("meio de cada ano da perda");
-      expect(l.fontes).toContain("23,86 ÷ 36,00 hectares-ano");
+      expect(l.fontes).toContain("23,86 ÷ 36,23 hectares-ano");
       // Pesos: 20,00 hectares-ano no primeiro ano e 3,86 no segundo.
       expect(pesoPrimeiro(l.jurosPercentual, anos[0]!.juros!, anos[1]!.juros!)).toBeCloseTo(20 / 23.86, 3);
+    }
+    const simples = incendio40();
+    simples.compensacao.permanencia = "trinta_anos";
+    const ss = perdaPassadaDe(calcularIncendio(simples).cenarios);
+    expect(ss.length).toBeGreaterThan(0);
+    for (const l of ss) {
+      expect(Math.abs(l.valor - 2247.28)).toBeLessThanOrEqual(0.01);
+      expect(l.jurosPercentual).toBeCloseTo(5.140438, 6);
+      expect(l.fontes).toContain("23,86 ÷ 36,00 hectares-ano");
     }
     // Só na forma em que a compensação é paga em dinheiro.
     for (const cen of r.cenarios) expect(perdaPassadaDe([cen]).length > 0).toBe(cen.id === "tudo_dinheiro");
   });
 
-  it("incêndio com intervalos (fogo em 20/08/2024): pesos pela perda acumulada dos intervalos; R$ 4.629,51 a 10,3355%, como na versão publicada", () => {
+  it("incêndio com intervalos (fogo em 20/08/2024): pesos pela perda acumulada dos intervalos; R$ 3.811,68 (R$ 4.629,51 na conta simples) a 10,3355%", () => {
     const c = incendio158();
     c.datas.fogo = "2024-08-20";
     c.estratos[0]!.esperaAnos = 1.5;
@@ -81,31 +92,38 @@ describe("1.5.9: juros da perda passada na compensação paga em dinheiro", () =
       { anos: 0.5, deficitMedio: 0.4, fonte: "x" },
     ];
     const ci = aplicarReferenciasIncendio(c, T);
-    const ls = perdaPassadaDe(calcularIncendio(ci).cenarios);
-    expect(ls.length).toBeGreaterThan(0);
-    for (const l of ls) {
-      expect(Math.abs(l.valor - 4629.51)).toBeLessThanOrEqual(0.01);
-      expect(l.jurosPercentual).toBeCloseTo(10.3355, 4);
+    for (const [permanencia, valor] of [["permanente", 3811.68], ["trinta_anos", 4629.51]] as const) {
+      ci.compensacao.permanencia = permanencia;
+      const ls = perdaPassadaDe(calcularIncendio(ci).cenarios);
+      expect(ls.length).toBeGreaterThan(0);
+      for (const l of ls) {
+        expect(Math.abs(l.valor - valor)).toBeLessThanOrEqual(0.01);
+        expect(l.jurosPercentual).toBeCloseTo(10.3355, 4);
+      }
     }
   });
 
-  it("mineração: lavra desde 01/03/2024, sem proveito (R$ 395,66 a 12,1929%) e lavra desde 10/05/2023 com compensação em dinheiro (R$ 509,87 a 14,5862%), como na versão publicada", () => {
+  it("mineração: lavra desde 01/03/2024, sem proveito (R$ 325,76 a 12,1929%) e lavra desde 10/05/2023 com compensação em dinheiro (R$ 419,80 a 14,5862%); na conta simples, R$ 395,66 e R$ 509,87", () => {
+    for (const [permanencia, v1, v2] of [["permanente", 325.76, 419.8], ["trinta_anos", 395.66, 509.87]] as const) {
     const m1 = mineracao158({ semProveito: true });
+    m1.compensacao.permanencia = permanencia;
     m1.datas.inicioLavra = "2024-03-01";
     const l1 = perdaPassadaDe(calcularMineracao(aplicarReferenciasMineracao(m1, T)).cenarios);
     expect(l1.length).toBeGreaterThan(0);
     for (const l of l1) {
-      expect(Math.abs(l.valor - 395.66)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(l.valor - v1)).toBeLessThanOrEqual(0.01);
       expect(l.jurosPercentual).toBeCloseTo(12.1929, 4);
     }
     const m2 = mineracao158();
+    m2.compensacao.permanencia = permanencia;
     m2.datas.inicioLavra = "2023-05-10";
     m2.compensacao.forma = "dinheiro";
     const l2 = perdaPassadaDe(calcularMineracao(aplicarReferenciasMineracao(m2, T)).cenarios);
     expect(l2.length).toBeGreaterThan(0);
     for (const l of l2) {
-      expect(Math.abs(l.valor - 509.87)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(l.valor - v2)).toBeLessThanOrEqual(0.01);
       expect(l.jurosPercentual).toBeCloseTo(14.5862, 4);
+    }
     }
   });
 

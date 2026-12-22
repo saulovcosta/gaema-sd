@@ -2,15 +2,15 @@
  * Peças de tela comuns aos três módulos: resposta em três estados, faixa do rito, atribuição,
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
-import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ROTULO_FONTE_ORCAMENTO, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, infoDeducao, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, trechosComLigacao, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { BloqueioDasPecas, DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ORCAMENTO_DESMATAMENTO, rotuloFonteOrcamento, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, infoDeducao, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, trechosComLigacao, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { ContextoOrcamento, BloqueioDasPecas, DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { EtapaContexto, FonteComumContexto } from "./fonte-comum";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { baixarArquivo } from "./armazenamento";
 import { alineaDoItem } from "./exportar/tabela";
-import { CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, useOpcoesNativas } from "./campos";
+import { CampoData, CampoMes, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao, useOpcoesNativas } from "./campos";
 import { Ligacao } from "./ligacao";
 import { Selo } from "./selos";
 import { Proveniencia } from "./numeros";
@@ -640,6 +640,19 @@ export function CamposCompensacaoPortaria(p: { valor: CompensacaoModulo; alterar
         <summary>Substituir a data-base dos custos (modo completo)</summary>
         <CamposCorrecaoIpca valor={c.correcao} alterar={(f) => p.alterar((x) => f(x.correcao))} />
       </details>
+      <details className="saiba-mais" data-grupo="permanencia" open={c.permanencia === "trinta_anos"}>
+        <summary>Proteção da área compensatória: {c.permanencia === "trinta_anos" ? "sem proteção permanente" : "permanente (padrão)"}</summary>
+        <Escolha
+          campo="compensacao.permanencia"
+          rotulo="Proteção permanente da área compensatória"
+          valor={c.permanencia}
+          onChange={(v) => p.alterar((x) => void (x.permanencia = v))}
+          opcoes={[
+            { valor: "permanente", rotulo: "Sim, por servidão ambiental averbada (padrão)", detalhe: "Perda ponderada a 3% ao ano. Cada hectare de projeto devolve 24,59 hectares-ano." },
+            { valor: "trinta_anos", rotulo: "Não haverá proteção permanente", detalhe: "Conta simples. Cada hectare de projeto devolve 20,25 hectares-ano em 30 anos. O dano residual fica sem satisfação." },
+          ]}
+        />
+      </details>
     </>
   );
 }
@@ -764,6 +777,7 @@ export function DeducoesOutraEsfera(p: { lista: DeducaoOutraEsfera[]; parcelas: 
             <Selecao rotulo="Parcela do mesmo objeto" valor={d.parcela} opcoes={[{ valor: "", rotulo: "Escolha" }, ...p.parcelas.map((x) => ({ valor: x.id, rotulo: x.nome }))]} onChange={(v) => p.alterar((l) => void (l[i]!.parcela = v))} />
             <CampoTexto rotulo="Descrição" valor={d.descricao} onChange={(v) => p.alterar((l) => void (l[i]!.descricao = v))} exemplo="Projeto aprovado no órgão ambiental, prestação pecuniária" />
             <CampoNumero rotulo="Valor pago ou executado" unidade="R$" valor={d.valor} onChange={(v) => p.alterar((l) => void (l[i]!.valor = v))} />
+            <CampoData rotulo="Data do pagamento (se em dinheiro)" valor={d.dataPagamento ?? null} onChange={(v) => p.alterar((l) => void (l[i]!.dataPagamento = v))} ajuda="Os juros da parcela correm sobre o total até essa data e, depois, só sobre o saldo. Sem a data, os juros até o pagamento ficam a apurar." />
             <CampoTexto rotulo="Prova" valor={d.prova} onChange={(v) => p.alterar((l) => void (l[i]!.prova = v))} exemplo="Comprovante, termo de recebimento, relatório aprovado" />
           </div>
           <button type="button" className="botao discreto" onClick={() => p.alterar((l) => void l.splice(i, 1))}>
@@ -1043,7 +1057,7 @@ export function CamposProjetoAprovado(p: { valor: ProjetoAprovado; fonte: string
 }
 
 /**
- * Fonte do orçamento da recuperação ou da compensação (NT 026/2026, seção 5.4). As três primeiras fontes exigem
+ * Fonte do orçamento da recuperação ou da compensação (NT 026/2026, seção 5.4; NT 027/2026 e NT 028/2026, seção 3.2). As três primeiras fontes exigem
  * valor, prazo e a confirmação de manutenção e monitoramento. Na compensação em dinheiro vale a execução por terceiro.
  */
 export function CamposOrcamentoFonte(p: {
@@ -1051,17 +1065,23 @@ export function CamposOrcamentoFonte(p: {
   titulo: string;
   valor: OrcamentoFonte;
   emDinheiro?: boolean;
+  ctx?: ContextoOrcamento;
+  /** Nos módulos de incêndio e de mineração o grupo começa recolhido. */
+  recolhido?: boolean;
   alterar: (f: (o: OrcamentoFonte) => void) => void;
 }): ReactNode {
   const o = p.valor;
+  const ctx = p.ctx ?? ORCAMENTO_DESMATAMENTO;
+  const artigo = ctx.tabela.startsWith("Quadro") ? "o" : "a";
   const informa = o.fonte === "orcamento_local" || o.fonte === "referencia_regional";
-  return (
-    <Grupo titulo={p.titulo} ajuda="Indique de onde vem o preço da execução. Sem escolha, vale o Quadro A7. Projeto aprovado, orçamento local e referência regional exigem prazo e a confirmação de que o preço inclui manutenção e monitoramento (NT 026/2026, seção 5.4).">
+  const ajuda = `Indique de onde vem o preço da execução. Sem escolha, vale ${artigo} ${ctx.tabela}. Projeto aprovado, orçamento local e referência regional exigem prazo e a confirmação de que o preço inclui manutenção e monitoramento (${ctx.secao}).`;
+  const corpo = (
+    <>
       <Escolha campo={`${p.campo}.fonte`}
         rotulo="Fonte do orçamento"
         valor={o.fonte === "" ? null : o.fonte}
         onChange={(v) => p.alterar((x) => void (x.fonte = v))}
-        opcoes={FONTES_ORCAMENTO.map((f) => ({ valor: f, rotulo: ROTULO_FONTE_ORCAMENTO[f] }))}
+        opcoes={FONTES_ORCAMENTO.map((f) => ({ valor: f, rotulo: rotuloFonteOrcamento(f, ctx) }))}
       />
       {o.fonte !== "" && o.fonte !== "quadro_a7" ? (
         <>
@@ -1083,12 +1103,25 @@ export function CamposOrcamentoFonte(p: {
             <>
               <CampoParametro campo={`${p.campo}.orcamentoTerceiro`} rotulo="Orçamento de terceiro, por hectare" unidade="R$" comDataBase modo="completo" parametro={o.orcamentoTerceiro} onChange={(n) => p.alterar((x) => void (x.orcamentoTerceiro = n))} />
               <CampoParametro campo={`${p.campo}.referenciaRegional`} rotulo="Referência regional, por hectare (sem orçamento de terceiro)" unidade="R$" comDataBase modo="completo" parametro={o.referenciaRegional} onChange={(n) => p.alterar((x) => void (x.referenciaRegional = n))} />
-              <CampoParametro campo={`${p.campo}.quadroA7PorHa`} rotulo="Quadro A7, por hectare (sem orçamento de terceiro)" unidade="R$" comDataBase modo="completo" parametro={o.quadroA7PorHa} onChange={(n) => p.alterar((x) => void (x.quadroA7PorHa = n))} />
-              <p className="nota-lateral">Quem não executa não paga menos: em dinheiro vale o orçamento de terceiro ou, sem ele, o maior entre a referência regional e o Quadro A7.</p>
+              <CampoParametro campo={`${p.campo}.quadroA7PorHa`} rotulo={`${ctx.tabela}, por hectare (sem orçamento de terceiro)`} unidade="R$" comDataBase modo="completo" parametro={o.quadroA7PorHa} onChange={(n) => p.alterar((x) => void (x.quadroA7PorHa = n))} />
+              <p className="nota-lateral">Quem não executa não paga menos: em dinheiro vale o orçamento de terceiro ou, sem ele, o maior entre a referência regional e {artigo} {ctx.tabela}.</p>
             </>
           ) : null}
         </>
       ) : null}
+    </>
+  );
+  if (p.recolhido)
+    return (
+      <details className="saiba-mais" data-grupo={p.campo} open={o.fonte !== ""}>
+        <summary>{p.titulo}: {o.fonte === "" ? `sem escolha, vale ${artigo} ${ctx.tabela}` : rotuloFonteOrcamento(o.fonte, ctx)}</summary>
+        <p className="ajuda">{ajuda}</p>
+        {corpo}
+      </details>
+    );
+  return (
+    <Grupo titulo={p.titulo} ajuda={ajuda}>
+      {corpo}
     </Grupo>
   );
 }

@@ -72,18 +72,18 @@ function mineracaoNovo(): CasoMineracao {
   return aplicarReferenciasMineracao(c, T);
 }
 
-describe("E.1: exemplos das NT 027 e 028 sem mudança", () => {
-  it("NT 027: R$ 7.708; com perda final de 20%, 12 ha-ano, 2,81 ha e R$ 12.208", () => {
+describe("E.1: exemplos das NT 027 e 028 pelas notas de 22/12/2026", () => {
+  it("NT 027: R$ 7.601; com perda final de 20%, 12 ha-ano, 3,26 ha e R$ 13.061", () => {
     const a = calcularIncendio(aplicarReferenciasIncendio(exemploIncendioNT027(), T));
-    expect(r0(a.cenarios[0]?.esforco.valor)).toBe(7708);
+    expect(r0(a.cenarios[0]?.esforco.valor)).toBe(7601);
     const b = calcularIncendio(aplicarReferenciasIncendio(exemploIncendioResidual(), T));
     expect(b.perda?.interina.valor).toBeCloseTo(12, 12);
-    expect(b.compensacao?.areaTotal.valor).toBeCloseTo(2.8148, 4);
-    expect(r0(b.cenarios[0]?.esforco.valor)).toBe(12208);
+    expect(b.compensacao?.areaTotal.valor).toBeCloseTo(3.2645, 4);
+    expect(r0(b.cenarios[0]?.esforco.valor)).toBe(13061);
   });
-  it("NT 028: R$ 72.152; com proveito provado, R$ 192.152", () => {
-    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoNT028(), T)).cenarios[0]?.esforco.valor)).toBe(72152);
-    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoComProveito(), T)).cenarios[0]?.esforco.valor)).toBe(192152);
+  it("NT 028: R$ 70.854; com proveito provado, R$ 190.854", () => {
+    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoNT028(), T)).cenarios[0]?.esforco.valor)).toBe(70854);
+    expect(r0(calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoComProveito(), T)).cenarios[0]?.esforco.valor)).toBe(190854);
   });
   it("frases da seção 1 das notas, como estão", () => {
     expect(ENTRADAS_NT027).toContain("a data do fogo, a data do acordo ou do ajuizamento, a área queimada de cada estrato");
@@ -135,19 +135,19 @@ describe("E.2: caso novo de faixa 1 em cada módulo, coerente entre tela, resumo
       expect(resumo).toContain("a arbitrar, com motivação");
     });
   }
-  it("incêndio novo: os números do navegador (3,70 ha, R$ 7.065 de execução e R$ 13.511 de clima)", () => {
+  it("incêndio novo: os números do navegador (3,01 ha, R$ 5.748 de execução e R$ 13.511 de clima)", () => {
     const caso = incendioNovo();
     const k = calcularIncendio(caso);
     const r = dadosReuniaoModulo(caso, k);
-    expect(r.fazer.restauracaoHa).toBeCloseTo(3.7037, 3);
-    expect(r0(r.fazer.custo?.total)).toBe(7065);
+    expect(r.fazer.restauracaoHa).toBeCloseTo(3.0131, 3);
+    expect(r0(r.fazer.custo?.total)).toBe(5748);
     expect(r0(r.pagar.itens.find((i) => i.nome === "Parcela climática em dinheiro")?.valor)).toBe(13511);
   });
-  it("mineração nova: os números do navegador (R$ 61.593 de execução e R$ 4.431 de clima)", () => {
+  it("mineração nova: os números do navegador (R$ 61.263 de execução e R$ 4.431 de clima)", () => {
     const caso = mineracaoNovo();
     const k = calcularMineracao(caso);
     const r = dadosReuniaoModulo(caso, k);
-    expect(r0(r.fazer.custo?.total)).toBe(61593);
+    expect(r0(r.fazer.custo?.total)).toBe(61263);
     expect(r0(r.pagar.total?.valor)).toBe(4431);
   });
   it("rebrota sem medida de prevenção e manejo no termo não gera crédito climático", () => {
@@ -235,9 +235,9 @@ describe("Ficha, rosto e esquemas", () => {
       expect(s).not.toMatch(/margem|Quadro A13/i);
     }
   });
-  it("esquemas 11 (incêndio) e 12 (mineração, 1.5.12), com município e alternativa; caso de esquema 9 migra", () => {
-    expect(VERSAO_ESQUEMA_INCENDIO).toBe(11);
-    expect(VERSAO_ESQUEMA_MINERACAO).toBe(12);
+  it("esquemas 12 (incêndio) e 13 (mineração, 1.5.14), com município e alternativa; caso de esquema 9 migra", () => {
+    expect(VERSAO_ESQUEMA_INCENDIO).toBe(12);
+    expect(VERSAO_ESQUEMA_MINERACAO).toBe(13);
     for (const c of [exemploIncendioNT027(), exemploMineracaoNT028()]) {
       const velho = JSON.parse(JSON.stringify(c)) as Record<string, unknown>;
       delete velho.municipio;
@@ -245,7 +245,7 @@ describe("Ficha, rosto e esquemas", () => {
       velho.schemaVersion = 9;
       const ida = importarQualquer(JSON.stringify({ aplicativo: "calculadora-caoma-dano-ambiental", schemaVersion: 9, caso: velho }));
       const novo = ida.caso as CasoIncendio | CasoMineracao;
-      expect(novo.schemaVersion).toBe(novo.modulo === "mineracao" ? 12 : 11);
+      expect(novo.schemaVersion).toBe(novo.modulo === "mineracao" ? 13 : 12);
       expect(novo.municipio).toBeNull();
       expect(novo.alternativaEscolhida).toBe("");
     }

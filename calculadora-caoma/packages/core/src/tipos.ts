@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 14 as const;
+export const VERSAO_ESQUEMA = 15 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -325,6 +325,10 @@ export interface RitoDesmatamento {
   /** A área de preservação permanente suprimida está em nascente ou no seu entorno: faixa 2 (NT 026/2026, seção 5.1). */
   appEmNascente: import("./comum").Circunstancia;
   reincidencia: import("./comum").Circunstancia;
+  /** A supressão atingiu unidade de conservação de proteção integral: faixa 3 (NT 026/2026, seção 5.1; versão 1.5.14). */
+  ucProtecaoIntegral: import("./comum").Circunstancia;
+  /** Caso salvo antes da pergunta sobre a unidade de conservação (versão 1.5.14): sem resposta, ela não muda a faixa sozinha. */
+  ucPerguntaNova?: boolean;
   fraudeDocumental: import("./comum").Circunstancia;
   quebraEmbargo: import("./comum").Circunstancia;
   potencialRegeneracao: import("./comum").Circunstancia;

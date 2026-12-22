@@ -1,0 +1,1192 @@
+{
+ "D01": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    67626,
+    19000,
+    86626
+   ]
+  ]
+ },
+ "D02": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    67626,
+    19000,
+    86626
+   ]
+  ]
+ },
+ "D03": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    16253,
+    26056
+   ],
+   [
+    36216,
+    11446,
+    47662
+   ]
+  ]
+ },
+ "D04": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    17180,
+    26983
+   ],
+   [
+    37143,
+    11446,
+    48589
+   ]
+  ]
+ },
+ "D05": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    16253,
+    26056
+   ],
+   [
+    37295,
+    11446,
+    48741
+   ]
+  ]
+ },
+ "D06": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    19389,
+    29193
+   ],
+   [
+    35568,
+    11446,
+    47014
+   ]
+  ]
+ },
+ "D07": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    22461,
+    32264
+   ],
+   [
+    32216,
+    11446,
+    43662
+   ]
+  ]
+ },
+ "D08": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    12254,
+    17180,
+    29434
+   ],
+   [
+    39594,
+    11446,
+    51040
+   ]
+  ]
+ },
+ "D09": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    12266,
+    17215,
+    29481
+   ],
+   [
+    39641,
+    11446,
+    51087
+   ]
+  ]
+ },
+ "D10": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    15930,
+    17215,
+    33145
+   ],
+   [
+    43305,
+    11446,
+    54751
+   ]
+  ]
+ },
+ "D11": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    32661,
+    57238,
+    89900
+   ],
+   [
+    123749,
+    38134,
+    161883
+   ]
+  ]
+ },
+ "D12": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    32678,
+    57382,
+    90060
+   ],
+   [
+    123926,
+    38153,
+    162079
+   ]
+  ]
+ },
+ "D13": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    163388,
+    286910,
+    450298
+   ],
+   [
+    619631,
+    190765,
+    810396
+   ]
+  ]
+ },
+ "D14": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    11029,
+    17215,
+    28243
+   ],
+   [
+    38403,
+    11446,
+    49849
+   ]
+  ]
+ },
+ "D15": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    17215,
+    27018
+   ],
+   [
+    37178,
+    11446,
+    48624
+   ]
+  ]
+ },
+ "D16": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    17215,
+    27018
+   ],
+   [
+    37178,
+    11446,
+    48624
+   ]
+  ]
+ },
+ "D17": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    9803,
+    27128,
+    36931
+   ],
+   [
+    32434,
+    11446,
+    43880
+   ]
+  ]
+ },
+ "D18": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    31293,
+    19000,
+    50293
+   ],
+   [
+    67626,
+    19000,
+    86626
+   ]
+  ]
+ },
+ "D19": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    5000,
+    17180,
+    22180
+   ],
+   [
+    32340,
+    11446,
+    43786
+   ]
+  ]
+ },
+ "D20": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    5882,
+    17180,
+    23062
+   ],
+   [
+    33222,
+    11446,
+    44668
+   ]
+  ]
+ },
+ "D21": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "bloqueia": true,
+  "motivo": "Redução sem critério nem motivação: peças retidas, como na 1.5.13."
+ },
+ "D22": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    0,
+    17180,
+    17180
+   ],
+   [
+    27340,
+    11446,
+    38786
+   ]
+  ],
+  "motivo": "Na bateria, a linha do dano moral coletivo afastado (R$ 0) entrou na primeira coluna e deslocou as demais; valores iguais aos da 1.5.13."
+ },
+ "D23": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "bloqueia": true,
+  "motivo": "Afastamento do dano moral coletivo recusado na faixa 3: peças retidas, como na 1.5.13."
+ },
+ "D24": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    62626,
+    19000,
+    81626
+   ]
+  ]
+ },
+ "D25": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    67626,
+    19000,
+    86626
+   ]
+  ]
+ },
+ "D26": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    27256,
+    19000,
+    46256
+   ]
+  ]
+ },
+ "D27": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    67626,
+    19000,
+    86626
+   ]
+  ]
+ },
+ "D28": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "bloqueia": true,
+  "motivo": "Recuperação em dinheiro: peças retidas, como na 1.5.13."
+ },
+ "D29": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ]
+ },
+ "D30": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ]
+ },
+ "D31": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ]
+ },
+ "D32": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    17756,
+    28500,
+    46256
+   ],
+   [
+    59552,
+    19000,
+    78552
+   ]
+  ],
+  "bloqueia": true,
+  "motivo": "1.5.14: preço abaixo de US$ 5 por tonelada retém as peças. Os valores do quadro ficam os mesmos."
+ },
+ "D33": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ]
+ },
+ "D34": {
+  "origem": "tela da 1.5.13",
+  "calcula": false,
+  "formas": [
+   [
+    null,
+    null,
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ]
+ },
+ "D35": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    14705,
+    31578,
+    46283
+   ],
+   [
+    78431,
+    21038,
+    99469
+   ]
+  ]
+ },
+ "D36": {
+  "origem": "tela da 1.5.13",
+  "calcula": true,
+  "formas": [
+   [
+    27256,
+    19000,
+    46256
+   ],
+   [
+    62626,
+    19000,
+    81626
+   ]
+  ]
+ },
+ "I01": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.387658,
+  "compensacao": 735.83,
+  "clima": 6864.77,
+  "formas": [
+   [
+    6864.77,
+    735.83,
+    7600.6
+   ],
+   [
+    7600.6,
+    0,
+    7600.6
+   ]
+  ]
+ },
+ "I02": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 3.264481,
+  "compensacao": 6196.48,
+  "clima": 6864.77,
+  "formas": [
+   [
+    6864.77,
+    6196.48,
+    13061.24
+   ],
+   [
+    13061.24,
+    0,
+    13061.24
+   ]
+  ]
+ },
+ "I03": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ],
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ]
+  ]
+ },
+ "I04": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ],
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ]
+  ]
+ },
+ "I05": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 73.655939,
+  "compensacao": 140509.75,
+  "clima": 540154.18,
+  "formas": [
+   [
+    540154.18,
+    3953902.1,
+    4494056.28
+   ],
+   [
+    680663.93,
+    3813392.35,
+    4494056.28
+   ]
+  ]
+ },
+ "I06": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 73.692785,
+  "compensacao": 140580.04,
+  "clima": 540424.39,
+  "formas": [
+   [
+    540424.39,
+    3955880.04,
+    4496304.43
+   ],
+   [
+    681004.43,
+    3815300.0,
+    4496304.43
+   ]
+  ]
+ },
+ "I07": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ],
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ]
+  ]
+ },
+ "I08": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    25808.49,
+    79117.6,
+    104926.09
+   ],
+   [
+    28620.09,
+    76306.0,
+    104926.09
+   ]
+  ]
+ },
+ "I09": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ],
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ]
+  ]
+ },
+ "I10": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ],
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ]
+  ]
+ },
+ "I11": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ],
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ]
+  ]
+ },
+ "I12": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    10808.49,
+    79117.6,
+    89926.09
+   ],
+   [
+    13620.09,
+    76306.0,
+    89926.09
+   ]
+  ]
+ },
+ "I13": {
+  "origem": "conta à parte",
+  "calcula": false
+ },
+ "I14": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 10808.49,
+  "formas": [
+   [
+    30808.49,
+    79117.6,
+    109926.09
+   ],
+   [
+    33620.09,
+    76306.0,
+    109926.09
+   ]
+  ]
+ },
+ "I15": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.0,
+  "compensacao": 0.0,
+  "clima": 0.0,
+  "formas": [
+   [
+    0.0,
+    76306.0,
+    76306.0
+   ],
+   [
+    0.0,
+    76306.0,
+    76306.0
+   ]
+  ]
+ },
+ "I16": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 5167.81,
+  "clima": 4641.03,
+  "formas": [
+   [
+    4641.03,
+    145420.61,
+    150061.64
+   ],
+   [
+    9808.84,
+    140252.8,
+    150061.64
+   ]
+  ]
+ },
+ "I17": {
+  "origem": "conta à parte",
+  "calcula": false
+ },
+ "I18": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.473856,
+  "compensacao": 2811.6,
+  "clima": 5808.49,
+  "formas": [
+   [
+    5808.49,
+    79117.6,
+    84926.09
+   ],
+   [
+    8620.09,
+    76306.0,
+    84926.09
+   ]
+  ]
+ },
+ "M01": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.464547,
+  "compensacao": 2779.93,
+  "clima": 8074.0,
+  "formas": [
+   [
+    8074.0,
+    62779.93,
+    70853.93
+   ],
+   [
+    10853.93,
+    60000,
+    70853.93
+   ]
+  ]
+ },
+ "M02": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 1.464547,
+  "compensacao": 2779.93,
+  "clima": 8074.0,
+  "formas": [
+   [
+    128074.0,
+    62779.93,
+    190853.93
+   ],
+   [
+    130853.93,
+    60000,
+    190853.93
+   ]
+  ]
+ },
+ "M03": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ],
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ]
+  ]
+ },
+ "M04": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ],
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ]
+  ]
+ },
+ "M05": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.882781,
+  "compensacao": 1684.04,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    81684.04,
+    158115.51
+   ],
+   [
+    78115.51,
+    80000,
+    158115.51
+   ]
+  ]
+ },
+ "M06": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.887195,
+  "compensacao": 1692.46,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    82092.46,
+    158523.93
+   ],
+   [
+    78123.93,
+    80400.0,
+    158523.93
+   ]
+  ]
+ },
+ "M07": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ],
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ]
+  ]
+ },
+ "M08": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ],
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ]
+  ]
+ },
+ "M09": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.719801,
+  "compensacao": 1373.13,
+  "clima": 5613.2,
+  "formas": [
+   [
+    77613.2,
+    77373.13,
+    154986.32
+   ],
+   [
+    78986.32,
+    76000.0,
+    154986.32
+   ]
+  ]
+ },
+ "M10": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.745626,
+  "compensacao": 1422.39,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61422.39,
+    137853.86
+   ],
+   [
+    77853.86,
+    60000.0,
+    137853.86
+   ]
+  ]
+ },
+ "M11": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.870937,
+  "compensacao": 1661.44,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61661.44,
+    138092.91
+   ],
+   [
+    78092.91,
+    60000.0,
+    138092.91
+   ]
+  ]
+ },
+ "M12": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    56431.47,
+    61263.03,
+    117694.5
+   ],
+   [
+    57694.5,
+    60000.0,
+    117694.5
+   ]
+  ]
+ },
+ "M13": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ],
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ]
+  ]
+ },
+ "M14": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ],
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ]
+  ]
+ },
+ "M15": {
+  "origem": "conta à parte",
+  "calcula": true,
+  "compensacaoHa": 0.662086,
+  "compensacao": 1263.03,
+  "clima": 4431.47,
+  "formas": [
+   [
+    76431.47,
+    61263.03,
+    137694.5
+   ],
+   [
+    77694.5,
+    60000.0,
+    137694.5
+   ]
+  ]
+ },
+ "M16": {
+  "origem": "conta à parte",
+  "calcula": false
+ },
+ "M17": {
+  "origem": "conta à parte",
+  "calcula": false
+ }
+}

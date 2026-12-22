@@ -16,7 +16,7 @@ function caso91(f?: (c: Caso) => void): Caso {
   c.rito.areaAppHa = 0;
   c.rito.areaReservaLegalHa = 0;
   c.rito.areaSemAutorizacaoHa = 10;
-  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
+  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
   c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1: isolamento na data do acordo", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
@@ -72,16 +72,16 @@ describe("D1 (c) adesão e recuperação rápidas: isolamento em 1 ano, recupera
     x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };
   });
   const p = pacote(c);
-  it("compensação de 3,5 ha (R$ 6.650) e 1.783 tCO₂ creditáveis", () => {
-    expect(r2(p.compensacaoHa?.valor)).toBe(3.5);
-    expect(r0(p.compensacaoReais?.valor)).toBe(6650);
-    expect(r0(p.clima.creditaveis?.valor)).toBe(1783);
+  it("compensação de 3,4 ha (R$ 6.460) e 1.770 tCO₂ creditáveis", () => {
+    expect(r2(p.compensacaoHa?.valor)).toBe(3.4);
+    expect(r0(p.compensacaoReais?.valor)).toBe(6460);
+    expect(r0(p.clima.creditaveis?.valor)).toBe(1770);
   });
-  it("J1: dano moral coletivo de R$ 5.582 (0,85 × 0,75 = 0,6375); desembolso de R$ 14.582; esforço total de R$ 40.232 (R$ 4.023 por hectare); R1 de 0,25", () => {
+  it("J1: dano moral coletivo de R$ 5.582 (0,85 × 0,75 = 0,6375); desembolso de R$ 14.582; esforço total de R$ 40.042 (R$ 4.004 por hectare); R1 de 0,25", () => {
     expect(r0(p.dmc.valor?.valor)).toBe(5582);
     expect(r0(p.desembolso?.valor)).toBe(14582);
-    expect(r0(p.esforco?.valor)).toBe(40232);
-    expect(r0((p.esforco?.valor ?? NaN) / 10)).toBe(4023);
+    expect(r0(p.esforco?.valor)).toBe(40042);
+    expect(r0((p.esforco?.valor ?? NaN) / 10)).toBe(4004);
     expect(r2(p.r1?.valor)).toBe(0.25);
   });
   it("J1: com a redução motivada máxima, dano moral coletivo de R$ 4.465 (0,85 × 0,60 = 0,51) e desembolso mínimo de R$ 13.465", () => {
@@ -116,7 +116,7 @@ describe("D1 (e) Quadro A12 com R$ 1.898,15/ha", () => {
   it("as 12 células em reais", () => {
     const c = caso91((x) => (x.compensacao.custoPorHa = { valor: null, fonte: "", dataBase: null, tabela: null }));
     const q = pacote(c).quadroA12;
-    const esperado: Record<number, [number, number, number]> = { 1: [6644, 7972, 10250], 3: [8162, 9491, 11958], 5: [9870, 11199, 13667], 10: [14806, 16134, 18412] };
+    const esperado: Record<number, [number, number, number]> = { 1: [6454, 7972, 10250], 3: [8162, 9491, 11958], 5: [9870, 11199, 13667], 10: [14806, 16134, 18412] };
     for (const [l, vals] of Object.entries(esperado)) expect(q.filter((x) => x.linha === Number(l)).map((x) => r0(x.reais)), `linha ${l}`).toEqual(vals);
   });
 });

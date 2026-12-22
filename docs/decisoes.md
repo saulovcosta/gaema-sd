@@ -607,3 +607,13 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - Só apresentação: conta, tabelas, esquemas e documentos ficam como na 1.5.12.
 - Da orientação visual para sites, só entrou o que serve a ferramenta de trabalho: consistência, alinhamento e movimento contido. Fotos, animações de entrada e texto promocional ficaram fora.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
+## DEC-063 — Calculadora CAOMA, versão 1.5.14: uma só régua nos três módulos (22/12/2026)
+
+- Proveniência: pedido do coordenador de 22/12/2026, com as NT 026, 027 e 028/2026 da mesma data e a bateria de 71 casos.
+- Perda e compensação só por `regua.ts`. Padrão: proteção permanente (ponderada a 3% ao ano, 24,59). Sem ela, conta simples (20,25) e residual não satisfeito.
+- Clima das faixas 2 e 3 sem parecer: "a apurar", fora da soma, com a emissão integral ao lado. Nunca R$ 0.
+- Valor já pago com data: juros sobre o total até o pagamento e, depois, só sobre o saldo (NT 026, 7.1; NT 027, 2.2; NT 028, 3.9). A regra da DEC-061 sobre a data fica superada.
+- A bateria (`packages/core/test/bateria/`) tem os esperados do incêndio e da mineração contados à parte, em Python.
+- Depois desta versão, sem funções novas: piloto.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

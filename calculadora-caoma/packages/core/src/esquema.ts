@@ -71,8 +71,8 @@ function procurarVedados(dados: unknown, caminho: string, avisos: string[]): voi
  */
 /** Campos opcionais (versão 1.5.8): ausentes no caso em branco, preservados e normalizados quando presentes. */
 /** Campos derivados da atualização (séries), recalculados ao abrir o caso (versão 1.5.9). */
-const CAMPOS_DERIVADOS = new Set(["atualizacao.limites", "atualizacao.jurosDesde", "atualizacao.jurosDmcAcao", "atualizacao.jurosAno"]);
-const CAMPOS_OPCIONAIS = new Set(["recuperacao.inviavelLaudo", "proveito.dataRealizacao", "rito.area2000"]);
+const CAMPOS_DERIVADOS = new Set(["atualizacao.limites", "atualizacao.jurosDesde", "atualizacao.jurosDmcAcao", "atualizacao.jurosAno", "atualizacao.jurosPagos"]);
+const CAMPOS_OPCIONAIS = new Set(["recuperacao.inviavelLaudo", "proveito.dataRealizacao", "rito.area2000", "rito.ucPerguntaNova"]);
 
 function moldar<T>(modelo: T, dados: unknown, caminho: string, avisos: string[]): T {
   if (!ehObjeto(modelo)) return modelo;
@@ -487,6 +487,8 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   12: (v12: Objeto): Objeto => ({ ...v12 }),
   // 13 → 14 (versão 1.5.8): data de realização do proveito e recuperação inviável por laudo, campos opcionais.
   13: (v13: Objeto): Objeto => ({ ...v13 }),
+  // 14 → 15 (versão 1.5.14): unidade de conservação de proteção integral ("não apurado") e data do pagamento na dedução; o molde os preenche.
+  14: (v14: Objeto): Objeto => ({ ...v14, rito: { ...(ehObjeto(v14.rito) ? v14.rito : {}), ucPerguntaNova: true } }),
 };
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
@@ -568,6 +570,7 @@ function normalizarDeducoes(dados: unknown, avisos: string[]): DeducaoOutraEsfer
     if (x.tipo) x.esfera = TIPOS_DEDUCAO[x.tipo].esfera;
     x.valor = numeroOuNulo(x.valor);
     x.multa = x.multa === true;
+    x.dataPagamento = textoOuNulo(x.dataPagamento);
     x.parcela = typeof x.parcela === "string" ? x.parcela : "";
     return x;
   });
@@ -618,6 +621,7 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   c.datas.tipoT1 = escolher(c.datas.tipoT1, ["acordo", "ajuizamento"] as const, "acordo");
   c.restauracaoAtiva = normalizarRestauracao(c.restauracaoAtiva);
   normalizarCircunstancias(c);
+  c.orcamentos = { recuperacao: normalizarOrcamentoFonte(c.orcamentos?.recuperacao), compensacao: normalizarOrcamentoFonte(c.orcamentos?.compensacao) };
   normalizarParametros(c);
   normalizarAtualizacao(c);
   c.recuperacao.projetoAprovado = normalizarProjeto(c.recuperacao.projetoAprovado);
@@ -668,6 +672,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   numerosOuNulo(c.danoMoral, ["valorArbitrado"]);
   c.danoMoral.afastamento = normalizarAfastamento(c.danoMoral.afastamento);
   numerosOuNulo(c, ["multaInformada"]);
+  c.orcamentos = { recuperacao: normalizarOrcamentoFonte(c.orcamentos?.recuperacao), compensacao: normalizarOrcamentoFonte(c.orcamentos?.compensacao) };
   c.deducoes = normalizarDeducoes(dados.deducoes, avisos);
   c.datas.inicioLavra = textoOuNulo(c.datas.inicioLavra);
   c.datas.acordo = textoOuNulo(c.datas.acordo);
@@ -692,6 +697,7 @@ function normalizarCompensacaoModulo(comp: CompensacaoModulo, avisos: string[]):
   } else comp.tecnica = escolher(comp.tecnica, ["conducao", "plantio", "semeadura", "outra"] as const, null);
   comp.formacao = escolher(comp.formacao, ["savanica", "florestal"] as const, null);
   comp.forma = escolher(comp.forma, ["especie", "dinheiro"] as const, "especie");
+  comp.permanencia = escolher(comp.permanencia, ["permanente", "trinta_anos"] as const, "permanente");
   const at = ehObjeto(bruto.atualizacao) ? (bruto.atualizacao as Objeto) : null;
   if (at && typeof at.fator === "number" && at.fator !== 1) avisos.push("O arquivo trazia um fator de atualização livre do custo da compensação. A referência é a Portaria Ibama nº 118/2022 corrigida pelo IPCA: para outra data, informe o mês e o número-índice do IPCA.");
   delete bruto.atualizacao;
@@ -796,7 +802,7 @@ function incendioDoDesmatamento(antigo: Caso, avisos: string[]): CasoIncendio {
   c.clima.acrescimoDemaisGases = inc.acrescimoDemaisGases;
   c.danoMoral = { ...c.danoMoral, ...antigo.danoMoral };
   avisos.push(
-    "Este caso de incêndio foi feito no desmatamento, como na nota anterior. Agora o incêndio tem módulo próprio (NT 027/2026): o caso foi convertido. Confira o tempo de espera (tₑ, do fogo ao início efetivo da recuperação) e o horizonte de regeneração (T) do estrato. A rebrota espontânea não gera mais crédito climático.",
+    "Este caso de incêndio foi feito no desmatamento, como na nota anterior. Agora o incêndio tem módulo próprio (NT 027/2026): o caso foi convertido. Confira o tempo de espera (D, do fogo ao início efetivo da recuperação) e o horizonte de regeneração (T) do estrato. A rebrota espontânea não gera mais crédito climático.",
   );
   return c;
 }

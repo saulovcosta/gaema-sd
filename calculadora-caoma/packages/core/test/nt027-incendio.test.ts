@@ -40,11 +40,20 @@ describe("Perda interina do exemplo (seção 3.3 e Quadro 3)", () => {
     perto(r.perda?.passada.valor ?? NaN, 9, 1e-12);
     perto(r.perda?.futura.valor ?? NaN, 0, 1e-12);
   });
-  it("compensação: 9 ÷ 20,25 = 0,444 ha", () => perto(r.compensacao?.areaPerda.valor ?? NaN, 0.444, 0.0005));
+  it("compensação: 9 hectares-ano ponderados valem 9,53; ÷ 24,59 = 0,388 ha (seção 6 e Quadro 3)", () => {
+    perto(r.compensacao?.ponderada?.Pc ?? NaN, 5 * 1.03 ** 2.5 + 3 * 1.03 ** 1.5 + 1.03 ** 0.5, 1e-9);
+    perto(r.compensacao?.areaPerda.valor ?? NaN, 0.388, 0.0005);
+  });
+  it("sem proteção permanente, a conta simples: 9 ÷ 20,25 = 0,444 ha e R$ 844", () => {
+    const c = exemploIncendioNT027();
+    c.compensacao.permanencia = "trinta_anos";
+    const s = calc(c);
+    perto(s.compensacao?.areaPerda.valor ?? NaN, 9 / 20.25, 1e-12);
+    perto(s.compensacao?.custo?.valor ?? NaN, (9 / 20.25) * 1898.15, 1e-9);
+  });
   it("dano residual nulo", () => perto(r.compensacao?.areaResiduo.valor ?? NaN, 0, 1e-12));
-  it("cerca de R$ 844 por condução: 0,4444 ha × R$ 1.898,15/ha (Portaria Ibama nº 118/2022 corrigida pelo IPCA até setembro de 2026)", () => {
-    perto(r.compensacao?.custo?.valor ?? NaN, (9 / 20.25) * 1898.15, 1e-9);
-    perto(r.compensacao?.custo?.valor ?? NaN, 844, 0.5);
+  it("cerca de R$ 736 por condução: 0,3877 ha × R$ 1.898,15/ha (Portaria Ibama nº 118/2022 corrigida pelo IPCA até setembro de 2026)", () => {
+    perto(r.compensacao?.custo?.valor ?? NaN, 736, 0.5);
   });
 });
 
@@ -64,9 +73,16 @@ describe("Dano climático do exemplo (seção 3.5 e Quadro 3)", () => {
 describe("Variação com perda final de 20% (seção 6 e Anexo II)", () => {
   const r = calc(exemploIncendioResidual());
   it("perda interina de 12 ha-ano", () => perto(r.perda?.interina.valor ?? NaN, 12, 1e-12));
-  it("2 ha equivalentes de dano residual pedem cerca de 2,22 ha de projeto permanente", () => {
+  it("12,63 ÷ 24,59 = 0,51 ha pela perda e 2,75 ha pelos 2 ha equivalentes de dano residual; total de 3,26 ha", () => {
     perto(r.perda?.residualEquivalente.valor ?? NaN, 2, 1e-12);
-    perto(r.compensacao?.areaResiduo.valor ?? NaN, 2.22, 0.005);
+    perto(r.compensacao?.areaPerda.valor ?? NaN, 0.51, 0.005);
+    perto(r.compensacao?.areaResiduo.valor ?? NaN, 2.75, 0.005);
+    perto(r.compensacao?.areaTotal.valor ?? NaN, 3.26, 0.005);
+  });
+  it("sem proteção permanente, 2 ÷ 0,9 = 2,22 ha", () => {
+    const c = exemploIncendioResidual();
+    c.compensacao.permanencia = "trinta_anos";
+    perto(calc(c).compensacao?.areaResiduo.valor ?? NaN, 2 / 0.9, 1e-9);
   });
 });
 

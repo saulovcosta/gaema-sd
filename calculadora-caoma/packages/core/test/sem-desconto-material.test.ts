@@ -14,7 +14,7 @@ const SUSPEITO = /\(1 ?- ?[a-zA-Z_.]+\)|\* ?0\.[0-9]|\* ?\(1 ?-/;
 const PERMITIDOS: [string, string][] = [
   ["desmatamento.ts", "const ajuste = fi * (1 - rr);"],
   ["desmatamento.ts", "Math.round((1 - r) * 1e6) / 1e6"],
-  ["formulas.ts", "return Math.pow(q, n + 0.5) / (1 - q);"],
+  ["regua.ts", "return parcial + Math.pow(q, teto + 0.5) / (1 - q);"],
   ["sensibilidade.ts", "const menos = rodar(1 - v);"],
   ["trajetoria.ts", "Math.ceil(fim * 0.12)"],
   ["trajetoria.ts", "Math.ceil(ultimo * 0.12)"],

@@ -9,12 +9,10 @@
 import { afastamentoVazio, avaliarAfastamento } from "./danoMoral";
 import { cenarioComDmc, dmcNasContas, type CenarioComDmc, type DmcNasContas } from "./dmcContas";
 import { erroDataFutura, entS, atualizacaoVazia, pendenciaPtax, pendenciaSeries, carregarAtualizacao, numerosAtualizacao, type AtualizacaoClima, type BasePerdaPassada, type NumerosAtualizacao } from "./atualizacao";
-import { conciliarDeducoes, notaAbatido, saldoDaParcela, type DeducaoOutraEsfera, type ResultadoDeducoes, referenciaDaCompensacao, areaParaPerda, areaParaResiduo, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, FONTE_RESULTADO, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
+import { valoresPagos, conciliarDeducoes, notaAbatido, saldoDaParcela, type DeducaoOutraEsfera, type ResultadoDeducoes, referenciaDaCompensacao, avisoResidualSemPermanencia, dimensionarCompensacao, type AreasDaCompensacao, avaliarRestauracaoAtiva, restauracaoAtivaVazia, type RestauracaoAtiva, type ResultadoRestauracao, compensacaoVazia, custoDaCompensacao, ent, entP, FONTE_RESULTADO, itemPortaria, custoPortariaCorrigido, conferirCorrecao, type TabelaCustosIpca, numero, perdaAte, perdaInterina, Registro, vazio, type Aviso, type CompensacaoModulo, type Parcela, type Trajeto } from "./apoio";
 import {
   circunstancia,
   enquadrar,
-  GANHO_PROJETO,
-  HA_ANO_POR_HA_PROJETO,
   limiteTres,
   MODULOS,
   sugerirAtribuicao,
@@ -26,6 +24,8 @@ import {
   ERRO_RECUPERACAO_DINHEIRO,
   fontePrecoDoModulo,
 } from "./comum";
+import { ponderarPerda, LIMITE_DIGITACAO_ANOS, somarPerdas, textoPrazoDigitado } from "./regua";
+import { faltasDoOrcamento, ORCAMENTO_MINERACAO, orcamentosVazios, type OrcamentosDoCaso } from "./orcamento";
 import { FATOR_C_PARA_CO2 } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
@@ -33,7 +33,7 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 12 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 13 as const;
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 const SOMA_AREAS = 'soma das áreas dos componentes, no quadro "Componentes"';
@@ -196,6 +196,8 @@ export interface CasoMineracao {
   multaInformada: number | null;
   /** Pagamentos ou execuções em outra esfera, pelo mesmo objeto (NT 028/2026, seção 3.9; esquema 12). */
   deducoes: DeducaoOutraEsfera[];
+  /** Fonte dos orçamentos da recuperação e da compensação (NT 028/2026, seção 3.2; versão 1.5.14). */
+  orcamentos: OrcamentosDoCaso;
   /** Restauração ativa (plantio, semeadura, enriquecimento): cumpre em espécie, não reduz a medida do dano (NT 028/2026, seção 3.2). */
   restauracaoAtiva: RestauracaoAtiva;
   /** Câmbio do evento, correção pelo IPCA e juros pela taxa legal da parcela climática (NT 026/2026, seção 3.5). */
@@ -285,6 +287,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     },
     multaInformada: null,
     deducoes: [],
+    orcamentos: orcamentosVazios(),
     restauracaoAtiva: restauracaoAtivaVazia(),
     atualizacao: atualizacaoVazia(),
   };
@@ -421,7 +424,7 @@ export interface CalculoMineracao {
   areaSuprimida: number | null;
   linhas: ResultadoLinha[];
   perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
-  compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
+  compensacao: (AreasDaCompensacao & { custo: Numero | null }) | null;
   recuperacao: Numero | null;
   clima: { emissao: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoPrevisto: Numero | null } | null;
   proveito: { bruto: Numero | null; deducao: Numero | null; exigivel: Numero | null; naoAbatidos: { pagamento: PagamentoFederal; motivo: string }[] };
@@ -640,6 +643,8 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
     if (l.r === null) L.erro("perda", `linha.${l.id}.r`, `${nome}: informe r, a fração que não voltará (não se presume nula nem integral).`, S.residuo);
     if (l.d !== null && (l.d < 0 || l.d > 1)) L.erro("perda", `linha.${l.id}.dfaixa`, `${nome}: d deve ficar entre 0% e 100%.`);
     if (l.T !== null && l.T < 0) L.erro("perda", `linha.${l.id}.Tnegativo`, `${nome}: o horizonte de recuperação (T) não pode ser negativo.`, S.perda);
+    const prazoDigitado = (l.T ?? 0) > LIMITE_DIGITACAO_ANOS || (D ?? 0) > LIMITE_DIGITACAO_ANOS;
+    if (prazoDigitado) L.erro("perda", `linha.${l.id}.prazoDigitado`, textoPrazoDigitado(nome), S.perda);
     if (l.T === 0 && l.d !== null && l.r !== null && l.d > l.r) L.erro("perda", `linha.${l.id}.Tzero`, `${nome}: horizonte de recuperação (T) de zero ano com perda a recuperar (d maior que r). Informe T maior que zero ou corrija d e r.`, S.perda);
     if (l.d !== null && l.r !== null && (l.r < 0 || l.r > l.d)) L.erro("perda", `linha.${l.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`);
     if (comp.tipo === "cava_alagada" && l.r !== null && l.d !== null) {
@@ -647,7 +652,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       else if (l.r === l.d && l.d === 1) L.aviso("perda", `linha.${l.id}.lagoIntegral`, `${nomeComp}: a cava convertida em lago pode manter parte dos atributos, e a perda integral e perpétua de todos eles exige justificativa no parecer (NT 028/2026, seção 3.4).`, S.residuo);
     }
     if (l.d === 1 && comp.tipo !== "cava" && comp.tipo !== "cava_alagada") L.aviso("perda", `linha.${l.id}.d1`, `${nomeComp}: d = 100% fora da cava. O valor de d = 100% fora da cava exige justificativa: acessos, pátios, pilhas, margens e trechos a jusante pedem valor próprio, justificado no parecer.`, S.perda);
-    if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0) continue;
+    if (comp.areaHa === null || l.d === null || l.T === null || l.r === null || t === null || D === null || D < 0 || l.T < 0 || prazoDigitado) continue;
     if (l.d < 0 || l.d > 1 || l.r < 0 || l.r > l.d) continue;
     const A = comp.areaHa;
     const traj: Trajeto = { area: A, d: l.d, r: l.r, espera: t + D, T: l.T };
@@ -763,15 +768,15 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       interina: numero("pi", "Perda interina", tot, "ha-ano", "Passada + futura", `${num(pas, 2)} + ${num(fut, 2)} = ${num(tot, 2)} ha-ano`, entradas, S.perda),
       residualEquivalente: numero("res", "Dano residual", res, "ha", "Σ peso × A × r", `${num(res, 2)} ha equivalentes`, usadas.map((l) => ent(l.nome, `${num(l.residualEquivalente?.valor ?? 0, 2)} ha`, FONTE_RESULTADO)), S.residuo),
     };
-    const aP = areaParaPerda(tot);
-    const aR = areaParaResiduo(res);
-    const areaPerda = numero("comp.perda", "Projeto para a perda interina", aP, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aP, 4)} ha`, [ent("Ganho por hectare de projeto (convenção do CAOMA)", "20,25 ha-ano", S.perda)], S.perda);
-    const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aR, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aR, 4)} ha`, [], S.residuo);
-    const areaTotal = numero("comp.total", "Compensação total", aP + aR, "ha", "Projeto da perda interina + projeto do residual", `${num(aP, 4)} + ${num(aR, 4)} = ${num(aP + aR, 4)} ha`, [], S.perda, "Dimensionamento didático da convenção da seção 3.3; o projeto de vegetação não basta para provar a reposição de solo, de função hídrica ou de relevo.");
+    const perdaP = somarPerdas(usadas.map((l) => ({ peso: l.peso, perda: ponderarPerda({ acumulada: (x: number) => perdaAte(l.trajeto as Trajeto, x), ta: l.t as number, fim: (l.trajeto as Trajeto).espera + (l.trajeto as Trajeto).T, residual: l.residualEquivalente?.valor ?? 0 }) })));
+    const areas = dimensionarCompensacao({ PI: tot, residuo: res, perda: perdaP, permanencia: caso.compensacao.permanencia, secaoPerda: S.perda, secaoResiduo: S.residuo });
+    areas.areaTotal.observacao = "Dimensionamento pela convenção da seção 3.3. O projeto de vegetação não basta para provar a reposição de solo, de função hídrica ou de relevo.";
+    if (basePassada && areas.ponderada) basePassada = { ...(basePassada as BasePerdaPassada), ponderada: { Pc: perdaP.Pc, P0: perdaP.P0, F: perdaP.F, R: perdaP.R } };
+    if (!areas.ponderada && res > 0) L.aviso("recuperar", "residuo.semPermanencia", avisoResidualSemPermanencia(areas.areaResiduo.valor, S.residuo), S.residuo);
     conferirCorrecao(L, "recuperar", S.plano, caso.compensacao.correcao);
-    const custo = custoDaCompensacao(L, "recuperar", S.plano, aP + aR, caso.compensacao);
+    const custo = custoDaCompensacao(L, "recuperar", S.plano, areas.areaTotal.valor, caso.compensacao, { fonte: caso.orcamentos.compensacao, ctx: ORCAMENTO_MINERACAO });
     if (caso.compensacao.tecnica === "conducao") L.info("recuperar", "comp.conducao", "A condução da regeneração só se adota, na cava ou na área de compensação, se o diagnóstico demonstrar sua suficiência.", S.plano);
-    compensacao = { areaPerda, areaResiduo, areaTotal, custo };
+    compensacao = { ...areas, custo };
   }
 
   // Recuperação pelo plano
@@ -779,6 +784,9 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   let recuperacao: Numero | null = null;
   const orc = caso.recuperacao.orcamentoTotal;
   const orcHa = caso.recuperacao.orcamentoPorHa;
+  const orcFonte = caso.orcamentos.recuperacao;
+  for (const m of faltasDoOrcamento(orcFonte, "Recuperação", orc.valor !== null ? orc : orcHa, orc.valor !== null || orcHa.valor !== null, ORCAMENTO_MINERACAO)) L.erro("recuperar", "orcamento.recuperacao", m, S.plano);
+  if (orcFonte.fonte === "quadro_a7") L.aviso("recuperar", "orcamento.portaria", "A Portaria Ibama nº 118/2022 só serve para a revegetação e para a compensação: solo, relevo, drenagem e estabilidade pedem o orçamento do plano (NT 028/2026, seção 3.2).", S.plano);
   if (orc.valor !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orc.valor, "R$", "Orçamento do plano", reais(orc.valor), [entP("Orçamento", orc, reais(orc.valor))], S.plano);
   else if (orcHa.valor !== null && area !== null) recuperacao = numero("rec", "Plano de recuperação (obrigação de fazer)", orcHa.valor * area, "R$", "Orçamento por hectare × área degradada", `${reais(orcHa.valor)} × ${num(area, 2)} ha = ${reais(orcHa.valor * area)}`, [entP("Orçamento por hectare", orcHa, reais(orcHa.valor)), ent("Área degradada", hectares(area), SOMA_AREAS)], S.plano, "Dimensiona a obrigação de fazer e a garantia; não quita as demais parcelas.");
   if (vazio(caso.recuperacao.plano)) L.aviso("recuperar", "plano", "Descreva o plano de recuperação (reconformação, estabilização, drenagem, solo, revegetação, uso final, cronograma e indicadores).", S.plano);
@@ -932,7 +940,8 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const dm = caso.danoMoral;
   const crit = [dm.contribuicaoCausal, dm.situacaoSocioeconomica, dm.extensaoPerenidade, dm.gravidadeCulpa, dm.proveitoObtido];
   if (dm.valorArbitrado !== null && crit.some(vazio)) L.aviso("dano_moral", "dm.criterios", "Explique cada critério do REsp 2.200.069/MT antes de lançar o valor.", S.danoMoral);
-  const afast = avaliarAfastamento(dm.afastamento, false);
+  const rito = ritoMineracao(caso);
+  const afast = avaliarAfastamento(dm.afastamento, rito.faixa === 3);
   for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("dano_moral", "dm.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.danoMoral);
   const dmOk = afast.estado !== "afastado" && dm.valorArbitrado !== null && !crit.some(vazio);
   P({ id: "dano_moral", nome: "Dano moral coletivo", estado: afast.estado === "afastado" ? "nao_aplicavel" : dmOk ? "quantificada" : "a_arbitrar", valor: dmOk ? numero("dm", "Dano moral coletivo arbitrado", dm.valorArbitrado as number, "R$", "Arbitramento motivado", reais(dm.valorArbitrado as number), [], S.danoMoral) : null, natureza: "dinheiro", motivo: afast.estado === "afastado" ? `Afastada com decisão motivada: ${afast.fundamento}. Entra nos totais com R$ 0.` : dmOk ? "Arbitrado com motivação própria. Soma-se ao desembolso." : "A arbitrar, com motivação.", diligencia: afast.estado === "afastado" || dmOk ? "" : "Arbitrar com os critérios do REsp 2.200.069/MT.", secao: S.danoMoral });
@@ -941,8 +950,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
   const deducoes = conciliarDeducoes(L, "resultado", S.multa, caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa, S.multa);
   const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral, abatido: deducoes.porParcela["dano_moral"] });
-  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area, dmc: dmcContas, basePassada, abatidos: deducoes.porParcela });
-  const rito = ritoMineracao(caso);
+  const cenarios = cenariosMineracao(caso, { recuperacao, compensacao: compensacao?.custo ?? null, clima, proveito: exigivel, parcelas, areaHa: area, dmc: dmcContas, basePassada, abatidos: deducoes.porParcela, deducoes: deducoes.aceitas });
   for (const p of rito.pendencias) L.aviso("rito", `rito.${p.id}`, `Rito: “${p.pergunta}” está não apurado e pode levar à faixa ${p.podeLevarA}. Diligência: ${p.diligencia}`, S.rito);
 
   const piso =
@@ -979,7 +987,7 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
 
 function cenariosMineracao(
   caso: CasoMineracao,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null; abatidos: Record<string, number> },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoMineracao["clima"]; proveito: Numero | null; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null; abatidos: Record<string, number>; deducoes: ResultadoDeducoes["aceitas"] },
 ): CenarioMineracao[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
@@ -1014,7 +1022,7 @@ function cenariosMineracao(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
-      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: prov, semAtualizacao: extra }, caso.atualizacao, "NT 028/2026, seção 3.6", x.basePassada),
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito: prov, semAtualizacao: extra }, caso.atualizacao, "NT 028/2026, seção 3.6", x.basePassada, valoresPagos(x.deducoes, { clima: climaD !== null, proveito: true, combate: false, compensacao: id === "tudo_dinheiro" })),
     };
   };
   return [

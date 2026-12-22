@@ -141,9 +141,9 @@ describe("1.5.11, item C: a taxa ponderada se confere pela memória", () => {
     expect(q.linhas.map((l) => l[4])).toEqual(["18,9467%", "12,0399%", "3,9418%"]);
     const t = JSON.stringify(d.blocos);
     expect(t).toContain("= 12,1929%");
-    expect(t).toContain("4,2 ÷ 17,325 hectares-ano = 24,24% de R$ 1.632");
-    expect(t).toContain("R$ 395,66");
-    expect(t).toContain("20,25 ÷ 0,9");
+    expect(t).toContain("4,2 ÷ 16,733 hectares-ano = 25,10% de R$ 1.297,86");
+    expect(t).toContain("R$ 325,76");
+    expect(t).toContain("Se somarem menos que ela, conserva-se a ponderação (NT 028/2026, seção 3.6).");
   });
 });
 

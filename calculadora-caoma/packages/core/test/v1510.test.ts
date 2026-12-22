@@ -88,22 +88,22 @@ describe("1.5.10: cada módulo cita a própria nota", () => {
     expect(t).not.toContain("módulo de desmatamento");
   });
 
-  it("números sem mudança: incêndio de 40 ha com R$ 2.247,28 a 5,1404%; mineração (lavra desde 01/03/2024) com R$ 395,66 a 12,1929%", () => {
+  it("fração da perda passada na conta ponderada, com a taxa de antes: incêndio de 40 ha com R$ 1.850,29 a 5,1404%; mineração (lavra desde 01/03/2024) com R$ 325,76 a 12,1929%", () => {
     for (const l of linhasPP(calcularIncendio(incendio40()).cenarios)) {
-      expect(Math.abs(l.valor - 2247.28)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(l.valor - 1850.29)).toBeLessThanOrEqual(0.01);
       expect(l.jurosPercentual).toBeCloseTo(5.140438, 6);
     }
     const lm = linhasPP(calcularMineracao(mineracao()).cenarios);
     expect(lm.length).toBeGreaterThan(0);
     for (const l of lm) {
-      expect(Math.abs(l.valor - 395.66)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(l.valor - 325.76)).toBeLessThanOrEqual(0.01);
       expect(l.jurosPercentual).toBeCloseTo(12.1929, 4);
     }
   });
 
   it("regra termos-iniciais cita a seção de cada nota", () => {
     const r = REGRAS_DE_APLICACAO.find((x) => x.id === "termos-iniciais")!;
-    for (const s of ["NT 026/2026, seções 3.5 e 5.5", "NT 027/2026, seção 3.5", "NT 028/2026, seção 3.6"]) expect(r.fonte).toContain(s);
+    for (const s of ["NT 026/2026, seções 3.5 e 5.5", "NT 027/2026, seção 3.5", "NT 028/2026, seções 3.6 e 3.7"]) expect(r.fonte).toContain(s);
   });
 
   it("proposta do incêndio: fauna com resposta \"não\" em \"O que fica fora da conta\"; com \"sim\" ou \"não apurado\", segue como antes", () => {

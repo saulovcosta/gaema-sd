@@ -9,6 +9,7 @@ import { TABELAS } from "../src/index";
 const S = TABELAS.series;
 function caso() {
   const c = exemploIncendioNT027();
+  c.datas.fogo = "2022-09-01";
   c.combate.houve = { resposta: "sim", evidencia: "notas de empenho (hipotéticas)" };
   const a = { ...itemCombateVazio("a"), item: "Brigada contratada", data: "2022-09-10", valor: 10000, quemSuportou: "Estado (hipotético)", fonte: "nota hipotética" };
   const b = { ...itemCombateVazio("b"), item: "Aeronave", data: "2023-06-15", valor: 6000, jaRessarcido: 1000, quemSuportou: "Estado (hipotético)", fonte: "nota hipotética" };
@@ -47,6 +48,7 @@ describe("combate pago em dinheiro: correção desde o desembolso, juros desde o
   });
   it("sem itens de combate, não há linha de combate", () => {
     const c = exemploIncendioNT027();
+  c.datas.fogo = "2022-09-01";
     const at = calcularIncendio(aplicarReferenciasIncendio(c, TABELAS)).cenarios[0]!.atualizacao;
     expect((at?.linhas ?? []).some((l) => l.parcela.startsWith("Custo de combate"))).toBe(false);
   });

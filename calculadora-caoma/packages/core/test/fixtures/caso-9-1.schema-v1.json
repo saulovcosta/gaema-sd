@@ -6,7 +6,7 @@
   "poligono": "P-01",
   "versaoCalculo": "1",
   "observacoes": "Arquivo no formato antigo (esquema 1), para o teste de migração.",
-  "fonteGeral": "Valor hipotético do exemplo da seção 9.1 da Nota Técnica CAOMA v8.2",
+  "fonteGeral": "Valor hipotético do exemplo da seção 9.1 da Nota Técnica CAOMA",
   "dataBase": "2026-12-10",
   "evento": "supressao",
   "areaHa": 10,

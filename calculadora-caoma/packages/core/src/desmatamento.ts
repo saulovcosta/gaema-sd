@@ -87,6 +87,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
       crit("total100", "A supressão irregular do evento soma 100 ha ou mais?", limiteTres(evento, 100, ">="), areas, 3, 1, "Medir a área suprimida em área de preservação permanente, em reserva legal e fora delas."),
       crit("imovel1000", "Há área protegida suprimida em imóvel acima de 1.000 ha?", eTres(r.imovelAcima1000ha.resposta, protegida), r.imovelAcima1000ha.evidencia, 3, 1, "Confirmar a área do imóvel no CAR ou na matrícula."),
       crit("vereda", "A supressão atingiu vereda ou área úmida?", r.veredaAreaUmida.resposta, r.veredaAreaUmida.evidencia, 3, 1, "Verificar em imagem que distinga vereda e área úmida, ou em campo."),
+      crit("ucIntegral", "A supressão atingiu unidade de conservação de proteção integral?", r.ucProtecaoIntegral.resposta, r.ucProtecaoIntegral.evidencia, 3, 1, "Sobrepor o polígono às unidades de conservação federais, estaduais e municipais e verificar o grupo de cada uma."),
       crit("reincidencia", "Há reincidência, com evento anterior no imóvel?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
       crit("fraude", "Há fraude documental?", r.fraudeDocumental.resposta, r.fraudeDocumental.evidencia, 3, 1, "Conferir autorizações, CAR e documentos apresentados."),
       crit("embargo", "Houve quebra de embargo ou de compromisso?", r.quebraEmbargo.resposta, r.quebraEmbargo.evidencia, 3, 1, "Consultar embargos e compromissos anteriores."),
@@ -111,6 +112,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
     ],
     "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa define o rito. A atribuição se apura por critérios próprios, e um resultado não determina o outro.",
     S.rito,
+    r.ucPerguntaNova ? ["ucIntegral"] : [],
   );
 }
 
@@ -338,6 +340,25 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
   return { valor, semTravaNemPiso: total, classes, trava: travou, piso, semAjustesDeConduta: faixa3, pisoMetade: semAjuste * PISO_DA_REFERENCIA, semAjusteConduta: semAjuste, comConduta: comAjuste, reducaoMotivada: reducao.valor, fiAplicado: fi, rAplicado: rr };
 }
 
+/**
+ * Classes do dano moral coletivo contra as áreas por regime do caso (versão 1.5.14): frase com a diferença ou nulo,
+ * quando fecham ou quando falta dado.
+ */
+export function classesNaoFecham(c: Caso): string | null {
+  const classes = c.danoMoral.referencia.classes;
+  if (!classes.length || c.area.hectares === null) return null;
+  const app = c.rito.areaAppHa ?? 0;
+  const rl = c.rito.areaReservaLegalHa ?? 0;
+  const soma = (regime: string): number => classes.filter((k) => k.regime === regime).reduce((t, k) => t + (k.areaHa ?? 0), 0);
+  const pares: [string, number, number][] = [
+    ["fora de área protegida", soma("fora"), Math.max(0, c.area.hectares - app - rl)],
+    ["em reserva legal", soma("reserva_legal"), rl],
+    ["em área de preservação permanente", soma("app"), app],
+  ];
+  const dif = pares.filter(([, a, b]) => Math.abs(a - b) > 0.005);
+  return dif.length ? dif.map(([n, a, b]) => `${n}: ${hectares(a)} nas classes e ${hectares(b)} no caso`).join(". ") : null;
+}
+
 export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): ExtrasDesmatamento {
   const L = new Registro();
   const rito = ritoDesmatamento(caso);
@@ -356,6 +377,11 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
   }
   if (caso.rito.fogoLimpeza.resposta === "sim") L.info("onde", "fogo.limpeza", "Fogo de limpeza: integra o mesmo evento. O carbono da vegetação suprimida entra uma só vez, pela equação do desmatamento.", S.fogo);
   if (caso.rito.fogoEscapou.resposta === "sim") L.aviso("onde", "fogo.escapou", "O fogo escapou do polígono: a vegetação atingida fora dele é dano próprio, a apurar pelo módulo de incêndio (NT 027/2026), sem os coeficientes da supressão.", S.fogo);
+
+  // 1.5.14: vereda declarada no rito com vegetação de cerrado no cadastro da área.
+  if (caso.rito.veredaAreaUmida.resposta === "sim" && caso.fitofisionomia.formacao === "savanica") L.aviso("onde", "fito.vereda", "O caso registra vereda ou área úmida, e a fitofisionomia informada é de cerrado. Confira a vegetação da área e, se houver as duas, a área de cada uma: o estoque de carbono e o fator do dano moral coletivo mudam.", S.rito);
+  const classesAbertas = classesNaoFecham(caso);
+  if (classesAbertas) L.aviso("proveito", "dmc.classesRegime", `As classes do dano moral coletivo não fecham com as áreas por regime do caso. ${classesAbertas.charAt(0).toUpperCase()}${classesAbertas.slice(1)}. Ajuste as classes ou as áreas.`, S.dmc);
 
   // Área já degradada antes do evento (NT 026/2026, seção 5.1)
   const jd = caso.area.jaDegradadaHa;
@@ -428,7 +454,7 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
     secao: "NT 026/2026, seção 5.8",
   });
   const dm = caso.danoMoral;
-  const afast = avaliarAfastamento(dm.afastamento, rito.faixaMinima === 3);
+  const afast = avaliarAfastamento(dm.afastamento, rito.faixa === 3);
   for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("proveito", "dmc.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.dmc);
   parcelas.push({
     id: "dano_moral",
@@ -505,9 +531,10 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
 export { hectares };
 
 /** Respostas do botão "Responder pelo padrão da faixa 1" (versão 1.5.4): oito "não" e "sim" no potencial de regeneração. */
-export const PADRAO_FAIXA1_EM_BLOCO: { campo: "veredaAreaUmida" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado" | "potencialRegeneracao"; resposta: "sim" | "nao" }[] = [
+export const PADRAO_FAIXA1_EM_BLOCO: { campo: "veredaAreaUmida" | "ucProtecaoIntegral" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado" | "potencialRegeneracao"; resposta: "sim" | "nao" }[] = [
   { campo: "veredaAreaUmida", resposta: "nao" },
   { campo: "reincidencia", resposta: "nao" },
+  { campo: "ucProtecaoIntegral", resposta: "nao" },
   { campo: "fraudeDocumental", resposta: "nao" },
   { campo: "quebraEmbargo", resposta: "nao" },
   { campo: "lavouraSemRegenerantes", resposta: "nao" },

@@ -2,6 +2,17 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.14 (2026-12-22)
+
+- Uma só régua de perda e compensação nos três módulos: projeto com proteção permanente, perda ponderada a 3% ao ano. Sem proteção permanente, a conta simples de 20,25.
+- Clima das faixas 2 e 3 do desmatamento "a apurar" até o parecer sobre a fixação, igual em todas as peças.
+- Quadro A5: 0,34 em 1 ano e 10 anos.
+- Afastamento do dano moral coletivo recusado na faixa 3 nos três módulos.
+- Orçamento por fonte no incêndio e na mineração; data do pagamento no valor já pago; unidade de conservação de proteção integral na faixa 3.
+- Regras citadas pela seção da nota do próprio módulo. Quadro A13 conforme a NT 026 de 22/12/2026.
+- Bateria de 71 casos e 450 casos sorteados como testes permanentes. Esquemas: desmatamento 15, incêndio 12, mineração 13.
+- Detalhes em [`docs/Nota_de_versao_1.5.14.md`](docs/Nota_de_versao_1.5.14.md).
+
 ## 1.5.13 (2026-12-22)
 
 - Só apresentação: nenhuma conta, tabela, esquema ou texto de documento mudou.

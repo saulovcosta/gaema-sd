@@ -25,7 +25,7 @@ describe("Técnicas combinadas", () => {
     const i = exemploIncendioNT027();
     i.compensacao.tecnicas = metade;
     const ci = calcularIncendio(aplicarReferenciasIncendio(i, TABELAS));
-    expect(Math.round(ci.compensacao?.custo?.valor ?? NaN)).toBe(Math.round((9 / 20.25) * (0.5 * 1898.15 + 0.5 * 19374.87)));
+    expect(Math.round(ci.compensacao?.custo?.valor ?? NaN)).toBe(Math.round(((5 * 1.03 ** 2.5 + 3 * 1.03 ** 1.5 + 1.03 ** 0.5) / 24.594799) * (0.5 * 1898.15 + 0.5 * 19374.87)));
     const m = exemploMineracaoNT028();
     m.compensacao.tecnicas = noventa;
     expect(calcularMineracao(aplicarReferenciasMineracao(m, TABELAS)).problemas.some((p) => p.codigo === "comp.tecnicas" && p.nivel === "erro")).toBe(true);

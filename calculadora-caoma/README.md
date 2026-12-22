@@ -18,10 +18,10 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 789 aprovados (versão 1.5.13) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 871 aprovados (versão 1.5.14) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
-| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 123 de 123 conferências aprovadas (versão 1.5.13) |
-| Peças com entrada incoerente e seis larguras de tela, nos três módulos (`npm run e2e:pecas`) | NAVEGADOR AUTOMATIZADO | 88 de 88 conferências aprovadas (versão 1.5.13) |
+| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 123 de 123 conferências aprovadas (versão 1.5.14) |
+| Peças com entrada incoerente e sete larguras de tela, nos três módulos (`npm run e2e:pecas`) | NAVEGADOR AUTOMATIZADO | 93 de 93 conferências aprovadas (versão 1.5.14) |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Tela anterior e Tela seguinte; seis tamanhos de tela, na vertical e na horizontal | NAVEGADOR AUTOMATIZADO | 30 de 30 conferências aprovadas |
 | Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
 | Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 109 itens, nenhum divergente; pendências listadas na matriz |
@@ -40,9 +40,9 @@ A versão 0.2.0 passou por duas leituras críticas feitas por agentes de IA (fid
 
 | Módulo | Valores da nota | Teste |
 |---|---|---|
-| Desmatamento (NT 026/2026) | Os da versão anterior: 112,5 ha-ano; fatores 0,67 e 0,50; R$ 40.370; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; marco 101,7 ha-ano; e os novos: referência de arbitramento de R$ 8.756, R$ 6.567 e R$ 5.691; R1 entre 0,15 e 0,85 | `nota-8.2.test.ts`, `nt026-complementos.test.ts` |
-| Incêndio (NT 027/2026) | 9 ha-ano; 0,444 ha; R$ 702 (Portaria Ibama nº 118/2022); 235,5 tCO₂; 249,6 tCO₂e; R$ 6.865 (câmbio de R$ 5,50); com r = 0,2: 12 ha-ano e 2,22 ha | `nt027-incendio.test.ts` |
-| Mineração (NT 028/2026) | 4 + 26 = 30 ha-ano; 1,4815 + 0,6667 = 2,148 ha; R$ 3.395 (condução) e R$ 34.655 (plantio total savânico), Portaria Ibama nº 118/2022; 293,6 tCO₂; R$ 8.074 (C = 40) | `nt028-mineracao.test.ts` |
+| Desmatamento (NT 026/2026) | Os da versão anterior: 112,5 ha-ano; fatores 0,67 e 0,50; R$ 40.370; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; marco 101,7 ha-ano; e os novos: referência de arbitramento de R$ 8.756, R$ 6.567 e R$ 5.691; R1 entre 0,15 e 0,85 | `exemplos-das-notas.test.ts`, `nt026-complementos.test.ts` |
+| Incêndio (NT 027/2026) | perda ponderada de 9,53 ha-ano; 0,388 ha; compensação de R$ 736; 249,6 tCO₂e; R$ 6.865 (câmbio de R$ 5,50); subtotal de R$ 7.601; com r = 0,2: 3,26 ha e R$ 13.061. Sem proteção permanente: 0,444 ha e 2,81 ha | `nt027-incendio.test.ts`, `bateria.test.ts` |
+| Mineração (NT 028/2026) | perda ponderada de 36,02 ha-ano, com o residual; 1,465 ha; 293,6 tCO₂; R$ 8.074 (C = 40); subtotal de R$ 70.854, ou R$ 96.449 com plantio (a nota traz R$ 96.450, pela soma de parcelas arredondadas). Sem proteção permanente: 2,148 ha | `nt028-mineracao.test.ts`, `bateria.test.ts` |
 
 ### Formatação dos documentos gerados
 
@@ -174,21 +174,21 @@ Não existem no código: redutor temporal do carbono, fatores de abatimento por 
 
 ## 6. Testes obrigatórios
 
-`packages/core/test/nota-8.2.test.ts` reproduz os valores do exemplo de 10 ha (seções 9.1 e 9.2 da NT 026/2026, que conserva os números da minuta anterior, e o incêndio da antiga seção 9.3, hoje na NT 027/2026; Quadros A4, A10 e A11), com tolerância de 0,01 nos fatores e de R$ 1 nos valores. Todos passaram na primeira execução, sem ajuste de constante: 112,5 ha-ano; fatores 0,67 e 0,50; 1.468 tCO₂ e R$ 40.370; conta de carbono 660 + 1.321 = 1.981, excedente 513; saldo de 808 tCO₂ = R$ 22.220; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; mais oneroso R$ 464.370; incêndio 235,5 tCO₂, 249,6 tCO₂e e R$ 6.865; marco 28,2 + 73,5 = 101,7, acréscimo 19,2; arquivo do esquema anterior com o mesmo resultado.
+`packages/core/test/exemplos-das-notas.test.ts` reproduz os valores do exemplo de 10 ha (seções 9.1 e 9.2 da NT 026/2026; incêndio da NT 027/2026, seção 6; Quadros A4, A10 e A11), com tolerância de 0,01 nos fatores e de R$ 1 nos valores. Todos passaram na primeira execução, sem ajuste de constante: 112,5 ha-ano; fatores 0,67 e 0,50; 1.468 tCO₂ e R$ 40.370; conta de carbono 660 + 1.321 = 1.981, excedente 513; saldo de 808 tCO₂ = R$ 22.220; cenários de R$ 37.500, R$ 59.720 e R$ 77.870; mais oneroso R$ 464.370; incêndio 235,5 tCO₂, 249,6 tCO₂e e R$ 6.865; marco 28,2 + 73,5 = 101,7, acréscimo 19,2; arquivo do esquema anterior com o mesmo resultado.
 
-### Diferença encontrada no Quadro A5 (para o CAOMA conferir)
+### Quadro A5
 
-O teste do Quadro A5 recalcula os 24 valores do quadro. Vinte e três batem com o arredondamento da nota. Na célula **"1 ano entre o evento e o acordo, recuperação em 10 anos", contabilidade com desconto**, a fórmula dá **0,3449** (arredonda para 0,34) e a nota traz **0,35**. A diferença fica dentro da tolerância de 0,01 e nenhuma constante foi ajustada. Vale conferir se a nota arredondou para cima ou se usou convenção diferente nessa célula.
+O teste do Quadro A5 recalcula os 24 valores do quadro, e todos batem com o arredondamento da nota de 22/12/2026. A célula de 1 ano entre o evento e o acordo, com recuperação em 10 anos, traz 0,34 (a fórmula dá 0,3449).
 
 ## 7. Escolhas de implementação (não estão na nota; conferir)
 
 1. **Prazo fracionário na contabilidade com desconto.** A nota calcula com anos inteiros. Quando o prazo tem fração de ano, o pedaço que sobra é contado pelo ponto médio dele mesmo. Com prazos inteiros o resultado é igual ao do Quadro A10. A tela avisa (`desconto.fracao`).
 2. **Déficit inicial diferente de 100% no fator simples.** A expressão da nota supõe supressão total. O código usa d × td + (d + r)/2 × tR, que se reduz à expressão da nota quando d = 1.
-3. **Perda passada por intervalos.** Opcional, pela soma A × d × Δt da seção 5.3, para casos em que o déficit variou antes do acordo (como no incêndio da seção 9.3).
+3. **Perda passada por intervalos.** Opcional, pela soma A × d × Δt da seção 5.3, para casos em que o déficit variou antes do acordo (como no incêndio da NT 027/2026).
 4. **Área do projeto.** Em branco, a calculadora usa a área que a conta pede (`areaProjeto.pelaConta`). Informada e menor que a da conta, gera aviso (`projeto.menor`) com o que falta; diferença só de arredondamento a uma casa (5,0 ha contra 5,03 ha, como no exemplo da nota) não gera aviso.
 5. **Crédito previsto da área recuperada.** É a fração do estoque original que a área deve recompor, multiplicada pela emissão (hipótese do Quadro A11). A fração é entrada do caso, com fonte.
 6. **Crédito do projeto.** Além de permanente, o projeto precisa de regime de proteção informado (reserva legal, APP ou servidão averbada).
-7. **Demais gases do incêndio (6%).** Ficam sempre em dinheiro; a rebrota não os abate (seção 9.3).
+7. **Demais gases do incêndio (6%).** Ficam sempre em dinheiro; a rebrota não os abate (NT 027/2026).
 8. **Valor da terra.** A calculadora mostra a razão e o aviso da seção 7.2. Não há limiar numérico, porque a nota não fixa nenhum.
 9. **Esquema 1 do arquivo.** Definido como o formato inicial, plano, com percentuais de 0 a 100. As migrações (1 para 2 e 2 para 3) estão em `esquema.ts` e são testadas.
 10. **Fator 3,67.** O texto da nota e o Protocolo do CNJ usam 3,67, e o exemplo da seção 9.1 (1.468 tCO₂) fecha com ele. Os valores em tCO₂ por hectare do Quadro A7 (146,4; 99,0; 182,5; 360,3) só fecham com 44/12. A calculadora usa 3,67 e dá 146,5 no cerrado típico. Nenhuma constante foi ajustada; a diferença foi relatada para o CAOMA decidir.

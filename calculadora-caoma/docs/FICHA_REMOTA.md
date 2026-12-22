@@ -1,6 +1,6 @@
 # Ficha remota: formato de importação da Calculadora CAOMA de Dano Ambiental
 
-Versão 1.5.1. Documento de apoio interno.
+Versão 1.5.14. Documento de apoio interno.
 
 ## Para que serve
 
@@ -26,6 +26,7 @@ O arquivo é lido só no aparelho. Nada é enviado pela internet.
 | uso_atual | Uso atual da área | pastagem, lavoura, abandono ou outro | Seleciona o uso atual |
 | municipio | Município | nome, com ou sem acento | Seleciona o município da tabela de Valores de Terra Nua de 2026 (Receita Federal) embutida |
 | inicio_recuperacao (opcional) | Há regenerantes ou outro sinal de início da recuperação depois do isolamento? | sim, nao ou nao_apurado, com a evidência na coluna evidencia_circunstancias | Com "sim", a recuperação conta-se do isolamento; sem a prova, do acordo (NT 026/2026, seção 5.3, e fonte do Quadro A5) |
+| uc_protecao_integral (opcional) | A supressão atingiu unidade de conservação de proteção integral? | sim, nao ou nao_apurado, com a evidência na coluna evidencia_circunstancias | Preenche a circunstância. "Sim" leva o caso à faixa 3 (NT 026/2026, seção 5.1). Sem a coluna, fica "não apurado", com aviso |
 | fonte | Origem da ficha | texto (por exemplo, número da ficha e data) | Vai para a fonte de cada dado importado: "Ficha remota: ..." |
 
 O CSV tem uma linha de cabeçalho e uma linha de dados (um polígono por arquivo), separado por ponto e vírgula ou vírgula. O JSON é um objeto com as mesmas chaves.

@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import { QUADRO_A13, TEXTO_CONVENCAO } from "../src/index";
 
 describe("1.5.1: transcrições literais travadas", () => {
-  it("convenção de compensação igual à seção 3.3 das NT 027 e 028 (termina em 'sem desconto.')", () => {
+  it("convenção de compensação igual à seção 3.3 das NT 027 e 028 (versão de 22/12/2026)", () => {
     expect(TEXTO_CONVENCAO).toBe(
-      "Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da condição de referência, medido em relação à linha de base do próprio projeto, e 15 nesse patamar, devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar), sem desconto.",
+      "O padrão é o projeto com proteção permanente, por servidão ambiental averbada ou instrumento equivalente. Nele, o tempo é ponderado a 3% ao ano, com cada ano contado pelo meio: a perda passada é capitalizada até o acordo, a perda futura e o déficit permanente são descontados até a mesma data, e cada hectare de projeto devolve 24,59 hectares-ano. Sem proteção permanente, usa-se a conta simples, sem ponderação, num horizonte de 30 anos, em que cada hectare devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar).",
     );
   });
 
@@ -46,7 +46,7 @@ describe("1.5.1: transcrições literais travadas", () => {
   [
     "Atualização e juros",
     "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe",
-    "Proveito e saldo pago em dinheiro atualizados desde o evento; no compromisso, dano moral coletivo corrigido só desde o arbitramento; na ação, também juros desde o evento",
+    "Saldo pago em dinheiro atualizado desde o evento, e proveito, desde a data em que a vantagem foi obtida ou, sem prova dela, desde o evento; no compromisso, dano moral coletivo corrigido só desde o arbitramento; na ação, também juros desde o evento",
     "3.5 e 5.9"
   ],
   [

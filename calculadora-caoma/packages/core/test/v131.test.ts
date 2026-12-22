@@ -28,29 +28,30 @@ describe("Resultado final igual ao das notas", () => {
     const c = calcularCaso(exemploSupressao91());
     expect(c.cenarios?.lista.map((x) => r(x.esforcoTotal.valor))).toEqual([37500, 59720, 77870]);
   });
-  it("NT 027, Quadro 3: cerca de R$ 7.708, ou R$ 771 por hectare queimado", () => {
+  it("NT 027, Quadro 3: cerca de R$ 7.601, ou R$ 760 por hectare queimado", () => {
     const c = calcularIncendio(aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS));
-    expect(r(c.cenarios[0]?.esforco.valor)).toBe(7708);
-    expect(r(c.cenarios[0]?.esforcoPorHa?.valor)).toBe(771);
+    expect(r(c.cenarios[0]?.esforco.valor)).toBe(7601);
+    expect(r(c.cenarios[0]?.esforcoPorHa?.valor)).toBe(760);
   });
-  it("NT 028, Quadro 3: R$ 72.152 com condução (R$ 36.076/ha) e R$ 109.694 com plantio total (R$ 54.847/ha)", () => {
+  it("NT 028, Quadro 3: R$ 70.854 com condução (R$ 35.427/ha) e R$ 96.450 com plantio total (R$ 48.225/ha)", () => {
     const m = calcularMineracao(aplicarReferenciasMineracao(exemploMineracaoNT028(), TABELAS));
-    expect(r(m.cenarios[0]?.esforco.valor)).toBe(72152);
-    expect(r(m.cenarios[0]?.esforcoPorHa?.valor)).toBe(36076);
+    expect(r(m.cenarios[0]?.esforco.valor)).toBe(70854);
+    expect(r(m.cenarios[0]?.esforcoPorHa?.valor)).toBe(35427);
     const pl = exemploMineracaoNT028();
     pl.compensacao.tecnica = "plantio";
     pl.compensacao.formacao = "savanica";
     const mp = calcularMineracao(aplicarReferenciasMineracao(pl, TABELAS));
-    expect(r(mp.cenarios[0]?.esforco.valor)).toBe(109694);
-    expect(r(mp.cenarios[0]?.esforcoPorHa?.valor)).toBe(54847);
+    // A nota soma as parcelas já arredondadas: R$ 96.450. A conta com precisão total dá R$ 96.449,41.
+    expect(Math.abs((mp.cenarios[0]?.esforco.valor ?? NaN) - 96450)).toBeLessThanOrEqual(1);
+    expect(r(mp.cenarios[0]?.esforcoPorHa?.valor)).toBe(48225);
   });
   it("dano moral coletivo sempre fora da soma", () => {
     const i = exemploIncendioNT027();
     i.danoMoral = { ...i.danoMoral, valorArbitrado: 100000, dataBase: "2026-12-01" };
-    expect(r(calcularIncendio(aplicarReferenciasIncendio(i, TABELAS)).cenarios[0]?.esforco.valor)).toBe(7708);
+    expect(r(calcularIncendio(aplicarReferenciasIncendio(i, TABELAS)).cenarios[0]?.esforco.valor)).toBe(7601);
     const m = exemploMineracaoNT028();
     m.danoMoral = { ...m.danoMoral, valorArbitrado: 100000, dataBase: "2026-12-01" };
-    expect(r(calcularMineracao(aplicarReferenciasMineracao(m, TABELAS)).cenarios[0]?.esforco.valor)).toBe(72152);
+    expect(r(calcularMineracao(aplicarReferenciasMineracao(m, TABELAS)).cenarios[0]?.esforco.valor)).toBe(70854);
   });
 });
 

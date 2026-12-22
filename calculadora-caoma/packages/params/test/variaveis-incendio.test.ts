@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { aplicarReferenciasIncendio, calcularIncendio, exemploIncendioNT027, exemploIncendioResidual, gerarFichaModulo, gerarMemoriaIncendio, gerarPropostaIncendio, type CasoIncendio } from "@caoma/core";
 import { TABELAS } from "../src/index";
-import { META, ATIVA, por, campo, efeitos, SEM_EFEITO_MODULOS } from "./variaveis-apoio";
+import { META, ATIVA, por, campo, efeitos, SEM_EFEITO_MODULOS, ORCAMENTO_LOCAL } from "./variaveis-apoio";
 
 describe("Todas as variáveis do incêndio produzem efeito", () => {
   const saidaI = (c: CasoIncendio): string => {
@@ -17,7 +17,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   completo.danoMoral = { ...completo.danoMoral, contribuicaoCausal: "a", situacaoSocioeconomica: "b", extensaoPerenidade: "c", gravidadeCulpa: "d", proveitoObtido: "e", valorArbitrado: 10000, dataBase: "2026-01-01" };
   completo.compensacao.correcao = { mesFinal: "2026-10", indiceFinal: 7720.5 };
   completo.queimaAutorizada = { resposta: { resposta: "sim", evidencia: "plano hipotético" }, documento: "autorização hipotética", excedente: "fogo que escapou do aceiro (hipotético)" };
-  completo.deducoes = [{ id: "d1", tipo: "prestacao_pecuniaria", esfera: "penal", parcela: "proveito", descricao: "prestação hipotética", valor: 500, prova: "guia hipotética", multa: false }];
+  completo.deducoes = [{ id: "d1", tipo: "prestacao_pecuniaria", esfera: "penal", parcela: "proveito", descricao: "prestação hipotética", valor: 500, prova: "guia hipotética", multa: false, dataPagamento: null }];
   completo.estratos[0]!.intervalos = [{ anos: (completo.estratos[0]!.esperaAnos ?? 0) || 1, deficitMedio: 0.5, fonte: "imagens hipotéticas" }];
   if (!completo.estratos[0]!.esperaAnos) completo.estratos[0]!.esperaAnos = 1;
   completo.clima.remocoesTCO2 = { valor: 30, fonte: "parecer", dataBase: null, tabela: null };
@@ -36,7 +36,7 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   const e1 = informados.estratos[0]!;
   e1.fatorCombustao = { valor: 0.7, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
   e1.fatorEmissao = { valor: 1600, fonte: "parecer local", dataBase: "2026-01-01", tabela: null };
-  informados.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, tecnicas: [], correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  informados.compensacao = { permanencia: "permanente", forma: "dinheiro", tecnica: "outra", formacao: null, tecnicas: [], correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const orcamento = exemploIncendioResidual();
   orcamento.recuperacao.orcamentoTotal = { valor: 9000, fonte: "orçamento", dataBase: "2026-01-01", tabela: null };
   const ativaI = exemploIncendioNT027();
@@ -44,8 +44,16 @@ describe("Todas as variáveis do incêndio produzem efeito", () => {
   // sem projeto aprovado, vale o custo por hectare de referência (1.5.1, parte D)
   const semProjeto = structuredClone(completo);
   semProjeto.recuperacao.projetoAprovado.existe = "nao";
+  const comOrcamento = (["terceiro", "regional", "quadro"] as const).map((k) => {
+    const c = exemploIncendioNT027();
+    ORCAMENTO_LOCAL(c, k);
+    c.compensacao.forma = "dinheiro";
+    c.compensacao.custoPorHa = { valor: 8000, fonte: "orçamento local hipotético", dataBase: "2026-12-10", tabela: null };
+    return { nome: `orçamento local, com ${k}`, caso: c };
+  });
   const ef = efeitos(
     [
+      ...comOrcamento,
       { nome: "1.5.0: data-base informada", caso: Object.assign(exemploIncendioNT027(), { atualizacao: { ...exemploIncendioNT027().atualizacao, mesBase: "2026-09" } }) },
       { nome: "1.5.0: fator e juros informados à mão", caso: Object.assign(exemploIncendioNT027(), { proveito: { estado: "comprovado" as const, valor: { valor: 4000, fonte: "orçamento hipotético", dataBase: "2026-01-01", tabela: null }, medida: "limpeza evitada (exemplo)", prova: "prova hipotética" }, atualizacao: { mesBase: null, fatorIpca: { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, jurosPercentual: { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null }, fatorIpcaProveito: { valor: 1.05, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, selicPreCorte: { valor: 4, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, selicPreCorteProveito: { valor: 5, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, jurosProveito: { valor: 3.5, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null } } }) },
       { nome: "1.5.2: dano moral coletivo afastado", caso: Object.assign(exemploIncendioNT027(), { danoMoral: { ...exemploIncendioNT027().danoMoral, valorArbitrado: 5000, afastamento: { afastar: true, hipotese: "baixo_impacto" as const, documento: "laudo hipotético", semFimEconomico: true, foraBiomaDoArt225: true, naoSoRecomposicao: true, motivacao: "motivação hipotética" } } }) },

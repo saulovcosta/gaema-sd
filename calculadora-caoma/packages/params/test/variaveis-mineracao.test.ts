@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { aplicarReferenciasMineracao, calcularMineracao, exemploMineracaoComProveito, exemploMineracaoNT028, gerarComunicacaoMineracao, gerarFichaModulo, gerarMemoriaMineracao, type CasoMineracao } from "@caoma/core";
 import { TABELAS } from "../src/index";
-import { META, ATIVA, campo, efeitos, SEM_EFEITO_MODULOS } from "./variaveis-apoio";
+import { META, ATIVA, campo, efeitos, SEM_EFEITO_MODULOS, ORCAMENTO_LOCAL } from "./variaveis-apoio";
 
 describe("Todas as variáveis da mineração produzem efeito", () => {
   const saidaM = (c: CasoMineracao): string => {
@@ -34,7 +34,7 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   garimpo.rito.garimpo = { resposta: "sim", evidencia: "vistoria" };
   garimpo.rito.beneficiamentoDocumentado = { resposta: "sim", evidencia: "triagem" };
   garimpo.atividade.substancia = "ouro";
-  garimpo.compensacao = { forma: "dinheiro", tecnica: "outra", formacao: null, tecnicas: [], correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
+  garimpo.compensacao = { permanencia: "permanente", forma: "dinheiro", tecnica: "outra", formacao: null, tecnicas: [], correcao: { mesFinal: null, indiceFinal: null }, custoPorHa: { valor: 3000, fonte: "orçamento do caso", dataBase: "2026-01-01", tabela: null } };
   const duasLinhas = exemploMineracaoNT028();
   duasLinhas.linhas[0]!.peso = 0.5;
   duasLinhas.linhas.push({ id: "l2", componenteId: "c1", atributo: "relevo", d: 1, T: 30, r: 0.5, peso: 0.5, inicioLavra: "2025-01-01", confianca: "baixa", fonte: "parecer" });
@@ -46,8 +46,16 @@ describe("Todas as variáveis da mineração produzem efeito", () => {
   lago.cavaAlagada = { estabilidadeMargens: { resposta: "sim", evidencia: "laudo hipotético" }, seguranca: { resposta: "nao", evidencia: "vistoria hipotética" }, semContaminacaoLencol: { resposta: "sim", evidencia: "análise hipotética" } };
   const ativaM = exemploMineracaoNT028();
   ativaM.restauracaoAtiva = ATIVA(1, 1);
+  const comOrcamento = (["terceiro", "regional", "quadro"] as const).map((k) => {
+    const c = exemploMineracaoNT028();
+    ORCAMENTO_LOCAL(c, k);
+    c.compensacao.forma = "dinheiro";
+    c.compensacao.custoPorHa = { valor: 8000, fonte: "orçamento local hipotético", dataBase: "2026-12-10", tabela: null };
+    return { nome: `orçamento local, com ${k}`, caso: c };
+  });
   const ef = efeitos(
     [
+      ...comOrcamento,
       { nome: "1.5.0: data-base informada", caso: Object.assign(exemploMineracaoNT028(), { atualizacao: { ...exemploMineracaoNT028().atualizacao, mesBase: "2026-09" } }) },
       { nome: "1.5.0: fator e juros informados à mão", caso: Object.assign(exemploMineracaoComProveito(), { atualizacao: { mesBase: null, fatorIpca: { valor: 1.02, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, jurosPercentual: { valor: 3, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null }, fatorIpcaProveito: { valor: 1.05, fonte: "índice informado (exemplo)", dataBase: "2026-11-30", tabela: null }, selicPreCorte: { valor: 4, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, selicPreCorteProveito: { valor: 5, fonte: "Selic informada (exemplo)", dataBase: "2024-08-29", tabela: null }, jurosProveito: { valor: 3.5, fonte: "taxa informada (exemplo)", dataBase: "2026-11-30", tabela: null } } }) },
       { nome: "1.5.2: dano moral coletivo afastado", caso: Object.assign(exemploMineracaoNT028(), { danoMoral: { ...exemploMineracaoNT028().danoMoral, valorArbitrado: 5000, afastamento: { afastar: true, hipotese: "baixo_impacto" as const, documento: "laudo hipotético", semFimEconomico: true, foraBiomaDoArt225: true, naoSoRecomposicao: true, motivacao: "motivação hipotética" } } }) },

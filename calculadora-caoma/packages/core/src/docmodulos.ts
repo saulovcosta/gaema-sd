@@ -7,14 +7,16 @@
  */
 import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import { textoCampo } from "./reuniao";
-import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao } from "./documentos";
+import { blocoClimaQuatroLinhas, blocosAtualizacaoPorParcela, blocosDmcNaAcao, textoFonteOrcamento } from "./documentos";
 import { maisDmcAArbitrar, type CenarioComDmc } from "./dmcContas";
 import { blocosPaginaDeRostoModulo, cenarioDaProposta, cenariosNaOrdem } from "./reuniaoModulos";
 import { nomeDeducao, NOME_TECNICA_ATIVA, rotuloParcela, saldoDaParcela, textoAbatido, temRestauracaoAtiva, type DeducaoOutraEsfera, type Parcela, type RestauracaoAtiva, type ResultadoDeducoes, type ResultadoRestauracao } from "./apoio";
 import { NOME_ESTADO, NOME_FAIXA, NOME_RESPOSTA, TEXTO_CONVENCAO, type Circunstancia, type ModuloId, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { dataBR } from "./datas";
 import { avisoDoDocumento, fechar, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
-import { hectares, numCurto, porcento, reais } from "./formato";
+import { TAXA_DESCONTO } from "./constantes";
+import { hectares, num, numCurto, porcento, reais } from "./formato";
+import { ORCAMENTO_INCENDIO, ORCAMENTO_MINERACAO } from "./orcamento";
 import { CIRCUNSTANCIAS_DM_INCENDIO, type CalculoIncendio, type CasoIncendio, type CircunstanciaDanoMoral, type DanoMoral } from "./incendio";
 import { AVISO_ESFERA_FEDERAL, CIRCUNSTANCIAS_DM_MINERACAO, fonteDaLinha, NOME_COMPONENTE, prazoReconformacao, type CalculoMineracao, type CasoMineracao } from "./mineracao";
 import { QUESITOS_INCENDIO, QUESITOS_MINERACAO } from "./quesitos";
@@ -175,7 +177,8 @@ export function blocosAvisosAnexo(lista: { nivel: string; mensagem: string; seca
   return avisos.length ? [h(3, "Avisos"), { tipo: "lista", itens: avisos.map((a) => (a.secao ? `${a.mensagem} (${a.secao})` : a.mensagem)) }] : [];
 }
 
-function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; esforcoPorHa: Numero | null; parcial: boolean; notas: string[]; comDmc: CenarioComDmc }[]): Bloco[] {
+function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Numero | null; dinheiro: Numero; esforco: Numero; esforcoPorHa: Numero | null; parcial: boolean; notas: string[]; comDmc: CenarioComDmc }[], parcelas: Parcela[]): Bloco[] {
+  const recuperacaoAApurar = parcelas.some((x) => x.id === "recuperacao" && !x.valor);
   const d = cen[0]?.comDmc.dmc;
   const com = d ? d.com : "com o dano moral coletivo";
   return [
@@ -184,7 +187,7 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
       ["Forma", "Obrigações de fazer", "Clima em dinheiro", "A pagar em dinheiro, antes do dano moral coletivo", "Subtotal antes do dano moral coletivo", `Desembolso em dinheiro ${com}`, `${cen.some((c) => c.parcial) ? "Soma das parcelas já apuradas" : "Esforço total"} ${com}`, "Observações"],
       cen.map((c) => [
         c.titulo,
-        reais(c.fazer.valor),
+        textoCampo({ recuperacaoAApurar }, c.fazer.valor),
         c.climaDinheiro ? reais(c.climaDinheiro.valor) : "não calculado",
         reais(c.dinheiro.valor) + (c.parcial ? " (parcial)" : ""),
         `${reais(c.esforco.valor)}${c.esforcoPorHa ? ` (${reais(c.esforcoPorHa.valor)} por hectare)` : ""}`,
@@ -195,6 +198,32 @@ function blocosCenarios(cen: { titulo: string; fazer: Numero; climaDinheiro: Num
     ),
     p(`O arranjo em três colunas é da calculadora, para comparar as formas de cumprir. As notas não fixam três cenários. ${d?.valor ? `${d.nome}: ${reais(d.valor.valor)}, somado ao desembolso.` : "O dano moral coletivo, quando arbitrado, soma-se ao desembolso."}`),
   ];
+}
+
+const anoRelativo = (v: number): string => (Math.abs(v) < 5e-7 ? "data do acordo" : `${numCurto(Math.abs(v), 2)} ${Math.abs(v) <= 1 ? "ano" : "anos"} ${v < 0 ? "antes" : "depois"}`);
+
+/**
+ * A conta da compensação (versão 1.5.14): a frase com perda, valor na data do acordo e hectares, a fonte do orçamento
+ * e, na conta ponderada, o quadro ano a ano.
+ */
+export function blocosReguaDaCompensacao(caso: CasoIncendio | CasoMineracao, c: CalculoIncendio | CalculoMineracao): Bloco[] {
+  const comp = c.compensacao;
+  if (!comp) return [];
+  const ctx = caso.modulo === "incendio" ? ORCAMENTO_INCENDIO : ORCAMENTO_MINERACAO;
+  const b: Bloco[] = [];
+  const fontes = (["recuperacao", "compensacao"] as const).filter((k) => caso.orcamentos[k].fonte !== "").map((k) => `${k === "recuperacao" ? "recuperação" : "compensação"}, ${textoFonteOrcamento(caso.orcamentos[k], ctx)}`);
+  if (fontes.length) b.push(p(`Fonte do orçamento (${ctx.secao}): ${fontes.join(". Na ")}.`));
+  if (comp.ponderada) {
+    const w = comp.ponderada;
+    b.push(
+      tabela(`Perda ano a ano, trazida à data do acordo a ${porcento(TAXA_DESCONTO)} ao ano`, ["Parte", "De", "Até", "Hectares-ano", "Fator pelo ponto médio", "Hectares-ano na data do acordo"], [
+        ...w.anos.map((a) => [a.parte === "passada" ? "Passada" : "Futura", anoRelativo(a.ini), anoRelativo(a.fim), num(a.haAno, 4), num(a.fator, 4), num(a.ponderado, 4)]),
+        ["Residual", "fim da recuperação", "sem termo", "não se aplica", "não se aplica", num(w.R, 4)],
+        ["Soma", "", "", num(w.anos.reduce((t, a) => t + a.haAno, 0), 4), "", num(w.Pc + w.F + w.R, 4)],
+      ]),
+    );
+  }
+  return b;
 }
 
 /** Frase do já pago, junto das formas de cumprir (versão 1.5.12). */
@@ -307,12 +336,12 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
     ],
     parcelas: c.parcelas,
     erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
-    cenarios: [...blocosCenarios(c.cenarios), ...paragrafoAbatido(c.deducoes, c.parcelas)],
+    cenarios: [...blocosCenarios(c.cenarios, c.parcelas), ...paragrafoAbatido(c.deducoes, c.parcelas)],
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: [...(c.imputacao.permitida ? [] : ["Memória preliminar: estima a extensão do dano sem imputá-lo a ninguém. " + c.imputacao.motivo]), ...(opcoes.coerencia?.alerta ? [opcoes.coerencia.mensagem] : [])],
     aviso: avisoDoDocumento(rodape("NT 027/2026", meta), meta.versaoAplicativo),
-    simples: blocosLinguagemSimplesModulo({ modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: cenarioDaProposta(caso, c)?.esforco.valor ?? null, esforcoPorHa: cenarioDaProposta(caso, c)?.esforcoPorHa?.valor ?? null, abatido: textoAbatido(c.deducoes, c.parcelas), piso: false }),
+    simples: blocosLinguagemSimplesModulo({ frase: c.compensacao?.frase ?? null, modulo: "incendio", areaHa: c.areaQueimada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.parcelas.find((x) => x.id === "recuperacao")?.valor?.valor ?? null, emissaoT: c.clima?.emissaoTotal.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: cenarioDaProposta(caso, c)?.esforco.valor ?? null, esforcoPorHa: cenarioDaProposta(caso, c)?.esforcoPorHa?.valor ?? null, abatido: textoAbatido(c.deducoes, c.parcelas), piso: false }),
   })];
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Evento"));
@@ -344,7 +373,7 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
   b.push(
     tabela(
       "Estratos",
-      ["Estrato", "Atributo", "Formação", "Área (ha)", "Sobreposta (ha)", "d", "tₑ (anos)", "T (anos)", "r", "Confiança", "Fonte"],
+      ["Estrato", "Atributo", "Formação", "Área (ha)", "Sobreposta (ha)", "d", "D (anos)", "T (anos)", "r", "Confiança", "Fonte"],
       caso.estratos.map((e, i) => [
         e.nome || `Estrato ${i + 1}`,
         e.atributo || "não informado",
@@ -360,7 +389,8 @@ export function gerarMemoriaIncendio(caso: CasoIncendio, c: CalculoIncendio, met
       ]),
     ),
   );
-  b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × tₑ + A × (d + r) ÷ 2 × T. A parte anterior ao acordo é definitiva; a posterior é projetada e revisável nos marcos. ${TEXTO_CONVENCAO} Resíduo: cada hectare equivalente pede cerca de 1,11 hectare de projeto permanente (÷ 0,9).`));
+  b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × D + A × (d + r) ÷ 2 × T. A parte anterior ao acordo é definitiva; a posterior é projetada e revisável nos marcos. ${TEXTO_CONVENCAO}`));
+  b.push(...blocosReguaDaCompensacao(caso, c));
   b.push(h(3, "A.4. Números: fórmula, conta, entradas e fonte"));
   b.push(
     ...blocosNumerosCompactos([
@@ -521,12 +551,12 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     ],
     parcelas: c.parcelas,
     erros: c.problemas.filter((x) => x.nivel === "erro").map((x) => x.mensagem),
-    cenarios: [...blocosCenarios(c.cenarios), ...paragrafoAbatido(c.deducoes, c.parcelas)],
+    cenarios: [...blocosCenarios(c.cenarios, c.parcelas), ...paragrafoAbatido(c.deducoes, c.parcelas)],
     rito: c.rito,
     atribuicao: c.atribuicao,
     alertas: [AVISO_ESFERA_FEDERAL, ...c.alertaUniao, ...(c.piso ? [c.piso] : [])],
     aviso: avisoDoDocumento(rodape("NT 028/2026", meta), meta.versaoAplicativo),
-    simples: blocosLinguagemSimplesModulo({ modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: cenarioDaProposta(caso, c)?.esforco.valor ?? null, esforcoPorHa: cenarioDaProposta(caso, c)?.esforcoPorHa?.valor ?? null, abatido: textoAbatido(c.deducoes, c.parcelas), piso: !!c.piso }),
+    simples: blocosLinguagemSimplesModulo({ frase: c.compensacao?.frase ?? null, modulo: "mineracao", areaHa: c.areaDegradada, perdaHaAno: c.perda?.interina.valor ?? null, compensacaoHa: c.compensacao?.areaTotal.valor ?? null, compensacaoReais: c.compensacao?.custo?.valor ?? null, recuperacao: c.recuperacao?.valor ?? null, emissaoT: c.clima?.emissao.valor ?? null, climaReais: c.clima?.valorIntegral.valor ?? null, esforco: cenarioDaProposta(caso, c)?.esforco.valor ?? null, esforcoPorHa: cenarioDaProposta(caso, c)?.esforcoPorHa?.valor ?? null, abatido: textoAbatido(c.deducoes, c.parcelas), piso: !!c.piso }),
   })];
   b.push(...blocosAvisosAnexo(c.problemas));
   b.push(h(3, "A.1. Lavra"));
@@ -557,6 +587,7 @@ export function gerarMemoriaMineracao(caso: CasoMineracao, c: CalculoMineracao, 
     ),
   );
   b.push(p(`Fórmula da perda interina (seção 3.3): PI = A × d × t + A × d × D + A × (d + r) ÷ 2 × T. Regra de agregação (seção 3.3): ${caso.agregacao.regra === "pesos" ? `pesos declarados que somam 1 em cada componente, PI do componente = Σ peso × PI da linha (${caso.agregacao.justificativa || "sem justificativa"})` : "em cada componente, a linha do atributo de maior perda, sem somar atributos"}. ${TEXTO_CONVENCAO}`));
+  b.push(...blocosReguaDaCompensacao(caso, c));
   b.push(h(3, "A.4. Números: fórmula, conta, entradas e fonte"));
   b.push(
     ...blocosNumerosCompactos([

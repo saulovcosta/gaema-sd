@@ -31,8 +31,7 @@ import {
   marcoCarbonoVazio,
   precoMinimoDaTabela,
   type Caso,
-  type RestauracaoAtiva,
-} from "@caoma/core";
+  type RestauracaoAtiva, type OrcamentosDoCaso } from "@caoma/core";
 import { TABELAS } from "../src/index";
 
 export const META = { dataEmissao: "2026-12-11", versaoAplicativo: "teste" };
@@ -50,11 +49,10 @@ export const ATIVA = (areaLesadaHa: number, areaReceptoraHa: number): Restauraca
   parecerGanho: "parecer técnico (exemplo)",
 });
 
-/** 1.5.9: juros de cada ano da perda passada, derivados das datas do evento e do acordo e recalculados a cada abertura do caso (`carregarAtualizacao`). */
-export const JUROS_ANO = ["atualizacao.jurosAno.ini", "atualizacao.jurosAno.fim", "atualizacao.jurosAno.meio", "atualizacao.jurosAno.juros"];
 /** Só identificam o arquivo; não são entradas do cálculo. */
 /** compensacao.contabilidade: desde a versão 1.4.0 decorre da proteção permanente, sem escolha na tela. */
-export const SEM_EFEITO_ESPERADO = new Set(["atualizacao.limites.fimPtax", "pacote.marcosCobertura.id", "atualizacao.jurosDmcAcao.tabela.id", "atualizacao.jurosDmcAcao.tabela.versao", "atualizacao.jurosDmcAcao.tabela.item", "orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "modulo", "nota", "id", "compensacao.contabilidade", ...JUROS_ANO]);
+// "modulo" saiu da lista na 1.5.14: ele decide a seção da nota citada nos juros. O vetor derivado dos pagamentos é refeito a cada abertura.
+export const SEM_EFEITO_ESPERADO = new Set(["atualizacao.jurosPagos", "atualizacao.limites.fimPtax", "pacote.marcosCobertura.id", "atualizacao.jurosDmcAcao.tabela.id", "atualizacao.jurosDmcAcao.tabela.versao", "atualizacao.jurosDmcAcao.tabela.item", "orcamentos.recuperacao.orcamentoTerceiro.valor", "orcamentos.recuperacao.orcamentoTerceiro.fonte", "orcamentos.recuperacao.orcamentoTerceiro.dataBase", "orcamentos.recuperacao.orcamentoTerceiro.tabela", "orcamentos.recuperacao.referenciaRegional.valor", "orcamentos.recuperacao.referenciaRegional.fonte", "orcamentos.recuperacao.referenciaRegional.dataBase", "orcamentos.recuperacao.referenciaRegional.tabela", "orcamentos.recuperacao.quadroA7PorHa.valor", "orcamentos.recuperacao.quadroA7PorHa.fonte", "orcamentos.recuperacao.quadroA7PorHa.dataBase", "orcamentos.recuperacao.quadroA7PorHa.tabela", "schemaVersion", "nota", "id", "compensacao.contabilidade"]);
 
 export function saida(caso: Caso): string {
   const c = caso.modo === "triagem" ? aplicarTriagem(caso, TABELAS) : caso;
@@ -144,7 +142,7 @@ export function situacoes(): { nome: string; caso: Caso }[] {
   nt026.rito.areaReservaLegalHa = 2;
   nt026.rito.areaSemAutorizacaoHa = 7;
   nt026.rito.fonteAreas = "CAR hipotético";
-  for (const k of ["appEmNascente", "veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "potencialRegeneracao", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado", "fogoLimpeza", "fogoEscapou"] as const) nt026.rito[k] = { resposta: "nao", evidencia: "evidência hipotética" };
+  for (const k of ["appEmNascente", "veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "potencialRegeneracao", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado", "fogoLimpeza", "fogoEscapou"] as const) nt026.rito[k] = { resposta: "nao", evidencia: "evidência hipotética" };
   nt026.conferencia.valorTerra = { valor: 5837, fonte: "VTN hipotético", dataBase: "2026-12-10", tabela: null };
   nt026.viabilidade = { caixaDocumentado: { valor: 20000, fonte: "extratos hipotéticos", dataBase: "2026-12-10", tabela: null }, limiteAlterado: 25000, justificativa: "justificativa hipotética", conversao: nt026.viabilidade.conversao };
   nt026.danoMoral.referencia = { classes: [{ id: "k1", areaHa: 10, regime: "fora", fg: 1, ff: 1 }], fv: 1, fi: 0.9, conduta: { adesaoVoluntaria: true, isolamento60dias: false, carRetificado: true, compensacaoPrimeiroAno: false }, pisoReais: { valor: 1000, fonte: "piso hipotético", dataBase: "2026-12-10", tabela: null }, reducao: { valor: 0.1, criterios: ["semProveito"], motivacao: "motivação hipotética" } };
@@ -160,7 +158,13 @@ export function situacoes(): { nome: string; caso: Caso }[] {
     monitoramento: { valor: 2000, fonte: "orçamento hipotético", dataBase: "2026-12-10", tabela: null },
   };
   particulares.compensacao.snuc = { areaCumpridaHa: 1, perdaSatisfeita: "parte da perda passada (hipotético)", prova: "termo de compensação hipotético" };
-  particulares.deducoes = [{ id: "d1", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "proveito", descricao: "pagamento hipotético", valor: 1000, prova: "guia hipotética", multa: false }];
+  particulares.deducoes = [{ id: "d1", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "proveito", descricao: "pagamento hipotético", valor: 1000, prova: "guia hipotética", multa: false, dataPagamento: null }];
+  // 1.5.14: com a data do pagamento, os juros do valor já pago entram na conta
+  const pagoComData = clonarCaso(particulares);
+  pagoComData.deducoes[0]!.dataPagamento = "2025-12-10";
+  pagoComData.compensacao.forma = "dinheiro";
+  pagoComData.deducoes.push({ ...pagoComData.deducoes[0]!, id: "d2", parcela: "restauracao", valor: 500 });
+  carregarAtualizacao(pagoComData, pagoComData.marcos.t0, TABELAS.series);
   const autorizada = exemploSupressao91();
   autorizada.autorizacaoPosterior = { data: "2025-12-10", areaCobertaHa: 4, conferida: { resposta: "sim", evidencia: "vistoria hipotética" }, documento: "autorização hipotética" };
   const antecipada = exemploSupressao91();
@@ -190,7 +194,7 @@ export function situacoes(): { nome: string; caso: Caso }[] {
   pacote.rito.areaSemAutorizacaoHa = 10;
   pacote.rito.areaAppHa = 0;
   pacote.rito.areaReservaLegalHa = 0;
-  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) pacote.rito[k] = { resposta: "nao", evidencia: "exemplo" };
+  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) pacote.rito[k] = { resposta: "nao", evidencia: "exemplo" };
   pacote.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo" };
   pacote.pacote.usoAtual = "pastagem";
   pacote.pacote.municipio = "ARAGUAINA";
@@ -237,6 +241,7 @@ export function situacoes(): { nome: string; caso: Caso }[] {
     { nome: "1.4.0: pacote sem proteção permanente", caso: pacoteSimples },
     { nome: "1.3.0: restauração ativa", caso: restauracao },
     { nome: "1.2.0: situações particulares", caso: particulares },
+    { nome: "1.5.14: valor já pago, com a data", caso: pagoComData },
     { nome: "1.2.0: autorização posterior", caso: autorizada },
     { nome: "1.2.0: início antecipado", caso: antecipada },
     { nome: "1.2.0: troca de técnica no marco", caso: troca },
@@ -285,5 +290,21 @@ export function efeitos<C>(casos: { nome: string; caso: C }[], saidaDe: (c: C) =
 }
 
 /** Identificam o arquivo ou o item da lista; não são entradas do cálculo. */
-export const SEM_EFEITO_MODULOS = new Set(["schemaVersion", "modulo", "nota", "id", "agua.fichas.id", "proveito.pagamentosFederais.id"]);
+export const SEM_EFEITO_MODULOS = new Set(["schemaVersion", "modulo", "nota", "id", "agua.fichas.id", "proveito.pagamentosFederais.id",
+  // a recuperação é executada em espécie: o preço de quem executa por outro só entra na compensação paga em dinheiro
+  "orcamentos.recuperacao.insumosProprios", ...["orcamentoTerceiro", "referenciaRegional", "quadroA7PorHa"].flatMap((k) => ["valor", "fonte", "dataBase", "tabela"].map((c) => `orcamentos.recuperacao.${k}.${c}`))]);
+
+/** Orçamento local do responsável, com o preço de terceiro, a referência regional e o Quadro A7 informados (NT 027 e NT 028, seção 3.2). */
+export const ORCAMENTO_LOCAL = (alvo: { orcamentos: OrcamentosDoCaso }, comTerceiro: "terceiro" | "regional" | "quadro"): void => {
+  const p = (valor: number, fonte: string) => ({ valor, fonte, dataBase: "2026-12-10", tabela: null });
+  const nada = { valor: null, fonte: "", dataBase: null, tabela: null };
+  const base = { fonte: "orcamento_local" as const, incluiManutencaoMonitoramento: true, responsavelTecnico: "Eng. hipotético", art: "ART hipotética" };
+  alvo.orcamentos.recuperacao = { ...alvo.orcamentos.recuperacao, ...base, prazoAnos: 3 };
+  alvo.orcamentos.compensacao = {
+    ...alvo.orcamentos.compensacao, ...base, prazoAnos: 4, insumosProprios: true,
+    orcamentoTerceiro: comTerceiro === "terceiro" ? p(9000, "orçamento de terceiro hipotético") : nada,
+    referenciaRegional: comTerceiro !== "quadro" ? p(9500, "referência regional hipotética") : nada,
+    quadroA7PorHa: p(9600, "Quadro A7 hipotético"),
+  };
+};
 

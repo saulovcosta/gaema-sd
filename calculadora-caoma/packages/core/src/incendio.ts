@@ -1,7 +1,7 @@
 /**
  * Módulo de incêndio florestal (NT 027/2026).
  *
- * Perda interina por estrato: PI = A × d × tₑ + A × (d + r) ÷ 2 × T (seção 3.3), separada em
+ * Perda interina por estrato: PI = A × d × D + A × (d + r) ÷ 2 × T (seção 3.3), separada em
  * parte anterior e parte posterior à data do acordo. Dano residual: A × r ha equivalentes,
  * ÷ 0,9 (seção 3.4). Emissão: E = A × M × FC × FE ÷ 1.000 (seção 3.5).
  * A rebrota espontânea não gera crédito; só o ganho adicional produzido pelo termo, com parecer,
@@ -18,8 +18,10 @@ import { projetoAprovadoVazio, usaProjetoAprovado,
   restauracaoAtivaVazia,
   type RestauracaoAtiva,
   type ResultadoRestauracao,
-  areaParaPerda,
-  areaParaResiduo,
+  avisoResidualSemPermanencia,
+  dimensionarCompensacao,
+  valoresPagos,
+  type AreasDaCompensacao,
   compensacaoVazia,
   custoDaCompensacao,
   itemPortaria,
@@ -49,8 +51,6 @@ import {
   enquadrar,
   eTres,
   FONTE_ATRIBUICAO,
-  GANHO_PROJETO,
-  HA_ANO_POR_HA_PROJETO,
   limiteTres,
   MODULOS,
   ouTres,
@@ -63,13 +63,15 @@ import {
   ERRO_RECUPERACAO_DINHEIRO,
   fontePrecoDoModulo,
 } from "./comum";
+import { ponderarPerda, LIMITE_DIGITACAO_ANOS, somarPerdas, textoPrazoDigitado } from "./regua";
+import { faltasDoOrcamento, ORCAMENTO_INCENDIO, orcamentosVazios, type OrcamentosDoCaso } from "./orcamento";
 import { ACRESCIMO_DEMAIS_GASES, GRAMAS_POR_QUILO_PARA_TONELADA } from "./constantes";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "./formato";
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 11 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 12 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -88,7 +90,7 @@ export interface EstratoIncendio {
   sobrepostaHa: number | null;
   /** d: fração dos serviços perdida logo após o fogo, de 0 a 1. */
   d: number | null;
-  /** tₑ: anos entre o fogo e o início efetivo da recuperação. */
+  /** D: anos entre o fogo e o início efetivo da recuperação. */
   esperaAnos: number | null;
   /** T: horizonte de regeneração, em anos. */
   T: number | null;
@@ -96,7 +98,7 @@ export interface EstratoIncendio {
   r: number | null;
   /**
    * Trajetória não linear ou fogos sucessivos (NT 027/2026, seção 3.3): intervalos do fogo ao início da
-   * recuperação linear, cada um com duração e déficit médio. Somam tₑ e substituem A × d × tₑ.
+   * recuperação linear, cada um com duração e déficit médio. Somam D e substituem A × d × D.
    */
   intervalos: import("./tipos").IntervaloPassado[];
   confianca: Confianca | null;
@@ -239,6 +241,8 @@ export interface CasoIncendio {
   reparacaoOutraEsfera: string;
   /** Pagamentos ou execuções pelo mesmo objeto em outra esfera, abatidos na extensão demonstrada (NT 027/2026, seção 2.2). */
   deducoes: import("./apoio").DeducaoOutraEsfera[];
+  /** Fonte dos orçamentos da recuperação e da compensação (NT 027/2026, seção 3.2; versão 1.5.14). */
+  orcamentos: OrcamentosDoCaso;
   /**
    * Queima prescrita ou controlada autorizada (NT 027/2026, seção 1): não é ilícita pelos efeitos previstos;
    * só o dano excedente, não previsto ou causado por falha de execução ou de contenção, entra no cálculo.
@@ -342,6 +346,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
     multaInformada: null,
     reparacaoOutraEsfera: "",
     deducoes: [],
+    orcamentos: orcamentosVazios(),
     queimaAutorizada: { resposta: c("nao_apurado"), documento: "", excedente: "" },
     restauracaoAtiva: restauracaoAtivaVazia(),
     atualizacao: atualizacaoVazia(),
@@ -352,7 +357,7 @@ const HIPOTETICO = "NT 027/2026, seção 6 e Quadro 3 (valor hipotético)";
 
 /**
  * Exemplo da seção 6: incêndio em 10 ha de cerrado, perda inicial de 60%, regeneração por rebrota em
- * três anos, acordo depois desse período, retorno do atributo à referência; M = 20 t de matéria seca
+ * três anos, acordo três anos depois do fogo, retorno do atributo à referência; M = 20 t de matéria seca
  * por hectare; US$ 5,00 e câmbio de R$ 5,50. As datas são do aplicativo (a nota só diz "depois desse período").
  */
 export function exemploIncendioNT027(): CasoIncendio {
@@ -363,9 +368,9 @@ export function exemploIncendioNT027(): CasoIncendio {
     procedimento: "EXEMPLO NT 027 (hipotético)",
     poligono: "P-01",
     versaoCalculo: "1",
-    observacoes: "Exemplo da seção 6 da NT 027/2026, com valores hipotéticos. As datas são do aplicativo: a nota diz só que o acordo veio depois dos três anos de regeneração.",
+    observacoes: "Exemplo da seção 6 da NT 027/2026, com valores hipotéticos. As datas são do aplicativo: a nota diz só que o acordo é celebrado ao fim dos três anos de regeneração.",
   };
-  caso.datas = { fogo: "2022-09-01", fonteFogo: "Data hipotética do aplicativo", acordo: "2026-09-01", tipoT1: "acordo", fonteAcordo: "Data hipotética do aplicativo" };
+  caso.datas = { fogo: "2023-09-01", fonteFogo: "Data hipotética do aplicativo", acordo: "2026-09-01", tipoT1: "acordo", fonteAcordo: "Data hipotética do aplicativo" };
   caso.queimaRestrita = nao("A queima atingiu cerrado nativo (exemplo)");
   caso.mortandadeFauna = nao("Exemplo hipotético");
   caso.estratos = [
@@ -509,7 +514,7 @@ export interface CalculoIncendio {
   anosAteAcordo: number | null;
   estratos: ResultadoEstrato[];
   perda: { passada: Numero; futura: Numero; interina: Numero; residualEquivalente: Numero } | null;
-  compensacao: { areaPerda: Numero; areaResiduo: Numero; areaTotal: Numero; custo: Numero | null } | null;
+  compensacao: (AreasDaCompensacao & { custo: Numero | null }) | null;
   clima: { emissaoCO2: Numero; demaisGases: Numero | null; emissaoTotal: Numero; precoReaisPorT: Numero; valorIntegral: Numero; creditoAdicional: Numero | null; remocoes: Numero | null } | null;
   combate: { total: Numero | null; aceitos: ItemCombate[]; recusados: { item: ItemCombate; motivo: string }[] };
   parcelas: Parcela[];
@@ -680,7 +685,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     areaQueimada += e.areaHa;
     areaEfetiva += A;
     if (sob > 0) L.info(passo, `estrato.${e.id}.conciliacao`, `${nome}: ${hectares(sob)} sobrepostos a desmatamento seguem a conta da supressão e não geram segunda emissão; entram aqui ${hectares(A)} de área adicional.`, "NT 027/2026, seção 1 e Quadro 1");
-    if (vazio(e.fonte)) L.aviso(passo, `estrato.${e.id}.fonte`, `${nome}: informe a fonte de d, tₑ, T e r (parecer, com o grau de confiança).`, S.perda);
+    if (vazio(e.fonte)) L.aviso(passo, `estrato.${e.id}.fonte`, `${nome}: informe a fonte de d, D, T e r (parecer, com o grau de confiança).`, S.perda);
     if (e.confianca === null) L.aviso(passo, `estrato.${e.id}.confianca`, `${nome}: registre o grau de confiança das entradas.`, S.perda);
     if (vazio(e.atributo)) L.aviso(passo, `estrato.${e.id}.atributo`, `${nome}: diga qual atributo foi medido. Rebrota, retorno da cobertura e recuperação da composição não são sinônimos.`, S.perda);
     const d = e.d;
@@ -696,6 +701,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       if (r !== null && d !== null && (r < 0 || r > d)) (L.erro(passo, `estrato.${e.id}.rfaixa`, `${nome}: r deve ficar entre 0% e o valor de d.`), (ok = false));
       if (T === 0 && d !== null && r !== null && d > r) (L.erro(passo, `estrato.${e.id}.Tzero`, `${nome}: horizonte de regeneração (T) de zero ano com perda a recuperar (d maior que r). Informe T maior que zero ou corrija d e r.`, S.perda), (ok = false));
       if (te < 0 || (T !== null && T < 0)) (L.erro(passo, `estrato.${e.id}.prazos`, `${nome}: prazos não podem ser negativos.`), (ok = false));
+      if (te > LIMITE_DIGITACAO_ANOS || (T ?? 0) > LIMITE_DIGITACAO_ANOS) (L.erro(passo, `estrato.${e.id}.prazoDigitado`, textoPrazoDigitado(nome), S.perda), (ok = false));
       if (r === 0) L.info(passo, `estrato.${e.id}.r0`, `${nome}: dano residual nulo só quando o diagnóstico confirma o retorno do atributo à referência; no incêndio severo ou recorrente, precisa ser demonstrado.`, S.residuo);
     }
     // Fogos sucessivos ou trajetória não linear (NT 027/2026, seção 3.3): intervalos do fogo ao início da recuperação linear.
@@ -712,7 +718,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       });
       const somaI = lidos.reduce((t, x) => t + x.anos, 0);
       if (okI && Math.abs(somaI - te) > 1e-6) {
-        L.erro(passo, `estrato.${e.id}.intervalos.soma`, `${nome}: os intervalos somam ${numCurto(somaI, 2)} anos e devem somar tₑ (${numCurto(te, 2)} anos), do fogo ao início da recuperação linear.`, S.perda);
+        L.erro(passo, `estrato.${e.id}.intervalos.soma`, `${nome}: os intervalos somam ${numCurto(somaI, 2)} anos e devem somar D (${numCurto(te, 2)} anos), do fogo ao início da recuperação linear.`, S.perda);
         okI = false;
       }
       if (okI) ints = lidos;
@@ -726,7 +732,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       const entradas = [
         ent("A (área efetiva do estrato)", hectares(A), e.fonte),
         ent("d", porcento(d, 1), e.fonte),
-        ent("tₑ", `${numCurto(te, 2)} anos`, e.fonte),
+        ent("D", `${numCurto(te, 2)} anos`, e.fonte),
         ent("T", `${numCurto(T, 2)} anos`, e.fonte),
         ent("r", porcento(r, 1), e.fonte),
       ];
@@ -740,7 +746,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
         `Perda interina, ${nome}`,
         total,
         "ha-ano",
-        ints ? "PI = A × Σ (déficit médio × duração) dos intervalos + A × (d + r) ÷ 2 × T" : "PI = A × d × tₑ + A × (d + r) ÷ 2 × T",
+        ints ? "PI = A × Σ (déficit médio × duração) dos intervalos + A × (d + r) ÷ 2 × T" : "PI = A × d × D + A × (d + r) ÷ 2 × T",
         conta,
         ints ? [...entradas, ...e.intervalos.map((iv, k) => ent(`Intervalo ${k + 1}`, `${porcento(iv.deficitMedio ?? 0, 1)} por ${numCurto(iv.anos ?? 0, 2)} anos`, iv.fonte))] : entradas,
         S.perda,
@@ -818,14 +824,13 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       futura: numero("pi.futura", "Perda posterior ao acordo (projetada, revisável)", fut, "ha-ano", "Soma das partes posteriores ao acordo", `${num(fut, 2)} ha-ano`, completos.map((e) => ent(e.nome, haAno(e.futura.valor, 2), FONTE_RESULTADO)), S.perda),
       residualEquivalente: numero("res", "Dano residual", res, "ha", "Soma de A × r dos estratos", `${num(res, 2)} ha equivalentes`, completos.map((e) => ent(e.nome, `${num(e.residualEquivalente.valor, 2)} ha`, FONTE_RESULTADO)), S.residuo),
     };
-    const aPerda = areaParaPerda(tot);
-    const aRes = areaParaResiduo(res);
-    const areaPerda = numero("comp.perda", "Projeto para a perda interina", aPerda, "ha", "Perda interina ÷ 20,25 ha-ano por hectare de projeto", `${num(tot, 2)} ÷ ${num(HA_ANO_POR_HA_PROJETO, 2)} = ${num(aPerda, 4)} ha`, [ent("Perda interina", haAno(tot, 2), FONTE_RESULTADO), ent("Ganho por hectare de projeto (convenção do CAOMA)", `${num(HA_ANO_POR_HA_PROJETO, 2)} ha-ano`, S.perda)], S.perda);
-    const areaResiduo = numero("comp.residuo", "Projeto permanente para o dano residual", aRes, "ha", "Área equivalente ÷ 0,9", `${num(res, 2)} ÷ ${numCurto(GANHO_PROJETO, 2)} = ${num(aRes, 4)} ha`, [ent("Dano residual", `${num(res, 2)} ha equivalentes`, FONTE_RESULTADO), ent("Ganho permanente", "90%", S.residuo)], S.residuo);
-    const areaTotal = numero("comp.total", "Compensação total", aPerda + aRes, "ha", "Projeto da perda interina + projeto do residual", `${num(aPerda, 4)} + ${num(aRes, 4)} = ${num(aPerda + aRes, 4)} ha`, [], S.perda);
+    const perdaP = somarPerdas(completos.map((e) => ({ perda: ponderarPerda({ acumulada: e.perdaAte as (x: number) => number, ta: anosAteAcordo as number, fim: (e.trajeto as Trajeto).espera + (e.trajeto as Trajeto).T, residual: e.residualEquivalente.valor }) })));
+    const areas = dimensionarCompensacao({ PI: tot, residuo: res, perda: perdaP, permanencia: caso.compensacao.permanencia, secaoPerda: S.perda, secaoResiduo: S.residuo });
+    if (basePassada && areas.ponderada) basePassada = { ...(basePassada as BasePerdaPassada), ponderada: { Pc: perdaP.Pc, P0: perdaP.P0, F: perdaP.F, R: perdaP.R } };
+    if (!areas.ponderada && res > 0) L.aviso("recuperar", "residuo.semPermanencia", avisoResidualSemPermanencia(areas.areaResiduo.valor, S.residuo), S.residuo);
     conferirCorrecao(L, "recuperar", S.recuperacao, caso.compensacao.correcao);
-    const custo = custoDaCompensacao(L, "recuperar", S.recuperacao, aPerda + aRes, caso.compensacao);
-    compensacao = { areaPerda, areaResiduo, areaTotal, custo };
+    const custo = custoDaCompensacao(L, "recuperar", S.recuperacao, areas.areaTotal.valor, caso.compensacao, { fonte: caso.orcamentos.compensacao, ctx: ORCAMENTO_INCENDIO });
+    compensacao = { ...areas, custo };
   }
 
   // Recuperação (obrigação de fazer)
@@ -840,6 +845,11 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     if (caso.recuperacao.emDinheiro) L.erro("recuperar", "recuperacao.dinheiro", ERRO_RECUPERACAO_DINHEIRO);
     const proj = caso.recuperacao.projetoAprovado;
     if (proj?.existe === "sim" && !usaProjetoAprovado(proj)) L.erro("recuperar", "projeto.orcamento", "Há projeto de recuperação aprovado: informe o orçamento total do projeto, com a fonte (NT 027/2026, seção 3.2).", S.recuperacao);
+    {
+      const o = caso.orcamentos.recuperacao;
+      const efetivo = o.fonte === "projeto_aprovado" && o.prazoAnos === null ? { ...o, prazoAnos: proj?.prazoAnos ?? null } : o;
+      for (const m of faltasDoOrcamento(efetivo, "Recuperação", orc.valor !== null ? orc : cph, usaProjetoAprovado(proj), ORCAMENTO_INCENDIO)) L.erro("recuperar", "orcamento.recuperacao", m, S.recuperacao);
+    }
     if (usaProjetoAprovado(proj)) {
       recuperacaoValor = numero("rec", "Recuperação: projeto de recuperação aprovado", proj.orcamento.valor, "R$", "orçamento do projeto aprovado pelo órgão ambiental", `processo ${proj.processo || "não informado"}, ${proj.orgao || "órgão não informado"}${proj.prazoAnos !== null ? `, prazo de ${numCurto(proj.prazoAnos, 2)} anos` : ""}: ${reais(proj.orcamento.valor)}`, [entP("Orçamento do projeto aprovado", proj.orcamento, reais(proj.orcamento.valor))], "NT 027/2026, seção 3.2", "O compromisso manda cumprir o projeto aprovado; o orçamento dele substitui o custo de referência, e os indicadores dele são os marcos de verificação.");
     } else if (orc.valor !== null) {
@@ -860,6 +870,9 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       );
     }
   }
+
+  if (restrita && recuperacaoValor && recuperacaoValor.valor > 0) L.aviso("recuperar", "queima.recuperacao", `A queima ficou restrita a pastagem plantada ou palhada, e o caso traz ${reais(recuperacaoValor.valor)} de recuperação. Esse custo precisa de fundamento próprio no parecer: que dano a medida repara e em que área. Sem o fundamento, retire o valor.`, S.objeto);
+  if (caso.rito.vereda.resposta === "sim" && caso.estratos.length > 0 && !caso.estratos.some((e) => /vereda|brejo|buriti|[úu]mid/i.test(e.nome))) L.aviso("estratos", "estrato.vereda", "O caso registra vereda atingida, e nenhum estrato a identifica. Separe a área de vereda em estrato próprio: a perda e a recuperação dela diferem das do cerrado.", S.rito);
 
   // Clima
   let clima: CalculoIncendio["clima"] = null;
@@ -972,7 +985,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
       fisico: perda && compensacao ? [perda.interina, perda.residualEquivalente, compensacao.areaTotal] : [],
       natureza: caso.compensacao.forma === "especie" ? "fazer" : "dinheiro",
       motivo: compensacao?.custo ? (caso.compensacao.forma === "especie" ? "Em espécie: obrigação de fazer." : "Paga em dinheiro pelo custo do projeto.") : "Faltam entradas da trajetória ou do custo do projeto.",
-      diligencia: compensacao?.custo ? "" : "Completar d, tₑ, T e r de cada estrato e o custo por hectare do projeto.",
+      diligencia: compensacao?.custo ? "" : "Completar d, D, T e r de cada estrato e o custo por hectare do projeto.",
       secao: S.perda,
     });
     P({
@@ -1025,7 +1038,8 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   if (dm.circunstancias.fumaca?.resposta === "sim") {
     L.aviso("dano_moral", "dm.fumaca", "A fumaça exige delimitação, para não confundir o dano extrapatrimonial com o dano material de terceiros ou com efeitos sanitários que pedem avaliação própria (NT 027/2026, seção 3.7).", S.danoMoral);
   }
-  const afast = avaliarAfastamento(dm.afastamento, false);
+  const rito = ritoIncendio(caso);
+  const afast = avaliarAfastamento(dm.afastamento, rito.faixa === 3);
   for (const f of afast.estado === "recusado" ? afast.faltas : []) L.erro("dano_moral", "dm.afastamento", `Afastamento do dano moral coletivo recusado: ${f}`, S.danoMoral);
   const dmOk = afast.estado !== "afastado" && dm.valorArbitrado !== null && !criteriosDm.some(vazio) && (!restrita || dm.poluicaoAtmosferica.resposta === "sim");
   P({
@@ -1054,7 +1068,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
   // Cenários
   const deducoes = conciliarDeducoes(L, "resultado", "NT 027/2026, seção 2.2 e Quadro 1", caso.deducoes ?? [], parcelas.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor?.valor ?? null })), S.multa, "NT 027/2026, seção 2.2");
   const dmcContas = dmcNasContas({ origem: afast.estado === "afastado" ? "afastado" : "arbitrado", valor: dmOk ? (dm.valorArbitrado as number) : null, dataBase: dm.dataBase, fundamentoAfastamento: afast.fundamento, secao: S.danoMoral, abatido: deducoes.porParcela["dano_moral"] });
-  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas, basePassada, abatidos: deducoes.porParcela });
+  const cenarios = montarCenarios(caso, { recuperacao: recuperacaoValor, compensacao: compensacao?.custo ?? null, clima, combate: combateTotal, combateItens: aceitos, proveito: proveitoNum, restrita, parcelas, areaHa: areaEfetiva, dmc: dmcContas, basePassada, abatidos: deducoes.porParcela, deducoes: deducoes.aceitas });
 
   if (caso.multaInformada !== null) {
     L.info("resultado", "multa", `Multa administrativa de ${reais(caso.multaInformada)} registrada só como informação: é sanção, não mede o dano, não abate a reparação nem serve de teto ou de piso.`, S.multa);
@@ -1078,7 +1092,6 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
     climaSoCo2Adicional: true,
   });
 
-  const rito = ritoIncendio(caso);
   {
     // 1.5.8: a soma dos estratos e a área somada registrada conferem a resposta sobre os 2.000 ha.
     const q = caso.rito.area2000;
@@ -1113,7 +1126,7 @@ export function calcularIncendio(caso: CasoIncendio): CalculoIncendio {
 
 function montarCenarios(
   caso: CasoIncendio,
-  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null; abatidos: Record<string, number> },
+  x: { recuperacao: Numero | null; compensacao: Numero | null; clima: CalculoIncendio["clima"]; combate: Numero | null; combateItens: ItemCombate[]; proveito: Numero | null; restrita: boolean; parcelas: Parcela[]; areaHa?: number | null; dmc: DmcNasContas; basePassada?: BasePerdaPassada | null; abatidos: Record<string, number>; deducoes: ResultadoDeducoes["aceitas"] },
 ): CenarioIncendio[] {
   const abertas = x.parcelas.filter((p) => (p.estado === "pendente_prova" || p.estado === "exige_pericia") && p.natureza !== "registro" && p.id !== "dano_moral");
   const parcial = abertas.length > 0;
@@ -1156,7 +1169,7 @@ function montarCenarios(
       comDmc: cenarioComDmc(id, din, esf, x.dmc, S.danoMoral),
       parcial,
       notas: [...notas, ...notaParcial],
-      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito, semAtualizacao: dinheiro - (climaD ?? 0) - proveito - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5", x.basePassada),
+      atualizacao: numerosAtualizacao(`cen.${id}`, titulo, { clima: climaD ?? 0, proveito, semAtualizacao: dinheiro - (climaD ?? 0) - proveito - combateAtual.reduce((s, k) => s + k.valor, 0), combate: combateAtual }, caso.atualizacao, "NT 027/2026, seção 3.5", x.basePassada, valoresPagos(x.deducoes, { clima: climaD !== null, proveito: true, combate: true, compensacao: id === "tudo_dinheiro" })),
     };
   };
   const semParecer = x.clima?.creditoAdicional ? [] : ["Sem parecer de ganho adicional produzido pelo termo: igual à coluna anterior."];

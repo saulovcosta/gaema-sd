@@ -36,7 +36,7 @@ function caso91(arbitrar: boolean): Caso {
   c.rito.areaAppHa = 0;
   c.rito.areaReservaLegalHa = 0;
   c.rito.areaSemAutorizacaoHa = 10;
-  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
+  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
   c.danoMoral.referencia.classes = [{ id: "k", areaHa: 10, regime: "fora", fg: 1, ff: 1 }];

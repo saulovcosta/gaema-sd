@@ -89,7 +89,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | rito.appEmNascente | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | rito.areaAppHa | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.areaIrregularImovelHa | Faixa e atribuição | Desmatamento (NT 026/2026) | só registra | retirar (substituído pela pergunta sobre outras supressões; lido em arquivo antigo) |
-| rito.areaReservaLegalHa | Faixa e atribuição | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
+| rito.areaReservaLegalHa | Faixa e atribuição | Desmatamento (NT 026/2026) | condiciona parcela (avisos) | manter |
 | rito.areaSemAutorizacaoHa | Faixa e atribuição | Desmatamento (NT 026/2026) | só registra | manter (só descreve) |
 | rito.emBloco.aplicado | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
 | rito.emBloco.evidencia | Faixa e atribuição | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter |
@@ -106,6 +106,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | rito.potencialRegeneracao | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.quebraEmbargo | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.reincidencia | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
+| rito.ucProtecaoIntegral | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.veredaAreaUmida | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | id | id | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | evento | Identificação | Desmatamento (NT 026/2026) | entra na conta | manter |
@@ -319,6 +320,24 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | nota | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | schemaVersion | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | municipio | municipio | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
+| orcamentos.compensacao.art | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.fonte | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | fundir em "Fonte e prova" do passo |
+| orcamentos.compensacao.incluiManutencaoMonitoramento | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.insumosProprios | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.orcamentoTerceiro | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.prazoAnos | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.quadroA7PorHa | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.referenciaRegional | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.responsavelTecnico | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.art | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.fonte | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | fundir em "Fonte e prova" do passo |
+| orcamentos.recuperacao.incluiManutencaoMonitoramento | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.insumosProprios | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.orcamentoTerceiro | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.prazoAnos | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.quadroA7PorHa | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.referenciaRegional | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.responsavelTecnico | orcamentos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | combate.houve | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | proveito.estado | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
 | proveito.medida | Proveito e custos | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
@@ -329,6 +348,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | compensacao.custoPorHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | compensacao.forma | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | compensacao.formacao | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
+| compensacao.permanencia | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | compensacao.tecnica | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | recuperacao.areaIntervencaoHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
 | recuperacao.custoPorHa | Recuperar e compensar | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter |
@@ -458,6 +478,24 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | nota | Identificação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | schemaVersion | Identificação | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | municipio | municipio | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
+| orcamentos.compensacao.art | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.fonte | orcamentos | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | fundir em "Fonte e prova" do passo |
+| orcamentos.compensacao.incluiManutencaoMonitoramento | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.insumosProprios | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.orcamentoTerceiro | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.prazoAnos | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.quadroA7PorHa | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.referenciaRegional | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.compensacao.responsavelTecnico | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.art | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.fonte | orcamentos | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | fundir em "Fonte e prova" do passo |
+| orcamentos.recuperacao.incluiManutencaoMonitoramento | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.insumosProprios | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.orcamentoTerceiro | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.prazoAnos | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.quadroA7PorHa | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.referenciaRegional | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
+| orcamentos.recuperacao.responsavelTecnico | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | proveito.custoPorM3 | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | proveito.custosEvitados | Proveito e custos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | proveito.estado | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |
@@ -478,6 +516,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | compensacao.custoPorHa | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | compensacao.forma | Recuperar e compensar | Mineração ilegal (NT 028/2026) | só registra | manter (só descreve) |
 | compensacao.formacao | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
+| compensacao.permanencia | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | compensacao.tecnica | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | recuperacao.emDinheiro | Recuperar e compensar | Mineração ilegal (NT 028/2026) | condiciona parcela (avisos) | manter |
 | recuperacao.orcamentoPorHa | Recuperar e compensar | Mineração ilegal (NT 028/2026) | entra na conta | manter |

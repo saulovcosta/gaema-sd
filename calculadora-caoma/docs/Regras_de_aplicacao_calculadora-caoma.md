@@ -14,17 +14,17 @@ Fonte: NT 027/2026 e NT 028/2026, Anexo III, item d.
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-Os custos vêm da Portaria Ibama nº 118/2022, Tabela 3, Cerrado, corrigida pelo IPCA de outubro de 2022 até o último IPCA divulgado antes do cálculo. A fonte de cada custo traz o mês, o número-índice e o fator. O IPCA do mês em curso não se estima. O orçamento segue esta ordem: projeto aprovado, orçamento local com responsável técnico e ART, referência regional e Quadro A7. As três primeiras fontes exigem valor, prazo e a confirmação de que o preço inclui manutenção e monitoramento. O Quadro A7 supre a falta de projeto e não fixa piso.
+Os custos vêm da Portaria Ibama nº 118/2022, Tabela 3, Cerrado, corrigida pelo IPCA de outubro de 2022 até o último IPCA divulgado antes do cálculo. A fonte de cada custo traz o mês, o número-índice e o fator. O IPCA do mês em curso não se estima. O orçamento segue esta ordem: projeto aprovado, orçamento local com responsável técnico e ART, referência regional e, na falta delas, a tabela da nota: o Quadro A7 no desmatamento e a Portaria no incêndio e na mineração. As três primeiras fontes exigem valor, prazo e a confirmação de que o preço inclui manutenção e monitoramento. A tabela supre a falta de projeto e não fixa piso. Na mineração, a Portaria serve só à revegetação e à compensação.
 
 Fonte: NT 026/2026, seção 5.4 e Quadro A7; NT 027/2026 e NT 028/2026, seção 3.2.
 
 ## Quem paga não paga menos
 
-Módulos: desmatamento (NT 026/2026).
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-Na compensação em dinheiro vale o custo da execução por terceiro, sem abatimento de insumos próprios. Com orçamento de insumos próprios, a calculadora pede o orçamento de terceiro ou usa o maior valor entre a referência regional e o Quadro A7. O esforço em dinheiro nunca fica abaixo do esforço em espécie.
+Na compensação em dinheiro vale o custo da execução por terceiro, sem abatimento de insumos próprios. Com orçamento de insumos próprios, a calculadora pede o orçamento de terceiro ou usa o maior valor entre a referência regional e a tabela da nota. O esforço em dinheiro nunca fica abaixo do esforço em espécie.
 
-Fonte: NT 026/2026, seção 5.4.
+Fonte: NT 026/2026, seção 5.4; NT 027/2026, seções 3.2 e 3.3; NT 028/2026, seções 3.2 e 3.3.
 
 ## Faixa 1 do incêndio
 
@@ -70,7 +70,7 @@ Fonte: NT 026/2026, seção 5.9.
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-O afastamento exige hipótese de baixo impacto ou de menor lesividade, documento técnico, as três negativas e motivação escrita. No desmatamento, fica indisponível na faixa 3. No incêndio e na mineração, segue as condições das notas desses módulos, sem a trava da faixa 3.
+O afastamento exige hipótese de baixo impacto ou de menor lesividade, documento técnico, as três negativas e motivação escrita. Na faixa 3 ele fica indisponível, nos três módulos, também quando a faixa 3 é provisória por falta de informação.
 
 Fonte: NT 026/2026, seção 5.9; NT 027/2026, seção 2.3; NT 028/2026, seção 2.4.
 
@@ -88,7 +88,7 @@ Módulos: desmatamento (NT 026/2026).
 
 Sem prazo de recuperação informado, a calculadora usa a recuperação pactuada do pacote, a mesma coluna do Quadro A5 que dá o fator de compensação. O técnico pode trocar o prazo, com a fonte.
 
-Fonte: NT 026/2026, seção 5.1 e Quadro A5; convenção da calculadora.
+Fonte: NT 026/2026, seção 5.1 e Quadro A5.
 
 ## Dano moral coletivo no desembolso
 
@@ -98,21 +98,21 @@ O desembolso em dinheiro e o R1 incluem o dano moral coletivo arbitrado ou, sem 
 
 Fonte: NT 026/2026, seções 7.2 e 8.1.
 
-## Clima em espécie pendente
+## Clima a apurar e clima pendente de medição
 
 Módulos: desmatamento (NT 026/2026).
 
-Enquanto as toneladas não forem verificadas, o saldo climático aparece como pendente de satisfação em espécie, em reais. Nunca vale R$ 0 nem aparece quitado.
+Nas faixas 2 e 3, a fixação de carbono vem do parecer sobre o projeto. Sem ele, a parcela do clima fica a apurar, com o valor da emissão integral ao lado, e o total sai como soma das parcelas já apuradas. Com o parecer, a parcela segue a forma escolhida. Enquanto as toneladas não forem verificadas, o saldo climático aparece como pendente de satisfação em espécie, em reais. Nunca vale R$ 0 nem aparece quitado.
 
-Fonte: NT 026/2026, seção 8.1.
+Fonte: NT 026/2026, seções 5.7 e 8.1.
 
 ## Pisos de 20 e 100 ha no desmatamento
 
 Módulos: desmatamento (NT 026/2026).
 
-Atribuição: para os pisos de 20 e 100 ha conta-se toda a supressão irregular do evento, em área de preservação permanente, reserva legal e fora delas, cada hectare uma vez. O limite da área de preservação permanente, de 5 ha na Regional e de 20 ha no Gaema, é hipótese adicional. Na Regional conta a área da supressão. No Gaema conta a soma das supressões irregulares do mesmo imóvel. Os 2 ha de área de preservação permanente da faixa 1 tratam do rito.
+Atribuição: para os pisos de 20 e 100 ha, o CAOMA propõe contar toda a supressão irregular do evento, em área de preservação permanente, reserva legal e fora delas, cada hectare uma vez. O limite da área de preservação permanente, de 5 ha na Regional e de 20 ha no Gaema, é hipótese adicional. Na Regional conta a área da supressão. No Gaema conta a soma das supressões irregulares do mesmo imóvel. Os 2 ha de área de preservação permanente da faixa 1 tratam do rito.
 
-Leitura do CAOMA, não texto expresso da nota. Fonte: NT 026/2026, seções 5.1 e 8.7; Resolução CPJ nº 003/2026, art. 3º, I, "b"; Portaria GAEMA nº 001/2026, art. 4º, caput.
+Fonte: NT 026/2026, seções 5.1 e 8.7; Resolução CPJ nº 003/2026, art. 3º, I, "b"; Portaria GAEMA nº 001/2026, art. 4º, caput.
 
 ## Datas e câmbio dos exemplos
 
@@ -162,13 +162,13 @@ Na faixa 1, e na faixa 2 quando o termo pré-precificar a trajetória, o fator d
 
 Fonte: NT 026/2026, seções 5.1 e 8.2; Anexo III, Quadros A5 (com a nota do quadro sobre a interpolação) e A12.
 
-## Convenção temporal
+## Régua única da perda e da compensação
 
-Módulos: desmatamento (NT 026/2026).
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-Com proteção permanente da área compensatória, padrão por servidão ambiental, vale a contabilidade com ponderação temporal de 3% ao ano e projeto permanente. Sem proteção permanente, vale a regra simples de 20,25 hectares-ano por hectare de projeto e resíduo ÷ 0,9.
+Os três módulos usam a mesma conta. A perda é trazida à data do acordo a 3% ao ano. A passada conta-se em anos cheios desde o evento, com a última fração até o acordo. A futura conta-se em anos cheios desde o acordo, com a última fração até o fim da recuperação. Cada intervalo conta pelo próprio ponto médio, e o déficit que fica corre desde o fim da recuperação. Cada hectare de projeto permanente devolve 24,59 hectares-ano. Se o técnico declarar que não haverá proteção permanente, vale a conta simples, de 20,25 hectares-ano por hectare de projeto e resíduo ÷ 0,9, e o dano residual fica sem satisfação.
 
-Fonte: NT 026/2026, seção 5.5 e Quadro A5.
+Fonte: NT 026/2026, seção 5.5 e Quadros A5 e A10; NT 027/2026, seções 3.3 e 3.4; NT 028/2026, seções 3.3 e 3.4.
 
 ## Atualização só da pecúnia
 
@@ -184,23 +184,23 @@ Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 0
 
 O corte é 30/08/2024. Até 29/08/2024 conta a Selic em soma simples, sem IPCA à parte. Desde então contam o IPCA e a taxa legal. Se só correm juros antes do corte, vale a Selic menos o IPCA do mês, mesmo para obrigações anteriores à Lei nº 14.905/2024. Com cumulação de encargos, vale só a Selic. Negativo vale zero.
 
-Leitura do CAOMA, não texto expresso da nota. Fonte: Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, arts. 6º a 8º; Código Civil, arts. 389, parágrafo único, e 406; STJ, Tema Repetitivo 1.368 (REsp 2.199.164/PR) e REsp 1.795.982/SP; para a Selic menos o IPCA do mês, regra da calculadora: STJ, AgInt no AREsp 2.059.743/RJ, Quarta Turma, relator Min. Antonio Carlos Ferreira, julgado em 11/02/2025, unânime, DJEN de 20/02/2025, e Código Civil, art. 406, § 3º, que fixa em zero o resultado negativo.
+Fonte: NT 026/2026, seção 3.5; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6; Lei nº 14.905/2024, art. 5º, II; Lei Complementar nº 95/1998, art. 8º, § 1º; Resolução CMN nº 5.171/2024, arts. 6º a 8º; Código Civil, arts. 389, parágrafo único, e 406; STJ, Tema Repetitivo 1.368 (REsp 2.199.164/PR) e REsp 1.795.982/SP; para a Selic menos o IPCA do mês, STJ, AgInt no AREsp 2.059.743/RJ, Quarta Turma, relator Min. Antonio Carlos Ferreira, julgado em 11/02/2025, unânime, DJEN de 20/02/2025, e Código Civil, art. 406, § 3º, que fixa em zero o resultado negativo.
 
 ## Termos iniciais
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-O termo inicial de correção e de juros se define por parcela. Valor já em moeda da data-base não se corrige de novo. A perda passada convertida em dinheiro recebe juros por parcela anual, a partir do ano em que ocorreu. A emissão climática conta juros do evento. O proveito conta juros da data em que se realizou. Parcelas futuras atualizam-se da data-base, com juros do vencimento ou da mora. A obrigação cumprida em espécie não recebe atualização. Na calculadora, a perda passada reparte-se pelos hectares-ano de cada ano, e os juros de cada parcela anual contam do meio do ano a que ela se refere. Na compensação paga em dinheiro, a regra alcança a fração do valor que corresponde à perda passada, na proporção dos hectares-ano compensados, com o dano residual convertido pela razão 20,25 ÷ 0,9. O restante segue sem juros até o vencimento.
+O termo inicial de correção e de juros se define por parcela. Valor já em moeda da data-base não se corrige de novo. A emissão climática conta juros do evento. O proveito conta juros da data em que se realizou ou, sem prova dela, do evento. Parcelas futuras atualizam-se da data-base, com juros do vencimento ou da mora. A obrigação cumprida em espécie não recebe atualização. A perda passada reparte-se pelos hectares-ano de cada ano, e os juros de cada parcela anual contam do meio do ano a que ela se refere. Na compensação paga em dinheiro, a regra alcança a fração do valor que corresponde à perda passada. Na conta ponderada, a fração é a perda passada sem capitalização dividida pela perda total na data do acordo. Na conta simples, é a perda passada dividida pela perda total, com o dano residual convertido pela razão 20,25 ÷ 0,9.
 
-Leitura do CAOMA, não texto expresso da nota. Fonte: NT 026/2026, seções 3.5 e 5.5; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6; na leitura que o CAOMA propõe para as Súmulas 43 e 54 do STJ.
+Fonte: NT 026/2026, seções 3.5 e 5.5; NT 027/2026, seção 3.5; NT 028/2026, seções 3.6 e 3.7; Súmulas 43 e 54 do STJ.
 
 ## Juros no lugar da ponderação da perda passada
 
-Módulos: desmatamento (NT 026/2026).
+Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-Na compensação paga em dinheiro, os juros por parcela anual substituem a ponderação de 3% ao ano da perda passada, para não contar o mesmo tempo duas vezes. A memória mostra a ponderação retirada em linha própria. Se os juros somarem menos que a ponderação retirada, a ponderação se conserva, e o valor em dinheiro nunca fica abaixo do custo do projeto em espécie. A compensação executada em espécie segue com a ponderação.
+Na compensação paga em dinheiro, os juros por parcela anual substituem a ponderação de 3% ao ano da perda passada, para não contar o mesmo tempo duas vezes. A memória mostra a ponderação retirada em linha própria. Na conta simples não há ponderação a retirar. Se os juros somarem menos que a ponderação retirada, a ponderação se conserva, e o valor em dinheiro nunca fica abaixo do custo do projeto em espécie. A compensação executada em espécie segue com a ponderação.
 
-Fonte: NT 026/2026, seção 5.5.
+Fonte: NT 026/2026, seção 5.5; NT 027/2026, seção 3.5; NT 028/2026, seção 3.6.
 
 ## Peças com entrada incoerente e soma parcial
 
@@ -214,9 +214,9 @@ Fonte: NT 026/2026, seção 8.1; NT 027/2026 e NT 028/2026, Anexo III.
 
 Módulos: desmatamento (NT 026/2026); incêndio (NT 027/2026); mineração (NT 028/2026).
 
-O que já foi pago ou executado pelo mesmo objeto em outra esfera sai do que falta cumprir, até o valor da parcela, e o valor do dano fica inteiro na memória. O pagamento da parcela do clima abate primeiro o saldo em dinheiro, e o que sobrar abate o saldo pendente até a medição. A correção e os juros incidem só sobre o saldo que falta pagar em dinheiro. A calculadora não pede a data do pagamento. Os juros do valor já pago, do evento até essa data, ficam fora da conta e se apuram à parte, se forem exigidos.
+O que já foi pago ou executado pelo mesmo objeto em outra esfera sai do que falta cumprir, até o valor da parcela, e o valor do dano fica inteiro na memória. O pagamento da parcela do clima abate primeiro o saldo em dinheiro, e o que sobrar abate o saldo pendente até a medição. Os juros da parcela correm sobre o total até a data do pagamento e, dali em diante, só sobre o saldo. Os juros do valor já pago, do evento ao pagamento, aparecem em linha própria. Sem a data do pagamento, essa linha fica a apurar.
 
-Fonte: NT 026/2026, seção 7.1; NT 027/2026, seção 2.2; NT 028/2026, seção 3.9; convenção da calculadora quanto à ordem do abatimento e aos juros.
+Fonte: NT 026/2026, seção 7.1; NT 027/2026, seção 2.2; NT 028/2026, seção 3.9.
 
 ## Correção e juros do dano moral coletivo
 

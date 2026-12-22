@@ -322,7 +322,7 @@ Conferência feita por programa contra as NT 026, 027 e 028/2026 desta data, dep
 | Grupo | Itens | Resultado |
 |---|---|---|
 | Frases da seção 1 já usadas (`ENTRADAS_NT027`, `ENTRADAS_NT028` e "As entradas não dispensam o diagnóstico...") | 3 | idênticas |
-| Seções citadas em "Usado na conta" (NT 027: 3.3 e 3.4 para tₑ e r; NT 028: 3.3 e 3.4, 3.6 e 3.2) | 2 | conferem com as frases novas da seção 1 de cada nota |
+| Seções citadas em "Usado na conta" (NT 027: 3.3 e 3.4 para D e r; NT 028: 3.3 e 3.4, 3.6 e 3.2) | 2 | conferem com as frases novas da seção 1 de cada nota |
 | "substituição pecuniária excepcional, reservada à inviabilidade demonstrada da recuperação" (NT 026, seção 5.4), na fonte da regra da recuperação | 1 | idêntica |
 | Trajetória antes do acordo (NT 026, seção 4, frase nova) | 1 | paráfrase fiel |
 | Termos iniciais por parcela (NT 026, seção 5.5) | 1 | paráfrase fiel; a nota apresenta os juros por parcela anual como leitura do CAOMA, e a regra leva essa marca |
@@ -378,3 +378,19 @@ Limites: conferência feita por agente de IA, que não equivale a revisão human
 ## 19. Versão 1.5.12 (22/12/2026)
 
 Nenhuma frase nova apresentada como literal. A versão usa seções já citadas pela calculadora: NT 026, seções 7.1 e 8.1; NT 027, seção 2.2; NT 028, seção 3.9. A regra dos juros sobre o saldo é convenção da calculadora e está rotulada assim na página Sobre.
+
+## 20. Versão 1.5.14 (22/12/2026)
+
+Conferência feita por programa contra as NT 026, 027 e 028/2026 de 22/12/2026, anexadas pelo usuário, depois de normalizar espaços, aspas e hífens. Cada frase de 45 caracteres ou mais escrita no código foi procurada nas notas anteriores e nas novas.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Frases do aplicativo que constam das notas de 22/12/2026 | 144 | idênticas |
+| Frases literais que deixaram de constar das notas | 1 | Quadro A13 (NT 026), linha "Atualização e juros": a nota nova separa o saldo e o proveito, que conta da data em que a vantagem foi obtida. Transcrição atualizada na ficha e no teste `literais-151.test.ts` |
+| Quadro A13 inteiro, linha a linha | 10 | idênticas depois da atualização |
+| Quadro A5, 1 ano e 10 anos | 1 | 0,34 (0,3449), valor da nota nova. Tabela `quadro-a5` com versão nova |
+| Convenção de compensação (NT 027 e NT 028, seção 3.3) | 2 | idênticas à redação nova |
+
+Os itens 13 e 14 da seção 2 e as linhas de exemplos das seções anteriores retratam as notas de cada data e ficam como histórico.
+
+Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.

@@ -341,8 +341,8 @@
    ""
   ],
   "rito.areaReservaLegalHa": [
-   "só registra",
-   ""
+   "condiciona parcela",
+   "avisos"
   ],
   "rito.areaSemAutorizacaoHa": [
    "só registra",
@@ -405,6 +405,10 @@
    ""
   ],
   "rito.reincidencia": [
+   "entra na conta",
+   ""
+  ],
+  "rito.ucProtecaoIntegral": [
    "entra na conta",
    ""
   ],
@@ -1262,6 +1266,78 @@
    "só registra",
    ""
   ],
+  "orcamentos.compensacao.art": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.fonte": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "orcamentos.compensacao.incluiManutencaoMonitoramento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.insumosProprios": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.orcamentoTerceiro": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.quadroA7PorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.referenciaRegional": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.art": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.fonte": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "orcamentos.recuperacao.incluiManutencaoMonitoramento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.insumosProprios": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.orcamentoTerceiro": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.quadroA7PorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.referenciaRegional": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "combate.houve": [
    "só registra",
    ""
@@ -1299,6 +1375,10 @@
    ""
   ],
   "compensacao.formacao": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.permanencia": [
    "entra na conta",
    ""
   ],
@@ -1820,6 +1900,78 @@
    "só registra",
    ""
   ],
+  "orcamentos.compensacao.art": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.fonte": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "orcamentos.compensacao.incluiManutencaoMonitoramento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.insumosProprios": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.orcamentoTerceiro": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.quadroA7PorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.referenciaRegional": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.compensacao.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.art": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.fonte": [
+   "condiciona parcela",
+   "avisos"
+  ],
+  "orcamentos.recuperacao.incluiManutencaoMonitoramento": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.insumosProprios": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.orcamentoTerceiro": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.prazoAnos": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.quadroA7PorHa": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.referenciaRegional": [
+   "sem efeito nos exemplos",
+   ""
+  ],
+  "orcamentos.recuperacao.responsavelTecnico": [
+   "sem efeito nos exemplos",
+   ""
+  ],
   "proveito.custoPorM3": [
    "entra na conta",
    ""
@@ -1897,6 +2049,10 @@
    ""
   ],
   "compensacao.formacao": [
+   "entra na conta",
+   ""
+  ],
+  "compensacao.permanencia": [
    "entra na conta",
    ""
   ],

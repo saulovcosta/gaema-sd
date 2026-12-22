@@ -1,5 +1,5 @@
 /** "Para a reunião" (versão 1.5.4, item E.1): o que fazer, quanto pagar e quando, o que fica garantido, e sem acordo. */
-import { bloqueioDasPecas, dadosReuniao, rotuloDaSoma, textoCampo, textoCustoExecucao, textoFaltaApurar, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type BloqueioDasPecas, type DadosReuniao, type Periodicidade } from "@caoma/core";
+import { bloqueioDasPecas, climaFaltaApurar, dadosReuniao, rotuloDaSoma, textoCampo, textoCustoExecucao, textoClimaAApurar, textoFaltaApurar, dataBR, hectares, NOME_PERIODICIDADE, PENDENCIA_ARBITRAR, reais, reaisCentavos, type BloqueioDasPecas, type DadosReuniao, type Periodicidade } from "@caoma/core";
 import type { ReactNode } from "react";
 import { PecaBloqueada } from "./comum-ui";
 import { NOME_PASSO } from "./numeros";
@@ -133,7 +133,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
           ) : null}
           <p className="reuniao-total" data-campo="desembolso-com">
             <span>Desembolso em dinheiro, {r.pagar.com}</span>
-            <strong>{r.pagar.total ? reaisJuntos(r.pagar.total.valor) : "não calculado"}</strong>
+            <strong>{r.pagar.total ? (Math.abs(r.pagar.total.valor) < 0.005 && faltam.length ? "a apurar" : climaFaltaApurar(faltam) ? `${reaisJuntos(r.pagar.total.valor)}, sem o clima` : reaisJuntos(r.pagar.total.valor)) : "não calculado"}</strong>
           </p>
           {r.pagar.emDinheiro !== null ? (
             <p className="ajuda" data-campo="em-dinheiro">
@@ -155,7 +155,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
                 {r.alternativas.map((x) => (
                   <tr key={x.titulo}>
                     <th scope="row">{x.titulo}</th>
-                    <td data-rotulo="Pecúnia">{reaisJuntos(x.pecunia)}</td>
+                    <td data-rotulo="Pecúnia">{Math.abs(x.pecunia) < 0.005 && faltam.length ? "a apurar" : x.semClima && climaFaltaApurar(faltam) ? `${reaisJuntos(x.pecunia)}, sem o clima` : reaisJuntos(x.pecunia)}</td>
                     <td data-rotulo="Custo estimado de campo">{textoCampo(r, x.campo)}</td>
                     <td data-rotulo={rotuloDaSoma(faltam)}>{reaisJuntos(x.esforco)}</td>
                   </tr>
@@ -195,6 +195,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
                 {r.garantido.saldoReais !== null ? `, ou ${reaisJuntos(r.garantido.saldoReais)}` : ""}. {juntos(r.garantido.leitura ?? "")}
               </li>
             ) : null}
+            {r.garantido.climaAApurar ? <li data-campo="clima-a-apurar">{juntos(textoClimaAApurar(r.garantido.climaAApurar))}</li> : null}
             {r.garantido.climaPendente !== null ? (
               <li data-campo="clima-pendente">
                 Saldo climático pendente: <strong>{reaisJuntos(r.garantido.climaPendente)}</strong>, exigível em dinheiro se o marco falhar.
@@ -210,7 +211,7 @@ export function ParaReuniaoVista({ r, calendario, marcosAjuda, bloqueio, casoId,
                 {x}
               </li>
             ))}
-            {r.garantido.saldoHa === null && r.garantido.climaPendente === null && r.garantido.provisorios.length === 0 && !(r.pendencias ?? []).length ? <li>Nada fica pendente além das obrigações acima.</li> : null}
+            {r.garantido.saldoHa === null && r.garantido.climaPendente === null && !r.garantido.climaAApurar && r.garantido.provisorios.length === 0 && !(r.pendencias ?? []).length ? <li>Nada fica pendente além das obrigações acima.</li> : null}
           </ul>
         </section>
 

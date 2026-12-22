@@ -95,7 +95,9 @@ export function resumoSimples(caso: Caso, calculo: Calculo): ItemResumo[] {
     titulo: "Responder pelo clima",
     texto:
       `A emissão foi de ${toneladas(emissao.valor, emissao.unidade === "tCO2e" ? 1 : 0, emissao.unidade === "tCO2e" ? "tCO₂e" : "tCO₂")}, que valem ${reais(calculo.clima.valorIntegral.valor)} ao preço adotado. ${abClima > 0 ? `Desse valor, ${reais(abClima)} já foram pagos em outra esfera. ` : ""}` +
-      (maior - menor < 0.5
+      (cen.lista.some((c) => c.pendente) && caso.pacote?.climaEmDinheiro !== true
+        ? "A forma de cumprir está a apurar, por falta do parecer sobre a fixação de carbono do projeto. O valor fica fora da soma até o parecer ou a escolha do pagamento em dinheiro."
+        : maior - menor < 0.5
         ? maior < 0.005 ? "Nada resta a pagar em dinheiro por esta parcela." : `Neste caso, a parcela é paga em dinheiro: ${reais(maior)}.`
         : `A parcela pode ser paga em dinheiro ou cumprida em espécie, pela conta de carbono medida nos marcos. Conforme o cenário, o que fica a pagar em dinheiro vai de ${reais(menor)} a ${reais(maior)}.`),
   });

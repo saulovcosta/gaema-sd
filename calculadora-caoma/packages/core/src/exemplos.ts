@@ -139,6 +139,7 @@ export function ritoDesmatamentoVazio(): RitoDesmatamento {
     veredaAreaUmida: c(),
     appEmNascente: c(),
     reincidencia: c(),
+    ucProtecaoIntegral: c(),
     fraudeDocumental: c(),
     quebraEmbargo: c(),
     potencialRegeneracao: c(),
@@ -183,7 +184,7 @@ export function revisaoVazia(id: string): RevisaoMarco {
 }
 
 const HIP_91 = "Valor hipotético do exemplo da seção 9.1 da NT 026/2026";
-const HIP_93 = "Valor hipotético do exemplo da seção 9.3 da nota anterior (o incêndio passou para a NT 027/2026)";
+const HIP_93 = "Valor hipotético do exemplo da seção 6 da NT 027/2026";
 const DATA_EXEMPLO = "2026-12-10";
 
 /** Seção 9.1: supressão de 10 ha de cerrado convertidos em pastagem (valores hipotéticos). */
@@ -264,7 +265,7 @@ export function exemploSupressao91(): Caso {
   caso.rito.areaReservaLegalHa = 0;
   caso.rito.areaSemAutorizacaoHa = 10;
   caso.rito.fonteAreas = HIP_91;
-  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes", "maisDeUmaComarca"] as const) caso.rito[k] = { resposta: "nao", evidencia: HIP_91 };
+  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes", "maisDeUmaComarca"] as const) caso.rito[k] = { resposta: "nao", evidencia: HIP_91 };
   caso.rito.potencialRegeneracao = { resposta: "sim", evidencia: HIP_91 };
   caso.pacote.usoAtual = "pastagem";
   caso.pacote.isolamento = { data: DATA_EXEMPLO, naoIsolada: false, prova: `${HIP_91}: recuperação com início imediato`, inicioRecuperacao: { resposta: "sim", evidencia: `${HIP_91}: recuperação com início imediato` } };
@@ -300,16 +301,16 @@ export function exemploRevisao92(): Caso {
   return caso;
 }
 
-/** Seção 9.3: incêndio em 10 ha de cerrado sem conversão (valores hipotéticos). */
+/** NT 027/2026, seção 6, no formulário do desmatamento (só para os testes): incêndio em 10 ha de cerrado sem conversão (valores hipotéticos). */
 export function exemploIncendio93(): Caso {
   const caso = casoVazio("exemplo-9-3");
   caso.modo = "completo";
   caso.identificacao = {
-    procedimento: "EXEMPLO 9.3 (hipotético)",
+    procedimento: "EXEMPLO DE INCÊNDIO (hipotético)",
     poligono: "P-01",
     versaoCalculo: "1",
     observacoes:
-      "Exemplo ilustrativo da seção 9.3 da nota. Valores hipotéticos: não são parâmetro de referência. Vêm da seção 9.3: área, déficit de 60%, rebrota em três anos, material combustível, fatores do fogo e o acréscimo de 6%. A seção 9.3 converte a perda só pelo valor dos serviços (R$ 18.000), que aqui aparece como conferência. São do aplicativo, para o exemplo abrir completo: a compensação em dinheiro pelo custo do projeto (premissas do Quadro A5 e custo do exemplo 9.1), as datas do calendário e o custo zero da rebrota.",
+      "Exemplo ilustrativo da seção 6 da NT 027/2026. Valores hipotéticos: não são parâmetro de referência. Vêm da nota: área, déficit de 60%, rebrota em três anos, material combustível, fatores do fogo e o acréscimo de 6%. São do aplicativo, para o exemplo abrir completo: a compensação em dinheiro pelo custo do projeto (premissas do Quadro A5 e custo do exemplo 9.1), as datas do calendário e o custo zero da rebrota.",
   };
   caso.evento = "incendio";
   caso.area = { hectares: 10, fonte: HIP_93, jaDegradadaHa: null, obrigacoesPreexistentes: "" };
@@ -335,14 +336,14 @@ export function exemploIncendio93(): Caso {
     prazoAnos: 15,
     permanencia: "permanente",
     tecnica: "conducao",
-    custoPorHa: p(1900, `${HIP_91}, reaproveitado aqui (a seção 9.3 não traz custo de projeto)`, "2026-08-10"),
+    custoPorHa: p(1900, `${HIP_91}, reaproveitado aqui`, "2026-08-10"),
     fonte: "Premissas do Quadro A5 da nota: projeto que alcança 90% da função de referência em 15 anos",
     tecnicas: [],
     custosAdicionais: { terraOuServidao: parametroVazio(), garantia: parametroVazio(), monitoramento: parametroVazio() },
     snuc: { areaCumpridaHa: null, perdaSatisfeita: "", prova: "" },
   };
   caso.clima.preco = p(5, "Protocolo do CNJ: preço mínimo de referência (seção 3.5 da nota)", "2026-08-10");
-  caso.clima.cambio = p(5.5, `${HIP_91} (a seção 9.3 usa "o preço e o câmbio do exemplo anterior")`, DATA_EXEMPLO);
+  caso.clima.cambio = p(5.5, `${HIP_91}, reaproveitado aqui`, DATA_EXEMPLO);
   caso.clima.incendio = {
     materialCombustivel: p(20, HIP_93),
     unidadeMaterial: "materia_seca",

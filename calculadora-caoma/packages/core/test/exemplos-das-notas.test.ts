@@ -1,6 +1,6 @@
 /**
- * Testes obrigatórios: reproduzem os números da minuta anterior, conservados na NT 026/2026 (o incêndio da antiga seção 9.3 está hoje na NT 027/2026)
- * (seções 9.1, 9.2 e 9.3; Quadros A4, A10 e A11).
+ * Testes obrigatórios: reproduzem os números da NT 026/2026 e, no incêndio, os da NT 027/2026, seção 6
+ * (seções 9.1 e 9.2; Quadros A4, A10 e A11).
  *
  * Tolerância: 0,01 nos fatores e R$ 1 nos valores.
  * Se uma fórmula não reproduzir um valor, o teste deve falhar: não se ajusta
@@ -134,7 +134,7 @@ describe("Proveito econômico (seção 5.8)", () => {
   it("10 ha × R$ 300 × 3 anos = R$ 9.000", () => perto(proveitoEconomico(A, 300, 3), 9000, 1e-9));
 });
 
-describe("Incêndio (seção 9.3)", () => {
+describe("Incêndio (NT 027/2026, seção 6)", () => {
   const e = emissaoIncendio({ areaHa: 10, materialSecoTHa: 20, fatorCombustao: 0.73, fatorEmissao: 1613, acrescimoDemaisGases: true });
   it("emissão: 235,5 tCO2", () => perto(e.co2, 235.5, 0.05));
   it("com o acréscimo de 6%: 249,6 tCO2e", () => perto(e.co2e, 249.6, 0.05));
@@ -270,7 +270,7 @@ describe("Caso completo da seção 9.1 pelo orquestrador", () => {
   });
 });
 
-describe("Caso de incêndio da seção 9.3 pelo orquestrador", () => {
+describe("Caso de incêndio da NT 027/2026, seção 6, pelo orquestrador", () => {
   const calc = calcularCaso(exemploIncendio93());
   it("não há erro bloqueante", () => {
     expect(calc.problemas.filter((p) => p.nivel === "erro")).toEqual([]);

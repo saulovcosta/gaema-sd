@@ -19,6 +19,7 @@ import {
 } from "@caoma/core";
 import type { Aviso, Calculo, Caso, CasoIncendio, CasoMineracao, CasoQualquer, ExtrasDesmatamento, ModuloId } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
+import { recalculoDoCaso } from "./recalculo";
 import { tabelasDeHoje } from "./tabelas";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gravarCaso, lerCaso, prepararSalvamento, nomeDoCaso } from "./armazenamento";
@@ -381,9 +382,11 @@ function atual(c: CasoQualquer): boolean {
 function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): ReactNode {
   const [caso, setCaso] = useState<CasoQualquer | null>(null);
   const [naoAchado, setNaoAchado] = useState(false);
+  const [recalculo, setRecalculo] = useState<string[]>([]);
 
   useEffect(() => {
     let vivo = true;
+    setRecalculo([]);
     setCaso(null);
     setNaoAchado(false);
     void lerCaso(casoId).then((r) => {
@@ -393,8 +396,10 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): 
       if (!atual(lido)) {
         // Caso guardado por versão anterior: passa pela mesma conversão do arquivo importado.
         try {
-          lido = importarQualquer(lido).caso;
+          const r = importarQualquer(lido);
+          lido = r.caso;
           lido.id = casoId;
+          setRecalculo(recalculoDoCaso(lido, r.versaoOrigem));
         } catch {
           return setNaoAchado(true);
         }
@@ -418,9 +423,27 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): 
     );
   }
   if (!caso) return <p className="conteudo">Abrindo o caso.</p>;
-  if (caso.modulo === "incendio") return <TelaModulo key={casoId} config={CONFIG_INCENDIO} inicial={caso} casoId={casoId} passo={passo} />;
-  if (caso.modulo === "mineracao") return <TelaModulo key={casoId} config={CONFIG_MINERACAO} inicial={caso} casoId={casoId} passo={passo} />;
-  return <TelaModulo key={casoId} config={CONFIG_DESMATAMENTO} inicial={clonarCaso(caso)} casoId={casoId} passo={passo} />;
+  return (
+    <>
+      {recalculo.length ? (
+        <section className="nota-lateral recalculo" role="status" data-aviso="recalculo">
+          {recalculo.map((x) => (
+            <p key={x}>{x}</p>
+          ))}
+          <button type="button" className="botao secundario" onClick={() => setRecalculo([])}>
+            Entendi
+          </button>
+        </section>
+      ) : null}
+      {caso.modulo === "incendio" ? (
+        <TelaModulo key={casoId} config={CONFIG_INCENDIO} inicial={caso} casoId={casoId} passo={passo} />
+      ) : caso.modulo === "mineracao" ? (
+        <TelaModulo key={casoId} config={CONFIG_MINERACAO} inicial={caso} casoId={casoId} passo={passo} />
+      ) : (
+        <TelaModulo key={casoId} config={CONFIG_DESMATAMENTO} inicial={clonarCaso(caso)} casoId={casoId} passo={passo} />
+      )}
+    </>
+  );
 }
 
 export function App(): ReactNode {

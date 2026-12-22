@@ -5,6 +5,7 @@
  *
  * Nada aqui lê relógio, rede ou armazenamento.
  */
+import { ganhoPonderado } from "./regua";
 
 export type ModuloId = "desmatamento" | "incendio" | "mineracao";
 
@@ -40,7 +41,7 @@ export const MODULOS: Record<ModuloId, DescricaoModulo> = {
 export const LISTA_MODULOS: DescricaoModulo[] = [MODULOS.desmatamento, MODULOS.incendio, MODULOS.mineracao];
 
 /**
- * Detecta referência a versão de nota técnica do CAOMA ("Nota Técnica CAOMA v8.2",
+ * Detecta referência a versão de nota técnica do CAOMA ("Nota Técnica CAOMA v1.0",
  * "NT 026/2026, versão 1.0"). Não alcança versão de ferramenta externa citada perto
  * do nome da nota ("Calculadora de Carbono do IPAM, versão 2.1"), nem a versão do aplicativo:
  * a versão tem de vir colada ao nome da nota.
@@ -142,7 +143,11 @@ export interface ResultadoRito {
  * não equivale à ausência do critério. Com pendência capaz de mudar a faixa, a faixa aplicável é a
  * mais exigente possível até a diligência, e a menor possível fica registrada.
  */
-export function enquadrar(criterios: CriterioFaixa[], regra: string, fonte: string): ResultadoRito {
+/**
+ * `suspensos`: critérios criados depois que o caso foi salvo (versão 1.5.14). Sem resposta, ficam como pendência e não
+ * mudam a faixa sozinhos.
+ */
+export function enquadrar(criterios: CriterioFaixa[], regra: string, fonte: string, suspensos: string[] = []): ResultadoRito {
   let minima: Faixa = 1;
   let maxima: Faixa = 1;
   const motivos: string[] = [];
@@ -152,7 +157,7 @@ export function enquadrar(criterios: CriterioFaixa[], regra: string, fonte: stri
       const baixa = Math.min(c.seSim, c.seNao) as Faixa;
       const alta = Math.max(c.seSim, c.seNao) as Faixa;
       minima = Math.max(minima, baixa) as Faixa;
-      maxima = Math.max(maxima, alta) as Faixa;
+      if (!suspensos.includes(c.id)) maxima = Math.max(maxima, alta) as Faixa;
       if (alta > baixa) pendencias.push({ id: c.id, pergunta: c.pergunta, diligencia: c.diligencia, podeLevarA: alta });
       continue;
     }
@@ -163,7 +168,7 @@ export function enquadrar(criterios: CriterioFaixa[], regra: string, fonte: stri
   }
   // Pendência que não pode passar da faixa já fixada por critério presente não muda o enquadramento.
   const relevantes = pendencias.filter((p) => p.podeLevarA > minima);
-  return { faixa: maxima, faixaMinima: minima, definitiva: maxima === minima, motivos, criterios, pendencias: relevantes, regra, fonte };
+  return { faixa: maxima, faixaMinima: minima, definitiva: maxima === minima && !relevantes.some((p) => suspensos.includes(p.id)), motivos, criterios, pendencias: relevantes, regra, fonte };
 }
 
 export const NOME_FAIXA: Record<Faixa, string> = {
@@ -327,5 +332,9 @@ export const ANOS_PATAMAR = 15;
 /** Hectares-ano devolvidos por hectare de projeto: 0,9 × 15 ÷ 2 + 0,9 × 15 = 6,75 + 13,5 = 20,25, sem desconto. */
 export const HA_ANO_POR_HA_PROJETO = (GANHO_PROJETO * ANOS_SUBIDA) / 2 + GANHO_PROJETO * ANOS_PATAMAR;
 
+/** Hectares-ano devolvidos por hectare de projeto com proteção permanente, trazidos ao acordo a 3% ao ano: 24,59. */
+export const HA_ANO_POR_HA_PERMANENTE = ganhoPonderado(GANHO_PROJETO, ANOS_SUBIDA);
+
+/** Convenção da compensação: transcrição literal das NT 027/2026 e NT 028/2026, seção 3.3. */
 export const TEXTO_CONVENCAO =
-  "Por convenção do CAOMA, um hectare de projeto, num horizonte total de 30 anos, dos quais 15 de ganho gradual até 90% da condição de referência, medido em relação à linha de base do próprio projeto, e 15 nesse patamar, devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar), sem desconto.";
+  "O padrão é o projeto com proteção permanente, por servidão ambiental averbada ou instrumento equivalente. Nele, o tempo é ponderado a 3% ao ano, com cada ano contado pelo meio: a perda passada é capitalizada até o acordo, a perda futura e o déficit permanente são descontados até a mesma data, e cada hectare de projeto devolve 24,59 hectares-ano. Sem proteção permanente, usa-se a conta simples, sem ponderação, num horizonte de 30 anos, em que cada hectare devolve 20,25 hectares-ano (6,75 na subida e 13,5 no patamar).";

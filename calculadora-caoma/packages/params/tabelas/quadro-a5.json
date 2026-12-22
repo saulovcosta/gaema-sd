@@ -1,7 +1,7 @@
 {
   "id": "quadro-a5-nt026",
   "titulo": "Fator de compensação: hectares de projeto por hectare degradado (Quadro A5)",
-  "versao": "2026.12-nt026-v4",
+  "versao": "2026.12-nt026-v5",
   "dataBase": null,
   "fonte": "NT 026/2026, Anexo III, Quadro A5",
   "observacoes": "Premissas do quadro: déficit inicial de 100%, residual de 10%, projeto que alcança 90% da função de referência em 15 anos. Linha: tempo até o isolamento comprovado; coluna: recuperação pactuada.",
@@ -9,7 +9,7 @@
     {
       "id": "t1.r10",
       "rotulo": "1 ano até o isolamento; recuperação em 10 anos",
-      "valor": 0.35,
+      "valor": 0.34,
       "valorSimples": 0.43,
       "unidade": "ha de projeto por ha degradado",
       "fonte": "NT 026/2026, Quadro A5 (desconto de 3% ao ano e projeto permanente; entre parênteses na nota, contabilidade simples)",

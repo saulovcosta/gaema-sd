@@ -3,7 +3,7 @@
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
 import { CamposAfastamentoDmc } from "./comum-ui";
-import { bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
+import { ORCAMENTO_INCENDIO, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
 import { coerenciaIncendioSupressao,
   aplicarReferenciasIncendio,
   calcularIncendio,
@@ -40,7 +40,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
 import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
@@ -177,7 +177,7 @@ function CamposEstrato({ e, i, mudarE, remover }: { e: EstratoIncendio; i: numbe
         <CampoNumero campo="estratos.areaHa" rotulo="Área queimada (A)" unidade="ha" valor={e.areaHa} onChange={(v) => mudarE((x) => void (x.areaHa = v))} />
         <CampoNumero campo="estratos.sobrepostaHa" rotulo="Parte sobreposta a desmatamento" unidade="ha" valor={e.sobrepostaHa} onChange={(v) => mudarE((x) => void (x.sobrepostaHa = v))} ajuda="Segue a conta da supressão e não gera segunda emissão." />
         <CampoNumero campo="estratos.d" rotulo="Quanto dos serviços se perdeu logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudarE((x) => void (x.d = v))} />
-        <CampoNumero campo="estratos.esperaAnos" rotulo="Anos do fogo ao início efetivo da recuperação (tₑ)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudarE((x) => void (x.esperaAnos = v))} ajuda="Por exemplo, o tempo em que o gado continuou na área. Zero se começou logo." />
+        <CampoNumero campo="estratos.esperaAnos" rotulo="Anos do fogo ao início efetivo da recuperação (D)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudarE((x) => void (x.esperaAnos = v))} ajuda="Por exemplo, o tempo em que o gado continuou na área. Zero se começou logo." />
         <CampoNumero campo="estratos.T" rotulo="Horizonte de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudarE((x) => void (x.T = v))} />
         <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudarE((x) => void (x.r = v))} ajuda="Zero só se o diagnóstico confirmar o retorno do atributo à referência." />
         <Selecao campo="estratos.confianca" rotulo="Grau de confiança" valor={e.confianca ?? ""} opcoes={CONFIANCAS} onChange={(v) => mudarE((x) => void (x.confianca = v === "" ? null : (v as Confianca)))} />
@@ -185,7 +185,7 @@ function CamposEstrato({ e, i, mudarE, remover }: { e: EstratoIncendio; i: numbe
       </div>
       <details className="intervalos">
         <summary>Fogos sucessivos ou trajetória não linear: calcular por intervalos ({e.intervalos.length})</summary>
-        <p className="ajuda">Trajetória não linear ou fogos sucessivos pedem cálculo por intervalos (NT 027/2026, seção 3.3). Os intervalos cobrem do fogo ao início da recuperação e devem somar tₑ; substituem A × d × tₑ.</p>
+        <p className="ajuda">Trajetória não linear ou fogos sucessivos pedem cálculo por intervalos (NT 027/2026, seção 3.3). Os intervalos cobrem do fogo ao início da recuperação e devem somar D; substituem A × d × D.</p>
         {e.intervalos.map((iv, k) => (
           <div className="parametro-grade" key={k}>
             <CampoNumero campo="estratos.intervalos.anos" rotulo={`Intervalo ${k + 1}: duração`} unidade="anos" valor={iv.anos} onChange={(v) => mudarE((x) => void (x.intervalos[k]!.anos = v))} />
@@ -226,7 +226,7 @@ function Estratos({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
       : null;
   return (
     <>
-      <Grupo titulo="Estratos da área queimada" ajuda="PI = A × d × tₑ + A × (d + r) ÷ 2 × T, por estrato e atributo. Rebrota, retorno da cobertura e recuperação da composição não são sinônimos.">
+      <Grupo titulo="Estratos da área queimada" ajuda="PI = A × d × D + A × (d + r) ÷ 2 × T, por estrato e atributo. Rebrota, retorno da cobertura e recuperação da composição não são sinônimos.">
         {caso.estratos.map((e, i) => (
           <CamposEstrato key={e.id} e={e} i={i} mudarE={(f) => mudar((c) => f(c.estratos[i]!))} remover={caso.estratos.length > 1 ? () => mudar((c) => void c.estratos.splice(i, 1)) : undefined} />
         ))}
@@ -299,8 +299,9 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         <CampoParametro campo="recuperacao.orcamentoTotal" rotulo="Orçamento do caso (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
         <CampoNumero campo="recuperacao.areaIntervencaoHa" rotulo="Ou: área que precisa de intervenção" unidade="ha" valor={caso.recuperacao.areaIntervencaoHa} onChange={(v) => mudar((c) => void (c.recuperacao.areaIntervencaoHa = v))} />
         <CampoParametro campo="recuperacao.custoPorHa" rotulo="Custo por hectare da intervenção" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.custoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.custoPorHa = n))} />
+        <CamposOrcamentoFonte recolhido campo="orcamentos.recuperacao" titulo="Fonte do orçamento da recuperação" ctx={ORCAMENTO_INCENDIO} valor={caso.orcamentos.recuperacao} alterar={(f) => mudar((c) => f(c.orcamentos.recuperacao))} />
       </Grupo>
-      <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Área nova recuperada em lugar equivalente, na mesma bacia e fitofisionomia, adicional às obrigações legais da área receptora. Um hectare de projeto devolve 20,25 hectares-ano em 30 anos (15 de subida até 90% e 15 no patamar), sem desconto. O resíduo pede área equivalente ÷ 0,9.">
+      <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Área nova recuperada em lugar equivalente, na mesma bacia e fitofisionomia, adicional às obrigações legais da área receptora. A perda é trazida à data do acordo a 3% ao ano, e cada hectare de projeto permanente devolve 24,59 hectares-ano (NT 027/2026, seção 3.3).">
         <Escolha campo="compensacao.forma"
           rotulo="Forma"
           valor={caso.compensacao.forma}
@@ -311,6 +312,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
           ]}
         />
         <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
+        <CamposOrcamentoFonte recolhido campo="orcamentos.compensacao" titulo="Fonte do orçamento da compensação" ctx={ORCAMENTO_INCENDIO} valor={caso.orcamentos.compensacao} emDinheiro={caso.compensacao.forma === "dinheiro"} alterar={(f) => mudar((c) => f(c.orcamentos.compensacao))} />
       </Grupo>
       {calc.compensacao ? (
         <Razao titulo="Compensação">
@@ -495,7 +497,7 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         <CampoData campo="danoMoral.dataBase" rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
       <p className="ajuda">{FRASE_CORRECAO_DMC}</p>
-      <CamposAfastamentoDmc valor={dm.afastamento} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
+      <CamposAfastamentoDmc valor={dm.afastamento} faixa3={calc.rito.faixa === 3} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
       <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_INCENDIO} valor={dm.circunstancias} fonte="NT 027/2026, seção 3.7" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
         <CampoNumero campo="multaInformada" rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} ajuda="Sanção: não abate a reparação nem serve de teto ou de piso." />
@@ -716,7 +718,7 @@ function Dados(p: PropsIncendio): ReactNode {
         <div className="linha-campos alinhados dois">
           <CampoNumero campo="estratos.d" rotulo="Fração dos serviços perdida logo após o fogo (d)" percentual valor={e.d} onChange={(v) => mudar((c) => void (c.estratos[i]!.d = v))} />
           <CampoNumero campo="estratos.T" rotulo="Tempo de regeneração (T)" unidade="anos" valor={e.T} onChange={(v) => mudar((c) => void (c.estratos[i]!.T = v))} />
-          <CampoNumero campo="estratos.esperaAnos" rotulo="Tempo até o início efetivo da recuperação (tₑ)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudar((c) => void (c.estratos[i]!.esperaAnos = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico assim indicar." />
+          <CampoNumero campo="estratos.esperaAnos" rotulo="Tempo até o início efetivo da recuperação (D)" unidade="anos" valor={e.esperaAnos} onChange={(v) => mudar((c) => void (c.estratos[i]!.esperaAnos = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico assim indicar." />
           <CampoNumero campo="estratos.r" rotulo="Quanto restará ao fim (r)" percentual valor={e.r} onChange={(v) => mudar((c) => void (c.estratos[i]!.r = v))} ajuda="Usado na conta (NT 027/2026, seções 3.3 e 3.4). Zero só quando o diagnóstico confirmar o retorno do atributo à referência." />
         </div>
           <CampoParametro campo="estratos.material" rotulo="Massa de material combustível (M)" unidade="t de matéria seca/ha" modo="completo" parametro={e.material} onChange={(n) => mudar((c) => void (c.estratos[i]!.material = n))} />

@@ -1,6 +1,6 @@
 /**
  * 1.5.11, em NAVEGADOR AUTOMATIZADO (Chromium), nos três módulos: sem rolagem lateral e sem quadro fora do cartão em
- * 360, 390, 768, 1.024, 1.300 e 1.440 px; com entrada incoerente, Resumo e Proposta desabilitados, nenhuma cifra em
+ * 360, 390, 768, 1.024, 1.300, 1.440 e 1.700 px; com entrada incoerente, Resumo e Proposta desabilitados, nenhuma cifra em
  * "Para a reunião" e Ficha disponível; corrigida a entrada, as peças voltam sem recarregar a página.
  */
 import { createRequire } from "node:module";
@@ -14,7 +14,7 @@ const raizWeb = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { chromium } = createRequire(import.meta.url)("playwright");
 const PORTA = 4179;
 const BASE = `http://127.0.0.1:${PORTA}/`;
-const LARGURAS = [360, 390, 768, 1024, 1300, 1440];
+const LARGURAS = [360, 390, 768, 1024, 1300, 1440, 1700];
 const capturas = process.env.E2E_CAPTURAS ?? "";
 if (capturas) mkdirSync(capturas, { recursive: true });
 let falhas = 0;

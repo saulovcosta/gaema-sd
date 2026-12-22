@@ -16,7 +16,7 @@ function caso91(f?: (c: Caso) => void): Caso {
   c.rito.areaAppHa = 0;
   c.rito.areaReservaLegalHa = 0;
   c.rito.areaSemAutorizacaoHa = 10;
-  for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
+  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
   c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
   c.pacote.usoAtual = "pastagem";
   c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
@@ -112,7 +112,7 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
     });
     const cr = calcularCaso(rap);
     const p = calcularExtrasDesmatamento(rap, cr).pacote;
-    expect(Math.round((p.compensacaoHa?.valor ?? NaN) * 10) / 10).toBe(3.5);
+    expect(Math.round((p.compensacaoHa?.valor ?? NaN) * 10) / 10).toBe(3.4);
     expect(r(p.desembolso?.valor)).toBe(14582);
     const m = txt(gerarMemoria(rap, cr, META));
     const f = txt(gerarFicha(rap, cr, META));

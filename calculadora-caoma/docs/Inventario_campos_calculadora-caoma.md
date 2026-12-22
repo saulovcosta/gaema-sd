@@ -4,7 +4,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-222 campos.
+223 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -93,7 +93,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | rito.appEmNascente | Faixa e atribuição |  |  |  | manter |
 | rito.areaAppHa | Faixa e atribuição | sim |  |  | manter |
 | rito.areaIrregularImovelHa | Faixa e atribuição |  |  | sim | retirar (substituído pela pergunta sobre outras supressões; lido em arquivo antigo) |
-| rito.areaReservaLegalHa | Faixa e atribuição |  |  | sim | manter (só descreve) |
+| rito.areaReservaLegalHa | Faixa e atribuição |  | sim |  | manter |
 | rito.areaSemAutorizacaoHa | Faixa e atribuição |  |  | sim | manter (só descreve) |
 | rito.emBloco.aplicado | Faixa e atribuição |  |  |  | manter |
 | rito.emBloco.evidencia | Faixa e atribuição |  |  |  | manter |
@@ -110,6 +110,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | rito.potencialRegeneracao | Faixa e atribuição | sim |  |  | manter |
 | rito.quebraEmbargo | Faixa e atribuição | sim |  |  | manter |
 | rito.reincidencia | Faixa e atribuição | sim |  |  | manter |
+| rito.ucProtecaoIntegral | Faixa e atribuição | sim |  |  | manter |
 | rito.veredaAreaUmida | Faixa e atribuição | sim |  |  | manter |
 | id | id |  |  |  | manter (identifica o arquivo) |
 | evento | Identificação | sim |  |  | manter |
@@ -233,7 +234,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-124 campos.
+143 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -330,6 +331,24 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | nota | Identificação |  |  |  | manter (identifica o arquivo) |
 | schemaVersion | Identificação |  |  |  | manter (identifica o arquivo) |
 | municipio | municipio |  |  | sim | manter (só descreve) |
+| orcamentos.compensacao.art | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.fonte | orcamentos |  | sim |  | fundir em "Fonte e prova" do passo |
+| orcamentos.compensacao.incluiManutencaoMonitoramento | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.insumosProprios | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.orcamentoTerceiro | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.prazoAnos | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.quadroA7PorHa | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.referenciaRegional | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.responsavelTecnico | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.art | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.fonte | orcamentos |  | sim |  | fundir em "Fonte e prova" do passo |
+| orcamentos.recuperacao.incluiManutencaoMonitoramento | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.insumosProprios | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.orcamentoTerceiro | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.prazoAnos | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.quadroA7PorHa | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.referenciaRegional | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.responsavelTecnico | orcamentos |  |  |  | manter |
 | combate.houve | Proveito e custos |  |  | sim | manter (só descreve) |
 | proveito.estado | Proveito e custos |  | sim |  | manter |
 | proveito.medida | Proveito e custos |  |  |  | manter |
@@ -340,6 +359,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | compensacao.custoPorHa | Recuperar e compensar | sim |  |  | manter |
 | compensacao.forma | Recuperar e compensar |  |  | sim | manter (só descreve) |
 | compensacao.formacao | Recuperar e compensar | sim |  |  | manter |
+| compensacao.permanencia | Recuperar e compensar | sim |  |  | manter |
 | compensacao.tecnica | Recuperar e compensar | sim |  |  | manter |
 | recuperacao.areaIntervencaoHa | Recuperar e compensar |  |  |  | manter |
 | recuperacao.custoPorHa | Recuperar e compensar |  |  |  | manter |
@@ -364,7 +384,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-146 campos.
+165 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -476,6 +496,24 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | nota | Identificação |  |  |  | manter (identifica o arquivo) |
 | schemaVersion | Identificação |  |  |  | manter (identifica o arquivo) |
 | municipio | municipio |  |  | sim | manter (só descreve) |
+| orcamentos.compensacao.art | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.fonte | orcamentos |  | sim |  | fundir em "Fonte e prova" do passo |
+| orcamentos.compensacao.incluiManutencaoMonitoramento | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.insumosProprios | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.orcamentoTerceiro | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.prazoAnos | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.quadroA7PorHa | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.referenciaRegional | orcamentos |  |  |  | manter |
+| orcamentos.compensacao.responsavelTecnico | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.art | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.fonte | orcamentos |  | sim |  | fundir em "Fonte e prova" do passo |
+| orcamentos.recuperacao.incluiManutencaoMonitoramento | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.insumosProprios | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.orcamentoTerceiro | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.prazoAnos | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.quadroA7PorHa | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.referenciaRegional | orcamentos |  |  |  | manter |
+| orcamentos.recuperacao.responsavelTecnico | orcamentos |  |  |  | manter |
 | proveito.custoPorM3 | Proveito e custos | sim |  |  | manter |
 | proveito.custosEvitados | Proveito e custos |  |  |  | manter |
 | proveito.estado | Proveito e custos | sim |  |  | manter |
@@ -496,6 +534,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | compensacao.custoPorHa | Recuperar e compensar | sim |  |  | manter |
 | compensacao.forma | Recuperar e compensar |  |  | sim | manter (só descreve) |
 | compensacao.formacao | Recuperar e compensar | sim |  |  | manter |
+| compensacao.permanencia | Recuperar e compensar | sim |  |  | manter |
 | compensacao.tecnica | Recuperar e compensar | sim |  |  | manter |
 | recuperacao.emDinheiro | Recuperar e compensar |  | sim |  | manter |
 | recuperacao.orcamentoPorHa | Recuperar e compensar | sim |  |  | manter |

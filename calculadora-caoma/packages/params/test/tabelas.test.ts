@@ -58,7 +58,7 @@ describe("Tabelas de triagem", () => {
   });
 
   it("1.4.0: Quadro A5 da NT 026/2026, com os 12 fatores com desconto e os 12 da contabilidade simples", () => {
-    const a5: Record<string, [number, number]> = { "t1.r10": [0.35, 0.43], "t1.r15": [0.42, 0.57], "t1.r25": [0.54, 0.84], "t3.r10": [0.43, 0.53], "t3.r15": [0.5, 0.67], "t3.r25": [0.63, 0.94], "t5.r10": [0.52, 0.63], "t5.r15": [0.59, 0.77], "t5.r25": [0.72, 1.04], "t10.r10": [0.78, 0.88], "t10.r15": [0.85, 1.01], "t10.r25": [0.97, 1.28] };
+    const a5: Record<string, [number, number]> = { "t1.r10": [0.34, 0.43], "t1.r15": [0.42, 0.57], "t1.r25": [0.54, 0.84], "t3.r10": [0.43, 0.53], "t3.r15": [0.5, 0.67], "t3.r25": [0.63, 0.94], "t5.r10": [0.52, 0.63], "t5.r15": [0.59, 0.77], "t5.r25": [0.72, 1.04], "t10.r10": [0.78, 0.88], "t10.r15": [0.85, 1.01], "t10.r25": [0.97, 1.28] };
     for (const [id, [d, s]] of Object.entries(a5)) {
       const it = TABELAS.quadroA5.itens.find((i) => i.id === id);
       expect([it?.valor, it?.valorSimples], id).toEqual([d, s]);

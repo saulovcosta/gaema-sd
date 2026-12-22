@@ -98,11 +98,13 @@ export function divergencias(caso: Caso): string[] {
   // 1.5.12: o já pago em outra esfera e a compensação paga em dinheiro saem das obrigações de fazer.
   const ab = (id: string): number => ex.deducoes.porParcela[id] ?? 0;
   igual("obrigações de fazer (cenários × pacote)", calc.cenarios?.fazer.valor, rec !== null && compR !== undefined ? rec + (caso.compensacao.forma === "dinheiro" ? 0 : compR) - ab("recomposicao") - (caso.compensacao.forma === "dinheiro" ? 0 : ab("restauracao")) : null);
-  igual("esforço antes do dano moral coletivo (pacote × cenário da conta)", pk.antesDmc.esforco?.valor, calc.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.esforcoTotal.valor);
-  igual("desembolso antes do dano moral coletivo (pacote × cenário da conta)", pk.antesDmc.desembolso.valor, calc.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.pecunia.valor);
+  // 1.5.14: sem o parecer sobre a fixação, o cenário da conta fica pendente, e a parcela do clima fica fora do pacote.
+  const climaFalta = pk.clima.aApurar !== null;
+  if (!climaFalta) igual("esforço antes do dano moral coletivo (pacote × cenário da conta)", pk.antesDmc.esforco?.valor, calc.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.esforcoTotal.valor);
+  if (!climaFalta) igual("desembolso antes do dano moral coletivo (pacote × cenário da conta)", pk.antesDmc.desembolso.valor, calc.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.pecunia.valor);
   for (const cen of calc.cenarios?.lista ?? []) {
     const s = pk.cenariosComDmc.find((x) => x.id === cen.id);
-    if (pk.dmc.contas.valor) igual(`desembolso com o dano moral coletivo (${cen.id})`, s?.desembolso?.valor, cen.pecunia.valor + pk.dmc.contas.valor.valor);
+    if (pk.dmc.contas.valor && !cen.pendente) igual(`desembolso com o dano moral coletivo (${cen.id})`, s?.desembolso?.valor, cen.pecunia.valor + pk.dmc.contas.valor.valor);
   }
   const tela = dadosReuniao(caso, calc, ex, false);
   igual("tela Para a reunião: desembolso", tela.pagar.total?.valor, pk.desembolso?.valor);
@@ -133,11 +135,13 @@ export function divergencias(caso: Caso): string[] {
     for (const m of memoria.matchAll(/"Esforço total[^"]*", "(R\$ \d{1,3}(?:\.\d{3})*)/g)) if (m[1] !== reais(totalMem.esforco.valor)) erros.push(`memória: esforço ${m[1]} × ${reais(totalMem.esforco.valor)}`);
   }
   if (totalMem.desembolso) {
-    for (const m of memoria.matchAll(/"Desembolso em dinheiro[^"]*", "(R\$ \d{1,3}(?:\.\d{3})*)/g)) if (m[1] !== reais(totalMem.desembolso.valor)) erros.push(`memória: desembolso ${m[1]} × ${reais(totalMem.desembolso.valor)}`);
+    for (const m of memoria.matchAll(/"Desembolso em dinheiro[^"]*", "(?:soma parcial de )?(R\$ \d{1,3}(?:\.\d{3})*)/g)) if (m[1] !== reais(totalMem.desembolso.valor)) erros.push(`memória: desembolso ${m[1]} × ${reais(totalMem.desembolso.valor)}`);
   }
   if (prop.pagar.total) {
-    const m = /(?:Desembolso|Pagamento) em dinheiro[^:]*: (R\$ \d{1,3}(?:\.\d{3})*)\./.exec(resumo);
-    if (!m || m[1] !== reais(prop.pagar.total.valor)) erros.push(`resumo: desembolso ${m?.[1]} × ${reais(prop.pagar.total.valor)}`);
+    const m = /(?:Desembolso|Pagamento) em dinheiro[^:]*: (?:soma parcial de )?(R\$ \d{1,3}(?:\.\d{3})*)\./.exec(resumo);
+    if (climaFalta && Math.abs(prop.pagar.total.valor) < 0.005) {
+      if (!/em dinheiro[^:]*: a apurar\./.test(resumo)) erros.push("resumo: desembolso sem o clima deveria sair a apurar");
+    } else if (!m || m[1] !== reais(prop.pagar.total.valor)) erros.push(`resumo: desembolso ${m?.[1]} × ${reais(prop.pagar.total.valor)}`);
   }
   // O cenário em que o clima se cumpre em espécie não pode cobrar em dinheiro o que o pacote dá como satisfeito.
   if (pk.clima.emEspecie) {

@@ -88,7 +88,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     const r = regimesDasSeries(S, "2023-12-10", "2026-12", "2026-11")!;
     expect(r.selic.valor).toBe(0);
     expect(r.fator.valor).toBe(1);
-    expect(r.juros.fonte).toContain("só juros, por regra da calculadora (leitura do CAOMA; STJ, AgInt no AREsp 2.059.743");
+    expect(r.juros.fonte).toContain("só juros, conforme a NT 026/2026, seção 3.5 (STJ, AgInt no AREsp 2.059.743");
     expect(r.juros.valor).toBeGreaterThan(18);
   });
 
@@ -193,8 +193,8 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     expect(Math.round(ri.clima!.valorIntegral.valor)).toBe(6865);
     expect(i.atualizacao.fatorIpca.valor).toBe(1);
     const esp = ri.cenarios.find((x) => x.id === "especie_clima_dinheiro")!;
-    expect(Math.round(esp.esforco.valor)).toBeGreaterThanOrEqual(7700);
-    expect(Math.round(esp.esforco.valor)).toBeLessThanOrEqual(7716);
+    expect(Math.round(esp.esforco.valor)).toBeGreaterThanOrEqual(7595);
+    expect(Math.round(esp.esforco.valor)).toBeLessThanOrEqual(7606);
     expect(esp.atualizacao!.correcao.valor).toBeCloseTo(0, 6);
     const m = aplicarReferenciasMineracao(exemploMineracaoNT028(), TABELAS);
     const rm = calcularMineracao(m);
@@ -227,7 +227,7 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
     const ri = calcularIncendio(i);
     const ti = JSON.stringify(gerarMemoriaIncendio(i, ri, { dataEmissao: "2026-12-13", versaoAplicativo: "teste" }).blocos);
     expect(ti).toContain("Correção e juros por parcela paga em dinheiro: desembolso atualizado para a data da proposta, à parte dos totais");
-    for (const cen of ri.cenarios) for (const l of cen.atualizacao?.linhas ?? []) expect(["Parcela climática paga em dinheiro", "Proveito econômico", PERDA_PASSADA]).toContain(l.parcela);
+    for (const cen of ri.cenarios) for (const l of cen.atualizacao?.linhas ?? []) expect(["Parcela climática paga em dinheiro", "Proveito econômico", PERDA_PASSADA, "Compensação paga em dinheiro: ponderação de 3% ao ano da perda passada, que dá lugar aos juros"]).toContain(l.parcela);
   });
 
   it("C.3: fator do IPCA igual ao da Calculadora do Cidadão (Banco Central, consulta de 13/12/2026), salvo arredondamento", () => {
@@ -237,3 +237,22 @@ describe("1.5.0: câmbio, correção e juros pelas séries embutidas", () => {
   });
 });
 
+describe("1.5.14: juros do valor já pago na compensação do desmatamento", () => {
+  it("contam até a data do pagamento, pelos hectares-ano de cada ano, no lugar da ponderação", async () => {
+    const { calcularCaso, carregarAtualizacao, exemploSupressao91 } = await import("@caoma/core");
+    const { TABELAS } = await import("../src/index");
+    const c = exemploSupressao91();
+    c.compensacao.forma = "dinheiro";
+    c.deducoes = [{ id: "d", tipo: "projeto_orgao_ambiental", esfera: "administrativa", parcela: "restauracao", descricao: "pagamento hipotético", valor: 500, prova: "guia hipotética", multa: false, dataPagamento: "2025-12-10" }];
+    carregarAtualizacao(c, c.marcos.t0, TABELAS.series);
+    const linha = calcularCaso(c).cenarios!.lista[0]!.atualizacao!.linhas.find((l) => l.parcela.endsWith("(compensação)"))!;
+    // exemplo 9.1: P0 = 30, Pc = 31,3692, F = 70,6341, R = 21,7140
+    const S = 31.3692 + 70.6341 + 21.714;
+    const taxas = c.atualizacao.jurosPagos![0]!.porAno as number[];
+    expect(taxas).toHaveLength(3);
+    expect(taxas[2]).toBe(0); // o meio do terceiro ano vem depois do pagamento
+    const media = taxas.reduce((a, b) => a + b, 0) / 3 / 100;
+    expect(linha.total).toBeCloseTo((500 * 30 * media) / S - (500 * 1.3692) / S, 3);
+    expect(linha.total).toBeCloseTo(1.688, 2);
+  });
+});

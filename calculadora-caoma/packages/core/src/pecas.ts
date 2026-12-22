@@ -5,6 +5,7 @@
  */
 import type { Parcela } from "./apoio";
 import type { Bloco } from "./documentos";
+import { reais } from "./formato";
 
 interface ProblemaLido {
   nivel: string;
@@ -48,6 +49,29 @@ export function blocosCalculoIncompleto(b: BloqueioDasPecas | null): Bloco[] {
 /** Parcelas pendentes de prova ou de perícia, sem valor. O dano moral coletivo tem linha própria. */
 export function parcelasAApurar(parcelas: Parcela[]): string[] {
   return parcelas.filter((x) => x.id !== "dano_moral" && !x.valor && (x.estado === "pendente_prova" || x.estado === "exige_pericia")).map((x) => x.nome.charAt(0).toLocaleLowerCase("pt-BR") + x.nome.slice(1));
+}
+
+/**
+ * Desmatamento (versão 1.5.14): às parcelas sem prova junta-se a parcela do clima em espécie sem parecer sobre a
+ * fixação, com o valor da emissão integral ao lado.
+ */
+export function faltasDoDesmatamento(ex: { parcelas: Parcela[]; pacote: { clima: { aApurar: { valor: number } | null } } }): string[] {
+  const a = ex.pacote.clima.aApurar;
+  return [...parcelasAApurar(ex.parcelas), ...(a ? [`parcela climática, de ${reais(a.valor)} pela emissão integral`] : [])];
+}
+
+const CLIMA_FALTA = "parcela climática";
+
+/** Falta apurar a parcela do clima. */
+export const climaFaltaApurar = (faltam: string[] | undefined): boolean => !!faltam?.some((x) => x.startsWith(CLIMA_FALTA));
+
+/** As faltas sem a parcela do clima, para a forma de cumprir que já paga o clima em dinheiro. */
+export const faltasSemClima = (faltam: string[]): string[] => faltam.filter((x) => !x.startsWith(CLIMA_FALTA));
+
+/** Total em dinheiro sem a parcela do clima, que falta apurar: "a apurar" ou soma parcial, nunca R$ 0 (versão 1.5.14). */
+export function valorOuAApurar(valor: number, faltam: string[] | undefined): string {
+  if (!climaFaltaApurar(faltam)) return reais(valor);
+  return Math.abs(valor) < 0.005 ? "a apurar" : `soma parcial de ${reais(valor)}`;
 }
 
 /** "Esforço total" só com todas as parcelas apuradas. */

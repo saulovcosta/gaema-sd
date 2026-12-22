@@ -46,7 +46,7 @@ describe("Datas (sem relógio do sistema)", () => {
 
 describe("Quadro A5: fatores de compensação", () => {
   const quadro: Record<number, Record<number, [number, number]>> = {
-    1: { 10: [0.35, 0.43], 15: [0.42, 0.57], 25: [0.54, 0.84] },
+    1: { 10: [0.34, 0.43], 15: [0.42, 0.57], 25: [0.54, 0.84] },
     3: { 10: [0.43, 0.53], 15: [0.5, 0.67], 25: [0.63, 0.94] },
     5: { 10: [0.52, 0.63], 15: [0.59, 0.77], 25: [0.72, 1.04] },
     10: { 10: [0.78, 0.88], 15: [0.85, 1.01], 25: [0.97, 1.28] },
@@ -55,9 +55,7 @@ describe("Quadro A5: fatores de compensação", () => {
     for (const [tR, [comDesconto, simples]] of Object.entries(linha)) {
       it(`evento há ${td} ano(s), recuperação em ${tR} anos: ${comDesconto} (${simples})`, () => {
         const e = { d: 1, r: 0.1, td: Number(td), tR: Number(tR), g: 0.9, tp: 15 };
-        // Tolerância de 0,01. Na célula de 1 ano e 10 anos a conta dá 0,3449 (0,34 no
-        // arredondamento) e o quadro traz 0,35: diferença de arredondamento, relatada no README.
-        perto(fatorComDesconto({ ...e, permanente: true }).total, comDesconto, 0.01);
+        perto(fatorComDesconto({ ...e, permanente: true }).total, comDesconto, 0.0051);
         perto(fatorSimples(e).total, simples, 0.01);
       });
     }

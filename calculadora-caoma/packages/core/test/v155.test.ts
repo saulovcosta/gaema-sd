@@ -46,7 +46,7 @@ describe("E.1: o exemplo 9.1 não muda", () => {
     c.rito.areaAppHa = 0;
     c.rito.areaReservaLegalHa = 0;
     c.rito.areaSemAutorizacaoHa = 10;
-    for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
+    for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes"] as const) c.rito[k] = { resposta: "nao", evidencia: "exemplo 9.1" };
     c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "exemplo 9.1" };
     c.pacote.usoAtual = "pastagem";
     c.pacote.isolamento = { data: "2026-12-10", naoIsolada: false, prova: "exemplo 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
@@ -151,13 +151,13 @@ describe("B: carbono previsto pelas tabelas da nota na faixa 1", () => {
     expect(k.problemas.some((p) => p.codigo === "fixacao.falta" && p.mensagem.includes("Informar a fixação prevista pelo projeto, com parecer."))).toBe(true);
     expect(k.cenarios?.lista.find((x) => x.id === "conta_duas_areas")?.pendente).toBe("Informar a fixação prevista pelo projeto, com parecer.");
     expect(k.cenarios?.lista.find((x) => x.id === "clima_dinheiro")?.pendente).toBeUndefined();
-    expect(txt(gerarMemoria(d, k, META))).toContain("pendente: Informar a fixação prevista pelo projeto, com parecer.");
+    expect(txt(gerarMemoria(d, k, META))).toContain(`a apurar, com ${reais(k.clima!.valorIntegral.valor)} pela emissão integral`);
   });
 });
 
 describe("A.4: as 12 células do Quadro A12 (10 ha, condução a R$ 1.898/ha, custo de setembro de 2026)", () => {
   const NT: Record<1 | 3 | 5 | 10, [string, number][]> = {
-    1: [["3,50 ha", 6644], ["4,20 ha", 7972], ["5,40 ha", 10250]],
+    1: [["3,40 ha", 6454], ["4,20 ha", 7972], ["5,40 ha", 10250]],
     3: [["4,30 ha", 8162], ["5,00 ha", 9491], ["6,30 ha", 11958]],
     5: [["5,20 ha", 9870], ["5,90 ha", 11199], ["7,20 ha", 13667]],
     10: [["7,80 ha", 14806], ["8,50 ha", 16134], ["9,70 ha", 18412]],
@@ -189,7 +189,7 @@ describe("C: página de rosto, resumo, incêndio e mineração", () => {
     const c = casoExpresso(CASO6);
     const m = txt(gerarMemoria(c, calcularCaso(c), META));
     expect(m).not.toMatch(/R\$ 0 = R\$ 0/);
-    expect(m).toContain('Desembolso em dinheiro, antes do dano moral coletivo","R$ 0 (proveito: R$ 0; NT 026/2026, seção 8.1). O dano moral coletivo falta arbitrar.');
+    expect(m).toContain('Desembolso em dinheiro, antes do dano moral coletivo","R$ 0 (nenhuma parcela em dinheiro apurada; NT 026/2026, seção 8.1). O dano moral coletivo falta arbitrar.');
     expect(m).toContain("Dois desembolsos (seção 8.1)");
   });
   it("rosto com arbitramento: dois desembolsos com o dano moral coletivo arbitrado", () => {

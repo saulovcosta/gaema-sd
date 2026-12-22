@@ -2,7 +2,7 @@
  * Passos e resultado do módulo de mineração ilegal (NT 028/2026).
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
-import { bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
+import { ORCAMENTO_MINERACAO, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
 import {
   aplicarReferenciasMineracao,
   calcularMineracao,
@@ -44,7 +44,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Marcar, Selecao } from "./campos";
-import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
+import { CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
 import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
@@ -261,6 +261,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoResposta campo="recuperacao.planoAprovado" rotulo="Há plano aprovado pelo órgão ambiental?" valor={caso.recuperacao.planoAprovado} onChange={(v) => mudar((c) => void (c.recuperacao.planoAprovado = v))} />
         <CampoParametro campo="recuperacao.orcamentoTotal" rotulo="Orçamento total do plano (prevalece)" unidade="R$" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoTotal} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoTotal = n))} />
         <CampoParametro campo="recuperacao.orcamentoPorHa" rotulo="Ou: orçamento por hectare" unidade="R$/ha" comDataBase modo="completo" parametro={caso.recuperacao.orcamentoPorHa} onChange={(n) => mudar((c) => void (c.recuperacao.orcamentoPorHa = n))} />
+        <CamposOrcamentoFonte recolhido campo="orcamentos.recuperacao" titulo="Fonte do orçamento da recuperação" ctx={ORCAMENTO_MINERACAO} valor={caso.orcamentos.recuperacao} alterar={(f) => mudar((c) => f(c.orcamentos.recuperacao))} />
         <CampoRecuperacaoEmDinheiro valor={caso.recuperacao.emDinheiro} onChange={(v) => mudar((c) => void (c.recuperacao.emDinheiro = v))} />
       </Grupo>
       {caso.componentes.some((k) => k.tipo === "cava_alagada") ? (
@@ -270,7 +271,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           <CampoResposta campo="cavaAlagada.semContaminacaoLencol" rotulo="Ausência de contaminação do lençol freático demonstrada?" valor={caso.cavaAlagada.semContaminacaoLencol} onChange={(v) => mudar((c) => void (c.cavaAlagada.semContaminacaoLencol = v))} />
         </Grupo>
       ) : null}
-      <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="Um hectare de projeto devolve 20,25 hectares-ano em 30 anos, sem desconto; o resíduo pede área equivalente ÷ 0,9. O projeto de vegetação não basta para provar a reposição de solo, de função hídrica ou de relevo.">
+      <Grupo titulo="Compensação da perda (restauração adicional)" ajuda="A perda é trazida à data do acordo a 3% ao ano, e cada hectare de projeto permanente devolve 24,59 hectares-ano (NT 028/2026, seção 3.3). O projeto de vegetação não basta para provar a reposição de solo, de função hídrica ou de relevo.">
         <Escolha campo="compensacao.forma"
           rotulo="Forma"
           valor={caso.compensacao.forma}
@@ -281,6 +282,7 @@ function Recuperar({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
           ]}
         />
         <CamposCompensacaoPortaria valor={caso.compensacao} alterar={(f) => mudar((c) => f(c.compensacao))} />
+        <CamposOrcamentoFonte recolhido campo="orcamentos.compensacao" titulo="Fonte do orçamento da compensação" ctx={ORCAMENTO_MINERACAO} valor={caso.orcamentos.compensacao} emDinheiro={caso.compensacao.forma === "dinheiro"} alterar={(f) => mudar((c) => f(c.orcamentos.compensacao))} />
       </Grupo>
       {calc.compensacao || calc.recuperacao ? (
         <Razao titulo="Recuperação e compensação">
@@ -507,7 +509,7 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
         <CampoData campo="danoMoral.dataBase" rotulo="Data-base do valor arbitrado" valor={dm.dataBase} onChange={(v) => mudar((c) => void (c.danoMoral.dataBase = v))} />
       </Grupo>
       <p className="ajuda">{FRASE_CORRECAO_DMC}</p>
-      <CamposAfastamentoDmc valor={dm.afastamento} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
+      <CamposAfastamentoDmc valor={dm.afastamento} faixa3={calc.rito.faixa === 3} alterar={(f) => mudar((c) => f(c.danoMoral.afastamento))} />
       <CircunstanciasDanoMoral lista={CIRCUNSTANCIAS_DM_MINERACAO} valor={dm.circunstancias} fonte="NT 028/2026, seção 3.8" onChange={(id, v) => mudar((c) => void (c.danoMoral.circunstancias[id] = v))} />
       <Grupo titulo="Outras esferas">
         <CampoNumero campo="multaInformada" rotulo="Multa administrativa (só registro)" unidade="R$" valor={caso.multaInformada} onChange={(v) => mudar((c) => void (c.multaInformada = v))} />

@@ -13,7 +13,7 @@ import { calcularExtrasDesmatamento, type ExtrasDesmatamento } from "./desmatame
 import { dmcNaAcao, PENDENCIA_ARBITRAR, type DmcNaAcao, type DmcNasContas } from "./dmcContas";
 import { desembolsoSemDmc, fechar, totaisDaMemoria, valorFormatado, type Bloco, type Documento, type MetaDocumento } from "./documentos";
 import { hectares, reais, reaisCentavos } from "./formato";
-import { blocosPecaBloqueada, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
+import { blocosPecaBloqueada, bloqueioDasPecas, climaFaltaApurar, faltasDoDesmatamento, faltasSemClima, valorOuAApurar, rotuloDaSoma, textoFaltaApurar } from "./pecas";
 import type { Parcelamento, Periodicidade } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
@@ -59,7 +59,7 @@ export function calendarioPagamentos(total: number, p: Parcelamento | undefined)
 export interface DadosReuniao {
   fazer: { recuperarHa: number | null; tecnica: string; restauracaoHa: number | null; restauracaoEmDinheiro: boolean; marcos: { rotulo: string; data: string }[]; custo: { total: number; partes: { id: string; valor: number; nome?: string }[] } | null };
   pagar: { itens: { nome: string; valor: number }[]; total: Numero | null; com: string; pendenteDmc: boolean; calendario: ParcelaCalendario[] | null; periodicidade: string; emDinheiro: number | null };
-  garantido: { saldoHa: number | null; saldoReais: number | null; lentaHa: number | null; naoVerificado: boolean; climaPendente: number | null; provisorios: { rotulo: string; diferenca: number }[]; leitura: string | null };
+  garantido: { saldoHa: number | null; saldoReais: number | null; lentaHa: number | null; naoVerificado: boolean; climaPendente: number | null; /** Emissão integral, quando falta o parecer sobre a fixação (versão 1.5.14). */ climaAApurar?: number | null; provisorios: { rotulo: string; diferenca: number }[]; leitura: string | null };
   semAcordo: DmcNaAcao | null;
   dmc: DmcNasContas;
   /** Incêndio e mineração (versão 1.5.7): parcelas pendentes de prova ou de perícia e o nexo bloqueado. */
@@ -68,7 +68,7 @@ export interface DadosReuniao {
    * Formas de cumprir lado a lado (versão 1.5.8, item E.3): pecúnia, custo estimado de campo e esforço total, para que a
    * alternativa de menor pecúnia não pareça a de menor custo.
    */
-  alternativas?: { titulo: string; pecunia: number; campo: number; esforco: number }[];
+  alternativas?: { titulo: string; pecunia: number; campo: number; esforco: number; /** Esta forma não paga o clima em dinheiro. */ semClima?: true }[];
   /** Parcelas pendentes de prova ou de perícia, sem valor (versão 1.5.11): com elas, a soma é parcial. */
   faltaApurar?: string[];
   /** Já pago ou executado em outra esfera (versão 1.5.12): a frase única, ou null. */
@@ -91,13 +91,13 @@ function alternativasDesmatamento(dois: { dinheiro: Numero; especie: Numero } | 
     const linha = (titulo: string, pecunia: number, campo: number) => ({ titulo, pecunia, campo, esforco: pecunia + campo });
     if (!escolha.desembolso) return undefined;
     return escolha.climaEmEspecie
-      ? [linha("Compensação em dinheiro, clima em espécie", escolha.desembolso.valor, custo.total), linha("Pagar em dinheiro o que admite espécie", dois.dinheiro.valor, custo.total)]
-      : [linha("Compensação e clima em dinheiro", escolha.desembolso.valor, custo.total), linha("Executar em espécie o que admite espécie", dois.especie.valor, custo.total + escolha.compensacao)];
+      ? [{ ...linha("Compensação em dinheiro, clima em espécie", escolha.desembolso.valor, custo.total), semClima: true as const }, linha("Pagar em dinheiro o que admite espécie", dois.dinheiro.valor, custo.total)]
+      : [linha("Compensação e clima em dinheiro", escolha.desembolso.valor, custo.total), { ...linha("Executar em espécie o que admite espécie", dois.especie.valor, custo.total + escolha.compensacao), semClima: true as const }];
   }
   const compensacao = custo.partes.filter((x) => x.id === "compensacao.custo").reduce((s, x) => s + x.valor, 0);
   const campoDinheiro = custo.total - compensacao;
   return [
-    { titulo: "Executar em espécie o que admite espécie", pecunia: dois.especie.valor, campo: custo.total, esforco: dois.especie.valor + custo.total },
+    { titulo: "Executar em espécie o que admite espécie", pecunia: dois.especie.valor, campo: custo.total, esforco: dois.especie.valor + custo.total, semClima: true as const },
     { titulo: "Pagar em dinheiro o que admite espécie", pecunia: dois.dinheiro.valor, campo: campoDinheiro, esforco: dois.dinheiro.valor + campoDinheiro },
   ];
 }
@@ -159,12 +159,13 @@ export function dadosReuniao(caso: Caso, c: Calculo, ex: ExtrasDesmatamento, par
       lentaHa: sg?.lentaHa.valor ?? null,
       naoVerificado: (caso.pacote.marcoCobertura ?? "nao_verificado") === "nao_verificado",
       climaPendente: pk.clima.pendente?.valor ?? null,
+      climaAApurar: pk.clima.aApurar?.valor ?? null,
       provisorios: paraProprietario ? [] : pk.dmc.provisorios,
       leitura: sg?.leitura ?? null,
     },
     semAcordo: dAcao,
     dmc: d,
-    faltaApurar: parcelasAApurar(ex.parcelas),
+    faltaApurar: faltasDoDesmatamento(ex),
     alternativas: alternativasDesmatamento(t.dois, custo, compEmDinheiro ? { desembolso: t.desembolso, climaEmEspecie: pk.clima.emEspecie, compensacao: compSaldo } : null),
     abatido: textoAbatido(ex.deducoes, ex.parcelas),
   };
@@ -195,6 +196,11 @@ export function textoCustoExecucao(r: DadosReuniao): string | null {
   return `Custo estimado da execução${r.recuperacaoAApurar ? ", com a recuperação ainda a apurar" : ""}, pela referência da nota: ${reais(k.total)} (${partes}). O custo real depende do projeto e do orçamento do caso.`;
 }
 
+/** Clima em espécie sem parecer sobre a fixação (versão 1.5.14): a mesma frase na tela e nas peças. */
+export function textoClimaAApurar(valor: number): string {
+  return `Parcela climática: a apurar. Falta o parecer sobre a fixação de carbono do projeto. A emissão integral vale ${reais(valor)}, fora do desembolso e da soma.`;
+}
+
 /** Blocos do resumo para a reunião: sem margens, R1, R2, Quadro A13 nem quadro de sensibilidade. */
 export function blocosReuniao(r: DadosReuniao): Bloco[] {
   const b: Bloco[] = [];
@@ -214,7 +220,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
   const unicoIgual = nomes.length === 1 && r.pagar.total !== null && Math.abs(r.pagar.itens[0]!.valor - r.pagar.total.valor) < 0.5;
   const composicao = nomes.length === 0 || unicoIgual ? (unicoIgual ? ` Parcela paga em dinheiro: ${r.pagar.itens[0]!.nome.toLocaleLowerCase("pt-BR")}.` : "") : nomes.length === 1 ? ` Compõe o desembolso: ${nomes[0]}.` : ` Compõem o desembolso: ${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}.`;
   // Um parágrafo só (versão 1.5.6): pagamento, calendário sem parcelas e a opção de pagar em dinheiro o que admite espécie.
-  const linhaPagar = r.pagar.total ? (r.pagar.pendenteDmc ? `Pagamento em dinheiro, antes do dano moral coletivo: ${reais(r.pagar.total.valor)}.` : `Desembolso em dinheiro, ${r.pagar.com}: ${reais(r.pagar.total.valor)}.`) : "Desembolso em dinheiro: não calculado.";
+  const linhaPagar = r.pagar.total ? (r.pagar.pendenteDmc ? `Pagamento em dinheiro, antes do dano moral coletivo: ${valorOuAApurar(r.pagar.total.valor, r.faltaApurar)}.` : `Desembolso em dinheiro, ${r.pagar.com}: ${valorOuAApurar(r.pagar.total.valor, r.faltaApurar)}.`) : "Desembolso em dinheiro: não calculado.";
   const linhaCalendario = r.pagar.calendario ? "" : " Calendário: a combinar (parcelas, primeiro vencimento e periodicidade).";
   const alts = r.alternativas && r.alternativas.length > 1 ? r.alternativas : null;
   const linhaDinheiro = !alts && r.pagar.emDinheiro !== null ? ` Se o responsável preferir pagar em dinheiro, em vez de executar, as parcelas que admitem espécie: ${reais(r.pagar.emDinheiro)}.` : "";
@@ -222,7 +228,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
   b.push(p(`${linhaPagar}${composicao}${linhaCalendario}${linhaDinheiro}${linhaDmc}`));
   const faltam = r.faltaApurar ?? [];
   if (alts)
-    b.push({ tipo: "lista", itens: alts.map((x) => `${x.titulo}: ${reais(x.pecunia)} em dinheiro, ${r.recuperacaoAApurar && x.campo <= 0 ? "custo de campo a apurar" : r.recuperacaoAApurar ? `${reais(x.campo)} em campo, sem a recuperação` : `${reais(x.campo)} em campo`}, ${rotuloDaSoma(faltam).toLocaleLowerCase("pt-BR")} de ${reais(x.esforco)}.`).concat(faltam.length ? [`${textoFaltaApurar(faltam)} Ficam sem quitação.`] : []) });
+    b.push({ tipo: "lista", itens: alts.map((x) => { const f = x.semClima ? faltam : faltasSemClima(faltam); return `${x.titulo}: ${valorOuAApurar(x.pecunia, f)} em dinheiro, ${r.recuperacaoAApurar && x.campo <= 0 ? "custo de campo a apurar" : r.recuperacaoAApurar ? `${reais(x.campo)} em campo, sem a recuperação` : `${reais(x.campo)} em campo`}, ${rotuloDaSoma(f).toLocaleLowerCase("pt-BR")} de ${reais(x.esforco)}.`; }).concat(faltam.length ? [`${textoFaltaApurar(faltam)} Ficam sem quitação.`] : []) });
   else if (faltam.length) b.push(p(`Os valores são a soma das parcelas já apuradas. ${textoFaltaApurar(faltam)}`));
   if (r.pagar.calendario) {
     b.push({ tipo: "tabela", legenda: `Calendário de pagamento, ${r.pagar.periodicidade}, em parcelas iguais`, cabecalho: ["Parcela", "Vencimento", "Valor"], linhas: r.pagar.calendario.map((x) => [String(x.numero), dataBR(x.vencimento), reaisCentavos(x.valor)]) });
@@ -238,6 +244,7 @@ export function blocosReuniao(r: DadosReuniao): Bloco[] {
         : `Saldo garantido de ${hectares(r.garantido.saldoHa)}${r.garantido.saldoReais !== null ? `, ou ${reais(r.garantido.saldoReais)}` : ""}. ${r.garantido.leitura ?? ""}`.trim(),
     );
   if (r.garantido.climaPendente !== null) g.push(`Saldo climático pendente: ${reais(r.garantido.climaPendente)}, exigível em dinheiro se o marco falhar.`);
+  if (r.garantido.climaAApurar) g.push(textoClimaAApurar(r.garantido.climaAApurar));
   for (const x of r.garantido.provisorios) g.push(`${x.rotulo}: ${reais(x.diferenca)}.`);
   for (const x of r.pendencias ?? []) g.push(x);
   b.push(g.length ? { tipo: "lista", itens: g } : p(faltam.length ? "As parcelas que faltam apurar ficam sem quitação, com a diligência na memória de cálculo." : "Nada fica pendente além das obrigações acima."));
@@ -280,13 +287,14 @@ export function blocosPaginaDeRosto(caso: Caso, c: Calculo, ex: ExtrasDesmatamen
     ["Faixa", `${rito.faixa}${rito.definitiva ? "" : " (provisória)"}. ${rito.motivos.length ? rito.motivos.join(" ") : "Nenhuma circunstância leva a faixa acima de 1."} (${rito.fonte})`],
     ["O que o responsável faz", `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de restauração adicional` : ""}. ${r.fazer.restauracaoEmDinheiro ? "A recuperação é obrigação de fazer" : "Obrigação de fazer"} (NT 026/2026, seções 5.4 e 5.5).`],
     t.pendente
-      ? ["Desembolso em dinheiro, antes do dano moral coletivo", t.desembolso ? desembolsoSemDmc(t.desembolso, t.desembolso.secao) : "não calculado"]
-      : [`Desembolso em dinheiro, ${t.com}`, t.desembolso ? `${valorFormatado(t.desembolso)} = ${t.desembolso.conta} (${t.desembolso.secao})` : "não calculado"],
+      ? ["Desembolso em dinheiro, antes do dano moral coletivo", t.desembolso ? (climaFaltaApurar(r.faltaApurar) ? `${valorOuAApurar(t.desembolso.valor, r.faltaApurar)}. ${textoFaltaApurar(r.faltaApurar ?? [])}` : desembolsoSemDmc(t.desembolso, t.desembolso.secao)) : "não calculado"]
+      : [`Desembolso em dinheiro, ${t.com}`, t.desembolso ? (climaFaltaApurar(r.faltaApurar) ? `${valorOuAApurar(t.desembolso.valor, r.faltaApurar)}. ${textoFaltaApurar(r.faltaApurar ?? [])}` : `${valorFormatado(t.desembolso)} = ${t.desembolso.conta} (${t.desembolso.secao})`) : "não calculado"],
     ...(t.doisDesembolsos
-      ? [["Dois desembolsos (seção 8.1)", `${reais(t.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro, contra ${reais(t.doisDesembolsos.especie.valor)} com elas em espécie${t.pendente ? ", antes do dano moral coletivo, que falta arbitrar" : ""} (${t.doisDesembolsos.dinheiro.secao})`]]
+      ? [["Dois desembolsos (seção 8.1)", `${reais(t.doisDesembolsos.dinheiro.valor)} com as parcelas que admitem espécie convertidas em dinheiro, contra ${valorOuAApurar(t.doisDesembolsos.especie.valor, r.faltaApurar)} com elas em espécie${t.pendente ? ", antes do dano moral coletivo, que falta arbitrar" : ""} (${t.doisDesembolsos.dinheiro.secao})`]]
       : []),
     ...(t.esforco ? [[`${rotuloDaSoma(r.faltaApurar ?? [])}, ${t.pendente ? "antes do dano moral coletivo" : t.com}`, `${valorFormatado(t.esforco)} (${t.esforco.secao})${r.faltaApurar?.length ? `. ${textoFaltaApurar(r.faltaApurar)}` : ""}`]] : []),
     ...(r.abatido ? [["Já pago ou executado em outra esfera", `${semRotuloAbatido(r.abatido)} (NT 026/2026, seção 7.1)`]] : []),
+    ...(pk.clima.aApurar ? [["Parcela climática", `A apurar: falta o parecer sobre a fixação de carbono do projeto. A emissão integral vale ${reais(pk.clima.aApurar.valor)}, fora do desembolso e da soma (${pk.clima.aApurar.secao})`]] : []),
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)}, exigível em dinheiro se o marco falhar (${pk.clima.pendente.secao})`]] : []),
   ];
   const pend: string[] = [];
@@ -300,7 +308,7 @@ export function blocosPaginaDeRosto(caso: Caso, c: Calculo, ex: ExtrasDesmatamen
       : pk.dmc.contas.origem === "afastado"
         ? `Dano moral coletivo: afastado com decisão motivada, ${pk.dmc.contas.fundamentoAfastamento}.`
         : `Dano moral coletivo: ${PENDENCIA_ARBITRAR}`,
-    `Forma de cumprir a parcela do clima: ${pk.clima.emEspecie ? "em espécie, pela conta de carbono medida nos marcos" : "em dinheiro"} (NT 026/2026, seção 5.7).`,
+    `Forma de cumprir a parcela do clima: ${pk.clima.aApurar ? "a definir com o parecer sobre a fixação de carbono do projeto" : pk.clima.emEspecie ? "em espécie, pela conta de carbono medida nos marcos" : "em dinheiro"} (NT 026/2026, seção 5.7).`,
     pk.excedente ? `Conversão do excedente em hectares: ${pk.excedente.convertido > 0 ? "com decisão motivada por parcela" : "sem decisão de conversão"} (NT 026/2026, seção 7.2).` : "Conversão do excedente: não há excedente a converter.",
   ];
   return [

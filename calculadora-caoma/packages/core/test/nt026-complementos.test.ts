@@ -193,7 +193,7 @@ describe("Rito e atribuição do desmatamento (seções 5.1 e 8.7)", () => {
       c.rito.areaReservaLegalHa = rl;
       c.rito.areaSemAutorizacaoHa = sa;
       c.rito.areaIrregularImovelHa = app + rl + sa;
-      for (const k of ["veredaAreaUmida", "reincidencia", "fraudeDocumental", "quebraEmbargo", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado"] as const) c.rito[k] = { resposta: "nao", evidencia: "x" };
+      for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "lavouraSemRegenerantes", "imovelAcima1000ha", "maisDeUmaComarca", "fogoAssociado"] as const) c.rito[k] = { resposta: "nao", evidencia: "x" };
       c.rito.potencialRegeneracao = { resposta: "sim", evidencia: "diagnóstico" };
     });
   const ex = (c: Caso) => calcularExtrasDesmatamento(c, calc(c));
@@ -295,7 +295,7 @@ describe("Memória dos módulos novos sai com fórmulas e critérios", () => {
   it("incêndio: fórmula, conta, critérios do rito e atribuição", () => {
     const i = aplicarReferenciasIncendio(exemploIncendioNT027(), TABELAS);
     const t = texto(gerarMemoriaIncendio(i, calcularIncendio(i), META));
-    for (const trecho of ["PI = A × d × tₑ + A × (d + r) ÷ 2 × T", "E = A × M × FC × FE ÷ 1.000", "Critérios do rito", "Atribuição sugerida", "Memória de cálculo preliminar"]) expect(t).toContain(trecho);
+    for (const trecho of ["PI = A × d × D + A × (d + r) ÷ 2 × T", "E = A × M × FC × FE ÷ 1.000", "Critérios do rito", "Atribuição sugerida", "Memória de cálculo preliminar"]) expect(t).toContain(trecho);
     expect(t).not.toContain("Conflitos registrados");
   });
   it("proposta de compromisso do incêndio bloqueada sem nexo", () => {

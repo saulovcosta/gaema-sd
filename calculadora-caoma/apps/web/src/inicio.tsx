@@ -4,13 +4,14 @@ import type { CasoQualquer, ModuloId } from "@caoma/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apagarCaso, gravarCaso, hojeISO, gravarOrgao, guardaSoNaMemoria, lerOrgao, listarCasos, nomeDoCaso, novoId, type Registro } from "./armazenamento";
 import { InstalarComoAplicativo } from "./instalar";
+import { recalculoDoCaso } from "./recalculo";
 import { NO_ARTEFATO } from "./rota";
 
 const EXEMPLOS: { modulo: ModuloId; rotulo: string; detalhe: string; criar: () => CasoQualquer }[] = [
   { modulo: "desmatamento", rotulo: "Supressão de 10 ha de cerrado", detalhe: "NT 026/2026, seção 9.1, com valores hipotéticos.", criar: exemploSupressao91 },
   { modulo: "desmatamento", rotulo: "O mesmo caso, com revisão no marco", detalhe: "NT 026/2026, seção 9.2: medição três anos depois do acordo.", criar: exemploRevisao92 },
   { modulo: "incendio", rotulo: "Incêndio em 10 ha de cerrado", detalhe: "NT 027/2026, seção 6: 9 hectares-ano e 235,5 tCO₂.", criar: exemploIncendioNT027 },
-  { modulo: "incendio", rotulo: "O mesmo incêndio, com 20% que não voltam", detalhe: "NT 027/2026, seção 6: 12 hectares-ano e 2,81 ha de compensação no total.", criar: exemploIncendioResidual },
+  { modulo: "incendio", rotulo: "O mesmo incêndio, com 20% que não voltam", detalhe: "NT 027/2026, seção 6: 12 hectares-ano e 3,26 ha de compensação no total.", criar: exemploIncendioResidual },
   { modulo: "mineracao", rotulo: "Cascalheira de 2 ha em cerrado", detalhe: "NT 028/2026, seção 6: 30 hectares-ano e 293,6 tCO₂.", criar: exemploMineracaoNT028 },
   { modulo: "mineracao", rotulo: "A mesma cascalheira, com proveito provado", detalhe: "NT 028/2026, seção 6: R$ 120.000 se provados volume vendido, preço e custos.", criar: exemploMineracaoComProveito },
 ];
@@ -49,7 +50,8 @@ export function Inicio({ abrir }: { abrir: (id: string) => void }): ReactNode {
 
   const importar = async (arq: File): Promise<void> => {
     try {
-      const { caso, avisos, versaoOrigem } = importarQualquer(await arq.text());
+      const { caso, avisos: conversao, versaoOrigem } = importarQualquer(await arq.text());
+      const avisos = [...conversao, ...recalculoDoCaso(caso, versaoOrigem)];
       caso.id = novoId();
       await gravarCaso(caso);
       setMensagens([`Arquivo aberto (esquema ${versaoOrigem}).`, ...avisos]);

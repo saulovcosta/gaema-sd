@@ -15,7 +15,7 @@ export const NOMES_PASSOS_INCENDIO: Record<string, string> = {
 export const META_INCENDIO = [
   { id: "evento", curto: NOMES_PASSOS_INCENDIO.evento!, pergunta: "Onde e quanto queimou?", explicacao: "Fixe a data do fogo e a do acordo, e diga se a queima atingiu vegetação nativa." },
   { id: "nexo", curto: NOMES_PASSOS_INCENDIO.nexo!, pergunta: "Quem deu causa?", explicacao: "Mostre, com prova técnica, de onde partiu o fogo e quem devia agir." },
-  { id: "estratos", curto: NOMES_PASSOS_INCENDIO.estratos!, pergunta: "Quanto se perdeu e por quanto tempo?", explicacao: "Separe a área por estrato e informe d, tₑ, T e r de cada um." },
+  { id: "estratos", curto: NOMES_PASSOS_INCENDIO.estratos!, pergunta: "Quanto se perdeu e por quanto tempo?", explicacao: "Separe a área por estrato e informe d, D, T e r de cada um." },
   { id: "recuperar", curto: NOMES_PASSOS_INCENDIO.recuperar!, pergunta: "Como recuperar e compensar esse tempo?", explicacao: "Indique a técnica de recuperação e o projeto que compensa a perda." },
   { id: "clima", curto: NOMES_PASSOS_INCENDIO.clima!, pergunta: "E o clima?", explicacao: "Área, vezes material combustível, vezes a fração queimada, vezes o gás liberado." },
   { id: "combate", curto: NOMES_PASSOS_INCENDIO.combate!, pergunta: "Quem pagou o combate? Houve lucro com o fogo?", explicacao: "Some os custos comprovados e o proveito provado." },
