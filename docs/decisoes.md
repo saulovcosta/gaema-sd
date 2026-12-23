@@ -460,4 +460,15 @@ Pedido do usuário. Duas páginas ligadas à demanda: `/analise` (diagnóstico e
 - **Nada é sugerido:** resultado da revisão, tipo de providência, tipo de plano e resultado do marco começam sem escolha.
 - **Marco:** ganhou `nota_verificacao` (o que foi verificado ou por que foi cancelado), que sai no relatório HTML e PDF. Marco decidido não muda; engano se corrige com outro marco.
 - **Aprovação com ressalvas** exige escrever as ressalvas.
-- **Limites conhecidos:** providência e plano não têm tela de edição (novo registro complementa); as fotos não são exibidas na tela de revisão; continua sem tela o desenho da área.
+- **Limites conhecidos:** providência e plano não têm tela de edição (novo registro complementa); as fotos na tela de revisão entraram na DEC-045; continua sem tela o desenho da área.
+
+## DEC-045 — Complemento das telas de etapa (23/12/2026)
+Duas sessões fizeram as mesmas telas em paralelo. Por decisão do usuário ficou a versão da DEC-044 (PR 19); os PRs 16 e 20 foram fechados sem mesclar. Daqui entrou só o que faltava, com teste em `tests/test_complemento_revisao.py`:
+- **Quem revisa** vê as anotações usadas no cálculo e abre as fotos, só se o arquivo ainda tiver o hash registrado (`Nucleo.abrir_evidencia`, com acesso por equipe).
+- **Foto substituída** é avisada na tela e no relatório (HTML e PDF). Regra única em `relatorio.montagem.evidencias_trocadas`: vale a correção gravada por último.
+- **Avisos no diagnóstico:** cálculo que não vale mais (`Nucleo.diagnostico_atual`) e vistoria com pontos que ficou de fora.
+- **Envio repetido** não grava em dobro (campo `envio`); reenvio com outro conteúdo é recusado.
+- **Limite de letras** conta a quebra de linha como o navegador conta.
+- **PDF:** texto longo sem espaço não impede mais a emissão.
+- **Técnico:** é chamado a sincronizar quando o próprio aparelho guarda dado daquela demanda.
+- **Não muda:** matriz de papéis, máquina de estados, banco, cálculo e relatórios já emitidos.

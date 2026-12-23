@@ -30,6 +30,14 @@ AVISOS_FIXOS = [
 APROVACOES = (ResultadoRevisao.APROVADO, ResultadoRevisao.APROVADO_COM_RESSALVAS)
 
 
+def evidencias_trocadas(por_gravacao: list[E.Evidencia]) -> dict[str, str]:
+    """Evidência que não vale mais → a que vale. Recebe as evidências na ordem de gravação. Duas correções da mesma
+    evidência: vale a gravada por último; a original e a correção anterior apontam para ela. Regra única do relatório e da tela."""
+    vale = {e.substitui_evidencia_id: e.id for e in por_gravacao if e.substitui_evidencia_id}
+    return {e.id: atual for e in por_gravacao
+            if (atual := vale.get(e.id) or vale.get(e.substitui_evidencia_id)) and atual != e.id}
+
+
 def _obter(repo, cls, id_):
     if not id_:
         return None
@@ -105,10 +113,15 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
     medicoes = sorted((dict(m, ponto=codigos.get(m["ponto_id"], "?"), resistencia_unidade=R.unidade(m["resistencia_unidade"])) for m in entradas["medicoes"]),
                       key=lambda m: (m["ponto"], m["repeticao"], m["id"]))
     ev_ids = {e["id"] for e in entradas["evidencias"]}
+    por_gravacao = repo.listar_por(E.Evidencia, "id", ev_ids)
+    trocadas = evidencias_trocadas(por_gravacao)
     evidencias = []
-    for e in sorted(repo.listar_por(E.Evidencia, "id", ev_ids), key=lambda x: x.id):
+    for e in sorted(por_gravacao, key=lambda x: x.id):
+        # correção de evidência é registro novo: o leitor precisa saber qual das duas vale
+        nota = " (SUBSTITUÍDA por correção posterior: não usar)" if e.id in trocadas else \
+            " (corrige evidência anterior)" if e.substitui_evidencia_id else ""
         evidencias.append({
-            "categoria": R.CATEGORIA_FOTO[e.categoria], "nome": e.nome_arquivo_original, "tipo": e.tipo_mime,
+            "categoria": R.CATEGORIA_FOTO[e.categoria] + nota, "nome": e.nome_arquivo_original, "tipo": e.tipo_mime,
             "tamanho_bytes": e.tamanho_bytes, "sha256": e.sha256, "ponto": codigos.get(e.ponto_id, "—"),
             "observacao_id": e.observacao_id or "—", "registrado_por": e.registrado_por,
             "data_declarada": e.capturado_em_declarado.isoformat() if e.capturado_em_declarado else "—",

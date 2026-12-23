@@ -690,6 +690,19 @@ class Nucleo:
             self.trilha.registrar(ator, "VERIFICACAO_EVIDENCIA", "Evidencia", ev.id, detalhes={"integro": integro})
         return integro
 
+    def abrir_evidencia(self, ator: Ator, evidencia_id: str) -> tuple[bytes, E.Evidencia]:
+        """Devolve o arquivo original SE ele ainda tem o hash registrado. Acesso e equipe: como em `ler`."""
+        ev = self.ler(ator, E.Evidencia, evidencia_id)
+        caminho = self._caminho_evidencia(ev.sha256)      # caminho derivado do hash, nunca do texto gravado
+        if not caminho.is_file():
+            raise ErroGaema("arquivo da evidência não encontrado")
+        conteudo = caminho.read_bytes()
+        if hashlib.sha256(conteudo).hexdigest() != ev.sha256:
+            with self.repo.transacao():
+                self.trilha.registrar(ator, "EVIDENCIA_NAO_CONFERE", "Evidencia", ev.id)
+            raise ErroGaema("o arquivo da evidência não confere com o hash registrado; não será aberto")
+        return conteudo, ev
+
     # ------------------------------------------------------------ relatório
 
     @staticmethod
@@ -1054,6 +1067,13 @@ class Nucleo:
             with self.repo.transacao():
                 self.trilha.registrar(ator, "LISTAGEM_RESTRITA", cls.__name__, "*", detalhes={"quantidade": len(itens)})
         return itens
+
+    def diagnostico_atual(self, ator: Ator, demanda_id: str) -> bool:
+        """Há diagnóstico válido com os dados de campo de agora? Mesma apuração usada para mudar a situação."""
+        self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
+        d = self.repo.obter(E.Demanda, demanda_id)
+        return montar_contexto(self.repo, d, ator, self._eventos_da_demanda(demanda_id)).diagnostico_computado
 
     def transicoes_possiveis(self, ator: Ator, demanda_id: str) -> list[dict]:
         """Para cada destino da situação atual: se este usuário pode agora e, se não, por quê. Não altera nada."""

@@ -21,7 +21,7 @@
 {% if razao_providencia %}<section class="cartao" aria-labelledby="t-prov"><h3 id="t-prov">Registrar providência</h3>
   <div class="acoes">{{ c.bloqueado("Registrar providência", razao_providencia, "providencia") }}</div></section>
 {% else %}<details class="cartao"{% if not providencias or digitado("providencia", "_tela") %} open{% endif %}><summary>Registrar providência</summary>
-  <form method="post" action="/demanda/{{ d.id }}/providencia">
+  <form method="post" action="/demanda/{{ d.id }}/providencia"><input type="hidden" name="envio" value="{{ novo_envio() }}">
     <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
     <label for="tipo-prov">Tipo</label>{{ tipo("tipo-prov", tipos_providencia, digitado("providencia", "tipo")) }}
     <label for="desc-prov">O que foi decidido</label>
@@ -63,7 +63,7 @@
     </li>{% endfor %}</ul>{% else %}<p>Nenhum marco registrado neste plano.</p>{% endif %}
   {% if not razao_plano %}{% set chave = "marco-" ~ p.id %}
   <details{% if not marcos[p.id] or digitado(chave, "_tela") %} open{% endif %}><summary>Incluir marco no plano {{ n }}</summary>
-  <form method="post" action="/demanda/{{ d.id }}/marco">
+  <form method="post" action="/demanda/{{ d.id }}/marco"><input type="hidden" name="envio" value="{{ novo_envio() }}">
     <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="plano" value="{{ p.id }}">
     <label for="md-{{ n }}">O que será verificado</label>
     <span class="ajuda-campo" id="aj-md-{{ n }}">Pelo menos 10 letras.</span>
@@ -79,7 +79,7 @@
 {% if razao_plano %}<section class="cartao" aria-labelledby="t-novo-plano"><h3 id="t-novo-plano">Registrar plano e marcos</h3>
   <div class="acoes">{{ c.bloqueado("Registrar plano", razao_plano, "plano") }}</div></section>
 {% else %}<details class="cartao"{% if not planos or digitado("plano", "_tela") %} open{% endif %}><summary>{{ "Registrar outro plano" if planos else "Registrar plano" }}</summary>
-  <form method="post" action="/demanda/{{ d.id }}/plano">
+  <form method="post" action="/demanda/{{ d.id }}/plano"><input type="hidden" name="envio" value="{{ novo_envio() }}">
     <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
     <label for="tipo-plano">Tipo</label>{{ tipo("tipo-plano", tipos_plano, digitado("plano", "tipo")) }}
     <label for="objetivos">Objetivos</label>

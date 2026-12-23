@@ -843,6 +843,8 @@ class Aplicacao(TelasDeEtapa):
             t["papeis_leigos"] = L.papeis(Papel(p) for p in t["papeis"])
             t["avanca"] = L.avanca(t["destino"])
             t["bloqueio_leigo"] = L.explicar(t["bloqueio"]).o_que_houve + " " + L._trocar_codigos(t["bloqueio"]) if t["bloqueio"] else ""
+        falta_enviar = bool(d.estado is Estado.AGUARDANDO_SINCRONIZACAO and not self._exigir_campo(ator, Acao.SINCRONIZAR)
+                            and self.campo.por_enviar(campanhas))
         limite = parametro("gps_precisao_maxima_m")
         pontos = [{"codigo": p.codigo, "latitude": p.latitude, "longitude": p.longitude,
                    "precisao": f"{p.precisao_gps_m:g} m" if p.precisao_gps_m is not None else "não informada",
@@ -881,7 +883,8 @@ class Aplicacao(TelasDeEtapa):
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
                             formatos=[f.value for f in FormatoRelatorio], fora_da_tela=L.fora_da_tela(d.estado), etapa=etapa,
-                            vez=L.vez_de(ator, transicoes, any(pode(ator, a) for a in etapa[2]) if etapa else False),
+                            falta_enviar=falta_enviar,
+                            vez="Você pode agir." if falta_enviar else L.vez_de(ator, transicoes, any(pode(ator, a) for a in etapa[2]) if etapa else False),
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
 
     def transitar(self, sessao, ator, form, demanda_id):
