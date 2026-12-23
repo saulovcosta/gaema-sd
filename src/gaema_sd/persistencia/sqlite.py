@@ -181,13 +181,13 @@ class Repositorio:
         self._profundidade = 1
         try:
             yield
+            self.con.execute("COMMIT")
         except BaseException:
-            self.con.execute("ROLLBACK")
+            if self.con.in_transaction:   # disco cheio: o SQLite pode já ter desfeito sozinho
+                self.con.execute("ROLLBACK")
             for desfazer in reversed(self._ao_desfazer):
                 desfazer()
             raise
-        else:
-            self.con.execute("COMMIT")
         finally:
             self._profundidade = 0
             self._ao_desfazer.clear()

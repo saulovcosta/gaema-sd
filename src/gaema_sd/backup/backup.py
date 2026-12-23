@@ -194,6 +194,8 @@ def verificar_backup(pasta: str | Path, ancora: dict | None = None) -> list[str]
         esperado = (pasta / "manifesto.sha256").read_text(encoding="utf-8").strip()
     except OSError:
         return ["manifesto ausente"]
+    except UnicodeDecodeError:
+        return ["manifesto ilegível"]
     if hashlib.sha256(texto.encode("utf-8")).hexdigest() != esperado:
         return ["manifesto alterado (hash não confere)"]
     try:

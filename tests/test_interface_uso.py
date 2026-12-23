@@ -111,8 +111,11 @@ def test_linguagem_vedada_ausente_das_telas(sistema):
 
 # ================= permissões visíveis ===============================================================================
 
-def test_menu_mostra_tudo_e_marca_o_que_o_papel_nao_acessa(sistema):
-    t = cliente(sistema, "tecnico").get("/painel").texto
+def test_menu_so_traz_o_que_o_papel_abre_e_a_ajuda_explica_o_resto(sistema):
+    c = cliente(sistema, "tecnico")
+    menu = re.search(r'<nav class="abas".*?</nav>', c.get("/painel").texto, re.S).group(0)
+    assert re.findall(r'<a href="([^"]+)"', menu) == ["/painel", "/campo", "/candidatas", "/ajuda"]
+    t = c.get("/ajuda").texto
     for item in ("Início", "Campo", "Conflitos", "Auditoria", "Exportar", "Backup", "Acessos de teste", "Ajuda e limites"):
         assert item in t
     assert t.count('class="bloqueada"') == 5 and "indisponível: seu papel (Técnico de campo)" in t
@@ -229,7 +232,7 @@ def test_coleta_completa_em_etapas_salva_no_aparelho_e_sincroniza(com_campo):
     assert 'value="abc"' in t                                    # nada se perde: o que foi digitado fica
     _etapa1(c, amb)
     assert "Etapa 2 de 5" in c.get("/campo/coleta").texto
-    c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim", "SULCOS": "nao", "hipotese": "pisoteio (sintético)"})
+    c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim", "SULCOS": "nao", "hipotese": "pisoteio (sintético)", "restantes": "nao_observado"})
     assert "Etapa 3 de 5" in c.get("/campo/coleta").texto
     c.post("/campo/coleta/ambiente", {})                         # ambiente é opcional: em branco não gera registro
     assert "Etapa 4 de 5" in c.get("/campo/coleta").texto
@@ -259,7 +262,7 @@ def test_sem_rede_nada_se_perde_e_a_barra_mostra(com_campo):
     amb, app, campo = com_campo
     c = Cliente(app).entrar("tecnico")
     c.post("/campo/rede")
-    _etapa1(c, amb); c.post("/campo/coleta/visto", {}); c.post("/campo/coleta/ambiente", {}); c.post("/campo/coleta/conferir")
+    _etapa1(c, amb); c.post("/campo/coleta/visto", {"restantes": "nao_observado"}); c.post("/campo/coleta/ambiente", {}); c.post("/campo/coleta/conferir")
     c.post("/campo/coleta/salvar")
     c.post("/campo/sincronizar")
     t = c.get("/campo").texto

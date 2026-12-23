@@ -14,9 +14,13 @@
 <ul>
   <li>Não tem autenticação real e não deve ser usada com dados reais.</li>
   <li>Não conclui autoria, ilicitude, dano jurídico, responsabilidade nem nexo causal.</li>
-  <li>Não está integrada ao ArcGIS, ao Radar Ambiental, ao Painel do art. 18 nem a sistema do MPTO. A rede do Campo é simulada; não há GPS real nem fotos nesta tela.</li>
+  <li>Não está integrada ao ArcGIS, ao Radar Ambiental, ao Painel do art. 18 nem a sistema do MPTO. A rede do Campo é simulada; não há GPS real.</li>
   <li>Não foi testada com leitor de tela nem com pessoas usuárias: só verificações automáticas de acessibilidade.</li>
 </ul>
+{% set fechadas = menu|rejectattr("permitido")|list %}
+{% if fechadas %}<h2>Seções que o seu papel não abre</h2>
+<ul>{% for item in fechadas %}<li class="bloqueada">{{ item.texto }} <span class="discreto">(indisponível: {{ item.razao }})</span></li>{% endfor %}</ul>
+{% endif %}
 <h2>Onde saber mais</h2>
 <p>Guia de capacitação: <code>docs/guia-capacitacao.md</code>. Pendências: <code>docs/pendencias.md</code>. O que falta demonstrar: <code>docs/homologacao.md</code>.</p>
 {% endblock %}

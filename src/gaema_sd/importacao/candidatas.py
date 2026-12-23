@@ -103,7 +103,7 @@ def _geojson(texto: str, hoje: date) -> list[ItemImportado]:
 
 
 def _csv(texto: str, hoje: date) -> list[ItemImportado]:
-    leitor = csv.DictReader(io.StringIO(texto))
+    leitor = csv.DictReader(io.StringIO(texto, newline=""))
     faltam = [c for c in ("geometria_wkt", "data_deteccao", "origem_declarada") if c not in (leitor.fieldnames or [])]
     if faltam:
         raise ValueError("faltam colunas no CSV: " + ", ".join(faltam))

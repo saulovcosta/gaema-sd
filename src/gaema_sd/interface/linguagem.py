@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 
 from ..acesso.politica import MATRIZ, Acao, Ator
 from ..dominio.enums import ESTADOS_NORMAIS, Estado, Papel
-from ..dominio.rotulos import CATEGORIA_FOTO, CRITERIO, NOME_ESTADO, ORIGEM_ALERTA, PAPEL  # noqa: F401  (usados pelas telas)
+from ..dominio import rotulos
+from ..dominio.rotulos import CATEGORIA_FOTO, CRITERIO, NOME_ESTADO, ORIGEM_ALERTA, PAPEL, ROTULO_VARIAVEL  # noqa: F401  (usados pelas telas)
 from ..estados.maquina import TABELA, destinos_possiveis
 
 S = Estado
@@ -53,6 +55,53 @@ SITUACAO: dict[Estado, Situacao] = {
     S.CANCELADA_JUSTIFICADA: Situacao(NOME_ESTADO[S.CANCELADA_JUSTIFICADA], "neutro", "Nada a fazer. Reabra só com motivo, se surgir fato novo."),
     S.DEVOLVIDA_COMPLEMENTACAO: Situacao(NOME_ESTADO[S.DEVOLVIDA_COMPLEMENTACAO], "atencao", "Complete a coleta ou a análise indicada."),
 }
+
+# O que a próxima ação pede e esta interface ainda não tem tela para fazer (o núcleo tem; a tela, não).
+FORA_DA_TELA: dict[Estado, str] = {S.GEOMETRIA_INCONSISTENTE: "corrigir o desenho da área"}
+
+ACOMPANHAMENTO = ("acompanhamento", "Abrir providências, plano e marcos")
+# situação -> (página da etapa, texto do botão, permissões de quem registra ali)
+ETAPA_NA_TELA: dict[Estado, tuple[str, str, tuple[Acao, ...]]] = {
+    S.EM_VALIDACAO: ("analise", "Abrir o diagnóstico", (Acao.COMPUTAR_DIAGNOSTICO,)),
+    S.AGUARDANDO_REVISAO: ("analise", "Abrir o diagnóstico e a revisão", (Acao.REVISAR_DIAGNOSTICO,)),
+    S.DIAGNOSTICO_EMITIDO: (*ACOMPANHAMENTO, (Acao.REGISTRAR_PROVIDENCIA, Acao.GERIR_PLANO_MONITORAMENTO)),
+    S.EM_TRATATIVA: (*ACOMPANHAMENTO, (Acao.REGISTRAR_PROVIDENCIA, Acao.GERIR_PLANO_MONITORAMENTO)),
+    S.EM_MONITORAMENTO: (*ACOMPANHAMENTO, (Acao.GERIR_PLANO_MONITORAMENTO,)),
+}
+
+# Nomes: fonte única em dominio/rotulos.py. Aqui, só o que a pergunta da coleta diz de outro jeito.
+VARIAVEL = {v.value: nome for v, nome in ROTULO_VARIAVEL.items()} | {
+    "CUPINS_MONTICULO": "Cupinzeiros (montículos)", "SULCOS": "Sulcos de erosão", "PRECIPITACAO_RECENTE": "Chuva nas últimas 48 h"}
+RESULTADO_REVISAO = {r.value: nome for r, nome in rotulos.REVISAO.items()}
+DEPOIS_DA_REVISAO = {"APROVADO": "Diagnóstico revisado", "APROVADO_COM_RESSALVAS": "Diagnóstico revisado",
+                     "DEVOLVIDO": "Devolvida para completar", "REJEITADO": "Devolvida para completar” ou “Faltam dados"}
+PROVIDENCIA = {t.value: nome for t, nome in rotulos.PROVIDENCIA.items()}
+PLANO = {t.value: nome for t, nome in rotulos.PLANO.items()}
+_TOM_MARCO = {"PREVISTO": "andamento", "CUMPRIDO": "ok", "CANCELADO": "neutro"}
+MARCO = {s.value: (nome, _TOM_MARCO.get(s.value, "atencao")) for s, nome in rotulos.MARCO.items()}
+
+
+def fora_da_tela(estado) -> str:
+    return FORA_DA_TELA.get(Estado(estado), "")
+
+
+FUSO_TOCANTINS = timezone(timedelta(hours=-3))   # sem horário de verão; no Codespaces o relógio da máquina é UTC
+
+
+def hoje_local() -> date:
+    return datetime.now(FUSO_TOCANTINS).date()
+
+
+def nome_variavel(codigo: str) -> str:
+    return VARIAVEL.get(codigo, codigo.replace("_", " ").capitalize())
+
+
+def hora_local(quando) -> str:
+    """Data e hora no fuso do Tocantins (aceita datetime ou texto ISO). A trilha e o relatório continuam em UTC."""
+    if isinstance(quando, str):
+        quando = datetime.fromisoformat(quando)
+    return quando.astimezone(FUSO_TOCANTINS).strftime("%d/%m/%Y %H:%M")
+
 
 TOM = {"neutro": "Situação inicial ou final", "andamento": "Em andamento", "ok": "Concluída",
        "atencao": "Precisa de atenção", "critico": "Bloqueada: decisão necessária"}
@@ -109,26 +158,30 @@ def avanca(destino) -> bool:
     return Estado(destino) in ESTADOS_NORMAIS
 
 
-def vez_de(ator, transicoes: list[dict]) -> str:
+def vez_de(ator, transicoes: list[dict], registra: bool = False) -> str:
     """O que este usuário pode fazer agora na demanda, sem chamar cancelamento de "sua vez"."""
     adiante = [t for t in transicoes if avanca(t["destino"])]
     if any(t["disponivel"] for t in adiante):
         return "Você pode agir."
     if any({p.value for p in ator.papeis} & set(t["papeis"]) for t in adiante):
         return "É a sua vez, mas ainda falta uma condição: veja em “Mudar a situação”."
+    if registra:
+        return "Você pode registrar os dados desta etapa; mudar a situação cabe a outro papel."
     if any(t["disponivel"] for t in transicoes):
         return "Seu papel não avança esta demanda; só pode registrar um problema ou cancelar."
     return "Seu papel não move esta situação."
 
 
 def quem_age(estado) -> str:
-    """Papéis que podem levar a demanda adiante, segundo a tabela real de transições."""
+    """Papéis que registram dados desta etapa ou levam a demanda adiante (matriz de acesso e tabela real de transições)."""
     e = Estado(estado) if not isinstance(estado, Estado) else estado
     todos = set()
     for d in destinos_possiveis(e):
         if not avanca(d):
             continue
         todos |= TABELA[(e, d)].papeis
+    for acao in ETAPA_NA_TELA.get(e, ("", "", ()))[2]:
+        todos |= MATRIZ[acao]
     return papeis(todos) if todos else "ninguém (situação final)"
 
 
@@ -189,7 +242,13 @@ _REGRAS = [
     (r"nome de backup inválido", "O nome do backup não é válido.", "Escolha um backup da lista."),
     (r"não permitida para papéis|Sem permissão|AcessoNegado|inativo",
      "Seu papel não pode fazer isso.", "Entre com o papel adequado ou peça a quem tem a permissão."),
-    (r"equipe", "O usuário não faz parte da equipe desta vistoria.", "Peça ao coordenador para incluir você na equipe."),
+    (r"participou da coleta", "Quem participou da coleta não pode revisar este diagnóstico.", "Peça a outro revisor técnico."),
+    (r"exige escrever as ressalvas", "Faltou escrever as ressalvas.", "Escreva as ressalvas ou escolha outro resultado."),
+    (r"descrever o que foi verificado", "Faltou a nota da verificação.", "Escreva em pelo menos 10 letras o que foi verificado ou por que o marco foi cancelado."),
+    (r"marco já decidido", "Este marco já foi decidido e não muda.", "Se houve engano, registre outro marco explicando."),
+    (r"revisão só é registrada|só são registrados depois|marco só é verificado|só é computado|não recebe providência",
+     "A demanda não está na etapa certa para este registro.", "Confira a situação da demanda e o que ela pede agora."),
+    (r"não faz parte da equipe|demanda da própria equipe", "O usuário não faz parte da equipe desta vistoria.", "Peça ao coordenador para incluir você na equipe."),
     (r"estado de coleta|não aceita dado novo de campo",
      "A demanda não está mais em fase de coleta.", "Peça ao coordenador para devolvê-la para complementação, se for o caso."),
 ]

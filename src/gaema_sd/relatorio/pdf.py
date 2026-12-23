@@ -148,7 +148,7 @@ def renderizar(dados: dict) -> bytes:
                           for r in m["regras"]]))
     if m["metodo_penetrometria"]:
         s.append(_par(f"Penetrometria: {m['metodo_penetrometria']}"))
-    s += [Paragraph("6. Equipe", _H2),
+    s += [Paragraph("6. Equipe", _H2), _par(dados["equipe"]["nome"]),
           _tabela(["Usuário", "Papel", "Função"],
                   [[x["usuario"], x["papel"], x["funcao"]] for x in dados["equipe"]["membros"]]),
           Paragraph("7. Pontos amostrados", _H2),
@@ -206,7 +206,7 @@ def renderizar(dados: dict) -> bytes:
                           for p in dados["providencias"]]))
     s += [Paragraph("15. Monitoramento", _H2),
           _tabela(["Marco", "Indicador", "Previsto", "Verificado", "Situação"],
-                  [[x["descricao"], x["indicador"], data_br(x["data_prevista"]), data_br(x["data_verificada"]), x["situacao"]]
+                  [[x["descricao"], x["indicador"], data_br(x["data_prevista"]), data_br(x["data_verificada"]), x["situacao"], x["nota"] or "—"]
                    for x in dados["monitoramento"]]),
           Paragraph("16. Versão do relatório e histórico", _H2),
           _par(f"Esta é a versão {v['numero']}. Toda correção gera nova versão; as anteriores são preservadas.")]

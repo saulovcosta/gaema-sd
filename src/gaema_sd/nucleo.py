@@ -48,7 +48,7 @@ from .relatorio import html as relatorio_html
 from .relatorio import montagem
 from .relatorio import pdf as relatorio_pdf
 from .validacao.anexos import validar_anexo
-from .validacao.entidades import validar
+from .validacao.entidades import MARCO_DECIDIDO, validar
 from .validacao.problemas import Problema, erro, exigir_sem_erros
 
 T = TypeVar("T")
@@ -116,6 +116,13 @@ ESTADOS_COM_RELATORIO = (Estado.DIAGNOSTICO_EMITIDO, Estado.EM_TRATATIVA, Estado
                          Estado.ENCERRADA, Estado.REABERTA)
 
 
+# Registros da análise e do acompanhamento: cada um só entra na etapa certa da demanda (Nucleo._exigir_etapa).
+TIPOS_POR_ETAPA = (E.RevisaoTecnica, E.Providencia, E.PlanoRecuperacao, E.MarcoMonitoramento)
+ESTADOS_SEM_PROVIDENCIA = (Estado.ENCERRADA, Estado.CANCELADA_JUSTIFICADA, Estado.DUPLICADA)
+ESTADOS_DE_VERIFICACAO = (Estado.EM_TRATATIVA, Estado.EM_MONITORAMENTO)
+ESTADOS_COM_PLANO = (Estado.DIAGNOSTICO_EMITIDO, *ESTADOS_DE_VERIFICACAO)
+
+
 class Nucleo:
     def __init__(self, repo: Repositorio, diretorio_saida: str | Path = "saida", *, modo: str = "central"):
         if modo not in MODOS:
@@ -171,6 +178,37 @@ class Nucleo:
                                           "já existe esta versão com outro conteúdo; publique nova versão"))
         return problemas
 
+    def _exigir_etapa(self, ator: Ator, obj, original=None) -> None:
+        """Revisão, providência, plano e marco só entram na etapa da demanda em que fazem sentido (DEC-044)."""
+        if self.modo != "central" or not isinstance(obj, TIPOS_POR_ETAPA):
+            return
+        demanda = self.repo.obter(E.Demanda, next(iter(self._demandas_de(obj)), ""))
+        if original is not None and self._demandas_de(original) != {demanda.id}:
+            raise ErroGaema("o registro não muda de demanda")
+        diagnosticos = self.repo.listar_por(E.Diagnostico, "demanda_id", [demanda.id])
+        if isinstance(obj, E.RevisaoTecnica):
+            if demanda.estado is not Estado.AGUARDANDO_REVISAO:
+                raise ErroGaema("a revisão só é registrada com a demanda em AGUARDANDO_REVISAO")
+            if any(d.substitui_diagnostico_id == obj.diagnostico_id for d in diagnosticos):
+                raise ErroGaema("este diagnóstico foi substituído por outro; revise o vigente")
+            if montar_contexto(self.repo, demanda, ator, self._eventos_da_demanda(demanda.id)).revisor_participou_da_coleta:
+                raise ErroGaema("revisor participou da coleta desta demanda; a revisão cabe a outra pessoa")
+        elif isinstance(obj, E.Providencia):
+            if demanda.estado in ESTADOS_SEM_PROVIDENCIA:
+                raise ErroGaema(f"demanda em {demanda.estado.value} não recebe providência; reabra antes")
+            revisoes = {r.id for r in self.repo.listar_por(E.RevisaoTecnica, "diagnostico_id", [d.id for d in diagnosticos])}
+            if set(obj.base_tecnica_ids) - {d.id for d in diagnosticos} - revisoes:
+                raise ErroGaema("base técnica precisa ser diagnóstico ou revisão desta demanda")
+        elif isinstance(obj, E.MarcoMonitoramento) and original is not None:
+            if original.plano_id != obj.plano_id:
+                raise ErroGaema("o marco não muda de plano")
+            if original.situacao in MARCO_DECIDIDO:
+                raise ErroGaema("marco já decidido não muda; se houve engano, registre outro marco explicando")
+            if demanda.estado not in ESTADOS_DE_VERIFICACAO:
+                raise ErroGaema("marco só é verificado com a demanda em EM_TRATATIVA ou EM_MONITORAMENTO")
+        elif demanda.estado not in ESTADOS_COM_PLANO and not (demanda.estado is Estado.REABERTA and diagnosticos):
+            raise ErroGaema("plano e marcos só são registrados depois do diagnóstico revisado")
+
     def registrar(self, ator: Ator, obj: T) -> tuple[T, list[Problema]]:
         """Grava registro novo. Devolve (registro, alertas). Reenvio idêntico não duplica."""
         if isinstance(obj, E.Diagnostico):
@@ -190,6 +228,7 @@ class Nucleo:
         if isinstance(obj, E.CampanhaVistoria) and self._planeja_como_tecnico(ator):
             self._exigir_vistoria_da_equipe(ator, obj)
         try:
+            self._exigir_etapa(ator, obj)
             if self.modo == "central" and isinstance(obj, TIPOS_DE_CAMPO):
                 demanda = self._contexto_de_coleta(ator, obj)
                 if self.repo.achar_por_chave_ou_id(type(obj), obj.id, getattr(obj, "chave_idempotencia", "")) is None:
@@ -210,7 +249,7 @@ class Nucleo:
                 self._auditar_recusa(ator, "CRIACAO_RECUSADA", tipo, obj.id, e)
             raise
         except ErroGaema as e:
-            if self.modo == "central" and isinstance(obj, TIPOS_DE_CAMPO):
+            if self.modo == "central" and isinstance(obj, TIPOS_DE_CAMPO + TIPOS_POR_ETAPA):
                 self._auditar_recusa(ator, "CRIACAO_RECUSADA", tipo, obj.id, e)
             raise
         return gravado, alertas
@@ -246,6 +285,7 @@ class Nucleo:
                         raise ErroGaema("a equipe só é escolhida antes da atribuição (até a demanda aberta ou reaberta)")
                 if isinstance(obj, E.CampanhaVistoria):
                     self._exigir_base_da_vistoria_inalterada(original, obj)
+                self._exigir_etapa(ator, obj, original)
                 obj = dataclasses.replace(obj, criado_por=original.criado_por, criado_em=original.criado_em)
                 alertas = exigir_sem_erros(validar(obj))
                 novo = self.repo.atualizar(obj, versao_lida)

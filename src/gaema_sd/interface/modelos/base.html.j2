@@ -67,6 +67,9 @@
   nav.abas span.bloqueada { color:var(--texto-2); }
   /* tela estreita: papel, tema, sair e seções ficam recolhidos em "Menu" (caixa de seleção nativa, sem JavaScript) */
   .menu-estado, .menu-botao, .so-estreita { display:none; }
+  .cartao > :is(h2, h3):first-child, .cartao > input[type=hidden]:first-child + h2, ul.lista > li > h3:first-child { margin-top:0; }
+  .texto-livre { white-space:pre-line; overflow-wrap:anywhere; }
+  summary { min-height:44px; padding:var(--e2) 0; font-weight:600; color:var(--marca); cursor:pointer; }
   .recolhido > summary { min-height:44px; padding:var(--e2) var(--e3); cursor:pointer;
           font-weight:600; border:2px solid var(--borda-campo); border-radius:var(--raio); background:var(--superficie); }
   .recolhido { margin:0 0 var(--e4); } .recolhido[open] > summary { margin-bottom:var(--e3); }
@@ -78,6 +81,7 @@
   .cartao { background:var(--superficie); border:1px solid var(--borda); border-radius:var(--raio); padding:var(--e4); margin:0 0 var(--e4); }
   .grade { display:grid; gap:var(--e3); grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); margin:0 0 var(--e4); }
   .contador { display:flex; flex-direction:column; gap:var(--e1); }
+  .contador .etiqueta { align-self:flex-start; }
   .contador .numero { font-size:var(--t3); font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
   .proxima { border-left:6px solid var(--marca); background:var(--superficie); padding:var(--e4); border-radius:var(--raio); margin:var(--e3) 0 var(--e4); }
   .proxima .rotulo { font-size:var(--t-1); color:var(--texto-2); text-transform:uppercase; letter-spacing:.04em; margin:0; }
@@ -151,13 +155,13 @@
   .mapa { width:100%; height:auto; background:var(--superficie); border:1px solid var(--borda); border-radius:var(--raio); }
   .mapa .area { fill:var(--mapa-area); stroke:var(--mapa-borda); stroke-width:2; }
   .mapa .ponto { fill:var(--mapa-ponto); stroke:var(--superficie); stroke-width:2; }
-  .mapa .ponto-sel { fill:var(--critico); stroke:var(--texto); stroke-width:2; }
+  .mapa .ponto-sel { fill:var(--marca); stroke:var(--texto); stroke-width:2; }
   .mapa text { fill:var(--texto); font-size:13px; font-family:system-ui, sans-serif; paint-order:stroke; stroke:var(--superficie); stroke-width:3px; }
   .mapa .escala { stroke:var(--texto); stroke-width:3; }
   .mapa a:focus-visible circle, .mapa a:focus-visible rect { stroke:var(--foco); stroke-width:4; }
   .legenda { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); font-size:var(--t-1); margin:var(--e2) 0; }
   .legenda svg { width:1.1rem; height:1.1rem; vertical-align:middle; }
-  tr.selecionado, li.selecionado { outline:3px solid var(--critico); outline-offset:-3px; }
+  tr.selecionado, li.selecionado { outline:3px solid var(--marca); outline-offset:-3px; }
   footer { border-top:1px solid var(--borda); margin-top:var(--e6); padding:var(--e4) 0; }
   @media (max-width: 44rem) {
     .mapa-bloco { grid-template-columns:1fr; }
@@ -227,9 +231,8 @@
     {% if ator %}
     <nav class="abas" aria-label="Seções">
       <ul>
-      {% for item in menu %}
-        <li>{% if item.permitido %}<a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a>
-            {% else %}<span class="bloqueada" title="{{ item.razao }}">{{ c.icone("cadeado") }}{{ item.texto }}<span class="so-leitor"> (indisponível: {{ item.razao }})</span></span>{% endif %}</li>
+      {% for item in menu if item.permitido %}
+        <li><a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a></li>
       {% endfor %}
       </ul>
     </nav>

@@ -16,6 +16,7 @@ from ..dominio.enums import (
     Estado,
     ModoProtocolo,
     Papel,
+    ResultadoRevisao,
     SituacaoIntegracao,
     SituacaoMarco,
     SituacaoPedidoAcesso,
@@ -27,6 +28,7 @@ from .problemas import Problema, alerta, erro
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+MARCO_DECIDIDO = (SituacaoMarco.CUMPRIDO, SituacaoMarco.NAO_CUMPRIDO, SituacaoMarco.CANCELADO)
 _PERCENTUAIS = {
     VariavelCampo.COBERTURA_FORRAGEIRA,
     VariavelCampo.SOLO_EXPOSTO,
@@ -216,6 +218,8 @@ def _revisao(o: E.RevisaoTecnica):
     p = []
     if len(o.fundamentacao.strip()) < 20:
         p.append(erro("FUNDAMENTACAO_CURTA", "fundamentacao", "fundamentar a revisão (mín. 20 caracteres)"))
+    if o.resultado is ResultadoRevisao.APROVADO_COM_RESSALVAS and not o.ressalvas.strip():
+        p.append(erro("SEM_RESSALVAS", "ressalvas", "aprovação com ressalvas exige escrever as ressalvas"))
     if o.revisado_em > E.agora() + timedelta(minutes=5):
         p.append(erro("DATA_FUTURA", "revisado_em", "data da revisão no futuro"))
     return p
@@ -230,6 +234,10 @@ def _plano(o: E.PlanoRecuperacao):
 def _marco(o: E.MarcoMonitoramento):
     if o.situacao in (SituacaoMarco.CUMPRIDO, SituacaoMarco.NAO_CUMPRIDO) and not o.data_verificada:
         return [erro("SEM_DATA_VERIFICACAO", "data_verificada", "informar data da verificação")]
+    if o.data_verificada and o.data_verificada > E.agora().date():
+        return [erro("DATA_FUTURA", "data_verificada", "data da verificação no futuro")]
+    if o.situacao in MARCO_DECIDIDO and len(o.nota_verificacao.strip()) < 10:
+        return [erro("SEM_NOTA_VERIFICACAO", "nota_verificacao", "descrever o que foi verificado ou o porquê do cancelamento (mín. 10 caracteres)")]
     return []
 
 

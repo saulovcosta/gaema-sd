@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from gaema_sd.interface import linguagem as L
 from gaema_sd.acesso.politica import Ator
 from gaema_sd.config import CAMINHO_PADRAO, parametro
 from gaema_sd.dominio import entidades as E
@@ -22,7 +23,7 @@ from gaema_sd.nucleo import ATOR_PEDIDO_ACESSO
 from .test_interface import Cliente, cliente, modelo, sistema  # noqa: F401  (fixtures)
 
 A = USUARIOS_DE_TESTE
-HOJE = date.today()
+HOJE = L.hoje_local()
 
 
 def dados_demanda(**mud):

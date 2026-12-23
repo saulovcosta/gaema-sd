@@ -25,11 +25,11 @@ O texto do mapa usa `fill: var(--texto)` com contorno ("halo") de 3 px na cor `v
 | texto do mapa / área de interesse (sem halo) | 12,29 | 9,34 | 4,5 (texto) | sim |
 | ponto (círculo) / superfície | 8,56 | 9,42 | 3 (gráfico) | sim |
 | ponto (círculo) / área de interesse | 6,36 | 6,48 | 3 (gráfico) | sim |
-| ponto selecionado (losango) / superfície | 7,51 | 8,48 | 3 (gráfico) | sim |
-| ponto selecionado (losango) / área de interesse | 5,58 | 5,83 | 3 (gráfico) | sim |
+| ponto selecionado (losango) / superfície | 7,86 | 7,96 | 3 (gráfico) | sim |
+| ponto selecionado (losango) / área de interesse | 5,84 | 5,48 | 3 (gráfico) | sim |
 | borda da área / superfície | 7,86 | 7,96 | 3 (gráfico) | sim |
 
-**Conclusão:** nenhum dos itens "a revisar" fica abaixo do mínimo. Não houve correção de cor nesta rodada.
+**Conclusão:** nenhum dos itens "a revisar" fica abaixo do mínimo. Não houve correção de cor nesta rodada. Em 23/12/2026 o ponto selecionado passou do vermelho para a cor da marca (DEC-043) e a tabela foi recalculada.
 
 ## Como se mantém
 

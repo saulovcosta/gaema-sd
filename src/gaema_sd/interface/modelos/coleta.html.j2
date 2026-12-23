@@ -35,7 +35,7 @@
   <span class="ajuda-campo" id="aj-prec">Acima de {{ limite_gps }} m o sistema avisa (valor provisório), mas não bloqueia.</span>
   <div class="com-unidade"><input type="text" id="precisao" name="precisao" value="{{ r.precisao }}" inputmode="decimal" required aria-describedby="aj-prec"><span class="chip">metros</span></div>
   <label for="capturado_em">Data e hora da coleta</label>
-  <span class="ajuda-campo" id="aj-quando">Horário deste aparelho, no fuso {{ fuso }}. Se o seu relógio está em outro fuso, converta antes de seguir.</span>
+  <span class="ajuda-campo" id="aj-quando">Horário do Tocantins. Se o seu relógio está em outro fuso, converta antes de seguir.</span>
   <input type="datetime-local" id="capturado_em" name="capturado_em" value="{{ r.capturado_em }}" required aria-describedby="aj-quando">
   <div class="acoes"><button type="submit">Salvar e seguir</button><button type="submit" name="voltar" value="1" formnovalidate class="secundario">Voltar ao Campo</button></div>
 </form>
@@ -44,18 +44,18 @@
 <form method="post" action="/campo/coleta/visto" class="cartao">
   <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
   <h2>2. O que foi visto no ponto {{ r.codigo }}</h2>
-  <p class="discreto">Marque “Não observado” quando não deu para ver. Isso é diferente de “Não”.</p>
+  <p class="discreto">Marque “Não observado” quando não deu para ver. Isso é diferente de “Não”. Todo item precisa de uma resposta.</p>
   {% for v, rotulo in variaveis %}
   <fieldset><legend>{{ rotulo }}</legend><div class="opcoes">
     {% for valor, texto in [("sim", "Sim, presente"), ("nao", "Não, ausente"), ("nao_observado", "Não observado")] %}
-    <label for="{{ v }}-{{ valor }}" class="opcao"><input type="radio" id="{{ v }}-{{ valor }}" name="{{ v }}" value="{{ valor }}"{% if r.presenca.get(v, "nao_observado") == valor %} checked{% endif %}><span>{{ texto }}</span></label>
+    <label for="{{ v }}-{{ valor }}" class="opcao"><input type="radio" id="{{ v }}-{{ valor }}" name="{{ v }}" value="{{ valor }}"{% if r.presenca.get(v) == valor %} checked{% endif %} required><span>{{ texto }}</span></label>
     {% endfor %}
   </div></fieldset>
   {% endfor %}
   <label for="hipotese">Hipótese alternativa (opcional)</label>
   <span class="ajuda-campo" id="aj-hip">Outra explicação que a equipe considere plausível. Não escreva dados pessoais.</span>
   <input type="text" id="hipotese" name="hipotese" value="{{ r.hipotese }}" aria-describedby="aj-hip">
-  <div class="acoes"><button type="submit">Salvar e seguir</button><button type="submit" name="voltar" value="1" formnovalidate class="secundario">Voltar à etapa 1</button></div>
+  <div class="acoes"><button type="submit">Salvar e seguir</button><button type="submit" class="secundario" name="restantes" value="nao_observado" formnovalidate>Marcar os restantes como não observados e seguir</button><button type="submit" name="voltar" value="1" formnovalidate class="secundario">Voltar à etapa 1</button></div>
 </form>
 
 {% elif etapa == 3 %}
@@ -146,7 +146,7 @@
     <dt>Vistoria</dt><dd>{{ missao_rotulo }}</dd>
     <dt>Ponto</dt><dd>{{ r.codigo }}</dd>
     <dt>Coordenadas</dt><dd>{{ r.latitude }}, {{ r.longitude }} (precisão {{ r.precisao }} m{% if gps_ruim %}; <strong>acima do limite: vai gerar alerta</strong>{% endif %})</dd>
-    <dt>Data e hora</dt><dd>{{ r.capturado_em.replace("T", " ") }} ({{ fuso }})</dd>
+    <dt>Data e hora</dt><dd>{{ r.capturado_em.replace("T", " ") }} (horário do Tocantins)</dd>
     {% for v, rotulo in variaveis %}<dt>{{ rotulo }}</dt><dd>{{ {"sim": "Sim, presente", "nao": "Não, ausente"}.get(r.presenca.get(v), "Não observado") }}</dd>{% endfor %}
     <dt>Hipótese alternativa</dt><dd>{{ r.hipotese or "—" }}</dd>
     <dt>Altura do pasto</dt><dd>{{ (r.ambiente.altura ~ " " ~ r.ambiente.altura_unidade) if r.ambiente.altura else "—" }}</dd>

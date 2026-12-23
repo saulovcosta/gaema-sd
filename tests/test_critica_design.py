@@ -124,7 +124,9 @@ def _demanda(sistema, usuario):
 
 def test_quem_so_pode_cancelar_nao_le_voce_pode_agir(sistema):
     coord, membro = _demanda(sistema, "coord"), _demanda(sistema, "membro")
-    assert "Você pode agir." not in coord and "só pode registrar um problema ou cancelar" in coord
+    assert "Você pode agir." not in coord and "Você pode registrar os dados desta etapa" in coord
+    cancelar = {"destino": "CANCELADA_JUSTIFICADA", "papeis": ["COORDENADOR"], "disponivel": True}
+    assert "só pode registrar um problema ou cancelar" in L.vez_de(ATORES["coord"], [cancelar])
     assert "Você pode agir." in membro
 
 

@@ -45,7 +45,8 @@ def pronto(tmp_path):
 
 def _nova_vistoria_ate_validacao(n, d):
     for m in n.repo.listar(E.MarcoMonitoramento):
-        n.atualizar(A["coord"], dataclasses.replace(m, situacao=SituacaoMarco.CUMPRIDO, data_verificada=date(2026, 9, 1)), 1)
+        n.atualizar(A["coord"], dataclasses.replace(m, situacao=SituacaoMarco.CUMPRIDO, data_verificada=date(2026, 9, 1),
+                                                    nota_verificacao="Marco sintético conferido no teste."), 1)
     n.transitar(A["membro"], d, S.ENCERRADA, motivo=MOTIVO)
     n.transitar(A["membro"], d, S.REABERTA, motivo=MOTIVO)
     n.transitar(A["coord"], d, S.ATRIBUIDA)
@@ -381,10 +382,10 @@ def test_coleta_mostra_o_fuso_em_que_a_hora_sera_gravada(pronto, monkeypatch):
     campo = Campo.criar(pasta / "aparelho", n, USUARIOS_DE_TESTE["tecnico"])
     try:
         c = Cliente(Aplicacao(n, hosts_permitidos={HOST}, campo=campo)).entrar("tecnico")
-        for tz, esperado in (("UTC", "UTC+00:00"), ("America/Araguaina", "UTC-03:00")):
+        for tz in ("UTC", "America/Araguaina"):   # a hora é a do Tocantins, seja qual for o relógio da máquina (DEC-043)
             monkeypatch.setenv("TZ", tz)
             time.tzset()
-            assert esperado in c.get("/campo/coleta").texto
+            assert "Horário do Tocantins" in c.get("/campo/coleta").texto
     finally:
         campo.fechar()
         monkeypatch.undo()

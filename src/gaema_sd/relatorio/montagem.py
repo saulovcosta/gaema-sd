@@ -179,7 +179,7 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
         "monitoramento": [{"descricao": m.descricao, "indicador": m.indicador,
                            "data_prevista": m.data_prevista.isoformat(),
                            "data_verificada": m.data_verificada.isoformat() if m.data_verificada else "—",
-                           "situacao": R.MARCO[m.situacao]} for m in marcos],
+                           "situacao": R.MARCO[m.situacao], "nota": m.nota_verificacao} for m in marcos],
         "providencias": [{"tipo": R.PROVIDENCIA[p.tipo], "descricao": p.descricao, "decidido_por": p.decidido_por,
                           "decidido_em": p.decidido_em.isoformat()} for p in providencias],
         "avisos": AVISOS_FIXOS,

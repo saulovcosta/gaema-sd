@@ -4,7 +4,9 @@
 {% set s = L.situacao(d.estado) %}
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
-  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p></div>
+  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p>
+  {% if etapa %}<div class="acoes"><a class="botao" href="/demanda/{{ d.id }}/{{ etapa[0] }}">{{ etapa[1] }}</a></div>{% endif %}</div>
+{% if fora_da_tela %}<div class="aviso info">{{ c.icone("ajuda") }}<div><p><strong>Esta etapa ainda não é feita por aqui.</strong></p><p>O protótipo ainda não tem tela para {{ fora_da_tela }}.</p></div></div>{% endif %}
 
 <h2>Situação</h2>
 <dl class="dados">
@@ -15,6 +17,7 @@
   <dt>Identificador</dt><dd class="hash">{{ d.id }}</dd>
 </dl>
 
+{% set bloco_equipe %}
 <h2>Equipe e vistoria</h2>
 <section class="cartao" aria-labelledby="t-equipe">
   <h3 id="t-equipe">Escolher a equipe</h3>
@@ -50,8 +53,11 @@
   </form>
   {% else %}<div class="acoes">{{ c.bloqueado("Agendar vistoria", razao_vistoria, "vistoria") }}</div>{% endif %}
 </section>
+{% endset %}
+{% set equipe_antes = not razao_equipe or not razao_vistoria or d.estado.value in ("PLANEJADA", "DEVOLVIDA_COMPLEMENTACAO") %}
+{% if equipe_antes %}{{ bloco_equipe }}{% endif %}
 
-<h2>Mudar a situação</h2>
+<h2 id="mudar-situacao">Mudar a situação</h2>
 {% macro mudanca(t, classe="") %}
   {% set destino = L.situacao(t.destino) %}
   <li>
@@ -63,6 +69,7 @@
       {% if t.exige_motivo %}<label for="motivo-{{ t.destino }}">Motivo</label>
       <span class="ajuda-campo" id="ajuda-motivo-{{ t.destino }}">Pelo menos 10 letras. Não escreva dados pessoais.</span>
       <input type="text" id="motivo-{{ t.destino }}" name="motivo" required minlength="10" aria-describedby="ajuda-motivo-{{ t.destino }}">{% endif %}
+      {% if t.destino == "CANCELADA_JUSTIFICADA" %}<div class="opcoes acoes"><label for="confirmo" class="opcao"><input type="checkbox" id="confirmo" name="confirmo" value="sim" required><span>Confirmo que quero cancelar esta demanda</span></label></div>{% endif %}
       <div class="acoes"><button type="submit"{% if classe %} class="{{ classe }}"{% endif %}>Mover para: {{ destino.nome }}</button></div>
     </form>
     {% else %}
@@ -121,12 +128,13 @@
   <dt>Fotos e documentos</dt><dd>{{ resumo.evidencias }}</dd>
   <dt>Diagnóstico</dt><dd>{% if resumo.diagnostico %}{{ resumo.diagnostico.rotulo_validade }}<br><span class="discreto">Categorias por ponto: {{ resumo.diagnostico.categoria_descritiva or "—" }}</span>{% else %}ainda não calculado{% endif %}</dd>
 </dl>
+<div class="acoes"><a class="botao secundario" href="/demanda/{{ d.id }}/analise">Diagnóstico e revisão</a><a class="botao secundario" href="/demanda/{{ d.id }}/acompanhamento">Providências, plano e marcos</a></div>
 
 <h2>Relatórios</h2>
 {% if relatorios %}
 <ul class="lista">{% for r in relatorios %}
   <li><div class="linha-titulo"><h3>{{ r.formato.value }} · versão {{ r.numero_versao }}</h3></div>
-    <p class="discreto">Emitido em {{ r.gerado_em.strftime("%d/%m/%Y %H:%M") }} (UTC).</p>
+    <p class="discreto">Emitido em {{ L.hora_local(r.gerado_em) }}.</p>
     <p class="discreto">Código de conferência: <span class="hash">{{ r.hash_conteudo }}</span></p>
     <p><a class="botao secundario" href="/relatorio/{{ r.id }}">Abrir versão {{ r.numero_versao }} ({{ r.formato.value }})</a></p></li>
 {% endfor %}</ul>
@@ -146,14 +154,16 @@
   {% else %}<div class="acoes">{{ c.bloqueado("Emitir relatório", razao_emitir, "emitir") }}</div>{% endif %}
 </section>
 
+{% if not equipe_antes %}{{ bloco_equipe }}{% endif %}
+
 <h2>Histórico desta demanda</h2>
 {% if not historico_completo %}<p class="nota">Aqui aparecem só as mudanças de situação. Quem fez cada ação e o motivo ficam na trilha completa, aberta ao auditor e ao administrador.</p>{% endif %}
 {% if historico %}
 <table class="tabela">
   <caption>{{ "Últimos registros da trilha de auditoria" if historico_completo else "Últimas mudanças de situação" }}</caption>
-  <thead><tr><th scope="col">Quando (UTC)</th><th scope="col">O que aconteceu</th>{% if historico_completo %}<th scope="col">Quem</th>{% endif %}<th scope="col">Mudança</th>{% if historico_completo %}<th scope="col">Motivo</th>{% endif %}</tr></thead>
+  <thead><tr><th scope="col">Quando</th><th scope="col">O que aconteceu</th>{% if historico_completo %}<th scope="col">Quem</th>{% endif %}<th scope="col">Mudança</th>{% if historico_completo %}<th scope="col">Motivo</th>{% endif %}</tr></thead>
   <tbody>{% for e in historico|reverse %}
-    <tr><td data-rotulo="Quando">{{ e.ocorrido_em.strftime("%d/%m/%Y %H:%M") }}</td><td data-rotulo="O que aconteceu">{{ L.acao_auditoria(e.acao) }}</td>
+    <tr><td data-rotulo="Quando">{{ L.hora_local(e.ocorrido_em) }}</td><td data-rotulo="O que aconteceu">{{ L.acao_auditoria(e.acao) }}</td>
         {% if historico_completo %}<td data-rotulo="Quem">{{ e.ator_id }}</td>{% endif %}<td data-rotulo="Mudança">{{ L.nome_estado(e.estado_origem) }} → {{ L.nome_estado(e.estado_destino) }}</td>
         {% if historico_completo %}<td data-rotulo="Motivo">{{ e.motivo or "—" }}</td>{% endif %}</tr>
   {% endfor %}</tbody>

@@ -177,8 +177,8 @@
 
 <section aria-labelledby="s15"><h2 id="s15">15. Monitoramento</h2>
   <table><caption>Marcos</caption>
-    <thead><tr><th scope="col">Marco</th><th scope="col">Indicador</th><th scope="col">Previsto</th><th scope="col">Verificado</th><th scope="col">Situação</th></tr></thead>
-    <tbody>{% for m in d.monitoramento %}<tr><td>{{ m.descricao }}</td><td>{{ m.indicador or "—" }}</td><td>{{ m.data_prevista|data_br }}</td><td>{{ m.data_verificada|data_br }}</td><td>{{ m.situacao }}</td></tr>{% else %}<tr><td colspan="5">Nenhum marco registrado.</td></tr>{% endfor %}</tbody></table>
+    <thead><tr><th scope="col">Marco</th><th scope="col">Indicador</th><th scope="col">Previsto</th><th scope="col">Verificado</th><th scope="col">Situação</th><th scope="col">Nota da verificação</th></tr></thead>
+    <tbody>{% for m in d.monitoramento %}<tr><td>{{ m.descricao }}</td><td>{{ m.indicador or "—" }}</td><td>{{ m.data_prevista|data_br }}</td><td>{{ m.data_verificada|data_br }}</td><td>{{ m.situacao }}</td><td>{{ m.nota or "—" }}</td></tr>{% else %}<tr><td colspan="6">Nenhum marco registrado.</td></tr>{% endfor %}</tbody></table>
 </section>
 
 <section aria-labelledby="s16"><h2 id="s16">16. Versão do relatório e histórico</h2>

@@ -442,3 +442,22 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **O que não muda:** banco, trilha, cálculo e texto gravado no diagnóstico seguem com os códigos; relatórios já emitidos ficam como estão. Texto escrito por pessoa não é traduzido. Regras e categorias do protocolo (`R-B1`, `CAT-B`) continuam, com a legenda na seção 5.
 - **Fora desta rodada:** profundidade e altura do pasto continuam com "cm" pré-escolhido.
 - **Teste:** `tests/test_rotulos_e_unidade.py`.
+
+## DEC-043 — Correções de tela e junção com a revisão geral (23/12/2026)
+Duas sessões revisaram o projeto no mesmo dia. Na junção vale a versão já mesclada na `main` (DEC-038 a DEC-042); daqui entrou só o que ela não tinha. A crítica foi feita por agente de IA sobre capturas; não substitui teste com pessoas usuárias. Escolhas AUTORAIS, com teste em `tests/test_telas_correcoes.py`:
+- **O que foi visto:** nenhuma resposta vem marcada e todas são obrigatórias para seguir; "não observado" em lote só por botão próprio. Motivo: esquecimento virava dado. "Voltar" continua salvando o que foi marcado.
+- **Cancelar** exige confirmação, conferida também no servidor.
+- **Menu:** só o que o papel abre; as seções fechadas e o motivo ficam na Ajuda (antes apareciam com cadeado). Botões sem permissão dentro das páginas seguem visíveis e com motivo.
+- **Hora:** as telas usam a hora do Tocantins (UTC−3), também na coleta; antes, no Codespace, a hora digitada era gravada como UTC. Auditoria e relatório seguem em UTC.
+- **Página da demanda:** a mudança de situação vem antes de equipe e vistoria quando não há nada a fazer nelas; o filtro do painel fica recolhido.
+- **Mapa:** o ponto selecionado usa a cor da marca, e não o vermelho de erro. Limite conhecido: o alvo de toque dos pontos tem cerca de 31 px no celular; a lista de pontos tem alvos de 44 px.
+- **Defeitos corrigidos:** falha ao confirmar uma gravação deixava as seguintes travadas; disco cheio escondia o erro original; CSV com fim de linha antigo era recusado; manifesto de backup com bytes inválidos dava erro interno; mensagem que só citava "equipe" virava "não faz parte da equipe"; o PDF não trazia o nome da equipe.
+
+## DEC-044 — Telas de diagnóstico, revisão, providências, plano e marcos (23/12/2026)
+Pedido do usuário. Duas páginas ligadas à demanda: `/analise` (diagnóstico e revisão) e `/acompanhamento` (providências, plano e marcos), em `interface/etapas.py`. Escolhas AUTORAIS, com teste em `tests/test_telas_de_etapa.py`:
+- **O núcleo passou a conferir a etapa** (`Nucleo._exigir_etapa`): revisão só em AGUARDANDO_REVISAO, sobre o diagnóstico vigente e por quem não coletou; plano e marcos só depois do diagnóstico emitido; providência não entra em demanda encerrada, cancelada ou duplicada, e sua base técnica precisa ser da própria demanda. Antes, só a mudança de situação conferia parte disso.
+- **Registrar não move a demanda:** a mudança de situação continua sendo um passo separado e humano.
+- **Nada é sugerido:** resultado da revisão, tipo de providência, tipo de plano e resultado do marco começam sem escolha.
+- **Marco:** ganhou `nota_verificacao` (o que foi verificado ou por que foi cancelado), que sai no relatório HTML e PDF. Marco decidido não muda; engano se corrige com outro marco.
+- **Aprovação com ressalvas** exige escrever as ressalvas.
+- **Limites conhecidos:** providência e plano não têm tela de edição (novo registro complementa); as fotos não são exibidas na tela de revisão; continua sem tela o desenho da área.

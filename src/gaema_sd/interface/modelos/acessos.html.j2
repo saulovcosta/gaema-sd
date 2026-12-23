@@ -13,8 +13,8 @@
     <dl class="dados">
       <dt>Papel pedido</dt><dd>{{ L.PAPEL[p.papel] }}</dd>
       <dt>Motivo do pedido</dt><dd>{{ p.motivo }}</dd>
-      <dt>Pedido em (UTC)</dt><dd>{{ p.criado_em.strftime("%d/%m/%Y %H:%M") }}</dd>
-      {% if p.decidido_em %}<dt>Decisão</dt><dd>{{ p.motivo_decisao }} <span class="discreto">({{ p.decidido_por }}, {{ p.decidido_em.strftime("%d/%m/%Y %H:%M") }} UTC)</span></dd>{% endif %}
+      <dt>Pedido em</dt><dd>{{ L.hora_local(p.criado_em) }}</dd>
+      {% if p.decidido_em %}<dt>Decisão</dt><dd>{{ p.motivo_decisao }} <span class="discreto">({{ p.decidido_por }}, {{ L.hora_local(p.decidido_em) }})</span></dd>{% endif %}
     </dl>
     {% if p.situacao.value == "PENDENTE" %}
     <form method="post" action="/acessos/{{ p.id }}/decidir">

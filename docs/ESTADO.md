@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 23/12/2026, revisão geral do código e leitura filtrada (DEC-038 e DEC-039), depois da Rodada 6.
+Atualizado em: 23/12/2026, revisão geral, leitura filtrada e telas de etapa (DEC-038 a DEC-044), depois da Rodada 6.
 
 ## Feito
 
@@ -154,7 +154,7 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Coleta com foto anexada, foto retirada, "Voltar", Enter e medição não anotada, a 360 px | NAVEGADOR AUTOMATIZADO | nada do que foi digitado se perdeu |
 | Suíte completa, Python 3.12 e 3.13 | UNITÁRIO | 648 passed, 1 skipped (12 testes novos em `tests/test_critica_design.py`) |
 | 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; pontos do mapa seguem com ~32 px (R-35) |
-| Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTEM | pela tela, a demanda não passa da conferência dos dados; o núcleo e a demonstração fazem o fluxo |
+| Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTIAM (criadas na DEC-044) | pela tela, a demanda não passava da conferência dos dados; o núcleo e a demonstração fazem o fluxo |
 | Celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
 
 ### Unidade da resistência e nomes no relatório (DEC-042, 23/12/2026)
@@ -164,6 +164,14 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Relatório da demonstração em HTML e PDF | UNITÁRIO | nenhum código interno impresso; diagnóstico gravado não muda |
 | 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral |
 | Celular real, Codespace real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
+### Telas de etapa e correções de tela, já juntas com a `main` (DEC-043 e DEC-044, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.13; `scripts/demo.sh`; `scripts/demo_sincronizacao.sh`; `gerar_contratos.py` | UNITÁRIO | 698 passed, 1 skipped; OK; OK; gerados em dia |
+| Demanda sintética levada da conferência dos dados ao encerramento, a 360 px, com três papéis | NAVEGADOR AUTOMATIZADO | concluída; axe-core sem violações automáticas nas 7 telas do caminho |
+| `scripts/verificar_interface.js`: 141 capturas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações automáticas; sem rolagem lateral |
+| Codespace real, celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
 
 ## Nível de pronto real de cada entrega
 

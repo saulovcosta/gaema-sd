@@ -49,6 +49,7 @@ from ..validacao.anexos import validar_anexo
 from ..validacao.unidades import PARA_CM, ler_numero
 from . import linguagem as L
 from .campo import DISPOSITIVO_ID, Campo
+from .etapas import TelasDeEtapa
 from .mapa import mapa_svg
 
 log = logging.getLogger("gaema_sd.interface")
@@ -85,9 +86,7 @@ ROTULO_PAPEL = L.PAPEL
 TEMAS = ("auto", "claro", "escuro")
 VARIAVEIS_PRESENCA = (VariavelCampo.PLANTAS_INVASORAS, VariavelCampo.CUPINS_MONTICULO, VariavelCampo.EROSAO_LAMINAR,
                       VariavelCampo.SULCOS, VariavelCampo.RAVINAS, VariavelCampo.VOCOROCAS, VariavelCampo.SOLO_EXPOSTO)
-ROTULO_VARIAVEL = {VariavelCampo.PLANTAS_INVASORAS: "Plantas invasoras", VariavelCampo.CUPINS_MONTICULO: "Cupinzeiros (montículos)",
-                   VariavelCampo.EROSAO_LAMINAR: "Erosão laminar", VariavelCampo.SULCOS: "Sulcos de erosão",
-                   VariavelCampo.RAVINAS: "Ravinas", VariavelCampo.VOCOROCAS: "Voçorocas", VariavelCampo.SOLO_EXPOSTO: "Solo exposto"}
+ROTULO_VARIAVEL = {v: L.VARIAVEL[v.value] for v in VARIAVEIS_PRESENCA}
 UNIDADES_R = [("kpa", "kPa"), ("mpa", "MPa"), ("kgf/cm2", "kgf/cm²")]
 TIPO_LEIGO = {"PontoAmostral": "Ponto amostral", "Observacao": "Observação", "MedicaoPenetracao": "Medição de penetração",
               "Evidencia": "Foto ou documento"}
@@ -120,6 +119,7 @@ class Sessao:
     usada_em: float = field(default_factory=time.monotonic)
     avisos: list = field(default_factory=list)   # ("ok", texto) | ("erro", Mensagem); mostrados uma vez
     importacao: list = field(default_factory=list)  # resultado por item da última importação; mostrado uma vez
+    digitado: dict = field(default_factory=dict)    # formulário recusado, para a pessoa não perder o que escreveu
 
 
 @dataclass
@@ -135,7 +135,7 @@ _FRASES = {200: "OK", 303: "See Other", 400: "Bad Request", 403: "Forbidden", 40
            409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 500: "Internal Server Error"}
 
 
-class Aplicacao:
+class Aplicacao(TelasDeEtapa):
     def __init__(self, nucleo: Nucleo, *, hosts_permitidos: set[str], usuarios: dict[str, Ator] | None = None,
                  campo: Campo | None = None):
         if nucleo.modo != "central":
@@ -157,6 +157,7 @@ class Aplicacao:
             ("POST", rf"/demanda/({_UUID})/equipe", self.demanda_equipe),
             ("POST", rf"/demanda/({_UUID})/vistoria", self.demanda_vistoria),
             ("POST", rf"/demanda/({_UUID})/missao", self.demanda_missao),
+            *self.rotas_de_etapa(_UUID),
             ("GET", r"/candidatas", self.candidatas), ("POST", ROTA_IMPORTACAO, self.candidatas_importar),
             ("POST", rf"/candidatas/({_UUID})/alerta", self.candidata_alerta),
             ("POST", rf"/candidatas/({_UUID})/demanda", self.candidata_demanda),
@@ -560,7 +561,7 @@ class Aplicacao:
             descricao = form.get("descricao", "").strip()[:300]
             if len(descricao) < 10:
                 raise ErroGaema("descreva por que a área merece triagem (pelo menos 10 letras)")
-            self.nucleo.registrar(ator, E.Alerta(origem=origem, descricao=descricao, data_alerta=date.today(),
+            self.nucleo.registrar(ator, E.Alerta(origem=origem, descricao=descricao, data_alerta=L.hoje_local(),
                                                  area_candidata_id=c.id, sintetico=True))
         return self._executar(sessao, "/candidatas", fazer, "Alerta gerado por decisão sua (registrado na trilha).")
 
@@ -601,7 +602,7 @@ class Aplicacao:
         demandas, sem_acesso = [], False
         try:
             demandas = [self.nucleo.resumo_demanda(ator, d.id) | {"titulo": d.titulo, "municipio": d.municipio,
-                                                                  "equipe_id": d.equipe_id or "", "criado": d.criado_em.astimezone().date()}
+                                                                  "equipe_id": d.equipe_id or "", "criado": d.criado_em.astimezone(L.FUSO_TOCANTINS).date()}
                         for d in self.nucleo.listar(ator, E.Demanda)]
         except AcessoNegado:
             sem_acesso = True
@@ -712,10 +713,10 @@ class Aplicacao:
         return self._pagina("demanda_nova", sessao, ator, status, valores={k: valores.get(k, "") for k in self.CAMPOS_NOVA},
                             erros=erros, origens=[(o.value, L.ORIGEM_ALERTA[o]) for o in OrigemAlerta],
                             criterios=list(L.CRITERIO.items()), pode_criar=pode(ator, Acao.REGISTRAR_AREA_CANDIDATA),
-                            razao_criar=self._razao_criar(ator), hoje=date.today().isoformat())
+                            razao_criar=self._razao_criar(ator), hoje=L.hoje_local().isoformat())
 
     def demanda_nova(self, sessao, ator, form):
-        return self._pagina_nova(sessao, ator, {"data_alerta": date.today().isoformat()}, [])
+        return self._pagina_nova(sessao, ator, {"data_alerta": L.hoje_local().isoformat()}, [])
 
     def demanda_criar(self, sessao, ator, form):
         if not pode(ator, Acao.REGISTRAR_AREA_CANDIDATA):
@@ -736,7 +737,7 @@ class Aplicacao:
                 erros.append("escolha o critério de prioridade na lista")
         try:
             quando = date.fromisoformat(v["data_alerta"]) if v["data_alerta"] else None
-            if quando and quando > date.today():
+            if quando and quando > L.hoje_local():
                 erros.append("a data da informação não pode estar no futuro")
         except ValueError:
             erros.append("data da informação inválida (use o calendário)"); quando = None
@@ -791,7 +792,7 @@ class Aplicacao:
                 quando = date.fromisoformat(form.get("data_planejada", ""))
             except ValueError:
                 raise ErroGaema("data da vistoria inválida (use o calendário)") from None
-            if quando < date.today():
+            if quando < L.hoje_local():
                 raise ErroGaema("a data da vistoria não pode estar no passado")
             protocolos = {p.id for p in self.nucleo.listar(ator, E.VersaoProtocolo)}
             if form.get("protocolo", "") not in protocolos:
@@ -872,13 +873,15 @@ class Aplicacao:
             razao_vistoria = "não há protocolo publicado neste banco."
         else:
             razao_vistoria = ""
+        etapa = L.ETAPA_NA_TELA.get(d.estado)
         return self._pagina("demanda", sessao, ator, d=d, resumo=resumo, transicoes=transicoes, historico=historico,
                             equipes=sorted(equipes.items(), key=lambda x: x[1]), equipe_nome=equipes.get(d.equipe_id or "", ""),
                             razao_equipe=razao_equipe, razao_vistoria=razao_vistoria, protocolos=protocolos,
-                            vistorias=vistorias, hoje=date.today().isoformat(),
+                            vistorias=vistorias, hoje=L.hoje_local().isoformat(),
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
-                            formatos=[f.value for f in FormatoRelatorio], vez=L.vez_de(ator, transicoes),
+                            formatos=[f.value for f in FormatoRelatorio], fora_da_tela=L.fora_da_tela(d.estado), etapa=etapa,
+                            vez=L.vez_de(ator, transicoes, any(pode(ator, a) for a in etapa[2]) if etapa else False),
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
 
     def transitar(self, sessao, ator, form, demanda_id):
@@ -886,6 +889,10 @@ class Aplicacao:
             destino = Estado(form.get("destino", ""))
         except ValueError:
             return self._erro(400, "Destino desconhecido.", "Use um dos botões da página da demanda.")
+        if destino is Estado.CANCELADA_JUSTIFICADA and form.get("confirmo") != "sim":
+            sessao.avisos.append(("erro", L.Mensagem("A demanda não foi cancelada.",
+                                                     "Para cancelar, marque a caixa de confirmação e escreva o motivo.", "")))
+            return self._ir(f"/demanda/{demanda_id}")
         return self._executar(sessao, f"/demanda/{demanda_id}",
                               lambda: self.nucleo.transitar(ator, demanda_id, destino, motivo=form.get("motivo", "")) and None,
                               f"Demanda movida para: {L.situacao(destino).nome}.")
@@ -921,7 +928,7 @@ class Aplicacao:
         for k in lista:
             k["tipo_leigo"] = TIPO_LEIGO.get(k["tipo"], k["tipo"])
             k["decisao_leiga"] = DECISAO_LEIGA.get(k["decisao"], k["decisao"])
-            k["quando"] = k["criado_em"][:16].replace("T", " ")
+            k["quando"] = L.hora_local(k["criado_em"])
         return self._pagina("conflitos", sessao, ator, conflitos=lista, abertos=sum(k["situacao"] == "ABERTO" for k in lista))
 
     def conflito(self, sessao, ator, form, conflito_id):
@@ -1072,7 +1079,7 @@ class Aplicacao:
         if env.retidos:
             partes.append(f"{env.retidos} aguardando decisão de conflito")
         texto = ", ".join(partes) + "."
-        agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
+        agora = L.hora_local(datetime.now(L.FUSO_TOCANTINS))
         if env.interrompido or rec.interrompido:
             self.campo.ultimo_resultado = texto
             self._aviso_erro(sessao, f"sem rede: nada se perdeu; {env.pendentes_restantes} registro(s) continuam na fila. ({texto})")
@@ -1144,7 +1151,6 @@ class Aplicacao:
                             max_foto_mb=int(parametro("interface_foto_maximo_bytes")) // (1024 * 1024),
                             variaveis=[(v.value, ROTULO_VARIAVEL[v]) for v in VARIAVEIS_PRESENCA],
                             unidades_p=list(PARA_CM), unidades_r=UNIDADES_R, limite_gps=f"{limite:g}", gps_ruim=gps_ruim,
-                            fuso=_fuso_do_aparelho(r.get("capturado_em", "")),
                             rotulo_unidade=lambda u: dict(UNIDADES_R).get(u, u))
 
     def coleta_ponto(self, sessao, ator, form):
@@ -1186,11 +1192,22 @@ class Aplicacao:
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
-        r["presenca"] = {v.value: form.get(v.value, "nao_observado") if form.get(v.value) in ("sim", "nao", "nao_observado")
-                         else "nao_observado" for v in VARIAVEIS_PRESENCA}
+        r["presenca"] = {v.value: form[v.value] for v in VARIAVEIS_PRESENCA
+                         if form.get(v.value) in ("sim", "nao", "nao_observado")}
         r["hipotese"] = form.get("hipotese", "").strip()[:300]
         if form.get("voltar"):
+            r["max_etapa"] = min(r["max_etapa"], 2) if len(r["presenca"]) < len(VARIAVEIS_PRESENCA) else r["max_etapa"]
             return self._ir_etapa(r, 1)
+        faltam = [v for v in VARIAVEIS_PRESENCA if v.value not in r["presenca"]]
+        if faltam and form.get("restantes") == "nao_observado":        # escolha explícita da pessoa, por botão próprio
+            r["presenca"].update({v.value: "nao_observado" for v in faltam})
+        elif faltam:
+            r["max_etapa"] = 2                                         # sem resposta em tudo, não há conferência
+            self.campo.salvar_rascunho(r)                              # o que já foi marcado fica
+            sessao.avisos.append(("erro", L.Mensagem(
+                "Faltou responder: " + ", ".join(ROTULO_VARIAVEL[v] for v in faltam) + ".",
+                "Marque cada item ou use o botão “Marcar os restantes como não observados”.", "")))
+            return self._ir("/campo/coleta")
         return self._ir_etapa(r, 3)
 
     def _anotar_medicao(self, sessao, r: dict, form) -> bool:
@@ -1420,7 +1437,7 @@ class Aplicacao:
             self._aviso_erro(sessao, "a coleta ainda não passou por todas as etapas.")
             return self._ir("/campo/coleta")
         try:
-            quando = datetime.fromisoformat(r["capturado_em"]).astimezone()
+            quando = datetime.fromisoformat(r["capturado_em"]).replace(tzinfo=L.FUSO_TOCANTINS)
             base = dict(sintetico=True)
             chave = f"{DISPOSITIVO_ID}:{r['missao'][:8]}:{r['codigo']}"
             ponto = E.PontoAmostral(campanha_id=r["missao"], codigo=r["codigo"], latitude=ler_numero(r["latitude"]),
@@ -1478,16 +1495,6 @@ class Aplicacao:
                                     f"e {len(fotos)} foto(s). "
                                     f"Na fila: {st['pendentes']}. Sincronize quando houver rede."))
         return self._ir("/campo")
-
-
-def _fuso_do_aparelho(texto: str) -> str:
-    """Fuso em que a hora digitada será gravada, na data dela: o deste computador (num Codespace, UTC)."""
-    try:
-        quando = datetime.fromisoformat(texto)
-    except ValueError:
-        quando = datetime.now()
-    d = quando.astimezone().strftime("%z")
-    return f"UTC{d[:3]}:{d[3:5]}"
 
 
 def dataclasses_replace_autoria(reg, ator):

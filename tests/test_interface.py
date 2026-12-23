@@ -220,7 +220,8 @@ def test_cada_papel_so_ve_e_faz_o_que_pode(sistema):
     tec = cliente(sistema, "tecnico")
     assert tec.get("/conflitos").status == 403 and tec.get("/auditoria").status == 403 and tec.get("/backup").status == 403
     painel_tec = tec.get("/painel").texto
-    assert "Exportar" in painel_tec and 'class="bloqueada"' in painel_tec        # aparece, desativado, com razão
+    assert 'href="/exportar"' not in painel_tec                                  # fora do menu; a Ajuda diz por quê
+    assert "Exportar" in tec.get("/ajuda").texto and 'class="bloqueada"' in tec.get("/ajuda").texto
     aud = cliente(sistema, "auditor")
     assert aud.get("/auditoria").status == 200 and aud.get("/conflitos").status == 403
     adm = cliente(sistema, "admin")

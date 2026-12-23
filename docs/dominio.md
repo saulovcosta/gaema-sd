@@ -716,7 +716,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 Diagnostico.
 
-**Validações.** Obrigatórios da tabela acima, mais: Fundamentação mínima; revisor independente da coleta (pré-condição de transição).
+**Validações.** Obrigatórios da tabela acima, mais: Fundamentação mínima; ressalvas escritas quando houver; só com a demanda AGUARDANDO_REVISAO, sobre o diagnóstico vigente e por quem não participou da coleta.
 
 **Atualização.** **Imutável.** Nova revisão gera novo registro.
 
@@ -747,7 +747,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 Demanda; referências a Diagnostico/RevisaoTecnica como base técnica.
 
-**Validações.** Obrigatórios da tabela acima, mais: Tipo da lista de ações; descrição obrigatória; só MEMBRO_MP registra.
+**Validações.** Obrigatórios da tabela acima, mais: Tipo da lista de ações; descrição obrigatória; só MEMBRO_MP registra; não em demanda encerrada, cancelada ou duplicada; base técnica só da própria demanda.
 
 **Atualização.** Edição versionada.
 
@@ -779,7 +779,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 Demanda; 0..n MarcoMonitoramento.
 
-**Validações.** Obrigatórios da tabela acima, mais: Prazo positivo quando informado.
+**Validações.** Obrigatórios da tabela acima, mais: Prazo positivo quando informado; só depois do diagnóstico emitido.
 
 **Atualização.** Edição versionada.
 
@@ -807,11 +807,12 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 | `data_prevista` | date | sim |
 | `data_verificada` | date (opcional) | não |
 | `situacao` | SituacaoMarco (lista fixa) | não |
+| `nota_verificacao` | str | não |
 | `campanha_verificacao_id` | str (opcional) | não |
 
 **Relações.** 1 PlanoRecuperacao; 0..1 CampanhaVistoria de verificação.
 
-**Validações.** Obrigatórios da tabela acima, mais: Cumprido/não cumprido exige data de verificação.
+**Validações.** Obrigatórios da tabela acima, mais: Cumprido/não cumprido exige data de verificação (não futura); decisão exige nota; marco decidido não muda.
 
 **Atualização.** Edição versionada.
 
