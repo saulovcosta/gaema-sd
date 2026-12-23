@@ -72,4 +72,4 @@ Nenhum caso mudou de situação de bloqueio. Nenhum caso da bateria está na fai
 
 ## Publicação
 
-Aguarda autorização do usuário.
+Publicada em 23/12/2026, com autorização do usuário, na versão `1798041858-c323` do artefato. Os 14 arquivos no ar têm o mesmo hash dos arquivos da compilação testada.
