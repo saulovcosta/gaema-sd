@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 05/10/2026, Rodada 1 (abrir no navegador pelo Codespaces), depois da Fase 6 e do PR 6.
+Atualizado em: 23/12/2026, revisão geral do código e leitura filtrada (DEC-038 e DEC-039), depois da Rodada 6.
 
 ## Feito
 
@@ -137,6 +137,16 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Coleta, foto e relatório no Codespace | NÃO EXECUTADO | |
 | Suíte completa, Python 3.11 e 3.12 | UNITÁRIO | 593 passed, 1 skipped (4 testes novos em `tests/test_rodada6.py`) |
 | 120 telas a 360 e 1280 px; menu sem quebra interna; capturas de Início, Coleta e Relatório a 360 px | NAVEGADOR AUTOMATIZADO | 0 violações; nenhum item do menu com mais de uma linha; o relatório a 360 px rola de lado nas tabelas (R-40, documento A4) |
+
+### Revisão geral e desempenho (DEC-038 e DEC-039, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Revisão de `src/gaema_sd/` e `scripts/` por agente de IA | REVISÃO POR IA (não humana) | 26 defeitos corrigidos, com testes em `tests/test_regressao_revisao_geral.py` |
+| Suíte completa, Python 3.12 e 3.13 | UNITÁRIO | 636 passed, 1 skipped (27 testes de regressão e 16 de equivalência novos) |
+| 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; pontos do mapa seguem com ~32 px (R-35) |
+| Botão "Registrar missão baixada" a 360 px | NAVEGADOR AUTOMATIZADO | funciona; 68 px de altura; 0 violações |
+| Tempo das operações com 150 demandas sintéticas | MEDIÇÃO LOCAL | abrir demanda: 378 → 22 ms; demais na DEC-039 |
+| Telas alteradas no Codespace real | NÃO EXECUTADO | |
 
 ## Nível de pronto real de cada entrega
 

@@ -20,6 +20,7 @@ from gaema_sd.nucleo import ATOR_PEDIDO_ACESSO, Nucleo
 from gaema_sd.persistencia import Repositorio
 from gaema_sd.protocolo.definicao import ler_arquivo
 from gaema_sd.relatorio.mapa import svg
+from gaema_sd.sinteticos import FOTO_SINTETICA
 from gaema_sd.interface.mapa import mapa_svg
 
 from .apoio_sincronizacao import Ambiente, acoes, com
@@ -410,3 +411,17 @@ def test_arquivo_ilegivel_e_recusado_e_auditado_sem_erro_interno(pronto, texto, 
     with pytest.raises(ErroGaema, match="importação recusada"):
         n.importar_candidatas(A["analista"], texto, formato)
     assert n.trilha.ultimo_evento().acao == "IMPORTACAO_RECUSADA"
+
+
+def test_lote_desfeito_nao_deixa_foto_sem_registro(tmp_path, atores, cenario):
+    amb = Ambiente(tmp_path, atores, cenario)
+    ponto, foto = cenario["PontoAmostral"][0], cenario["Evidencia"][0]
+    pasta = tmp_path / "dispositivo" / "evidencias"
+    with pytest.raises(ErroGaema):
+        amb.disp.coletar_lote([(ponto, None), (foto, FOTO_SINTETICA), (com(cenario["Observacao"][0], valor_bruto=""), None)])
+    assert list(pasta.iterdir()) == [] and amb.repo_disp.listar(E.PontoAmostral) == []
+    amb.disp.coletar_lote([(ponto, None), (foto, FOTO_SINTETICA)])
+    assert len(list(pasta.iterdir())) == 1
+    with pytest.raises(ErroGaema):   # lote seguinte falha: a foto já registrada continua
+        amb.disp.coletar_lote([(foto, FOTO_SINTETICA), (com(cenario["Observacao"][0], valor_bruto=""), None)])
+    assert len(list(pasta.iterdir())) == 1

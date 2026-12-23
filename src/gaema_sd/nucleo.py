@@ -266,7 +266,7 @@ class Nucleo:
             with self.repo.transacao():
                 atual = self.repo.obter(E.Demanda, demanda_id)
                 self._exigir_equipe_do_tecnico(ator, atual, destino)
-                contexto = montar_contexto(self.repo, atual, ator, self.trilha.eventos)
+                contexto = montar_contexto(self.repo, atual, ator, self._eventos_da_demanda(demanda_id))
                 nova = maquina.transitar(atual, destino, ator, contexto=contexto,
                                          trilha=self.trilha, motivo=motivo)
                 return self.repo.atualizar(nova, atual.versao)
@@ -275,9 +275,14 @@ class Nucleo:
                                  estado_destino=destino.value)
             raise
 
+    def _eventos_da_demanda(self, demanda_id: str) -> tuple[E.EventoAuditoria, ...]:
+        """Eventos da demanda e dos diagnósticos dela: tudo que o contexto da transição e o relatório consultam."""
+        diagnosticos = self.repo.listar_por(E.Diagnostico, "demanda_id", [demanda_id])
+        return self.trilha.eventos_de(demanda_id, *(d.id for d in diagnosticos))
+
     def _membros_da_demanda(self, demanda: E.Demanda) -> set[str]:
-        equipes = {demanda.equipe_id} | {c.equipe_id for c in self.repo.listar(E.CampanhaVistoria)
-                                        if c.demanda_id == demanda.id}
+        equipes = {demanda.equipe_id} | {
+            c.equipe_id for c in self.repo.listar_por(E.CampanhaVistoria, "demanda_id", [demanda.id])}
         membros: set[str] = set()
         for eid in equipes - {""}:
             try:
@@ -307,7 +312,7 @@ class Nucleo:
         if isinstance(obj, (E.CampanhaVistoria, E.Relatorio, E.Diagnostico, E.Providencia, E.PlanoRecuperacao)):
             return {obj.demanda_id}
         if isinstance(obj, E.AreaInteresse):
-            return {d.id for d in self.repo.listar(E.Demanda) if d.area_interesse_id == obj.id}
+            return {d.id for d in self.repo.listar_por(E.Demanda, "area_interesse_id", [obj.id])}
         if isinstance(obj, (E.RevisaoTecnica, E.MarcoMonitoramento)):
             origem = (E.Diagnostico, obj.diagnostico_id) if isinstance(obj, E.RevisaoTecnica) else \
                 (E.PlanoRecuperacao, obj.plano_id)
@@ -316,7 +321,29 @@ class Nucleo:
         return {self._demanda_da_coleta(obj)}
 
     def _demandas_da_equipe(self, ator: Ator) -> set[str]:
-        return {d.id for d in self.repo.listar(E.Demanda) if ator.id in self._membros_da_demanda(d)}
+        equipes = {e.id for e in self.repo.listar(E.Equipe) if ator.id in {m.usuario_id for m in e.membros}}
+        das_vistorias = [c.demanda_id for c in self.repo.listar_por(E.CampanhaVistoria, "equipe_id", equipes)]
+        return {d.id for d in (*self.repo.listar_por(E.Demanda, "equipe_id", equipes),
+                               *self.repo.listar_por(E.Demanda, "id", das_vistorias))}
+
+    def _listar_da_equipe(self, ator: Ator, cls: type[T]) -> list[T]:
+        """Registros do tipo `cls` ligados às demandas da equipe do técnico (mesma regra de `_demandas_de`)."""
+        demandas = self._demandas_da_equipe(ator)
+        if cls is E.Demanda:
+            return self.repo.listar_por(cls, "id", demandas)
+        if cls is E.AreaInteresse:
+            return self.repo.listar_por(cls, "id", [d.area_interesse_id for d in
+                                                    self.repo.listar_por(E.Demanda, "id", demandas)])
+        if cls in (E.RevisaoTecnica, E.MarcoMonitoramento):
+            pai, campo = (E.Diagnostico, "diagnostico_id") if cls is E.RevisaoTecnica else (E.PlanoRecuperacao, "plano_id")
+            return self.repo.listar_por(cls, campo, [x.id for x in self.repo.listar_por(pai, "demanda_id", demandas)])
+        if cls in (E.PontoAmostral, E.Evidencia, E.Observacao, E.MedicaoPenetracao):
+            campanhas = [c.id for c in self.repo.listar_por(E.CampanhaVistoria, "demanda_id", demandas)]
+            if cls in (E.PontoAmostral, E.Evidencia):
+                return self.repo.listar_por(cls, "campanha_id", campanhas)
+            return self.repo.listar_por(cls, "ponto_id", [p.id for p in
+                                                          self.repo.listar_por(E.PontoAmostral, "campanha_id", campanhas)])
+        return self.repo.listar_por(cls, "demanda_id", demandas)
 
     def _exigir_demanda_visivel(self, ator: Ator, demanda_ids: set[str], entidade: str, entidade_id: str) -> None:
         """Quem só é técnico de campo lê apenas demandas (e seus registros) da própria equipe."""
@@ -349,8 +376,8 @@ class Nucleo:
         (docs/dominio.md), senão seria possível escolher as regras já conhecendo os dados."""
         if campanha.demanda_id != gravada.demanda_id:
             raise ErroGaema("a demanda da vistoria não pode ser alterada; registre outra vistoria")
-        iniciada = gravada.inicio_em is not None or any(
-            p.campanha_id == gravada.id for p in self.repo.listar(E.PontoAmostral))
+        iniciada = gravada.inicio_em is not None or bool(
+            self.repo.listar_por(E.PontoAmostral, "campanha_id", [gravada.id]))
         if campanha.versao_protocolo_id != gravada.versao_protocolo_id and iniciada:
             raise ErroGaema("o protocolo da vistoria não muda depois do início da coleta; registre outra vistoria")
 
@@ -507,12 +534,12 @@ class Nucleo:
         return self._registrar(ator, vp)[0]
 
     def _entradas_da_campanha(self, campanha_id: str) -> dict:
-        pontos = [p for p in self.repo.listar(E.PontoAmostral) if p.campanha_id == campanha_id]
+        pontos = self.repo.listar_por(E.PontoAmostral, "campanha_id", [campanha_id])
         ids = {p.id for p in pontos}
         return entradas_de(pontos,
-                           [o for o in self.repo.listar(E.Observacao) if o.ponto_id in ids],
-                           [m for m in self.repo.listar(E.MedicaoPenetracao) if m.ponto_id in ids],
-                           [e for e in self.repo.listar(E.Evidencia) if e.campanha_id == campanha_id])
+                           self.repo.listar_por(E.Observacao, "ponto_id", ids),
+                           self.repo.listar_por(E.MedicaoPenetracao, "ponto_id", ids),
+                           self.repo.listar_por(E.Evidencia, "campanha_id", [campanha_id]))
 
     def computar_diagnostico(self, ator: Ator, demanda_id: str, campanha_id: str) -> E.Diagnostico:
         """Roda o motor sobre os dados gravados e grava o Diagnostico (imutável, com fotografia das entradas)."""
@@ -529,7 +556,7 @@ class Nucleo:
         if not entradas["pontos"]:
             raise ErroGaema("campanha sem pontos amostrais")
         resultado = avaliar(carregar_definicao(json.loads(vp.definicao_json)), vp.hash_definicao, entradas)
-        anteriores = [d for d in self.repo.listar(E.Diagnostico) if d.demanda_id == demanda.id]
+        anteriores = self.repo.listar_por(E.Diagnostico, "demanda_id", [demanda.id])
         substituidos = {d.substitui_diagnostico_id for d in anteriores}
         vigente = next((d for d in anteriores if d.id not in substituidos), None)
         diag = E.Diagnostico(
@@ -602,11 +629,14 @@ class Nucleo:
             temporario.write_bytes(conteudo)
             os.replace(temporario, caminho)
         try:
-            return self._registrar(ator, evidencia)[0]
+            gravada = self._registrar(ator, evidencia)[0]
         except BaseException:
             if not ja_existia:
                 caminho.unlink(missing_ok=True)
             raise
+        if not ja_existia:   # dentro de um lote, o registro ainda pode ser desfeito: o arquivo vai junto
+            self.repo.ao_desfazer(lambda: caminho.unlink(missing_ok=True))
+        return gravada
 
     def verificar_evidencia(self, ator: Ator, evidencia_id: str) -> bool:
         """Confere se o arquivo guardado ainda tem o hash registrado."""
@@ -634,13 +664,13 @@ class Nucleo:
         demanda = self.repo.obter(E.Demanda, demanda_id)
         if demanda.estado not in ESTADOS_COM_RELATORIO:
             raise ErroGaema("relatório só é emitido depois de DIAGNOSTICO_EMITIDO")
-        anteriores = sorted((r for r in self.repo.listar(E.Relatorio)
-                             if r.demanda_id == demanda.id and r.formato is formato), key=lambda r: r.numero_versao)
+        anteriores = sorted((r for r in self.repo.listar_por(E.Relatorio, "demanda_id", [demanda.id])
+                             if r.formato is formato), key=lambda r: r.numero_versao)
         if anteriores and len(motivo_reemissao.strip()) < 10:
             raise ErroGaema("reemissão exige motivo (mínimo 10 caracteres)")
         numero = anteriores[-1].numero_versao + 1 if anteriores else 1
         gerado_em = gerado_em or datetime.now(timezone.utc)
-        eventos = self.trilha.eventos
+        eventos = self._eventos_da_demanda(demanda.id)
         dados = montagem.montar(self.repo, demanda.id, numero_versao=numero, gerado_em=gerado_em,
                                 gerado_por=ator.id, eventos=eventos, motivo_reemissao=motivo_reemissao.strip(),
                                 anteriores=anteriores)
@@ -978,10 +1008,8 @@ class Nucleo:
         """Lista registros de um tipo. Leitura restrita é auditada uma vez por listagem (não uma por registro)."""
         restrito = cls.SENSIBILIDADE in (Sensibilidade.RESTRITA, Sensibilidade.SIGILOSA)
         self._exigir(ator, Acao.LER_RESTRITO if restrito else Acao.LER, cls.__name__, "*")
-        itens = self.repo.listar(cls)
-        if issubclass(cls, self._TIPOS_POR_DEMANDA) and self._so_tecnico(ator):
-            visiveis = self._demandas_da_equipe(ator)
-            itens = [x for x in itens if self._demandas_de(x) & visiveis]
+        da_equipe = issubclass(cls, self._TIPOS_POR_DEMANDA) and self._so_tecnico(ator)
+        itens = self._listar_da_equipe(ator, cls) if da_equipe else self.repo.listar(cls)
         if restrito:
             with self.repo.transacao():
                 self.trilha.registrar(ator, "LISTAGEM_RESTRITA", cls.__name__, "*", detalhes={"quantidade": len(itens)})
@@ -992,7 +1020,7 @@ class Nucleo:
         self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
         d = self.repo.obter(E.Demanda, demanda_id)
         self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
-        contexto = montar_contexto(self.repo, d, ator, self.trilha.eventos)
+        contexto = montar_contexto(self.repo, d, ator, self._eventos_da_demanda(demanda_id))
         saida = []
         for destino in maquina.destinos_possiveis(d.estado):
             t = maquina.TABELA[(d.estado, destino)]
@@ -1022,7 +1050,7 @@ class Nucleo:
         self._exigir(ator, Acao.LER, entidade, entidade_id)
         if entidade == "Demanda":
             self._exigir_demanda_visivel(ator, {entidade_id}, entidade, entidade_id)
-        eventos = [e for e in self.trilha.eventos if e.entidade == entidade and e.entidade_id == entidade_id]
+        eventos = [e for e in self.trilha.eventos_de(entidade_id) if e.entidade == entidade]
         if not pode(ator, Acao.VERIFICAR_AUDITORIA):
             eventos = [dataclasses.replace(e, ator_id="", papeis=(), motivo="", detalhes={})
                        for e in eventos if e.acao == "TRANSICAO"]
@@ -1030,7 +1058,7 @@ class Nucleo:
 
     def eventos_recentes(self, ator: Ator, limite: int = 30) -> list[E.EventoAuditoria]:
         self._exigir(ator, Acao.VERIFICAR_AUDITORIA, "EventoAuditoria", "*")
-        return list(self.trilha.eventos)[-limite:]
+        return list(self.trilha.ultimos_eventos(limite))
 
     def listar_conflitos(self, ator: Ator, *, apenas_abertos: bool = True) -> list[dict]:
         self._exigir(ator, Acao.RESOLVER_CONFLITO_SINCRONIZACAO, "ConflitoSincronizacao", "*")

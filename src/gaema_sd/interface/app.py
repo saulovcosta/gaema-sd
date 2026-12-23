@@ -944,7 +944,7 @@ class Aplicacao:
             eventos = list(reversed(self.nucleo.eventos_recentes(ator, 30)))
         except AcessoNegado as e:
             return self._sem_permissao(e)
-        return self._pagina("auditoria", sessao, ator, eventos=eventos, total=len(self.nucleo.trilha.eventos))
+        return self._pagina("auditoria", sessao, ator, eventos=eventos, total=self.nucleo.trilha.quantidade())
 
     def verificar_auditoria(self, sessao, ator, form):
         if not pode(ator, Acao.VERIFICAR_AUDITORIA):     # nada é lido antes da permissão

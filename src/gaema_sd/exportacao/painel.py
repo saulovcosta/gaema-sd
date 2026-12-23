@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 
 from ..dominio import entidades as E
@@ -78,17 +78,40 @@ def _demanda(repo, d: E.Demanda, alertas, campanhas, pontos, obs, med, evid, dia
 
 
 def montar_pacote(repo, *, gerado_por_papeis: list[str], gerado_em: datetime, demanda_ids: list[str] | None = None) -> dict:
-    todas = repo.listar(E.Demanda)
-    if demanda_ids is not None:
-        pedidas = set(demanda_ids)
-        todas = [d for d in todas if d.id in pedidas]
-    dados = dict(
-        alertas=repo.listar(E.Alerta), campanhas=repo.listar(E.CampanhaVistoria), pontos=repo.listar(E.PontoAmostral),
-        obs=repo.listar(E.Observacao), med=repo.listar(E.MedicaoPenetracao), evid=repo.listar(E.Evidencia),
-        diag=repo.listar(E.Diagnostico), rels=repo.listar(E.Relatorio), planos=repo.listar(E.PlanoRecuperacao),
-        marcos=repo.listar(E.MarcoMonitoramento), provs=repo.listar(E.Providencia))
-    demandas = [_demanda(repo, d, **dados) for d in todas]
-    marcos = [m for d in demandas for m in d["marcos"]]
+    todas = repo.listar(E.Demanda) if demanda_ids is None else repo.listar_por(E.Demanda, "id", demanda_ids)
+
+    def ler(cls, campo: str, valores) -> dict[str, list]:
+        """Registros agrupados por `campo`; com poucas demandas pedidas, só os delas são lidos do banco."""
+        grupos: dict[str, list] = defaultdict(list)
+        for x in repo.listar(cls) if demanda_ids is None else repo.listar_por(cls, campo, valores):
+            grupos[getattr(x, campo)].append(x)
+        return grupos
+
+    def dos(grupos: dict[str, list], chaves) -> list:
+        return [x for c in chaves for x in grupos.get(c, ())]
+
+    ids = [d.id for d in todas]
+    alertas = ler(E.Alerta, "id", [a for d in todas for a in d.alerta_ids])
+    campanhas, diag, rels, planos, provs = (ler(c, "demanda_id", ids) for c in (
+        E.CampanhaVistoria, E.Diagnostico, E.Relatorio, E.PlanoRecuperacao, E.Providencia))
+    ids_campanha = [c.id for g in campanhas.values() for c in g]
+    pontos, evid = ler(E.PontoAmostral, "campanha_id", ids_campanha), ler(E.Evidencia, "campanha_id", ids_campanha)
+    ids_ponto = [p.id for g in pontos.values() for p in g]
+    obs, med = ler(E.Observacao, "ponto_id", ids_ponto), ler(E.MedicaoPenetracao, "ponto_id", ids_ponto)
+    demanda_do_plano = {p.id: p.demanda_id for g in planos.values() for p in g}
+    marcos: dict[str, list] = defaultdict(list)   # por demanda, na ordem de gravação
+    for m in repo.listar_por(E.MarcoMonitoramento, "plano_id", demanda_do_plano):
+        marcos[demanda_do_plano[m.plano_id]].append(m)
+    demandas = []
+    for d in todas:
+        camp = campanhas.get(d.id, [])
+        pts = dos(pontos, [c.id for c in camp])
+        demandas.append(_demanda(
+            repo, d, alertas=dos(alertas, set(d.alerta_ids)), campanhas=camp, pontos=pts,
+            obs=dos(obs, [p.id for p in pts]), med=dos(med, [p.id for p in pts]), evid=dos(evid, [c.id for c in camp]),
+            diag=diag.get(d.id, []), rels=rels.get(d.id, []), planos=planos.get(d.id, []),
+            marcos=marcos.get(d.id, []), provs=provs.get(d.id, [])))
+    situacoes = [m["situacao"] for d in demandas for m in d["marcos"]]
     return {
         "formato": FORMATO, "versao_formato": VERSAO_FORMATO, "aviso": AVISO,
         "gerado_em": gerado_em.isoformat(), "gerado_por_papeis": sorted(gerado_por_papeis),
@@ -99,7 +122,7 @@ def montar_pacote(repo, *, gerado_por_papeis: list[str], gerado_em: datetime, de
             "por_estado": _contagem(d["estado"] for d in demandas),
             "por_criterio_priorizacao": _contagem(d["criterio_priorizacao"] or "NAO_REGISTRADO" for d in demandas),
             "por_origem_alerta": _contagem(o for d in demandas for o in d["origens_alerta"]),
-            "marcos_por_situacao": _contagem(m["situacao"] for m in marcos),
+            "marcos_por_situacao": _contagem(situacoes),
             "com_relatorio_emitido": sum(bool(d["relatorios"]) for d in demandas),
         },
     }

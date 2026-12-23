@@ -402,3 +402,21 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
   - A tela da demanda permite registrar depois que a missão de uma vistoria já agendada foi baixada.
   - Arquivo de relatório sem registro (emissão interrompida) é separado com o sufixo `.orfao-<hora>`, nunca apagado.
 - **Correções sem mudança de regra:** CSV com polígono de mais de 300 caracteres; rollback a partir de backup guardado em `saida/backups`; PDF com texto mais alto que uma página; gravação e fila do aparelho na mesma transação; coleta da tela gravada inteira ou nada; conflito já decidido e reenviado não volta a bloquear a demanda; recusa na consulta de decisões não derruba a rodada; PDF com os mesmos sinais, cruzamentos, nota de acesso e prazo do HTML; vazio interno do polígono sem preenchimento nos mapas; importação reconhece área registrada pela tela; arquivo ilegível recusado com mensagem; protocolo com regra sem descrição não impede o relatório; backup em pasta com `#`, `?` ou `%`; fuso da hora de coleta à vista na tela.
+- **Achado posterior, na conferência da revisão:** coleta em bloco desfeita deixava a foto no aparelho sem registro (e ela entrava no backup). O arquivo agora é apagado junto com o registro (`Repositorio.ao_desfazer`).
+
+## DEC-039 — Leitura filtrada no banco (23/12/2026)
+- **Hipótese:** o tempo das telas cresce com o acervo porque cada operação relê e converte tabelas e trilha inteiras.
+- **Medição** (150 demandas sintéticas, 8.103 registros, 9.001 eventos; uma máquina de nuvem, melhor de duas execuções nas três primeiras linhas e uma nas demais; não é garantia de desempenho):
+
+| Operação | Antes | Depois |
+|---|---|---|
+| Situações possíveis de uma demanda (abrir a demanda) | 378 ms | 22 ms |
+| Resumo da demanda | 189 ms | 12 ms |
+| Lista de demandas (coordenador) | 4,4 ms | 2,0 ms |
+| Lista de observações (técnico) | 891 ms | 79 ms |
+| Lista de pontos (técnico) | 492 ms | 15 ms |
+| Computar diagnóstico | 158 ms | 16 ms |
+| Verificar a trilha inteira | 267 ms | 256 ms |
+
+- **Mudança:** conversores de tipo analisados uma vez (`serializacao._conversor`); `Repositorio.listar_por` e `TrilhaAuditoria.eventos_de` filtram no SQLite; lista do técnico montada por equipe, não registro a registro. Sem índice nem coluna nova: `VERSAO_ESQUEMA` continua 2.
+- **Risco:** a regra "só a própria equipe" passa a existir em duas formas (`_demandas_de`, por registro, e `_listar_da_equipe`, em conjunto). `tests/test_desempenho.py` confere que dão o mesmo resultado nos 13 tipos. Verificar a trilha continua lendo tudo, de propósito.

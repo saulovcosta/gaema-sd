@@ -10,7 +10,8 @@ const path = require("path");
 const BASE = process.argv[2] || "http://127.0.0.1:8765";
 const OUT = process.argv[3] || "capturas";
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const CHROME = fs.readdirSync("/opt/pw-browsers").filter((d) => d.startsWith("chromium-")).map((d) => `/opt/pw-browsers/${d}/chrome-linux/chrome`)[0];
+const CHROME = fs.readdirSync("/opt/pw-browsers").filter((d) => d.startsWith("chromium-"))
+  .flatMap((d) => [`/opt/pw-browsers/${d}/chrome-linux/chrome`, `/opt/pw-browsers/${d}/chrome-linux64/chrome`]).find((c) => fs.existsSync(c));
 fs.mkdirSync(OUT, { recursive: true });
 
 async function medir(page, largura) {

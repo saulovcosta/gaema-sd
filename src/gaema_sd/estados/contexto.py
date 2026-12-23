@@ -62,31 +62,31 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
     fonte_registrada = bool(candidata and candidata.fonte_ids) and all(
         _obter(repo, E.FonteDado, f) is not None for f in candidata.fonte_ids)
 
-    campanhas = [c for c in repo.listar(E.CampanhaVistoria) if c.demanda_id == demanda.id]
+    campanhas = repo.listar_por(E.CampanhaVistoria, "demanda_id", [demanda.id])
     ids_campanha = {c.id for c in campanhas}
-    pontos = [p for p in repo.listar(E.PontoAmostral) if p.campanha_id in ids_campanha]
+    pontos = repo.listar_por(E.PontoAmostral, "campanha_id", ids_campanha)
     ids_ponto = {p.id for p in pontos}
-    observacoes = [o for o in repo.listar(E.Observacao) if o.ponto_id in ids_ponto]
-    medicoes = [m for m in repo.listar(E.MedicaoPenetracao) if m.ponto_id in ids_ponto]
-    evidencias = [e for e in repo.listar(E.Evidencia) if e.campanha_id in ids_campanha]
+    observacoes = repo.listar_por(E.Observacao, "ponto_id", ids_ponto)
+    medicoes = repo.listar_por(E.MedicaoPenetracao, "ponto_id", ids_ponto)
+    evidencias = repo.listar_por(E.Evidencia, "campanha_id", ids_campanha)
     coleta = [*pontos, *observacoes, *medicoes, *evidencias]
 
     coletores = {r.criado_por for r in coleta}
     coletores |= {o.observador_id for o in observacoes} | {e.registrado_por for e in evidencias}
 
-    todos_diag = [d for d in repo.listar(E.Diagnostico) if d.demanda_id == demanda.id]
+    todos_diag = repo.listar_por(E.Diagnostico, "demanda_id", [demanda.id])
     substituidos = {d.substitui_diagnostico_id for d in todos_diag if d.substitui_diagnostico_id}
     atuais = _computados_apos_ultimo_recebimento(eventos, demanda.id)
     diagnosticos = [d for d in todos_diag if d.situacao is not SituacaoDiagnostico.SUBSTITUIDO
                     and d.id not in substituidos and d.id in atuais]
     ids_diag = {d.id for d in diagnosticos}
     # ordem de gravação no banco, não a data declarada pelo revisor
-    revisoes = [r for r in repo.listar(E.RevisaoTecnica) if r.diagnostico_id in ids_diag]
+    revisoes = repo.listar_por(E.RevisaoTecnica, "diagnostico_id", ids_diag)
     ultima = revisoes[-1] if revisoes else None
 
-    planos = [p for p in repo.listar(E.PlanoRecuperacao) if p.demanda_id == demanda.id]
+    planos = repo.listar_por(E.PlanoRecuperacao, "demanda_id", [demanda.id])
     ids_plano = {p.id for p in planos}
-    marcos = [m for m in repo.listar(E.MarcoMonitoramento) if m.plano_id in ids_plano]
+    marcos = repo.listar_por(E.MarcoMonitoramento, "plano_id", ids_plano)
 
     percorridos = frozenset(
         ev.estado_destino for ev in eventos
@@ -95,7 +95,7 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
     # só COORDENADOR e TECNICO_CAMPO atribuem: outro papel acumulado pelo técnico não dispensa a regra
     como_tecnico = Papel.TECNICO_CAMPO in ator.papeis and Papel.COORDENADOR not in ator.papeis
     autoatribuicao = not como_tecnico or (parametro("autoatribuicao_tecnico") is True and equipe is not None
-                                        and ator.id in {m.usuario_id for m in equipe.membros})
+                                          and ator.id in {m.usuario_id for m in equipe.membros})
 
     return ContextoTransicao(
         geometria_valida=geometria_valida,
@@ -115,8 +115,8 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
         erros_validacao=sum(tem_erro(validar(r)) for r in coleta),
         revisao_aprovada=bool(ultima and ultima.resultado in APROVACOES and ultima.revisor_id == ator.id),
         revisor_participou_da_coleta=ator.id in coletores,
-        relatorio_emitido=any(r.demanda_id == demanda.id and r.diagnostico_id in ids_diag for r in repo.listar(E.Relatorio)),
-        providencia_registrada=any(p.demanda_id == demanda.id for p in repo.listar(E.Providencia)),
+        relatorio_emitido=any(r.diagnostico_id in ids_diag for r in repo.listar_por(E.Relatorio, "demanda_id", [demanda.id])),
+        providencia_registrada=bool(repo.listar_por(E.Providencia, "demanda_id", [demanda.id])),
         marcos_monitoramento=len(marcos),
         marcos_pendentes=sum(m.situacao in MARCOS_ABERTOS for m in marcos),
         estados_percorridos=percorridos,
