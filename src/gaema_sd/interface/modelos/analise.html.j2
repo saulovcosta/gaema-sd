@@ -1,0 +1,81 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Diagnóstico e revisão{% endblock %}
+{% block conteudo %}
+{% set voltar = "/demanda/" ~ d.id %}
+<p><a class="alvo-toque" href="{{ voltar }}">← Voltar à demanda</a></p>
+<div class="linha-titulo"><h1>Diagnóstico e revisão</h1>{{ c.etiqueta(d.estado) }}</div>
+<p>{{ d.titulo }}</p>
+<div class="proxima"><p class="rotulo">O que fazer agora</p><p class="frase">
+{%- if not razao_calcular %}{{ "Confira o resultado e mude a situação na página da demanda." if vigente else "Escolha a vistoria e calcule o diagnóstico." }}
+{%- elif not razao_revisar %}{{ "Confira a revisão registrada e mude a situação na página da demanda." if revisoes else "Leia o resultado e registre a sua revisão." }}
+{%- else %}Só consulta: nesta situação, o seu papel não registra nada aqui.{% endif %}</p></div>
+
+<h2>Resultado calculado</h2>
+{% if vigente %}
+<div class="aviso atencao">{{ c.icone("atencao") }}<div><p><strong>{{ vigente.rotulo_validade }}</strong></p><p>É uma descrição dos dados de campo. Só vale depois da revisão técnica e não aponta causa nem responsável.</p></div></div>
+<dl class="dados">
+  <dt>Calculado em</dt><dd>{{ L.hora_local(vigente.criado_em) }}</dd>
+  <dt>Protocolo</dt><dd>{{ resultado.codigo_protocolo }} {{ resultado.versao_protocolo }}</dd>
+  <dt>Pontos avaliados</dt><dd>{{ resultado.por_ponto|length }}</dd>
+  {% if anteriores %}<dt>Cálculos anteriores</dt><dd>{{ anteriores }} (guardados, sem valor atual)</dd>{% endif %}
+</dl>
+{% if categorias %}<table class="tabela"><caption>Categoria descritiva de cada ponto</caption>
+  <thead><tr><th scope="col">Ponto</th><th scope="col">Categoria</th><th scope="col">Por quê</th></tr></thead>
+  <tbody>{% for p in resultado.por_ponto %}<tr><th scope="row">{{ p.codigo }}</th>
+    <td data-rotulo="Categoria">{{ p.categoria }}{% if p.categoria in categorias %}: {{ categorias[p.categoria] }}{% endif %}</td>
+    <td data-rotulo="Por quê">{% for r in p.disparadas %}{{ regras.get(r, r) }}{% if not loop.last %}; {% endif %}{% else %}Nenhuma regra se aplicou{% if p.nao_avaliaveis %}; faltaram dados para {{ p.nao_avaliaveis|length }} regra(s){% endif %}{% endfor %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if resultado.resumo_variaveis %}<table class="tabela"><caption>O que foi visto, em número de pontos</caption>
+  <thead><tr><th scope="col">Item</th><th scope="col">Contagem</th></tr></thead>
+  <tbody>{% for v, cont in resultado.resumo_variaveis.items() %}<tr><th scope="row">{{ L.nome_variavel(v) }}</th>
+    <td data-rotulo="Contagem">{% for k, n in cont.items() %}{{ {"registrado em outra unidade": "com valor ou texto anotado"}.get(k, k) }}: {{ n }}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% if resultado.penetrometria %}<table class="tabela"><caption>Medições de penetração (só estatística; nenhum limite aplicado)</caption>
+  <thead><tr><th scope="col">Ponto</th><th scope="col" class="num">Profundidade</th><th scope="col" class="num">Repetições</th><th scope="col" class="num">Mínimo</th><th scope="col" class="num">Máximo</th><th scope="col" class="num">Média</th></tr></thead>
+  <tbody>{% for p in resultado.penetrometria %}<tr><th scope="row">{{ p.ponto }}</th><td class="num" data-rotulo="Profundidade">{{ "%g"|format(p.profundidade_cm) }} cm</td><td class="num" data-rotulo="Repetições">{{ p.n }}</td>
+    <td class="num" data-rotulo="Mínimo">{{ "%.0f"|format(p.min_kpa) }} kPa</td><td class="num" data-rotulo="Máximo">{{ "%.0f"|format(p.max_kpa) }} kPa</td><td class="num" data-rotulo="Média">{{ "%.0f"|format(p.media_kpa) }} kPa</td></tr>{% endfor %}</tbody></table>{% endif %}
+<h3>Limitações</h3>
+<ul>{% for x in resultado.limitacoes %}<li>{{ x }}</li>{% endfor %}</ul>
+{% if resultado.hipoteses_alternativas %}<h3>Outras explicações anotadas em campo</h3>
+<ul>{% for x in resultado.hipoteses_alternativas %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% else %}<p>O diagnóstico ainda não foi calculado.</p>{% endif %}
+
+<section class="cartao" aria-labelledby="t-calcular">
+  <h3 id="t-calcular">{{ "Calcular de novo" if vigente else "Calcular o diagnóstico" }}</h3>
+  {% if razao_calcular %}<div class="acoes">{{ c.bloqueado("Calcular o diagnóstico", razao_calcular, "calcular") }}</div>
+  {% elif not vistorias %}<div class="acoes">{{ c.bloqueado("Calcular o diagnóstico", "não há vistoria nesta demanda.", "calcular") }}</div>
+  {% else %}
+  <p class="discreto">{% if vigente %}Só é preciso se algum dado de campo mudou. O cálculo anterior fica guardado. {% endif %}O sistema aplica o protocolo escolhido na vistoria aos dados já enviados.</p>
+  <form method="post" action="/demanda/{{ d.id }}/diagnostico">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    <label for="vistoria">Vistoria</label>
+    <select id="vistoria" name="vistoria" required>{% if vistorias|length > 1 %}<option value="">Escolha a vistoria</option>{% endif %}{% for v in vistorias %}<option value="{{ v.id }}">{{ v.data_planejada.strftime("%d/%m/%Y") }}: {{ v.objetivo }}</option>{% endfor %}</select>
+    <div class="acoes"><button type="submit"{% if vigente %} class="secundario"{% endif %}>Calcular o diagnóstico</button></div>
+  </form>{% endif %}
+</section>
+
+<h2>Revisão técnica</h2>
+{% if revisoes %}<ul class="lista">{% for r in revisoes %}<li>
+  <h3>{{ L.RESULTADO_REVISAO[r.resultado.value] }}</h3>
+  <p class="discreto">Registrada em {{ L.hora_local(r.revisado_em) }}{% if loop.first and revisoes|length > 1 %} (vale esta, a mais recente){% endif %}.</p>
+  <p class="texto-livre">{{ r.fundamentacao }}</p>{% if r.ressalvas %}<p class="texto-livre"><strong>Ressalvas:</strong> {{ r.ressalvas }}</p>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>Nenhuma revisão registrada sobre este diagnóstico.</p>{% endif %}
+<section class="cartao" aria-labelledby="t-revisar">
+  <h3 id="t-revisar">{{ "Registrar outra revisão" if revisoes else "Registrar a revisão" }}</h3>
+  {% if razao_revisar or not vigente %}<div class="acoes">{{ c.bloqueado("Registrar a revisão", razao_revisar or "ainda não há diagnóstico calculado.", "revisar") }}</div>
+  {% else %}
+  <p class="discreto">A revisão não pode ser editada depois. Quem coletou dados desta demanda não pode revisar.</p>
+  <form method="post" action="/demanda/{{ d.id }}/revisao">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="diagnostico" value="{{ vigente.id }}">
+    <fieldset><legend>Resultado da revisão</legend><div class="opcoes">
+      {% for v, t in resultados %}<label for="res-{{ v }}" class="opcao"><input type="radio" id="res-{{ v }}" name="resultado" value="{{ v }}"{% if digitado("revisao", "resultado") == v %} checked{% endif %} required><span>{{ t }}</span></label>{% endfor %}
+    </div></fieldset>
+    <label for="fundamentacao">Fundamentação</label>
+    <span class="ajuda-campo" id="aj-fund">Pelo menos 20 letras. Não escreva dados pessoais.</span>
+    <textarea id="fundamentacao" name="fundamentacao" rows="5" required minlength="20" maxlength="2000" aria-describedby="aj-fund">{{ digitado("revisao", "fundamentacao") }}</textarea>
+    <label for="ressalvas">Ressalvas</label>
+    <span class="ajuda-campo" id="aj-ress">Obrigatório se o resultado for “Aprovado com ressalvas”.</span>
+    <textarea id="ressalvas" name="ressalvas" rows="3" maxlength="2000" aria-describedby="aj-ress">{{ digitado("revisao", "ressalvas") }}</textarea>
+    <div class="acoes"><button type="submit">Registrar a revisão</button></div>
+  </form>{% endif %}
+</section>
+<div class="acoes"><a class="botao secundario" href="{{ voltar }}#mudar-situacao">Mudar a situação da demanda</a></div>
+{% endblock %}

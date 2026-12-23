@@ -4,7 +4,8 @@
 {% set s = L.situacao(d.estado) %}
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
-  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ posso }}</strong></p></div>
+  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ posso }}</strong></p>
+  {% if etapa %}<div class="acoes"><a class="botao" href="/demanda/{{ d.id }}/{{ etapa[0] }}">{{ etapa[1] }}</a></div>{% endif %}</div>
 {% if fora_da_tela %}<div class="aviso info">{{ c.icone("ajuda") }}<div><p><strong>Esta etapa ainda não é feita por aqui.</strong></p><p>O protótipo ainda não tem tela para {{ fora_da_tela }}.</p></div></div>{% endif %}
 
 <h2>Situação</h2>
@@ -72,7 +73,7 @@
     {% endif %}
   </li>
 {% endmacro %}
-<h2>Mudar a situação</h2>
+<h2 id="mudar-situacao">Mudar a situação</h2>
 {% if livres or pendentes %}<ul class="lista">{% for t in livres + pendentes %}{{ mudanca(t, "t-" ~ loop.index) }}{% endfor %}</ul>
 {% elif alheias %}<p>Nenhuma mudança está ao alcance do seu papel agora.</p>
 {% elif not cancelar %}<p>Esta é uma situação final: não há mudança possível.</p>{% endif %}
@@ -132,6 +133,7 @@
   <dt>Fotos e documentos</dt><dd>{{ resumo.evidencias }}</dd>
   <dt>Diagnóstico</dt><dd>{% if resumo.diagnostico %}{{ resumo.diagnostico.rotulo_validade }}<br><span class="discreto">Categorias por ponto: {{ resumo.diagnostico.categoria_descritiva or "—" }}</span>{% else %}ainda não calculado{% endif %}</dd>
 </dl>
+<div class="acoes"><a class="botao secundario" href="/demanda/{{ d.id }}/analise">Diagnóstico e revisão</a><a class="botao secundario" href="/demanda/{{ d.id }}/acompanhamento">Providências, plano e marcos</a></div>
 
 <h2>Relatórios</h2>
 {% if relatorios %}

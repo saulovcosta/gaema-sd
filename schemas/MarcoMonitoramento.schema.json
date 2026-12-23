@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "gaema-sd/MarcoMonitoramento.schema.json",
   "title": "MarcoMonitoramento",
-  "description": "MarcoMonitoramento(*, id: 'str' = <factory>, versao: 'int' = 1, criado_em: 'datetime' = <factory>, criado_por: 'str' = '', atualizado_em: 'Optional[datetime]' = None, sintetico: 'bool' = False, plano_id: 'str', descricao: 'str', indicador: 'str' = '', data_prevista: 'date', data_verificada: 'Optional[date]' = None, situacao: 'SituacaoMarco' = <SituacaoMarco.PREVISTO: 'PREVISTO'>, campanha_verificacao_id: 'Optional[str]' = None)",
+  "description": "MarcoMonitoramento(*, id: 'str' = <factory>, versao: 'int' = 1, criado_em: 'datetime' = <factory>, criado_por: 'str' = '', atualizado_em: 'Optional[datetime]' = None, sintetico: 'bool' = False, plano_id: 'str', descricao: 'str', indicador: 'str' = '', data_prevista: 'date', data_verificada: 'Optional[date]' = None, situacao: 'SituacaoMarco' = <SituacaoMarco.PREVISTO: 'PREVISTO'>, nota_verificacao: 'str' = '', campanha_verificacao_id: 'Optional[str]' = None)",
   "type": "object",
   "properties": {
     "id": {
@@ -65,6 +65,9 @@
         "NAO_CUMPRIDO",
         "CANCELADO"
       ]
+    },
+    "nota_verificacao": {
+      "type": "string"
     },
     "campanha_verificacao_id": {
       "anyOf": [

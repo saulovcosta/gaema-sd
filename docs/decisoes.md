@@ -408,3 +408,12 @@ Crítica feita por agente de IA sobre capturas de tela; não substitui teste com
 - **Menu:** só o que o papel abre; as seções fechadas e o motivo ficam na Ajuda (muda a escolha anterior, que as mostrava com cadeado). No celular, menu e tema ficam recolhidos. Botões sem permissão dentro das páginas seguem visíveis e com motivo.
 - **Hora:** as telas usam a hora do Tocantins (UTC−3), também na coleta; antes, no Codespace, a hora digitada era gravada como UTC. Auditoria e relatório seguem em UTC.
 - **Limite conhecido:** alvo de toque dos pontos do mapa tem cerca de 31 px no celular; a lista de pontos tem alvos de 44 px.
+
+## DEC-040 — Telas de diagnóstico, revisão, providências, plano e marcos (23/12/2026)
+Pedido do usuário. Duas páginas ligadas à demanda: `/analise` (diagnóstico e revisão) e `/acompanhamento` (providências, plano e marcos), em `interface/etapas.py`. Escolhas AUTORAIS, com teste em `tests/test_telas_de_etapa.py`:
+- **O núcleo passou a conferir a etapa** (`Nucleo._exigir_etapa`): revisão só em AGUARDANDO_REVISAO, sobre o diagnóstico vigente e por quem não coletou; plano e marcos só depois do diagnóstico emitido; providência não entra em demanda encerrada, cancelada ou duplicada, e sua base técnica precisa ser da própria demanda. Antes, só a mudança de situação conferia parte disso.
+- **Registrar não move a demanda:** a mudança de situação continua sendo um passo separado e humano.
+- **Nada é sugerido:** resultado da revisão, tipo de providência, tipo de plano e resultado do marco começam sem escolha.
+- **Marco:** ganhou `nota_verificacao` (o que foi verificado ou por que foi cancelado), que sai no relatório HTML e PDF. Marco decidido não muda; engano se corrige com outro marco.
+- **Aprovação com ressalvas** exige escrever as ressalvas.
+- **Limites conhecidos:** providência e plano não têm tela de edição (novo registro complementa); as fotos não são exibidas na tela de revisão; continuam sem tela o desenho da área e a baixa da missão depois do agendamento.

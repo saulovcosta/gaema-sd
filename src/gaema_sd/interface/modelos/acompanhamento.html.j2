@@ -1,0 +1,98 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Providências, plano e marcos{% endblock %}
+{% block conteudo %}
+{% set voltar = "/demanda/" ~ d.id %}
+{% macro tipo(ident, opcoes, atual) %}<select id="{{ ident }}" name="tipo" required><option value="">Escolha</option>{% for v, t in opcoes %}<option value="{{ v }}"{% if v == atual %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% endmacro %}
+<p><a class="alvo-toque" href="{{ voltar }}">← Voltar à demanda</a></p>
+<div class="linha-titulo"><h1>Providências, plano e marcos</h1>{{ c.etiqueta(d.estado) }}</div>
+<p>{{ d.titulo }}</p>
+<div class="proxima"><p class="rotulo">O que fazer agora</p><p class="frase">
+{%- if not razao_verificar and planos and d.estado.value == "EM_MONITORAMENTO" %}{{ "Registre o resultado de cada marco verificado." if ha_aberto else "Nenhum marco pendente: decida o próximo passo na página da demanda." }}
+{%- elif not razao_plano and not planos %}Registre {{ "a providência decidida e " if not razao_providencia }}o plano, se houver.
+{%- elif not razao_plano %}Confira o plano e registre os marcos que faltam.
+{%- elif not razao_providencia %}Registre a providência, se alguma foi decidida.
+{%- else %}Só consulta: nesta situação, o seu papel não registra nada aqui.{% endif %}</p></div>
+
+<h2>Providências</h2>
+<p class="discreto">Registro de decisão humana. O sistema não sugere providência.</p>
+{% if providencias %}<ul class="lista">{% for p in providencias %}<li><h3>{{ L.PROVIDENCIA[p.tipo.value] }}</h3>
+  <p class="discreto">Registrada em {{ L.hora_local(p.decidido_em) }}{% if p.base_tecnica_ids %}, com base no diagnóstico desta demanda{% endif %}.</p>
+  <p class="texto-livre">{{ p.descricao }}</p></li>{% endfor %}</ul>{% else %}<p>Nenhuma providência registrada.</p>{% endif %}
+{% if razao_providencia %}<section class="cartao" aria-labelledby="t-prov"><h3 id="t-prov">Registrar providência</h3>
+  <div class="acoes">{{ c.bloqueado("Registrar providência", razao_providencia, "providencia") }}</div></section>
+{% else %}<details class="cartao"{% if not providencias or digitado("providencia", "_tela") %} open{% endif %}><summary>Registrar providência</summary>
+  <form method="post" action="/demanda/{{ d.id }}/providencia">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    <label for="tipo-prov">Tipo</label>{{ tipo("tipo-prov", tipos_providencia, digitado("providencia", "tipo")) }}
+    <label for="desc-prov">O que foi decidido</label>
+    <span class="ajuda-campo" id="aj-prov">Pelo menos 10 letras. Não escreva dados pessoais.</span>
+    <textarea id="desc-prov" name="descricao" rows="4" required minlength="10" maxlength="2000" aria-describedby="aj-prov">{{ digitado("providencia", "descricao") }}</textarea>
+    {% if vigente %}<div class="opcoes acoes"><label for="base" class="opcao"><input type="checkbox" id="base" name="base" value="{{ vigente.id }}"{% if digitado("providencia", "base") %} checked{% endif %}><span>A decisão se apoia no diagnóstico de {{ L.hora_local(vigente.criado_em)[:10] }}</span></label></div>{% endif %}
+    <div class="acoes"><button type="submit">Registrar providência</button></div>
+  </form></details>{% endif %}
+
+<h2>Plano e marcos</h2>
+{% for p in planos %}
+{% set n = loop.index %}
+<section class="cartao" aria-labelledby="t-plano-{{ n }}">
+  <h3 id="t-plano-{{ n }}">Plano {{ n }}: {{ L.PLANO[p.tipo.value]|lower }}</h3>
+  <p class="texto-livre">{{ p.objetivos }}</p>
+  {% if p.acoes %}<ul>{% for a in p.acoes %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+  <p class="discreto">Prazo: {{ p.prazo_meses ~ " meses" if p.prazo_meses else "não informado" }}. Origem: {{ p.origem_documento or "não informada" }}.</p>
+  <h4>Marcos do plano {{ n }}</h4>
+  {% if marcos[p.id] %}<ul class="lista">{% for m in marcos[p.id] %}
+    {% set aberto = m.situacao not in decididos %}
+    {% set chave = "verificar-" ~ m.id %}
+    <li><p><strong>{{ m.descricao }}</strong></p>
+      <p><span class="etiqueta tom-{{ L.MARCO[m.situacao.value][1] }}">{{ c.icone(L.MARCO[m.situacao.value][1]) }}<span>{{ L.MARCO[m.situacao.value][0] }}</span></span></p>
+      <p class="discreto">Previsto para {{ m.data_prevista.strftime("%d/%m/%Y") }}{% if aberto and m.data_prevista < hoje %} (a data já passou){% endif %}.{% if m.data_verificada %} Verificado em {{ m.data_verificada.strftime("%d/%m/%Y") }}.{% endif %}{% if m.indicador %} O que observar: {{ m.indicador }}.{% endif %}</p>
+      {% if m.nota_verificacao %}<p class="texto-livre">{{ m.nota_verificacao }}</p>{% endif %}
+      {% if aberto and razao_verificar %}<div class="acoes">{{ c.bloqueado("Registrar verificação", razao_verificar, "ver-" ~ m.id) }}</div>
+      {% elif aberto %}<details{% if digitado(chave, "_tela") %} open{% endif %}><summary>Registrar verificação<span class="so-leitor">: {{ m.descricao }}</span></summary>
+      <form method="post" action="/demanda/{{ d.id }}/marco/verificar">
+        <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="marco" value="{{ m.id }}"><input type="hidden" name="versao" value="{{ m.versao }}">
+        <fieldset><legend>Resultado</legend><div class="opcoes">{% for v in decididos %}<label for="sit-{{ v.value }}-{{ m.id }}" class="opcao"><input type="radio" id="sit-{{ v.value }}-{{ m.id }}" name="situacao" value="{{ v.value }}"{% if digitado(chave, "situacao") == v.value %} checked{% endif %} required><span>{{ L.MARCO[v.value][0] }}</span></label>{% endfor %}</div></fieldset>
+        <label for="dv-{{ m.id }}">Data da verificação</label>
+        <span class="ajuda-campo" id="aj-dv-{{ m.id }}">Dispensada se o marco for cancelado.</span>
+        <input type="date" id="dv-{{ m.id }}" name="data_verificada" max="{{ hoje.isoformat() }}" value="{{ digitado(chave, "data_verificada") }}" aria-describedby="aj-dv-{{ m.id }}">
+        <label for="nota-{{ m.id }}">O que foi verificado, ou por que foi cancelado</label>
+        <span class="ajuda-campo" id="aj-nota-{{ m.id }}">Pelo menos 10 letras. O resultado não pode ser mudado depois. Não escreva dados pessoais.</span>
+        <textarea id="nota-{{ m.id }}" name="nota" rows="3" required minlength="10" maxlength="1000" aria-describedby="aj-nota-{{ m.id }}">{{ digitado(chave, "nota") }}</textarea>
+        <div class="acoes"><button type="submit">Registrar verificação</button></div>
+      </form></details>{% endif %}
+    </li>{% endfor %}</ul>{% else %}<p>Nenhum marco registrado neste plano.</p>{% endif %}
+  {% if not razao_plano %}{% set chave = "marco-" ~ p.id %}
+  <details{% if not marcos[p.id] or digitado(chave, "_tela") %} open{% endif %}><summary>Incluir marco no plano {{ n }}</summary>
+  <form method="post" action="/demanda/{{ d.id }}/marco">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="plano" value="{{ p.id }}">
+    <label for="md-{{ n }}">O que será verificado</label>
+    <span class="ajuda-campo" id="aj-md-{{ n }}">Pelo menos 10 letras.</span>
+    <input type="text" id="md-{{ n }}" name="descricao" required minlength="10" maxlength="300" value="{{ digitado(chave, "descricao") }}" aria-describedby="aj-md-{{ n }}">
+    <label for="mi-{{ n }}">O que observar (opcional)</label>
+    <input type="text" id="mi-{{ n }}" name="indicador" maxlength="300" value="{{ digitado(chave, "indicador") }}">
+    <label for="mp-{{ n }}">Data prevista</label>
+    <input type="date" id="mp-{{ n }}" name="data_prevista" min="{{ hoje.isoformat() }}" value="{{ digitado(chave, "data_prevista") }}" required>
+    <div class="acoes"><button type="submit" class="secundario">Incluir marco</button></div>
+  </form></details>{% endif %}
+</section>
+{% else %}<p>Nenhum plano registrado.</p>{% endfor %}
+{% if razao_plano %}<section class="cartao" aria-labelledby="t-novo-plano"><h3 id="t-novo-plano">Registrar plano e marcos</h3>
+  <div class="acoes">{{ c.bloqueado("Registrar plano", razao_plano, "plano") }}</div></section>
+{% else %}<details class="cartao"{% if not planos or digitado("plano", "_tela") %} open{% endif %}><summary>{{ "Registrar outro plano" if planos else "Registrar plano" }}</summary>
+  <form method="post" action="/demanda/{{ d.id }}/plano">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    <label for="tipo-plano">Tipo</label>{{ tipo("tipo-plano", tipos_plano, digitado("plano", "tipo")) }}
+    <label for="objetivos">Objetivos</label>
+    <span class="ajuda-campo" id="aj-obj">Pelo menos 10 letras. Não escreva dados pessoais.</span>
+    <textarea id="objetivos" name="objetivos" rows="3" required minlength="10" maxlength="2000" aria-describedby="aj-obj">{{ digitado("plano", "objetivos") }}</textarea>
+    <label for="acoes">Ações (opcional)</label>
+    <span class="ajuda-campo" id="aj-acoes">Uma por linha.</span>
+    <textarea id="acoes" name="acoes" rows="4" maxlength="2000" aria-describedby="aj-acoes">{{ digitado("plano", "acoes") }}</textarea>
+    <label for="prazo">Prazo em meses (opcional)</label>
+    <input type="number" id="prazo" name="prazo" min="1" max="9999" step="1" value="{{ digitado("plano", "prazo") }}">
+    <label for="origem">Documento de origem (opcional)</label>
+    <input type="text" id="origem" name="origem" maxlength="300" value="{{ digitado("plano", "origem") }}">
+    <div class="acoes"><button type="submit">Registrar plano</button></div>
+  </form></details>{% endif %}
+<div class="acoes"><a class="botao secundario" href="{{ voltar }}#mudar-situacao">Mudar a situação da demanda</a></div>
+{% endblock %}

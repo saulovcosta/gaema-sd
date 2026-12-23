@@ -16,13 +16,14 @@ from gaema_sd.dominio import entidades as E
 from gaema_sd.dominio.enums import Estado, Papel, SituacaoPedidoAcesso
 from gaema_sd.erros import AcessoNegado, ErroGaema, TransicaoInvalida, ValidacaoFalhou
 from gaema_sd.estados import contexto as ctx_mod
+from gaema_sd.interface import linguagem as L
 from gaema_sd.interface.app import USUARIOS_DE_TESTE
 from gaema_sd.nucleo import ATOR_PEDIDO_ACESSO
 
 from .test_interface import Cliente, cliente, modelo, sistema  # noqa: F401  (fixtures)
 
 A = USUARIOS_DE_TESTE
-HOJE = date.today()
+HOJE = L.hoje_local()
 
 
 def dados_demanda(**mud):

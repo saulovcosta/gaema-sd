@@ -206,7 +206,7 @@ def renderizar(dados: dict) -> bytes:
                           for p in dados["providencias"]]))
     s += [Paragraph("15. Monitoramento", _H2),
           _tabela(["Marco", "Indicador", "Previsto", "Verificado", "Situação"],
-                  [[x["descricao"], x["indicador"], data_br(x["data_prevista"]), data_br(x["data_verificada"]), x["situacao"]]
+                  [[x["descricao"], x["indicador"], data_br(x["data_prevista"]), data_br(x["data_verificada"]), x["situacao"], x["nota"] or "—"]
                    for x in dados["monitoramento"]]),
           Paragraph("16. Versão do relatório e histórico", _H2),
           _par(f"Esta é a versão {v['numero']}. Toda correção gera nova versão; as anteriores são preservadas.")]

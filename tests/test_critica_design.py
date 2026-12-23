@@ -7,7 +7,7 @@ import pytest
 from gaema_sd.dominio import entidades as E
 from gaema_sd.dominio.enums import Estado
 from gaema_sd.interface import linguagem as L
-from gaema_sd.interface.app import VARIAVEIS_PRESENCA
+from gaema_sd.interface.app import VARIAVEIS_PRESENCA, Aplicacao
 
 from .test_interface import Cliente, _demanda_id, cliente, modelo, sistema  # noqa: F401  (fixtures)
 from .test_interface_uso import _etapa1, com_campo  # noqa: F401  (fixture)
@@ -19,22 +19,21 @@ def _pagina(sistema, quem):
     return cliente(sistema, quem).get(f"/demanda/{_demanda_id(sistema[1])}").texto
 
 
-def test_demanda_avisa_quando_a_proxima_acao_nao_tem_tela(sistema):
-    t = _pagina(sistema, "membro")
-    assert "Esta etapa ainda não é feita por aqui" in t and "registrar a verificação dos marcos" in t
-    assert "Ainda não há tela para registrar a verificação dos marcos" in cliente(sistema, "coord").get("/painel").texto
-
-
-def test_aviso_cobre_so_o_que_as_rotas_nao_fazem(sistema):
-    """Se nascer rota para diagnóstico, revisão, providência, plano ou marco, este aviso precisa sair."""
-    rotas = " ".join(r[1] for r in sistema[0].rotas)
-    assert not re.search(r"diagnostico|revis|providencia|plano|marco|geometria", rotas)
-    assert {Estado.EM_VALIDACAO, Estado.AGUARDANDO_REVISAO, Estado.EM_TRATATIVA, Estado.EM_MONITORAMENTO} <= set(L.FORA_DA_TELA)
+def test_aviso_de_etapa_sem_tela_so_para_o_que_falta(sistema):
+    """Diagnóstico, revisão, providência, plano e marcos ganharam tela (DEC-040); só o desenho da área segue sem."""
+    assert set(L.FORA_DA_TELA) == {Estado.GEOMETRIA_INCONSISTENTE}
+    assert "Esta etapa ainda não é feita por aqui" not in _pagina(sistema, "membro")
+    rotas = [r[1] for r in sistema[0].rotas]
+    for pagina, _, _ in L.ETAPA_NA_TELA.values():
+        assert any(r.endswith("/" + pagina) for r in rotas)
+    assert not any("geometria" in r for r in rotas)
 
 
 def test_so_diz_que_pode_mudar_a_situacao_quem_pode_mais_do_que_cancelar(sistema):
     coord, membro, tec = (_pagina(sistema, q) for q in ("coord", "membro", "tecnico"))
-    assert "aqui você só pode cancelar a demanda" in coord and "Você pode mudar a situação agora" not in coord
+    assert "Você pode registrar os dados desta etapa" in coord and "Você pode mudar a situação agora" not in coord
+    transicoes = [{"disponivel": True, "meu_papel": True, "destino": "CANCELADA_JUSTIFICADA"}]
+    assert "aqui você só pode cancelar a demanda" in Aplicacao._o_que_posso(None, transicoes)
     assert "Você pode mudar a situação agora" in membro
     assert "Seu papel não muda esta situação" in tec
 

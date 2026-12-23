@@ -138,6 +138,14 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Suíte completa, Python 3.11 e 3.12 | UNITÁRIO | 593 passed, 1 skipped (4 testes novos em `tests/test_rodada6.py`) |
 | 120 telas a 360 e 1280 px; menu sem quebra interna; capturas de Início, Coleta e Relatório a 360 px | NAVEGADOR AUTOMATIZADO | 0 violações; nenhum item do menu com mais de uma linha; o relatório a 360 px rola de lado nas tabelas (R-40, documento A4) |
 
+### Telas de diagnóstico, revisão, providências, plano e marcos (DEC-040, 23/12/2026)
+| Verificação | Tipo | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.13 | UNITÁRIO | 652 passed, 1 skipped |
+| Demanda sintética levada da conferência dos dados ao encerramento, a 360 px, com três papéis | NAVEGADOR AUTOMATIZADO | concluída; axe-core sem violações automáticas nas 7 telas do caminho |
+| `scripts/verificar_interface.js` (360 e 1280 px, claro e escuro) | NAVEGADOR AUTOMATIZADO | 0 violações automáticas, sem rolagem lateral |
+| Codespace real, leitor de tela, pessoas usuárias | NÃO EXECUTADO | — |
+
 ### Crítica de design (DEC-039, 23/12/2026)
 | Verificação | Tipo | Resultado |
 |---|---|---|

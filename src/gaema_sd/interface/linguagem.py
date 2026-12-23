@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from ..acesso.politica import MATRIZ, Acao, Ator
 from ..dominio.enums import Estado, Papel
@@ -61,12 +61,33 @@ SITUACAO: dict[Estado, Situacao] = {
 }
 
 # O que a próxima ação pede e esta interface ainda não tem tela para fazer (o núcleo tem; a tela, não).
-FORA_DA_TELA: dict[Estado, str] = {
-    S.EM_VALIDACAO: "calcular o diagnóstico", S.AGUARDANDO_REVISAO: "registrar a revisão técnica",
-    S.DIAGNOSTICO_EMITIDO: "registrar a providência e o plano (o relatório pode ser emitido aqui)",
-    S.EM_TRATATIVA: "registrar providências e o plano de recuperação",
-    S.EM_MONITORAMENTO: "registrar a verificação dos marcos", S.GEOMETRIA_INCONSISTENTE: "corrigir o desenho da área",
+FORA_DA_TELA: dict[Estado, str] = {S.GEOMETRIA_INCONSISTENTE: "corrigir o desenho da área"}
+
+ACOMPANHAMENTO = ("acompanhamento", "Abrir providências, plano e marcos")
+# situação -> (página da etapa, texto do botão, permissões de quem registra ali)
+ETAPA_NA_TELA: dict[Estado, tuple[str, str, tuple[Acao, ...]]] = {
+    S.EM_VALIDACAO: ("analise", "Abrir o diagnóstico", (Acao.COMPUTAR_DIAGNOSTICO,)),
+    S.AGUARDANDO_REVISAO: ("analise", "Abrir o diagnóstico e a revisão", (Acao.REVISAR_DIAGNOSTICO,)),
+    S.DIAGNOSTICO_EMITIDO: (*ACOMPANHAMENTO, (Acao.REGISTRAR_PROVIDENCIA, Acao.GERIR_PLANO_MONITORAMENTO)),
+    S.EM_TRATATIVA: (*ACOMPANHAMENTO, (Acao.REGISTRAR_PROVIDENCIA, Acao.GERIR_PLANO_MONITORAMENTO)),
+    S.EM_MONITORAMENTO: (*ACOMPANHAMENTO, (Acao.GERIR_PLANO_MONITORAMENTO,)),
 }
+
+VARIAVEL = {"PLANTAS_INVASORAS": "Plantas invasoras", "CUPINS_MONTICULO": "Cupinzeiros (montículos)",
+            "EROSAO_LAMINAR": "Erosão laminar", "SULCOS": "Sulcos de erosão", "RAVINAS": "Ravinas", "VOCOROCAS": "Voçorocas",
+            "SOLO_EXPOSTO": "Solo exposto", "ALTURA_PASTO": "Altura do pasto", "TIPO_SOLO": "Tipo de solo",
+            "FORMACAO_GEOLOGICA": "Formação geológica", "PRECIPITACAO_RECENTE": "Chuva nas últimas 48 h",
+            "HIPOTESE_ALTERNATIVA": "Hipótese alternativa"}
+RESULTADO_REVISAO = {"APROVADO": "Aprovado", "APROVADO_COM_RESSALVAS": "Aprovado com ressalvas",
+                     "DEVOLVIDO": "Devolvido para completar", "REJEITADO": "Rejeitado"}
+DEPOIS_DA_REVISAO = {"APROVADO": "Diagnóstico revisado", "APROVADO_COM_RESSALVAS": "Diagnóstico revisado",
+                     "DEVOLVIDO": "Devolvida para completar", "REJEITADO": "Devolvida para completar” ou “Faltam dados"}
+PROVIDENCIA = {"ENCAMINHAMENTO_TECNICO": "Encaminhamento técnico", "REQUISICAO_INFORMACAO": "Requisição de informação",
+               "REUNIAO_TRATATIVA": "Reunião de tratativa", "RECOMENDACAO": "Recomendação", "ACOMPANHAMENTO": "Acompanhamento",
+               "ARQUIVAMENTO_DA_ANALISE": "Arquivamento da análise", "OUTRA": "Outra"}
+PLANO = {"RECUPERACAO": "Recuperação", "RENOVACAO": "Renovação", "A_DEFINIR": "Ainda a definir"}
+MARCO = {"PREVISTO": ("Previsto", "andamento"), "VERIFICACAO_PENDENTE": ("Verificação pendente", "atencao"),
+         "CUMPRIDO": ("Cumprido", "ok"), "NAO_CUMPRIDO": ("Não cumprido", "atencao"), "CANCELADO": ("Cancelado", "neutro")}
 MISSAO_FORA_DA_TELA = "marcar a missão como baixada depois de agendar a vistoria"
 
 
@@ -75,6 +96,14 @@ def fora_da_tela(estado) -> str:
 
 
 FUSO_TOCANTINS = timezone(timedelta(hours=-3))   # sem horário de verão; no Codespaces o relógio da máquina é UTC
+
+
+def hoje_local() -> date:
+    return datetime.now(FUSO_TOCANTINS).date()
+
+
+def nome_variavel(codigo: str) -> str:
+    return VARIAVEL.get(codigo, codigo.replace("_", " ").capitalize())
 
 
 def hora_local(quando) -> str:
@@ -144,13 +173,15 @@ def situacao(estado) -> Situacao:
 
 
 def quem_age(estado) -> str:
-    """Papéis que podem tirar a demanda desta situação, segundo a tabela real de transições."""
+    """Papéis que registram dados desta etapa ou tiram a demanda dela (tabela real de transições e matriz de acesso)."""
     e = Estado(estado) if not isinstance(estado, Estado) else estado
     todos = set()
     for d in destinos_possiveis(e):
         if d is S.CANCELADA_JUSTIFICADA:
             continue
         todos |= TABELA[(e, d)].papeis
+    for acao in ETAPA_NA_TELA.get(e, ("", "", ()))[2]:
+        todos |= MATRIZ[acao]
     return papeis(todos) if todos else "ninguém (situação final)"
 
 
@@ -212,6 +243,12 @@ _REGRAS = [
     (r"não permitida para papéis|Sem permissão|AcessoNegado|inativo",
      "Seu papel não pode fazer isso.", "Entre com o papel adequado ou peça a quem tem a permissão."),
     (r"não faz parte da equipe|demanda da própria equipe", "O usuário não faz parte da equipe desta vistoria.", "Peça ao coordenador para incluir você na equipe."),
+    (r"participou da coleta", "Quem participou da coleta não pode revisar este diagnóstico.", "Peça a outro revisor técnico."),
+    (r"exige escrever as ressalvas", "Faltou escrever as ressalvas.", "Escreva as ressalvas ou escolha outro resultado."),
+    (r"descrever o que foi verificado", "Faltou a nota da verificação.", "Escreva em pelo menos 10 letras o que foi verificado ou por que o marco foi cancelado."),
+    (r"marco já decidido", "Este marco já foi decidido e não muda.", "Se houve engano, registre outro marco explicando."),
+    (r"revisão só é registrada|só são registrados depois|marco só é verificado|só é computado|não recebe providência",
+     "A demanda não está na etapa certa para este registro.", "Confira a situação da demanda e o que ela pede agora."),
     (r"estado de coleta|não aceita dado novo de campo",
      "A demanda não está mais em fase de coleta.", "Peça ao coordenador para devolvê-la para complementação, se for o caso."),
 ]

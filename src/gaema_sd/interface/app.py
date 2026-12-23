@@ -49,6 +49,7 @@ from ..validacao.anexos import validar_anexo
 from ..validacao.unidades import PARA_CM, ler_numero
 from . import linguagem as L
 from .campo import DISPOSITIVO_ID, Campo
+from .etapas import TelasDeEtapa
 from .mapa import mapa_svg
 
 log = logging.getLogger("gaema_sd.interface")
@@ -83,9 +84,7 @@ ROTULO_PAPEL = L.PAPEL
 TEMAS = ("auto", "claro", "escuro")
 VARIAVEIS_PRESENCA = (VariavelCampo.PLANTAS_INVASORAS, VariavelCampo.CUPINS_MONTICULO, VariavelCampo.EROSAO_LAMINAR,
                       VariavelCampo.SULCOS, VariavelCampo.RAVINAS, VariavelCampo.VOCOROCAS, VariavelCampo.SOLO_EXPOSTO)
-ROTULO_VARIAVEL = {VariavelCampo.PLANTAS_INVASORAS: "Plantas invasoras", VariavelCampo.CUPINS_MONTICULO: "Cupinzeiros (montículos)",
-                   VariavelCampo.EROSAO_LAMINAR: "Erosão laminar", VariavelCampo.SULCOS: "Sulcos de erosão",
-                   VariavelCampo.RAVINAS: "Ravinas", VariavelCampo.VOCOROCAS: "Voçorocas", VariavelCampo.SOLO_EXPOSTO: "Solo exposto"}
+ROTULO_VARIAVEL = {v: L.VARIAVEL[v.value] for v in VARIAVEIS_PRESENCA}
 UNIDADES_R = [("kpa", "kPa"), ("mpa", "MPa"), ("kgf/cm2", "kgf/cm²")]
 TIPO_LEIGO = {"PontoAmostral": "Ponto amostral", "Observacao": "Observação", "MedicaoPenetracao": "Medição de penetração",
               "Evidencia": "Foto ou documento"}
@@ -118,6 +117,7 @@ class Sessao:
     usada_em: float = field(default_factory=time.monotonic)
     avisos: list = field(default_factory=list)   # ("ok", texto) | ("erro", Mensagem); mostrados uma vez
     importacao: list = field(default_factory=list)  # resultado por item da última importação; mostrado uma vez
+    digitado: dict = field(default_factory=dict)    # formulário recusado, para a pessoa não perder o que escreveu
 
 
 @dataclass
@@ -133,7 +133,7 @@ _FRASES = {200: "OK", 303: "See Other", 400: "Bad Request", 403: "Forbidden", 40
            409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 500: "Internal Server Error"}
 
 
-class Aplicacao:
+class Aplicacao(TelasDeEtapa):
     def __init__(self, nucleo: Nucleo, *, hosts_permitidos: set[str], usuarios: dict[str, Ator] | None = None,
                  campo: Campo | None = None):
         if nucleo.modo != "central":
@@ -154,6 +154,7 @@ class Aplicacao:
             ("GET", r"/demanda/nova", self.demanda_nova), ("POST", r"/demanda/nova", self.demanda_criar),
             ("POST", rf"/demanda/({_UUID})/equipe", self.demanda_equipe),
             ("POST", rf"/demanda/({_UUID})/vistoria", self.demanda_vistoria),
+            *self.rotas_de_etapa(_UUID),
             ("GET", r"/candidatas", self.candidatas), ("POST", ROTA_IMPORTACAO, self.candidatas_importar),
             ("POST", rf"/candidatas/({_UUID})/alerta", self.candidata_alerta),
             ("POST", rf"/candidatas/({_UUID})/demanda", self.candidata_demanda),
@@ -556,7 +557,7 @@ class Aplicacao:
             descricao = form.get("descricao", "").strip()[:300]
             if len(descricao) < 10:
                 raise ErroGaema("descreva por que a área merece triagem (pelo menos 10 letras)")
-            self.nucleo.registrar(ator, E.Alerta(origem=origem, descricao=descricao, data_alerta=date.today(),
+            self.nucleo.registrar(ator, E.Alerta(origem=origem, descricao=descricao, data_alerta=L.hoje_local(),
                                                  area_candidata_id=c.id, sintetico=True))
         return self._executar(sessao, "/candidatas", fazer, "Alerta gerado por decisão sua (registrado na trilha).")
 
@@ -708,10 +709,10 @@ class Aplicacao:
         return self._pagina("demanda_nova", sessao, ator, status, valores={k: valores.get(k, "") for k in self.CAMPOS_NOVA},
                             erros=erros, origens=[(o.value, L.ORIGEM_ALERTA[o]) for o in OrigemAlerta],
                             criterios=list(L.CRITERIO.items()), pode_criar=pode(ator, Acao.REGISTRAR_AREA_CANDIDATA),
-                            razao_criar=self._razao_criar(ator), hoje=date.today().isoformat())
+                            razao_criar=self._razao_criar(ator), hoje=L.hoje_local().isoformat())
 
     def demanda_nova(self, sessao, ator, form):
-        return self._pagina_nova(sessao, ator, {"data_alerta": date.today().isoformat()}, [])
+        return self._pagina_nova(sessao, ator, {"data_alerta": L.hoje_local().isoformat()}, [])
 
     def demanda_criar(self, sessao, ator, form):
         if not pode(ator, Acao.REGISTRAR_AREA_CANDIDATA):
@@ -732,7 +733,7 @@ class Aplicacao:
                 erros.append("escolha o critério de prioridade na lista")
         try:
             quando = date.fromisoformat(v["data_alerta"]) if v["data_alerta"] else None
-            if quando and quando > date.today():
+            if quando and quando > L.hoje_local():
                 erros.append("a data da informação não pode estar no futuro")
         except ValueError:
             erros.append("data da informação inválida (use o calendário)"); quando = None
@@ -787,7 +788,7 @@ class Aplicacao:
                 quando = date.fromisoformat(form.get("data_planejada", ""))
             except ValueError:
                 raise ErroGaema("data da vistoria inválida (use o calendário)") from None
-            if quando < date.today():
+            if quando < L.hoje_local():
                 raise ErroGaema("a data da vistoria não pode estar no passado")
             protocolos = {p.id for p in self.nucleo.listar(ator, E.VersaoProtocolo)}
             if form.get("protocolo", "") not in protocolos:
@@ -865,10 +866,12 @@ class Aplicacao:
         return self._pagina("demanda", sessao, ator, d=d, resumo=resumo, transicoes=transicoes, historico=historico,
                             equipes=sorted(equipes.items(), key=lambda x: x[1]), equipe_nome=equipes.get(d.equipe_id or "", ""),
                             razao_equipe=razao_equipe, razao_vistoria=razao_vistoria, protocolos=protocolos,
-                            vistorias=vistorias, hoje=date.today().isoformat(),
+                            vistorias=vistorias, hoje=L.hoje_local().isoformat(),
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
-                            formatos=[f.value for f in FormatoRelatorio], posso=self._o_que_posso(ator, transicoes), fora_da_tela=fora,
+                            formatos=[f.value for f in FormatoRelatorio], posso=self._o_que_posso(ator, transicoes, any(
+                                pode(ator, a) for a in L.ETAPA_NA_TELA.get(d.estado, ('', '', ()))[2])), fora_da_tela=fora,
+                            etapa=L.ETAPA_NA_TELA.get(d.estado),
                             livres=[t for t in comuns if t["disponivel"]],
                             pendentes=[t for t in comuns if not t["disponivel"] and t["meu_papel"]],
                             alheias=[t for t in comuns if not t["disponivel"] and not t["meu_papel"]],
@@ -876,13 +879,15 @@ class Aplicacao:
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
 
     @staticmethod
-    def _o_que_posso(ator: Ator, transicoes: list[dict]) -> str:
+    def _o_que_posso(ator: Ator, transicoes: list[dict], registra: bool = False) -> str:
         """O que o usuário pode fazer com a situação da demanda. Cancelar não é "agir" na próxima ação."""
         cancelar = Estado.CANCELADA_JUSTIFICADA.value
         if any(t["disponivel"] and t["destino"] != cancelar for t in transicoes):
             return "Você pode mudar a situação agora."
         if any(t["meu_papel"] and t["destino"] != cancelar for t in transicoes):
-            return "Seu papel muda esta situação, mas falta cumprir uma condição (veja em “Mudar a situação”)."
+            return "Seu papel muda esta situação, mas antes falta cumprir uma condição (veja em “Mudar a situação”)."
+        if registra:
+            return "Você pode registrar os dados desta etapa; mudar a situação cabe a outro papel."
         if any(t["disponivel"] for t in transicoes):
             return "Seu papel não faz esta etapa; aqui você só pode cancelar a demanda."
         return "Seu papel não muda esta situação."

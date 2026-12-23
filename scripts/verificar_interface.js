@@ -94,9 +94,11 @@ async function entrar(page, usuario) {
   }
   const roteiro = [
     ["anonimo", ["/entrar", "/nao-existe"]],
-    ["coord", ["/painel", "/painel?situacao=EM_CAMPO&municipio=x", "/candidatas", ...demandaIds, demandaIds[0] + "?ponto=P01#ponto-P01",
+    ["coord", ["/painel", "/painel?situacao=EM_CAMPO&municipio=x", "/candidatas", ...demandaIds, demandaIds[0] + "?ponto=P01#ponto-P01", demandaIds[0] + "/analise", demandaIds[0] + "/acompanhamento",
                "/conflitos", "/exportar", "/ajuda", "/demanda/nova"]],
     ["analista", [demandaIds[0], "/demanda/nova", "/candidatas"]],
+    ["revisor", [demandaIds[0] + "/analise"]],
+    ["membro", [demandaIds[0], demandaIds[0] + "/acompanhamento"]],
     ["tecnico", ["/painel", "/campo", "/campo/coleta", "/backup"]],
     ["auditor", ["/auditoria"]],
     ["admin", ["/backup", "/acessos"]],

@@ -359,6 +359,7 @@ class MarcoMonitoramento(Registro):
     data_prevista: date
     data_verificada: Optional[date] = None
     situacao: SituacaoMarco = SituacaoMarco.PREVISTO
+    nota_verificacao: str = ""        # o que foi verificado, ou por que o marco foi cancelado
     campanha_verificacao_id: Optional[str] = None
 
 
