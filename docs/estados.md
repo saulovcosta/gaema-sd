@@ -116,7 +116,7 @@ stateDiagram-v2
 | `ha_pontos_coletados` | Ao menos um ponto amostral coletado |
 | `sem_pendencia_sincronizacao` | Nenhum registro pendente de sincronização |
 | `sem_conflito_aberto` | Nenhum conflito de sincronização aberto |
-| `diagnostico_computado` | Diagnóstico computado com protocolo versionado |
+| `diagnostico_computado` | Diagnóstico computado com protocolo versionado, depois do último dado de campo |
 | `sem_erro_validacao` | Dados de campo sem erro de validação |
 | `revisao_aprovada` | Revisão técnica aprovada (com ou sem ressalvas) |
 | `revisor_independente` | Revisor não participou da coleta (segregação de funções, AUTORAL) |

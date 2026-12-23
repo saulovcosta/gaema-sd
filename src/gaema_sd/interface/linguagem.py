@@ -186,7 +186,7 @@ _REGRAS = [
     (r"nome de backup inválido", "O nome do backup não é válido.", "Escolha um backup da lista."),
     (r"não permitida para papéis|Sem permissão|AcessoNegado|inativo",
      "Seu papel não pode fazer isso.", "Entre com o papel adequado ou peça a quem tem a permissão."),
-    (r"equipe", "O usuário não faz parte da equipe desta vistoria.", "Peça ao coordenador para incluir você na equipe."),
+    (r"não faz parte da equipe|demanda da própria equipe", "O usuário não faz parte da equipe desta vistoria.", "Peça ao coordenador para incluir você na equipe."),
     (r"estado de coleta|não aceita dado novo de campo",
      "A demanda não está mais em fase de coleta.", "Peça ao coordenador para devolvê-la para complementação, se for o caso."),
 ]

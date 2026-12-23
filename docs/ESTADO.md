@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 05/10/2026, Rodada 1 (abrir no navegador pelo Codespaces), depois da Fase 6 e do PR 6.
+Atualizado em: 23/12/2026, revisão geral do código (DEC-038), depois da Rodada 6.
 
 ## Feito
 
@@ -137,6 +137,17 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Coleta, foto e relatório no Codespace | NÃO EXECUTADO | |
 | Suíte completa, Python 3.11 e 3.12 | UNITÁRIO | 593 passed, 1 skipped (4 testes novos em `tests/test_rodada6.py`) |
 | 120 telas a 360 e 1280 px; menu sem quebra interna; capturas de Início, Coleta e Relatório a 360 px | NAVEGADOR AUTOMATIZADO | 0 violações; nenhum item do menu com mais de uma linha; o relatório a 360 px rola de lado nas tabelas (R-40, documento A4) |
+
+### Revisão geral do código (DEC-038, 23/12/2026)
+Feita por agente de IA; não vale como revisão humana nem de terceiros. 17 defeitos corrigidos, com testes em `tests/test_revisao_geral.py`.
+
+| Verificação | Tipo | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.13 | UNITÁRIO | 627 passed, 1 skipped |
+| `scripts/demo.sh` e `scripts/demo_sincronizacao.sh` | UNITÁRIO | "Resultado: OK" nas duas |
+| `scripts/verificar_interface.js` (360 e 1280 px, claro e escuro) | NAVEGADOR AUTOMATIZADO | 120 telas com axe-core: 0 violações automáticas, sem rolagem lateral; contraste do mapa segue "a revisar" |
+| Segundo técnico no aparelho simulado (360 px) | NAVEGADOR AUTOMATIZADO | botões bloqueados com motivo; 0 violações automáticas |
+| Codespace real, leitor de tela, pessoas usuárias | NÃO EXECUTADO | — |
 
 ## Nível de pronto real de cada entrega
 

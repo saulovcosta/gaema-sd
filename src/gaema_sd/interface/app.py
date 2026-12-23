@@ -596,9 +596,9 @@ class Aplicacao:
     def painel(self, sessao, ator, form):
         demandas, sem_acesso = [], False
         try:
-            demandas = [self.nucleo.resumo_demanda(ator, d.id) | {"titulo": d.titulo, "municipio": d.municipio,
+            demandas = [resumo | {"titulo": d.titulo, "municipio": d.municipio,
                                                                   "equipe_id": d.equipe_id or "", "criado": d.criado_em.astimezone().date()}
-                        for d in self.nucleo.listar(ator, E.Demanda)]
+                        for d, resumo in self.nucleo.listar_com_resumo(ator)]
         except AcessoNegado:
             sem_acesso = True
         equipes = {}
@@ -932,7 +932,7 @@ class Aplicacao:
             eventos = list(reversed(self.nucleo.eventos_recentes(ator, 30)))
         except AcessoNegado as e:
             return self._sem_permissao(e)
-        return self._pagina("auditoria", sessao, ator, eventos=eventos, total=len(self.nucleo.trilha.eventos))
+        return self._pagina("auditoria", sessao, ator, eventos=eventos, total=self.nucleo.trilha.total())
 
     def verificar_auditoria(self, sessao, ator, form):
         if not pode(ator, Acao.VERIFICAR_AUDITORIA):     # nada é lido antes da permissão
@@ -1015,7 +1015,10 @@ class Aplicacao:
             return self._pagina("campo", sessao, ator, campo_ativo=False)
         st = self.campo.status()
         r = self.campo.rascunho()
-        if r and pode(ator, Acao.COLETAR_CAMPO):
+        de_outro = pode(ator, Acao.COLETAR_CAMPO) and self._exigir_campo(ator, Acao.COLETAR_CAMPO) is not None
+        if de_outro:
+            proxima = "Peça ao técnico que usa este aparelho para coletar e sincronizar."
+        elif r and pode(ator, Acao.COLETAR_CAMPO):
             proxima = f"Continue a coleta do ponto {r.get('codigo') or 'em andamento'} (etapa {r['etapa']} de {TOTAL_ETAPAS})."
         elif st["problemas"]:
             proxima = "Veja os registros com problema na fila e avise o coordenador, se for conflito."
@@ -1030,16 +1033,18 @@ class Aplicacao:
                 rot, tom = SITUACAO_FILA[situacao]
                 fila.append({"tipo_leigo": TIPO_LEIGO.get(i["tipo"], i["tipo"]), "situacao_leiga": rot, "tom": tom,
                              "tentativas": i["tentativas"], "obs": L.explicar(i["erro"]).o_que_houve if i["erro"] else ""})
-        pode_reenfileirar = pode(ator, Acao.SINCRONIZAR) and any(
+        pode_reenfileirar = self._exigir_campo(ator, Acao.SINCRONIZAR) is None and any(
             not (i["erro"] or "").startswith("descartado:") for i in self.campo.dispositivo.fila.itens("REJEITADO"))
         return self._pagina("campo", sessao, ator, campo_ativo=True, proxima=proxima, rascunho=r, fila=fila[:40],
-                            pode_reenfileirar=pode_reenfileirar)
+                            pode_reenfileirar=pode_reenfileirar, aparelho_de_outro=de_outro, total_etapas=TOTAL_ETAPAS)
 
     def _exigir_campo(self, ator, acao: Acao) -> str | None:
         if not self.campo:
             return "o aparelho simulado não está ligado nesta execução."
         if not pode(ator, acao):
             return f"seu papel ({L.papeis(ator.papeis)}) não pode fazer isso no aparelho."
+        if ator.id != self.campo.dispositivo.ator.id:      # rascunho, fila e autoria são de quem usa o aparelho
+            return "este aparelho simulado está em uso por outro técnico de campo; só essa pessoa coleta e sincroniza nele."
         return None
 
     def campo_sincronizar(self, sessao, ator, form):
@@ -1058,7 +1063,9 @@ class Aplicacao:
         agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
         if env.interrompido or rec.interrompido:
             self.campo.ultimo_resultado = texto
-            self._aviso_erro(sessao, f"sem rede: nada se perdeu; {env.pendentes_restantes} registro(s) continuam na fila. ({texto})")
+            negado = next((m for m in (env.motivo_interrupcao, rec.motivo_interrupcao) if m.startswith("AcessoNegado")), "")
+            causa = "Sem permissão: a central recusou o acesso deste usuário" if negado else "sem rede"
+            self._aviso_erro(sessao, f"{causa}: nada se perdeu; {env.pendentes_restantes} registro(s) continuam na fila. ({texto})")
         else:
             self.campo.ultima = f"{agora} — {texto}"
             sessao.avisos.append(("ok", f"Sincronização concluída: {texto}"))
@@ -1391,10 +1398,7 @@ class Aplicacao:
                                                      "Volte à etapa indicada, corrija e salve de novo.", "; ".join(problemas)[:400])))
             return self._ir("/campo/coleta")
         try:
-            for reg in registros:
-                self.campo.dispositivo.coletar(reg)
-            for ev, conteudo in fotos:
-                self.campo.dispositivo.coletar(ev, conteudo)
+            self.campo.dispositivo.coletar_conjunto(registros, fotos)
         except ErroGaema as e:
             self._aviso_erro(sessao, str(e))
             return self._ir("/campo/coleta")

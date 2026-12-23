@@ -38,8 +38,22 @@ def _obter(repo, cls, id_: Optional[str]):
         return None
 
 
+def _em_dia(diagnostico: E.Diagnostico, ids_coleta: set[str], eventos: list[E.EventoAuditoria]) -> bool:
+    """Nenhum dado de campo da demanda entrou ou mudou depois do diagnóstico (pela ordem da trilha, não por relógio)."""
+    visto = False
+    for ev in eventos:
+        if ev.acao == "CRIAR" and ev.entidade == "Diagnostico" and ev.entidade_id == diagnostico.id:
+            visto = True
+        elif visto and ev.entidade_id in ids_coleta and (
+                ev.acao in ("CRIAR", "ATUALIZAR") or (ev.acao == "CONFLITO_SINCRONIZACAO_RESOLVIDO"
+                                                      and ev.detalhes.get("decisao") == "ACEITAR_DISPOSITIVO")):
+            return False
+    return visto
+
+
 def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
                     eventos: Iterable[E.EventoAuditoria]) -> ContextoTransicao:
+    eventos = list(eventos)
     candidata = _obter(repo, E.AreaCandidata, demanda.area_candidata_id)
     area = _obter(repo, E.AreaInteresse, demanda.area_interesse_id)
     equipe = _obter(repo, E.Equipe, demanda.equipe_id)
@@ -96,7 +110,7 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
         pendencias_sincronizacao=sum(r.status_sincronizacao is StatusSincronizacao.PENDENTE for r in coleta),
         conflitos_abertos=sum(r.status_sincronizacao is StatusSincronizacao.CONFLITO for r in coleta)
         + repo.conflitos_abertos(demanda.id),
-        diagnostico_computado=bool(diagnosticos),
+        diagnostico_computado=bool(diagnosticos) and _em_dia(diagnosticos[-1], {r.id for r in coleta}, eventos),
         erros_validacao=sum(tem_erro(validar(r)) for r in coleta),
         revisao_aprovada=bool(ultima and ultima.resultado in APROVACOES and ultima.revisor_id == ator.id),
         revisor_participou_da_coleta=ator.id in coletores,

@@ -10,15 +10,17 @@
 <div class="proxima"><p class="rotulo">O que fazer agora</p><p class="frase">{{ proxima }}</p></div>
 <div class="grade">
   <section class="cartao" aria-labelledby="t-coleta"><h2 id="t-coleta">Coletar</h2>
-    {% if permissoes.COLETAR_CAMPO %}
-      {% if rascunho %}<p>Há uma coleta em andamento: ponto <strong>{{ rascunho.codigo or "sem código" }}</strong>, etapa {{ rascunho.etapa }} de 4 (salva neste aparelho).</p>
+    {% if aparelho_de_outro %}<div class="acoes">{{ c.bloqueado("Coletar novo ponto", "este aparelho está em uso por outro técnico de campo.", "coletar") }}</div>
+    {% elif permissoes.COLETAR_CAMPO %}
+      {% if rascunho %}<p>Há uma coleta em andamento: ponto <strong>{{ rascunho.codigo or "sem código" }}</strong>, etapa {{ rascunho.etapa }} de {{ total_etapas }} (salva neste aparelho).</p>
       <p><a class="botao" href="/campo/coleta">Continuar a coleta</a></p>
       {% else %}<p><a class="botao" href="/campo/coleta">Coletar novo ponto</a></p>{% endif %}
     {% else %}<div class="acoes">{{ c.bloqueado("Coletar novo ponto", "só o técnico de campo coleta dados.", "coletar") }}</div>{% endif %}
   </section>
   <section class="cartao" aria-labelledby="t-sinc"><h2 id="t-sinc">Sincronizar</h2>
     <p>Envia a fila para a central e busca as decisões de conflito já tomadas.</p>
-    {% if permissoes.SINCRONIZAR %}
+    {% if aparelho_de_outro %}<div class="acoes">{{ c.bloqueado("Sincronizar agora", "este aparelho está em uso por outro técnico de campo.", "sinc") }}</div>
+    {% elif permissoes.SINCRONIZAR %}
     <form method="post" action="/campo/sincronizar"><input type="hidden" name="csrf" value="{{ sessao.csrf }}">
       <div class="acoes"><button type="submit">Sincronizar agora</button></div></form>
     <form method="post" action="/campo/rede"><input type="hidden" name="csrf" value="{{ sessao.csrf }}">

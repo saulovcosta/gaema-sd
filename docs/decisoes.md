@@ -387,3 +387,14 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **GPS:** o limite de 10 m (`gps_precisao_maxima_m`) foi listado em `docs/pendencias.md`, seção 5, como valor provisório sem fonte, a validar.
 - **Menu:** os itens não quebram mais por dentro (`white-space:nowrap`); a lista continua quebrando entre itens. Medido a 360 e 1280 px.
 - **Achado na captura a 360 px:** a situação inicial dizia "Área indicada por satélite", mas não existe triagem por satélite (DEC-035). Passou a "Área indicada (sem conclusão)", com teste.
+
+## DEC-038 — Correções da revisão geral do código (23/12/2026)
+Revisão feita por agente de IA; não vale como revisão humana nem de terceiros. Regras que mudaram (todas AUTORAIS), com teste em `tests/test_revisao_geral.py`:
+- **Diagnóstico em dia:** a demanda só vai para a revisão técnica se o diagnóstico foi computado depois do último dado de campo, pela ordem da trilha.
+- **Equipe:** só quem tem `GERIR_EQUIPE` troca a equipe da demanda. Técnico só altera vistoria da própria equipe, e vistoria não muda de demanda.
+- **Leitura do técnico:** área de interesse, diagnóstico, revisão, providência, plano e marcos também ficam limitados às demandas da própria equipe.
+- **Aparelho simulado:** só o técnico dono do aparelho coleta e sincroniza nele.
+- **Tradução de campo:** a chave de envio passa a levar a vistoria; os identificadores não mudaram.
+- **PDF do relatório:** traz os mesmos dados do HTML (nota de acesso, cruzamentos, sinais, resolução, prazo, quem registrou a evidência). Linha de tabela só é partida quando sozinha não cabe em uma página.
+- **Coleta no aparelho:** o ponto e tudo o que foi visto nele são gravados juntos ou não são gravados; a recusa fica na trilha (`COLETA_DESFEITA`).
+- **Desempenho:** o painel lê cada tabela uma vez, e não uma vez por demanda (`Nucleo.listar_com_resumo`); as equipes do técnico e a trilha também. Sem cache: a tela sempre mostra o que está gravado. Medido com 1.122 observações sintéticas e cerca de 50 demandas: painel do coordenador de 2,1 s para 0,05 s; do técnico, de 5,0 s para 0,03 s.

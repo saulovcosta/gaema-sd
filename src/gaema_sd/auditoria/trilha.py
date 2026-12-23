@@ -11,7 +11,7 @@ from __future__ import annotations
 import dataclasses
 import re
 from datetime import datetime, timezone
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 from ..acesso.politica import Ator
 from ..dominio.entidades import EventoAuditoria
@@ -73,6 +73,15 @@ class ArmazenamentoMemoria:
     def todos(self) -> list[EventoAuditoria]:
         return list(self._eventos)
 
+    def filtrar(self, aceita: Callable[[dict], bool]) -> list[EventoAuditoria]:
+        return [ev for ev in self._eventos if aceita(para_dict(ev))]
+
+    def ultimos(self, limite: int) -> list[EventoAuditoria]:
+        return self._eventos[-limite:]
+
+    def total(self) -> int:
+        return len(self._eventos)
+
 
 class TrilhaAuditoria:
     """Registra e verifica eventos. Só acrescenta; não há operação de alterar ou apagar."""
@@ -83,6 +92,16 @@ class TrilhaAuditoria:
     @property
     def eventos(self) -> tuple[EventoAuditoria, ...]:
         return tuple(self._arm.todos())
+
+    def filtrar(self, aceita: Callable[[dict], bool]) -> list[EventoAuditoria]:
+        """Eventos cujo conteúdo (dicionário) passa no teste. Só leitura; não confere a cadeia."""
+        return self._arm.filtrar(aceita)
+
+    def ultimos(self, limite: int) -> list[EventoAuditoria]:
+        return self._arm.ultimos(limite)
+
+    def total(self) -> int:
+        return self._arm.total()
 
     def ultimo_evento(self) -> Optional[EventoAuditoria]:
         return self._arm.ultimo()

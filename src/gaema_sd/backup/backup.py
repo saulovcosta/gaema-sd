@@ -194,6 +194,8 @@ def verificar_backup(pasta: str | Path, ancora: dict | None = None) -> list[str]
         esperado = (pasta / "manifesto.sha256").read_text(encoding="utf-8").strip()
     except OSError:
         return ["manifesto ausente"]
+    except UnicodeDecodeError:
+        return ["manifesto ilegível"]
     if hashlib.sha256(texto.encode("utf-8")).hexdigest() != esperado:
         return ["manifesto alterado (hash não confere)"]
     try:
@@ -295,6 +297,10 @@ def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | 
     guarda = saida_atual.with_name(f"{saida_atual.name}.descartado-{carimbo}")
     guarda.mkdir(parents=True)
     movidos: list[tuple[Path, Path]] = []
+    # Nucleo.criar_backup guarda dentro da própria saída, que é movida abaixo: o backup vai junto e é lido de lá
+    dentro = saida_atual.exists() and pasta_backup.resolve().is_relative_to(saida_atual.resolve())
+    origem_backup = (guarda / "saida" / pasta_backup.resolve().relative_to(saida_atual.resolve())) if dentro \
+        else pasta_backup
     try:
         for origem in (db_atual, Path(str(db_atual) + "-wal"), Path(str(db_atual) + "-shm")):
             if origem.exists():
@@ -303,7 +309,9 @@ def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | 
         if saida_atual.exists():
             shutil.move(str(saida_atual), guarda / "saida")
             movidos.append((guarda / "saida", saida_atual))
-        restaurar_backup(pasta_backup, db_atual, saida_atual)
+        restaurar_backup(origem_backup, db_atual, saida_atual)
+        if dentro:                          # o backup usado continua disponível no lugar de sempre
+            shutil.copytree(origem_backup, pasta_backup)
     except BaseException:
         for de, para in reversed(movidos):  # desfaz: o estado anterior volta ao lugar
             if para.exists():

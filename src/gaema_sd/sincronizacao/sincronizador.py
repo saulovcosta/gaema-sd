@@ -22,6 +22,7 @@ from .dispositivo import Dispositivo
 from .item import ErroTransporte, ResultadoSincronizacao
 
 log = logging.getLogger("gaema_sd.sincronizacao")
+CONSULTAS_POR_VEZ = 500   # limite de Nucleo.consultar_decisoes_conflito
 
 
 @dataclass
@@ -102,8 +103,14 @@ class Sincronizador:
         consultas = [(c["tipo"], c["hash_dados"]) for c in abertos]
         for tentativa in range(1, self.tentativas_maximas + 1):
             try:
-                decisoes = self.canal.consultar_decisoes(consultas)
+                decisoes = [d for i in range(0, len(consultas), CONSULTAS_POR_VEZ)
+                            for d in self.canal.consultar_decisoes(consultas[i:i + CONSULTAS_POR_VEZ])]
                 break
+            except AcessoNegado as e:            # recuperável: a rodada para, nada é rejeitado
+                log.warning("acesso negado ao consultar decisões")
+                resumo.interrompido = True
+                resumo.motivo_interrupcao = f"AcessoNegado: {sanear_texto(str(e))[:120]}"
+                return resumo
             except ErroTransporte as e:
                 log.warning("falha ao consultar decisões (tentativa %d): %s", tentativa, type(e).__name__)
                 if tentativa == self.tentativas_maximas:

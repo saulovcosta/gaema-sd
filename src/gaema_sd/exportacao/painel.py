@@ -60,9 +60,9 @@ def _demanda(repo, d: E.Demanda, alertas, campanhas, pontos, obs, med, evid, dia
         "origens_alerta": sorted({a.origem.value for a in alertas if a.id in d.alerta_ids}),
         "campanhas": len(ids_campanha),
         "pontos": len(ids_ponto),
-        "observacoes": sum(o.ponto_id in ids_ponto for o in obs),
-        "medicoes_penetracao": sum(m.ponto_id in ids_ponto for m in med),
-        "evidencias": sum(e.campanha_id in ids_campanha for e in evid),
+        "observacoes": sum(obs[i] for i in ids_ponto),
+        "medicoes_penetracao": sum(med[i] for i in ids_ponto),
+        "evidencias": sum(evid[i] for i in ids_campanha),
         "diagnostico": None if vigente is None else {
             "categoria_descritiva": _so_se_padrao(vigente.categoria_descritiva, _CATEGORIAS.fullmatch),
             "rotulo_validade": _so_se_padrao(vigente.rotulo_validade, _ROTULOS.__contains__),
@@ -84,7 +84,9 @@ def montar_pacote(repo, *, gerado_por_papeis: list[str], gerado_em: datetime, de
         todas = [d for d in todas if d.id in pedidas]
     dados = dict(
         alertas=repo.listar(E.Alerta), campanhas=repo.listar(E.CampanhaVistoria), pontos=repo.listar(E.PontoAmostral),
-        obs=repo.listar(E.Observacao), med=repo.listar(E.MedicaoPenetracao), evid=repo.listar(E.Evidencia),
+        obs=Counter(o.ponto_id for o in repo.listar(E.Observacao)),
+        med=Counter(m.ponto_id for m in repo.listar(E.MedicaoPenetracao)),
+        evid=Counter(e.campanha_id for e in repo.listar(E.Evidencia)),
         diag=repo.listar(E.Diagnostico), rels=repo.listar(E.Relatorio), planos=repo.listar(E.PlanoRecuperacao),
         marcos=repo.listar(E.MarcoMonitoramento), provs=repo.listar(E.Providencia))
     demandas = [_demanda(repo, d, **dados) for d in todas]

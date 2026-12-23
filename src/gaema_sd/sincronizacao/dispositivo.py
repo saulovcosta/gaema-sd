@@ -45,12 +45,24 @@ class Dispositivo:
         self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, "CRIAR"))
         return gravado
 
+    def coletar_conjunto(self, registros: list, evidencias: list[tuple]) -> None:
+        """Grava e enfileira tudo ou nada (um ponto e o que foi visto nele). A recusa é auditada depois de desfazer."""
+        atual = None
+        try:
+            with self.nucleo.repo.transacao():
+                for atual, conteudo in [*((r, None) for r in registros), *evidencias]:
+                    self.coletar(atual, conteudo)
+        except ErroGaema as e:
+            self.nucleo._auditar_recusa(self.ator, "COLETA_DESFEITA", type(atual).__name__, atual.id, e)
+            raise
+
     def corrigir(self, obj, versao_lida: int):
         """Altera registro já gravado (não vale para Evidencia, que é imutável) e enfileira a atualização."""
         tipo = type(obj).__name__
         if (tipo, obj.id) in self.fila.entidades_retidas():
             raise ErroGaema("registro em conflito de sincronização aguardando decisão do coordenador; "
                             "consulte as decisões antes de corrigir")
+        self.recuperar_nao_enfileirados()   # versão anterior que ficou fora da fila precisa ir antes desta
         obj = dataclasses.replace(obj, status_sincronizacao=StatusSincronizacao.PENDENTE)
         gravado, _ = self.nucleo.atualizar(self.ator, obj, versao_lida)
         # a versão local pode diferir da central depois de uma decisão: base = versão local + deslocamento
@@ -102,12 +114,19 @@ class Dispositivo:
             return "versões realinhadas"
 
     def recuperar_nao_enfileirados(self) -> int:
-        """Reenfileira criações PENDENTE sem item na fila (queda entre gravar e enfileirar)."""
+        """Reenfileira criações e correções PENDENTE sem item na fila (queda entre gravar e enfileirar). O que já esteve
+        na fila (enviado, em conflito ou rejeitado) tem o mesmo hash e não entra de novo."""
         n = 0
         for cls in TIPOS_COLETA:
             for obj in self.nucleo.repo.listar(cls):
-                if obj.status_sincronizacao is StatusSincronizacao.PENDENTE and obj.versao == 1:
-                    n += self.fila.enfileirar(ItemSincronizacao.de_registro(obj, "CRIAR"))
+                if obj.status_sincronizacao is not StatusSincronizacao.PENDENTE:
+                    continue
+                if obj.versao == 1:
+                    item = ItemSincronizacao.de_registro(obj, "CRIAR")
+                else:
+                    base = obj.versao - 1 + self.fila.deslocamento(cls.__name__, obj.id)
+                    item = ItemSincronizacao.de_registro(obj, "ATUALIZAR", versao_base=base)
+                n += self.fila.enfileirar(item)
         return n
 
     def conteudo_evidencia(self, sha256: str) -> bytes:

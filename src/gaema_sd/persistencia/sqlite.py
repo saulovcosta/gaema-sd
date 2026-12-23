@@ -16,7 +16,7 @@ import sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Iterator, Optional, TypeVar
+from typing import Callable, Iterator, Optional, TypeVar
 
 from ..dominio.entidades import EventoAuditoria
 from ..dominio.serializacao import de_dict, json_canonico, para_dict, sha256_texto
@@ -180,11 +180,11 @@ class Repositorio:
         self._profundidade = 1
         try:
             yield
-        except BaseException:
-            self.con.execute("ROLLBACK")
-            raise
-        else:
             self.con.execute("COMMIT")
+        except BaseException:
+            if self.con.in_transaction:   # disco cheio: o SQLite pode já ter desfeito sozinho
+                self.con.execute("ROLLBACK")
+            raise
         finally:
             self._profundidade = 0
 
@@ -369,3 +369,15 @@ class ArmazenamentoAuditoriaSQLite:
     def todos(self) -> list[EventoAuditoria]:
         linhas = self.repo.con.execute("SELECT dados FROM auditoria ORDER BY sequencia").fetchall()
         return [de_dict(EventoAuditoria, json.loads(x[0])) for x in linhas]
+
+    def filtrar(self, aceita: Callable[[dict], bool]) -> list[EventoAuditoria]:
+        linhas = self.repo.con.execute("SELECT dados FROM auditoria ORDER BY sequencia")
+        return [de_dict(EventoAuditoria, d) for d in (json.loads(x[0]) for x in linhas) if aceita(d)]
+
+    def ultimos(self, limite: int) -> list[EventoAuditoria]:
+        linhas = self.repo.con.execute(
+            "SELECT dados FROM auditoria ORDER BY sequencia DESC LIMIT ?", (limite,)).fetchall()
+        return [de_dict(EventoAuditoria, json.loads(x[0])) for x in reversed(linhas)]
+
+    def total(self) -> int:
+        return self.repo.con.execute("SELECT COUNT(*) FROM auditoria").fetchone()[0]

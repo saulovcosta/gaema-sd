@@ -27,6 +27,7 @@ from ..validacao.problemas import Problema, erro
 FORMATOS = ("geojson", "csv")
 COLUNAS_CSV = ("geometria_wkt", "data_deteccao", "origem_declarada", "incerteza", "fonte")
 LIMITE_TEXTO = 300
+LIMITE_WKT = 20000
 
 
 @dataclass
@@ -82,6 +83,8 @@ def _geojson(texto: str, hoje: date) -> list[ItemImportado]:
         dados = json.loads(texto)
     except json.JSONDecodeError as e:
         raise ValueError(f"GeoJSON ilegível (linha {e.lineno})") from None
+    except RecursionError:
+        raise ValueError("GeoJSON com níveis demais de aninhamento") from None
     if not isinstance(dados, dict) or dados.get("type") != "FeatureCollection" or not isinstance(dados.get("features"), list):
         raise ValueError("o GeoJSON precisa ser uma FeatureCollection")
     itens = []
@@ -101,14 +104,14 @@ def _geojson(texto: str, hoje: date) -> list[ItemImportado]:
 
 
 def _csv(texto: str, hoje: date) -> list[ItemImportado]:
-    leitor = csv.DictReader(io.StringIO(texto))
+    leitor = csv.DictReader(io.StringIO(texto, newline=""))
     faltam = [c for c in ("geometria_wkt", "data_deteccao", "origem_declarada") if c not in (leitor.fieldnames or [])]
     if faltam:
         raise ValueError("faltam colunas no CSV: " + ", ".join(faltam))
     itens = []
     for i, linha in enumerate(leitor, 1):
-        item = ItemImportado(numero=i, geometria_wkt=_texto(linha.get("geometria_wkt")) if len(
-            linha.get("geometria_wkt") or "") <= 20000 else "")
+        geometria = (linha.get("geometria_wkt") or "").strip()      # sem o corte de LIMITE_TEXTO: WKT cortado é ilegível
+        item = ItemImportado(numero=i, geometria_wkt=geometria if len(geometria) <= LIMITE_WKT else "")
         if not item.geometria_wkt:
             item.problemas.append(erro("GEOM_AUSENTE", "geometria_wkt", "geometria ausente ou longa demais"))
         else:
@@ -127,7 +130,10 @@ def ler_candidatas(texto: str, formato: str, *, hoje: date | None = None, maximo
     if formato not in FORMATOS:
         raise ValueError(f"formato desconhecido; use {', '.join(FORMATOS)}")
     hoje = hoje or date.today()
-    itens = (_geojson if formato == "geojson" else _csv)(texto, hoje)
+    try:
+        itens = (_geojson if formato == "geojson" else _csv)(texto, hoje)
+    except csv.Error:   # não é ValueError: aspas ou campo fora do formato
+        raise ValueError("CSV ilegível: confira as aspas e o tamanho dos campos") from None
     if not itens:
         raise ValueError("o arquivo não tem nenhuma área")
     if len(itens) > maximo_itens:
