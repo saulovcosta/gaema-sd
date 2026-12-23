@@ -148,6 +148,15 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Tempo das operações com 150 demandas sintéticas | MEDIÇÃO LOCAL | abrir demanda: 378 → 22 ms; demais na DEC-039 |
 | Telas alteradas no Codespace real | NÃO EXECUTADO | |
 
+### Consertos da crítica de design (DEC-040, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Coleta com foto anexada, foto retirada, "Voltar", Enter e medição não anotada, a 360 px | NAVEGADOR AUTOMATIZADO | nada do que foi digitado se perdeu |
+| Suíte completa, Python 3.12 e 3.13 | UNITÁRIO | 648 passed, 1 skipped (12 testes novos em `tests/test_critica_design.py`) |
+| 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; pontos do mapa seguem com ~32 px (R-35) |
+| Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTEM | pela tela, a demanda não passa da conferência dos dados; o núcleo e a demonstração fazem o fluxo |
+| Celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
 ## Nível de pronto real de cada entrega
 
 | Entrega | Nível de pronto real | O que limita |

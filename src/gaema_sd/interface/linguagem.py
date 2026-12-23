@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 
 from ..acesso.politica import MATRIZ, Acao, Ator
-from ..dominio.enums import Estado, Papel
+from ..dominio.enums import ESTADOS_NORMAIS, Estado, Papel
 from ..estados.maquina import TABELA, destinos_possiveis
 
 S = Estado
@@ -118,12 +118,29 @@ def situacao(estado) -> Situacao:
     return SITUACAO[Estado(estado) if not isinstance(estado, Estado) else estado]
 
 
+def avanca(destino) -> bool:
+    """Mudança que leva a demanda adiante. Cancelar ou marcar problema (situações excepcionais) não é avançar."""
+    return Estado(destino) in ESTADOS_NORMAIS
+
+
+def vez_de(ator, transicoes: list[dict]) -> str:
+    """O que este usuário pode fazer agora na demanda, sem chamar cancelamento de "sua vez"."""
+    adiante = [t for t in transicoes if avanca(t["destino"])]
+    if any(t["disponivel"] for t in adiante):
+        return "Você pode agir."
+    if any({p.value for p in ator.papeis} & set(t["papeis"]) for t in adiante):
+        return "É a sua vez, mas ainda falta uma condição: veja em “Mudar a situação”."
+    if any(t["disponivel"] for t in transicoes):
+        return "Seu papel não avança esta demanda; só pode registrar um problema ou cancelar."
+    return "Seu papel não move esta situação."
+
+
 def quem_age(estado) -> str:
-    """Papéis que podem tirar a demanda desta situação, segundo a tabela real de transições."""
+    """Papéis que podem levar a demanda adiante, segundo a tabela real de transições."""
     e = Estado(estado) if not isinstance(estado, Estado) else estado
     todos = set()
     for d in destinos_possiveis(e):
-        if d is S.CANCELADA_JUSTIFICADA:
+        if not avanca(d):
             continue
         todos |= TABELA[(e, d)].papeis
     return papeis(todos) if todos else "ninguém (situação final)"

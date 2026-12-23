@@ -142,7 +142,7 @@ async function entrar(page, usuario) {
               } else if (etapa === 3) {
                 await page.setInputFiles("input[name=foto]", { name: "ponto-sintetico.png", mimeType: "image/png",
                   buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("foto sintetica " + largura + esquema)]) });
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/foto'] button[type=submit]")]);
+                await Promise.all([page.waitForNavigation(), page.click("button[formaction='/campo/coleta/foto']")]);
                 const nomeF = `${largura}-${esquema}-tecnico-coleta-etapa3-com-foto`;
                 await page.screenshot({ path: path.join(OUT, nomeF + ".png"), fullPage: true });
                 relatorio.push({ nome: nomeF, largura, esquema, usuario, caminho: "/campo/coleta (etapa 3, 1 foto)", status: 200,
@@ -159,7 +159,7 @@ async function entrar(page, usuario) {
                 await page.screenshot({ path: path.join(OUT, nome4 + ".png"), fullPage: true });
                 relatorio.push({ nome: nome4, largura, esquema, usuario, caminho: "/campo/coleta (etapa 4, 1 medição)", status: 200,
                                  ...(await medir(page, largura)), axe: await axe(page) });
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/conferir'] button[type=submit]")]);
+                await Promise.all([page.waitForNavigation(), page.click("button[formaction='/campo/coleta/conferir']:not([name])")]);
               }
             }
             await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/descartar'] button[type=submit]")]);

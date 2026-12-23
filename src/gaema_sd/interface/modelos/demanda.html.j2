@@ -4,7 +4,7 @@
 {% set s = L.situacao(d.estado) %}
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
-  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}.{% if voce_age %} <strong>Você pode agir.</strong>{% else %} Seu papel não move esta situação.{% endif %}</p></div>
+  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p></div>
 
 <h2>Situação</h2>
 <dl class="dados">
@@ -52,8 +52,7 @@
 </section>
 
 <h2>Mudar a situação</h2>
-{% if transicoes %}
-<ul class="lista">{% for t in transicoes %}
+{% macro mudanca(t, classe="") %}
   {% set destino = L.situacao(t.destino) %}
   <li>
     <div class="linha-titulo"><h3>Para: {{ destino.nome }}</h3>{{ c.etiqueta(t.destino) }}</div>
@@ -64,13 +63,19 @@
       {% if t.exige_motivo %}<label for="motivo-{{ t.destino }}">Motivo</label>
       <span class="ajuda-campo" id="ajuda-motivo-{{ t.destino }}">Pelo menos 10 letras. Não escreva dados pessoais.</span>
       <input type="text" id="motivo-{{ t.destino }}" name="motivo" required minlength="10" aria-describedby="ajuda-motivo-{{ t.destino }}">{% endif %}
-      <div class="acoes"><button type="submit">Mover para: {{ destino.nome }}</button></div>
+      <div class="acoes"><button type="submit"{% if classe %} class="{{ classe }}"{% endif %}>Mover para: {{ destino.nome }}</button></div>
     </form>
     {% else %}
-    <div class="acoes">{{ c.bloqueado("Mover para: " ~ destino.nome, t.bloqueio_leigo, "t-" ~ loop.index) }}</div>
+    <div class="acoes">{{ c.bloqueado("Mover para: " ~ destino.nome, t.bloqueio_leigo, "t-" ~ t.destino) }}</div>
     {% endif %}
   </li>
-{% endfor %}</ul>
+{% endmacro %}
+{% set adiante = transicoes | selectattr("avanca") | list %}
+{% set outras = transicoes | rejectattr("avanca") | list %}
+{% if transicoes %}
+{% if adiante %}<ul class="lista">{% for t in adiante %}{{ mudanca(t) }}{% endfor %}</ul>{% endif %}
+{% if outras %}<details class="recolhido"><summary>Registrar problema ou cancelar a demanda</summary>
+<ul class="lista">{% for t in outras %}{{ mudanca(t, "perigo" if t.destino == "CANCELADA_JUSTIFICADA" else "secundario") }}{% endfor %}</ul></details>{% endif %}
 {% else %}<p>Esta é uma situação final: não há mudança possível.</p>{% endif %}
 
 <h2>Mapa e pontos</h2>

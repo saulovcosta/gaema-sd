@@ -420,3 +420,12 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 
 - **Mudança:** conversores de tipo analisados uma vez (`serializacao._conversor`); `Repositorio.listar_por` e `TrilhaAuditoria.eventos_de` filtram no SQLite; lista do técnico montada por equipe, não registro a registro. Sem índice nem coluna nova: `VERSAO_ESQUEMA` continua 2.
 - **Risco:** a regra "só a própria equipe" passa a existir em duas formas (`_demandas_de`, por registro, e `_listar_da_equipe`, em conjunto). `tests/test_desempenho.py` confere que dão o mesmo resultado nos 13 tipos. Verificar a trilha continua lendo tudo, de propósito.
+
+## DEC-040 — Consertos da crítica de design (23/12/2026)
+- **Origem:** crítica feita por agente de IA sobre capturas da interface; não é teste com pessoas usuárias. Pedido do usuário: perda de dados na coleta, cabeçalho no celular, aviso errado e botão de cancelar.
+- **Perda de dados (reproduzida no navegador):** anexar ou retirar foto apagava o texto da etapa 3; medição digitada e não anotada sumia ao seguir; "Voltar" descartava a etapa. Agora qualquer botão da coleta salva antes o que foi digitado; a medição digitada e a foto escolhida entram ao seguir, e a recusa mantém a pessoa na etapa. Foto acima do tamanho máximo continua recusada sem ler o envio: a tela avisa que o texto da etapa não foi salvo.
+- **Aviso de vez:** "Você pode agir" só para quem pode levar a demanda adiante; `quem_age` passa a listar só esses papéis. Cancelar ou marcar problema não conta.
+- **Cancelar:** fica com as situações de problema num bloco recolhido, com botão de perigo.
+- **Celular (até 44rem):** papel, tema, sair e seções recolhidos em "Menu" (caixa de seleção nativa, sem JavaScript; menu único no HTML). Início do título, a 360 px: coleta de 676 px (topo do conteúdo) para 180 px. A faixa de protótipo continua; "sem integração" passa para dentro do menu.
+- **Fora desta rodada:** telas de diagnóstico, revisão, providência, plano e marcos; unidade "kPa" pré-escolhida; códigos internos no relatório; página da demanda longa.
+- **Teste:** `tests/test_critica_design.py`.

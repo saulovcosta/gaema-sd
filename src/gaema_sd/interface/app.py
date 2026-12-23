@@ -55,6 +55,7 @@ log = logging.getLogger("gaema_sd.interface")
 
 LIMITE_CORPO = 64 * 1024
 ROTA_FOTO = "/campo/coleta/foto"     # rotas que aceitam multipart/form-data: foto do ponto e arquivo de áreas candidatas
+ROTA_AMBIENTE = "/campo/coleta/ambiente"   # o formulário da etapa 3 é um só: a foto escolhida vai junto com o texto
 ROTA_IMPORTACAO = "/candidatas/importar"
 TOTAL_ETAPAS = 5
 PACOTE_DECLARADO = "pacote sintético declarado na interface de teste (aparelho simulado)"
@@ -69,7 +70,7 @@ def limite_importacao() -> int:
 
 def limite_multipart(caminho: str) -> int | None:
     """Limite do corpo multipart na rota, ou None se a rota não aceita multipart."""
-    return {ROTA_FOTO: limite_foto, ROTA_IMPORTACAO: limite_importacao}.get(caminho, lambda: None)()
+    return {ROTA_FOTO: limite_foto, ROTA_AMBIENTE: limite_foto, ROTA_IMPORTACAO: limite_importacao}.get(caminho, lambda: None)()
 
 
 def limite_foto() -> int:
@@ -177,7 +178,7 @@ class Aplicacao:
             ("POST", r"/campo/coleta/desfazer", self.coleta_desfazer), ("POST", r"/campo/coleta/salvar", self.coleta_salvar),
             ("POST", r"/campo/coleta/descartar", self.coleta_descartar),
             ("POST", r"/campo/coleta/conferir", self.coleta_conferir),
-            ("POST", r"/campo/coleta/ambiente", self.coleta_ambiente), ("POST", ROTA_FOTO, self.coleta_foto),
+            ("POST", ROTA_AMBIENTE, self.coleta_ambiente), ("POST", ROTA_FOTO, self.coleta_foto),
             ("POST", r"/campo/coleta/foto/remover", self.coleta_foto_remover),
         ]
         self._livres = {self.entrar_pagina, self.entrar, self.tema, self.acesso_pedir}
@@ -349,7 +350,8 @@ class Aplicacao:
                                   f"Envie um arquivo de até {int(parametro('importacao_max_bytes')) // 1024} KB.")
             if multipart:
                 return self._erro(413, "Foto grande demais.",
-                                  f"Envie uma foto de até {int(parametro('interface_foto_maximo_bytes')) // (1024 * 1024)} MB.")
+                                  f"Envie uma foto de até {int(parametro('interface_foto_maximo_bytes')) // (1024 * 1024)} MB. "
+                                  "O texto desta etapa não foi salvo: volte pela seta do navegador e confira os campos.")
             return self._erro(413, "Pedido grande demais.", "Envie menos texto de uma vez.")
         tipo = (environ.get("CONTENT_TYPE") or "").split(";")[0].strip().lower()
         if n and not multipart and tipo != "application/x-www-form-urlencoded":
@@ -838,6 +840,7 @@ class Aplicacao:
             return self._erro(404, "Demanda não encontrada.", "Volte ao início e abra a demanda pela lista.")
         for t in transicoes:
             t["papeis_leigos"] = L.papeis(Papel(p) for p in t["papeis"])
+            t["avanca"] = L.avanca(t["destino"])
             t["bloqueio_leigo"] = L.explicar(t["bloqueio"]).o_que_houve + " " + L._trocar_codigos(t["bloqueio"]) if t["bloqueio"] else ""
         limite = parametro("gps_precisao_maxima_m")
         pontos = [{"codigo": p.codigo, "latitude": p.latitude, "longitude": p.longitude,
@@ -875,7 +878,7 @@ class Aplicacao:
                             vistorias=vistorias, hoje=date.today().isoformat(),
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
-                            formatos=[f.value for f in FormatoRelatorio], voce_age=any(t["disponivel"] for t in transicoes),
+                            formatos=[f.value for f in FormatoRelatorio], vez=L.vez_de(ator, transicoes),
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
 
     def transitar(self, sessao, ator, form, demanda_id):
@@ -1132,6 +1135,7 @@ class Aplicacao:
             gps_ruim = False
         r["ambiente"] = {**AMBIENTE_VAZIO, **r.get("ambiente", {})}       # o modelo usa StrictUndefined
         r.setdefault("fotos", [])
+        r.setdefault("digitando", {})
         return self._pagina("coleta", sessao, ator, etapa=r["etapa"], r=r, missoes=missoes, missao_rotulo=rotulo,
                             total_etapas=TOTAL_ETAPAS, categorias_foto=[(c.value, L.CATEGORIA_FOTO[c]) for c in CategoriaEvidencia],
                             max_fotos=int(parametro("interface_fotos_por_ponto")),
@@ -1166,6 +1170,8 @@ class Aplicacao:
         if r["missao"] and r["missao"] not in {m["id"] for m in self._missoes(ator)}:
             erros.append("escolha uma vistoria da lista")
         self.campo.salvar_rascunho(r)                      # nada se perde, mesmo com erro
+        if form.get("voltar"):
+            return self._ir("/campo")
         if faltando or erros:
             texto = ("Falta preencher: " + ", ".join(faltando) + ". " if faltando else "") + "; ".join(erros)
             sessao.avisos.append(("erro", L.Mensagem("Alguns campos da etapa 1 precisam de ajuste.",
@@ -1181,13 +1187,12 @@ class Aplicacao:
         r["presenca"] = {v.value: form.get(v.value, "nao_observado") if form.get(v.value) in ("sim", "nao", "nao_observado")
                          else "nao_observado" for v in VARIAVEIS_PRESENCA}
         r["hipotese"] = form.get("hipotese", "").strip()[:300]
+        if form.get("voltar"):
+            return self._ir_etapa(r, 1)
         return self._ir_etapa(r, 3)
 
-    def coleta_medicao(self, sessao, ator, form):
-        bloqueio = self._guarda_coleta(sessao, ator)
-        if bloqueio:
-            return bloqueio
-        r = self._rascunho_ou_novo()
+    def _anotar_medicao(self, sessao, r: dict, form) -> bool:
+        """Põe no rascunho a repetição digitada. Com erro, guarda o que foi digitado para a tela mostrar de novo."""
         up, ur = form.get("unidade_p", ""), form.get("unidade_r", "")
         erros = []
         for campo_, nome in (("profundidade", "profundidade"), ("resistencia", "resistência")):
@@ -1199,14 +1204,35 @@ class Aplicacao:
         if up not in PARA_CM or ur not in dict(UNIDADES_R):
             erros.append("escolha a unidade da lista")
         if erros:
+            self._guardar_digitacao(r, form)
             sessao.avisos.append(("erro", L.Mensagem("A repetição não foi anotada.", "Corrija o valor e anote de novo.",
                                                      "; ".join(erros))))
-            return self._ir("/campo/coleta")
+            return False
         r["medicoes"].append({"profundidade": form["profundidade"].strip(), "unidade_p": up, "resistencia": form["resistencia"].strip(),
                               "unidade_r": ur, "umidade": form.get("umidade", "").strip()[:120]})
         r["ultima_unidade_p"], r["ultima_unidade_r"], r["ultima_umidade"] = up, ur, form.get("umidade", "").strip()[:120]
+        r["digitando"] = {}
         self.campo.salvar_rascunho(r)
         sessao.avisos.append(("ok", f"Repetição {len(r['medicoes'])} anotada no rascunho."))
+        return True
+
+    def _guardar_digitacao(self, r: dict, form) -> None:
+        """Penetrometria digitada e ainda não anotada: fica no rascunho, não vira repetição."""
+        if "profundidade" not in form:
+            return
+        r["digitando"] = {k: form.get(k, "").strip()[:80] for k in ("profundidade", "resistencia")}
+        if form.get("unidade_p") in PARA_CM:
+            r["ultima_unidade_p"] = form["unidade_p"]
+        if form.get("unidade_r") in dict(UNIDADES_R):
+            r["ultima_unidade_r"] = form["unidade_r"]
+        r["ultima_umidade"] = form.get("umidade", "").strip()[:120]
+        self.campo.salvar_rascunho(r)
+
+    def coleta_medicao(self, sessao, ator, form):
+        bloqueio = self._guarda_coleta(sessao, ator)
+        if bloqueio:
+            return bloqueio
+        self._anotar_medicao(sessao, self._rascunho_ou_novo(), form)
         return self._ir("/campo/coleta")
 
     def coleta_conferir(self, sessao, ator, form):
@@ -1217,9 +1243,26 @@ class Aplicacao:
         if r.get("max_etapa", 1) < 4:
             self._aviso_erro(sessao, "complete as etapas anteriores antes da conferência.")
             return self._ir("/campo/coleta")
+        if form.get("voltar"):
+            self._guardar_digitacao(r, form)
+            return self._ir_etapa(r, 3)
+        # medição digitada e não anotada: entra agora, em vez de sumir
+        if (form.get("profundidade", "").strip() or form.get("resistencia", "").strip()) and \
+                not self._anotar_medicao(sessao, r, form):
+            return self._ir("/campo/coleta")
         return self._ir_etapa(r, 5)
 
     # ---- etapa 3: ambiente do ponto e fotos
+    def _guardar_ambiente(self, r: dict, form, sempre: bool = False) -> None:
+        """Salva o texto da etapa 3 no rascunho, qualquer que seja o botão tocado (seguir, voltar, anexar ou retirar foto)."""
+        if not sempre and "altura" not in form:
+            return
+        amb = {k: form.get(k, "").strip()[:120] for k in ("altura", "altura_unidade", "solo", "solo_fonte", "geologia",
+                                                           "geologia_fonte", "chuva_nota")}
+        amb["chuva"] = form.get("chuva") if form.get("chuva") in ("sim", "nao", "nao_observado") else "nao_observado"
+        r["ambiente"] = amb
+        self.campo.salvar_rascunho(r)
+
     def coleta_ambiente(self, sessao, ator, form):
         bloqueio = self._guarda_coleta(sessao, ator)
         if bloqueio:
@@ -1228,11 +1271,13 @@ class Aplicacao:
         if r.get("max_etapa", 1) < 3:
             self._aviso_erro(sessao, "complete as etapas anteriores antes do ambiente do ponto.")
             return self._ir("/campo/coleta")
-        amb = {k: form.get(k, "").strip()[:120] for k in ("altura", "altura_unidade", "solo", "solo_fonte", "geologia",
-                                                           "geologia_fonte", "chuva_nota")}
-        amb["chuva"] = form.get("chuva") if form.get("chuva") in ("sim", "nao", "nao_observado") else "nao_observado"
-        r["ambiente"] = amb
-        self.campo.salvar_rascunho(r)                     # nada se perde, mesmo com erro
+        self._guardar_ambiente(r, form, sempre=True)     # nada se perde, mesmo com erro
+        foto = getattr(self, "_arquivos", {}).get("foto")
+        if foto and foto[2] and not self._anexar_foto(sessao, r, form):   # foto escolhida e não anexada: entra agora
+            return self._ir("/campo/coleta")
+        if form.get("voltar"):
+            return self._ir_etapa(r, 2)
+        amb = {**AMBIENTE_VAZIO, **r.get("ambiente", {})}
         erros = []
         if amb["altura"]:
             try:
@@ -1256,35 +1301,41 @@ class Aplicacao:
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
-        r.setdefault("fotos", [])
         if r.get("max_etapa", 1) < 3:
             self._aviso_erro(sessao, "complete as etapas anteriores antes de anexar fotos.")
             return self._ir("/campo/coleta")
+        self._guardar_ambiente(r, form)
+        self._anexar_foto(sessao, r, form)
+        return self._ir("/campo/coleta")
+
+    def _anexar_foto(self, sessao, r: dict, form) -> bool:
+        """Confere e põe a foto enviada no rascunho. Recusa vira aviso na tela e devolve False."""
+        r.setdefault("fotos", [])
         arq = getattr(self, "_arquivos", {}).get("foto")
         if not arq or not arq[2]:
             self._aviso_erro(sessao, "escolha uma foto antes de enviar.")
-            return self._ir("/campo/coleta")
+            return False
         if len(r["fotos"]) >= int(parametro("interface_fotos_por_ponto")):
             self._aviso_erro(sessao, f"este ponto já tem {len(r['fotos'])} foto(s), o máximo nesta interface de teste.")
-            return self._ir("/campo/coleta")
+            return False
         try:
             categoria = CategoriaEvidencia(form.get("categoria", ""))
         except ValueError:
             self._aviso_erro(sessao, "escolha o tipo da foto na lista.")
-            return self._ir("/campo/coleta")
+            return False
         nome, tipo, conteudo = arq
         nome = nome.replace("\\", "/").rsplit("/", 1)[-1][:120]
         resultado = validar_anexo(conteudo, nome, tipo)
         if resultado.aceito and resultado.tipo_detectado not in TIPOS_FOTO:
             self._aviso_erro(sessao, "aqui só entra foto (JPEG ou PNG); documento em PDF não é foto do ponto.")
-            return self._ir("/campo/coleta")
+            return False
         if not resultado.aceito:
             sessao.avisos.append(("erro", L.Mensagem("A foto não foi aceita.", "Envie uma foto JPEG ou PNG do próprio aparelho.",
                                                      "; ".join(p.mensagem for p in resultado.problemas)[:300])))
-            return self._ir("/campo/coleta")
+            return False
         if any(f["sha256"] == resultado.sha256 for f in r["fotos"]):
             self._aviso_erro(sessao, "esta mesma foto já foi anexada a este ponto.")
-            return self._ir("/campo/coleta")
+            return False
         pasta = self._pasta_fotos()
         pasta.mkdir(parents=True, exist_ok=True)
         arquivo = resultado.sha256 + "." + nome.rsplit(".", 1)[-1].lower()
@@ -1295,13 +1346,14 @@ class Aplicacao:
                            "sha256": resultado.sha256, "categoria": categoria.value})
         self.campo.salvar_rascunho(r)
         sessao.avisos.append(("ok", f"Foto {len(r['fotos'])} anexada ao rascunho ({L.CATEGORIA_FOTO[categoria]})."))
-        return self._ir("/campo/coleta")
+        return True
 
     def coleta_foto_remover(self, sessao, ator, form):
         bloqueio = self._guarda_coleta(sessao, ator)
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
+        self._guardar_ambiente(r, form)
         sha = form.get("sha256", "")
         resto = [f for f in r.get("fotos", []) if f["sha256"] != sha]
         if len(resto) != len(r.get("fotos", [])):
@@ -1341,6 +1393,7 @@ class Aplicacao:
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
+        self._guardar_digitacao(r, form)
         if r["medicoes"]:
             r["medicoes"].pop()
             self.campo.salvar_rascunho(r)
