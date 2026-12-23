@@ -718,3 +718,11 @@ def test_b9_com_duas_correcoes_vale_a_mais_recente(n, atores, cenario, ids):
     html = n.emitir_relatorio(atores["coord"], did, FormatoRelatorio.HTML)[1].read_text(encoding="utf-8")
     assert re.findall(r"SUBSTITUÍDA por (\w+\.jpg)", html).count("segunda.jpg") == 2     # a original e a primeira correção
     assert "SUBSTITUÍDA por primeira.jpg" not in html
+
+
+def test_excecao_do_pip_audit_e_unica_e_o_projeto_nao_usa_o_recurso_afetado():
+    """R-46: a exceção do CI só vale enquanto ninguém usa ImageMath nem abre imagem direto com o pillow."""
+    ci = (RAIZ / ".github" / "workflows" / "testes.yml").read_text(encoding="utf-8")
+    assert re.findall(r"--ignore-vuln (\S+)", ci) == ["CVE-2026-137940"]
+    for arq in (RAIZ / "src").rglob("*.py"):
+        assert not re.search(r"^\s*(?:from|import)\s+PIL\b|ImageMath", arq.read_text(encoding="utf-8"), re.M), arq

@@ -26,4 +26,6 @@ jobs:
       - name: Demonstração ponta a ponta
         run: scripts/demo.sh
       - name: Auditoria de dependências
-        run: python -m pip install pip-audit==2.10.1 && pip-audit -r requirements-dev.txt
+        # Exceção única (R-46): CVE-2026-137940 não tem versão corrigida e só atinge ImageMath, que o projeto não usa
+        # (tests/test_rodada7.py confere). Retirar a exceção assim que o pillow publicar a correção.
+        run: python -m pip install pip-audit==2.10.1 && pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940

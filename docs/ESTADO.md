@@ -141,8 +141,8 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 ### Rodada 7 — revisão geral do código (DEC-038, 23/12/2026)
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Suíte completa | UNITÁRIO | 640 passed, 1 skipped (47 testes novos em `tests/test_rodada7.py`; todos falharam no código anterior) |
-| `demo.sh`, `demo_sincronizacao.sh`, `gerar_contratos.py`, `pip-audit` | UNITÁRIO | OK; sem diferença; 43 falhas conhecidas no `pillow` 12.3.0 resolvidas com a 13.0.0 |
+| Suíte completa | UNITÁRIO | 641 passed, 1 skipped (48 testes novos em `tests/test_rodada7.py`; os de regressão falharam no código anterior) |
+| `demo.sh`, `demo_sincronizacao.sh`, `gerar_contratos.py`, `pip-audit` | UNITÁRIO | OK; sem diferença; `pillow` 13.0.0 resolve 42 das 43 falhas conhecidas da 12.3.0; a restante não tem correção publicada e não atinge o projeto (R-46) |
 | 122 telas a 360 e 1280 px; foto com ambiente preenchido; tecla Enter na etapa 3; missão baixada | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; nada digitado se perdeu |
 | Página Início com 100 demandas | UNITÁRIO (medição local) | técnico: 34,3 s → 0,02 s; coordenador: 0,76 s → 0,01 s |
 | Fuso, coleta, foto e relatório no Codespace | NÃO EXECUTADO | o fuso só vale em Codespace novo ou reconstruído |
