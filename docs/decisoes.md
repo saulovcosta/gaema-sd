@@ -435,3 +435,10 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Uso no projeto:** só o logotipo do relatório em PDF (`relatorio/pdf.py`, pelo reportlab). As fotos de campo não são abertas pela biblioteca, só conferidas pela assinatura e pelo hash.
 - **Teste:** suíte completa em Python 3.12 e PDF idêntico byte a byte com as duas versões.
 - **Em aberto:** CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), sem correção publicada: travamento em `ImageMath` com imagem TIFF adulterada. Nem o projeto nem as dependências instaladas usam `ImageMath`. **Exceção autorizada pelo usuário em 23/12/2026**, só para esse alerta (`--ignore-vuln CVE-2026-137940` em `.github/workflows/testes.yml`); qualquer outro continua reprovando. Retirar quando houver versão corrigida (R-45). `tests/test_dependencias.py` confere que a exceção é única e que o código não usa `ImageMath`.
+
+## DEC-042 — Unidade da resistência sem escolha prévia e relatório sem códigos internos (23/12/2026)
+- **Unidade:** a medição vinha com "kPa" marcado; quem media em MPa e não trocava gravava um valor mil vezes menor. Agora começa em "Escolha", é obrigatória e, sem ela, a repetição não entra (o valor digitado fica na tela). Escolhida, vale para as próximas repetições do mesmo ponto; ponto novo pede de novo. Nenhuma faixa de valor "esperado" foi criada: não há fonte para isso.
+- **Relatório (HTML e PDF):** situação, papel, variável, tipo de foto, critério, origem, fonte, proveniência, modo, revisão, plano, providência, marco e unidade saem por nome comum. Fonte única em `dominio/rotulos.py`, também usada pela tela e pelo formulário de campo.
+- **O que não muda:** banco, trilha, cálculo e texto gravado no diagnóstico seguem com os códigos; relatórios já emitidos ficam como estão. Texto escrito por pessoa não é traduzido. Regras e categorias do protocolo (`R-B1`, `CAT-B`) continuam, com a legenda na seção 5.
+- **Fora desta rodada:** profundidade e altura do pasto continuam com "cm" pré-escolhido.
+- **Teste:** `tests/test_rotulos_e_unidade.py`.

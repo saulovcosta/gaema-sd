@@ -21,6 +21,7 @@ from pathlib import Path
 
 from ..dominio import entidades as E
 from ..dominio.enums import CategoriaEvidencia, CondicaoAcesso, VariavelCampo
+from ..dominio.rotulos import ROTULO_ACESSO, ROTULO_VARIAVEL
 from ..validacao.unidades import PARA_CM, PARA_KPA
 
 V = VariavelCampo
@@ -32,18 +33,6 @@ COLUNAS_CHOICES = ["list_name", "name", "label"]
 VARIAVEIS_PRESENCA = (V.PLANTAS_INVASORAS, V.CUPINS_MONTICULO, V.EROSAO_LAMINAR, V.SULCOS, V.RAVINAS,
                       V.VOCOROCAS, V.SOLO_EXPOSTO)
 
-ROTULO_VARIAVEL = {
-    V.COBERTURA_FORRAGEIRA: "Cobertura forrageira", V.VIGOR_FORRAGEIRA: "Vigor da forrageira",
-    V.ALTURA_PASTO: "Altura do pasto", V.SOLO_EXPOSTO: "Solo exposto", V.PLANTAS_INVASORAS: "Plantas invasoras",
-    V.CUPINS_MONTICULO: "Cupins (montículo)", V.EROSAO_LAMINAR: "Erosão laminar", V.SULCOS: "Sulcos",
-    V.RAVINAS: "Ravinas", V.VOCOROCAS: "Voçorocas", V.UMIDADE_SOLO: "Umidade do solo",
-    V.PRECIPITACAO_RECENTE: "Precipitação recente", V.TIPO_SOLO: "Tipo de solo",
-    V.FORMACAO_GEOLOGICA: "Formação geológica", V.ANIMAIS_PASTEJO: "Animais em pastejo",
-    V.CONTEXTO_SAZONAL: "Contexto sazonal", V.DRENAGEM: "Drenagem", V.DECLIVIDADE: "Declividade",
-    V.MANEJO_INFORMADO: "Manejo informado", V.HIPOTESE_ALTERNATIVA: "Hipótese alternativa", V.OUTRA: "Outra",
-}
-ROTULO_ACESSO = {CondicaoAcesso.NAO_INFORMADA: "Não informada", CondicaoAcesso.ACESSO_REALIZADO: "Acesso realizado",
-                 CondicaoAcesso.ACESSO_PARCIAL: "Acesso parcial", CondicaoAcesso.SEM_ACESSO: "Sem acesso"}
 ROTULO_EVIDENCIA = {
     CategoriaEvidencia.FOTO_PANORAMICA: "Foto panorâmica", CategoriaEvidencia.FOTO_SOLO: "Foto do solo",
     CategoriaEvidencia.FOTO_FORRAGEIRA: "Foto da forrageira", CategoriaEvidencia.FOTO_INVASORA: "Foto de invasora",

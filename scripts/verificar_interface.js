@@ -154,6 +154,7 @@ async function entrar(page, usuario) {
               } else if (etapa === 4) {
                 await page.fill("input[name=profundidade]", "20");
                 await page.fill("input[name=resistencia]", "1,4");
+                await page.selectOption("select[name=unidade_r]", "mpa");
                 await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/medicao'] button[type=submit]")]);
                 const nome4 = `${largura}-${esquema}-tecnico-coleta-etapa4-com-medicao`;
                 await page.screenshot({ path: path.join(OUT, nome4 + ".png"), fullPage: true });

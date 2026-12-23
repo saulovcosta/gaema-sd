@@ -157,6 +157,14 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTEM | pela tela, a demanda não passa da conferência dos dados; o núcleo e a demonstração fazem o fluxo |
 | Celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
 
+### Unidade da resistência e nomes no relatório (DEC-042, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.12 e 3.13; `scripts/demo.sh`; `gerar_contratos.py` | UNITÁRIO | 669 passed, 1 skipped; OK; gerados sem mudança |
+| Relatório da demonstração em HTML e PDF | UNITÁRIO | nenhum código interno impresso; diagnóstico gravado não muda |
+| 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral |
+| Celular real, Codespace real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
 ## Nível de pronto real de cada entrega
 
 | Entrega | Nível de pronto real | O que limita |

@@ -11,16 +11,11 @@ from dataclasses import dataclass
 
 from ..acesso.politica import MATRIZ, Acao, Ator
 from ..dominio.enums import ESTADOS_NORMAIS, Estado, Papel
+from ..dominio.rotulos import CATEGORIA_FOTO, CRITERIO, NOME_ESTADO, ORIGEM_ALERTA, PAPEL  # noqa: F401  (usados pelas telas)
 from ..estados.maquina import TABELA, destinos_possiveis
 
 S = Estado
-P = Papel
 
-PAPEL = {
-    P.ANALISTA_TRIAGEM: "Analista de triagem", P.COORDENADOR: "Coordenador", P.TECNICO_CAMPO: "Técnico de campo",
-    P.REVISOR_TECNICO: "Revisor técnico", P.MEMBRO_MP: "Membro do Ministério Público", P.AUDITOR: "Auditor",
-    P.ADMINISTRADOR: "Administrador", P.SISTEMA: "Processo automático do sistema",
-}
 
 # tom: "neutro" (início/fim), "andamento", "ok", "atencao", "critico". A cor nunca é a única pista: há ícone e texto.
 @dataclass(frozen=True)
@@ -31,46 +26,37 @@ class Situacao:
 
 
 SITUACAO: dict[Estado, Situacao] = {
-    S.CANDIDATA: Situacao("Área indicada (sem conclusão)", "neutro", "Confira a área indicada e, se fizer sentido, registre um alerta."),
-    S.ALERTA: Situacao("Alerta aguardando triagem", "neutro", "Faça a triagem do alerta."),
-    S.EM_TRIAGEM: Situacao("Em triagem", "andamento", "Decida se abre a averiguação e registre o motivo."),
-    S.DEMANDA_ABERTA: Situacao("Averiguação aberta", "andamento", "Designe a equipe técnica."),
-    S.ATRIBUIDA: Situacao("Equipe designada", "andamento", "Planeje a vistoria: campanha, data e protocolo."),
-    S.PLANEJADA: Situacao("Vistoria planejada", "andamento", "Baixe a missão no aparelho e inicie a vistoria."),
-    S.EM_CAMPO: Situacao("Vistoria em campo", "andamento", "Colete os pontos no aparelho e sincronize ao terminar."),
-    S.COLETA_PARCIAL: Situacao("Vistoria interrompida", "atencao", "Retome a vistoria quando for possível."),
-    S.AGUARDANDO_SINCRONIZACAO: Situacao("Aguardando envio dos dados de campo", "andamento",
+    S.CANDIDATA: Situacao(NOME_ESTADO[S.CANDIDATA], "neutro", "Confira a área indicada e, se fizer sentido, registre um alerta."),
+    S.ALERTA: Situacao(NOME_ESTADO[S.ALERTA], "neutro", "Faça a triagem do alerta."),
+    S.EM_TRIAGEM: Situacao(NOME_ESTADO[S.EM_TRIAGEM], "andamento", "Decida se abre a averiguação e registre o motivo."),
+    S.DEMANDA_ABERTA: Situacao(NOME_ESTADO[S.DEMANDA_ABERTA], "andamento", "Designe a equipe técnica."),
+    S.ATRIBUIDA: Situacao(NOME_ESTADO[S.ATRIBUIDA], "andamento", "Planeje a vistoria: campanha, data e protocolo."),
+    S.PLANEJADA: Situacao(NOME_ESTADO[S.PLANEJADA], "andamento", "Baixe a missão no aparelho e inicie a vistoria."),
+    S.EM_CAMPO: Situacao(NOME_ESTADO[S.EM_CAMPO], "andamento", "Colete os pontos no aparelho e sincronize ao terminar."),
+    S.COLETA_PARCIAL: Situacao(NOME_ESTADO[S.COLETA_PARCIAL], "atencao", "Retome a vistoria quando for possível."),
+    S.AGUARDANDO_SINCRONIZACAO: Situacao(NOME_ESTADO[S.AGUARDANDO_SINCRONIZACAO], "andamento",
                                          "Sincronize o aparelho e confira se não ficou conflito."),
-    S.EM_VALIDACAO: Situacao("Dados em conferência", "andamento", "Confira os dados recebidos e calcule o diagnóstico."),
-    S.AGUARDANDO_REVISAO: Situacao("Aguardando revisão técnica", "andamento",
+    S.EM_VALIDACAO: Situacao(NOME_ESTADO[S.EM_VALIDACAO], "andamento", "Confira os dados recebidos e calcule o diagnóstico."),
+    S.AGUARDANDO_REVISAO: Situacao(NOME_ESTADO[S.AGUARDANDO_REVISAO], "andamento",
                                    "Revise o diagnóstico (quem coletou não pode revisar)."),
-    S.DIAGNOSTICO_EMITIDO: Situacao("Diagnóstico revisado", "ok", "Emita o relatório e registre a providência decidida."),
-    S.EM_TRATATIVA: Situacao("Em tratativa institucional", "andamento", "Registre as providências e o plano de recuperação."),
-    S.EM_MONITORAMENTO: Situacao("Em acompanhamento", "andamento", "Acompanhe os marcos do plano e registre cada verificação."),
-    S.ENCERRADA: Situacao("Encerrada", "ok", "Nada a fazer. Reabra só com motivo, se surgir fato novo."),
-    S.REABERTA: Situacao("Reaberta", "atencao", "Indique por onde a demanda deve recomeçar."),
-    S.DUPLICADA: Situacao("Duplicada de outra demanda", "neutro", "Nada a fazer aqui: acompanhe a demanda original."),
-    S.DADOS_INSUFICIENTES: Situacao("Faltam dados", "atencao", "Complete os dados que faltam ou cancele com justificativa."),
-    S.SEM_ACESSO: Situacao("Sem acesso à área", "atencao", "Replaneje a vistoria."),
-    S.GEOMETRIA_INCONSISTENTE: Situacao("Área com desenho inválido", "critico", "Corrija o desenho da área."),
-    S.CONFLITO_SINCRONIZACAO: Situacao("Conflito: aguardando decisão do coordenador", "critico",
+    S.DIAGNOSTICO_EMITIDO: Situacao(NOME_ESTADO[S.DIAGNOSTICO_EMITIDO], "ok", "Emita o relatório e registre a providência decidida."),
+    S.EM_TRATATIVA: Situacao(NOME_ESTADO[S.EM_TRATATIVA], "andamento", "Registre as providências e o plano de recuperação."),
+    S.EM_MONITORAMENTO: Situacao(NOME_ESTADO[S.EM_MONITORAMENTO], "andamento", "Acompanhe os marcos do plano e registre cada verificação."),
+    S.ENCERRADA: Situacao(NOME_ESTADO[S.ENCERRADA], "ok", "Nada a fazer. Reabra só com motivo, se surgir fato novo."),
+    S.REABERTA: Situacao(NOME_ESTADO[S.REABERTA], "atencao", "Indique por onde a demanda deve recomeçar."),
+    S.DUPLICADA: Situacao(NOME_ESTADO[S.DUPLICADA], "neutro", "Nada a fazer aqui: acompanhe a demanda original."),
+    S.DADOS_INSUFICIENTES: Situacao(NOME_ESTADO[S.DADOS_INSUFICIENTES], "atencao", "Complete os dados que faltam ou cancele com justificativa."),
+    S.SEM_ACESSO: Situacao(NOME_ESTADO[S.SEM_ACESSO], "atencao", "Replaneje a vistoria."),
+    S.GEOMETRIA_INCONSISTENTE: Situacao(NOME_ESTADO[S.GEOMETRIA_INCONSISTENTE], "critico", "Corrija o desenho da área."),
+    S.CONFLITO_SINCRONIZACAO: Situacao(NOME_ESTADO[S.CONFLITO_SINCRONIZACAO], "critico",
                                        "Abra o conflito e decida qual versão vale."),
-    S.CANCELADA_JUSTIFICADA: Situacao("Cancelada (com justificativa)", "neutro", "Nada a fazer. Reabra só com motivo, se surgir fato novo."),
-    S.DEVOLVIDA_COMPLEMENTACAO: Situacao("Devolvida para completar", "atencao", "Complete a coleta ou a análise indicada."),
+    S.CANCELADA_JUSTIFICADA: Situacao(NOME_ESTADO[S.CANCELADA_JUSTIFICADA], "neutro", "Nada a fazer. Reabra só com motivo, se surgir fato novo."),
+    S.DEVOLVIDA_COMPLEMENTACAO: Situacao(NOME_ESTADO[S.DEVOLVIDA_COMPLEMENTACAO], "atencao", "Complete a coleta ou a análise indicada."),
 }
 
 TOM = {"neutro": "Situação inicial ou final", "andamento": "Em andamento", "ok": "Concluída",
        "atencao": "Precisa de atenção", "critico": "Bloqueada: decisão necessária"}
 
-CRITERIO = {"ART17_I": "Art. 17, I — erosão de grande porte (registro humano)",
-            "ART17_II": "Art. 17, II — impacto supramunicipal (registro humano)",
-            "ART17_III": "Art. 17, III — degradação severa (registro humano; o sistema não calcula)",
-            "ART17_IV": "Art. 17, IV — encaminhamento de Promotoria (registro humano)",
-            "OUTRO": "Outro critério (registro humano)"}
-
-ORIGEM_ALERTA = {"SINAL_REMOTO": "Sinal remoto (imagem ou camada)", "PECA_INFORMACAO_TECNICA": "Peça de Informação Técnica",
-                 "ENCAMINHAMENTO_PROMOTORIA": "Encaminhamento de Promotoria", "NOTICIA_EXTERNA": "Notícia ou comunicação externa",
-                 "DEMANDA_INTERNA": "Demanda interna", "MONITORAMENTO": "Monitoramento de caso anterior"}
 
 ACAO_AUDITORIA = {
     "CRIAR": "Registro criado", "ATUALIZAR": "Registro alterado", "TRANSICAO": "Mudança de situação",
@@ -246,11 +232,5 @@ def rodape_local(no_codespace: bool) -> str:
 
 
 # ---- coleta: tipos de foto (CategoriaEvidencia) em linguagem comum ------------------------------------------------------
-from ..dominio.enums import CategoriaEvidencia as _C  # noqa: E402
-
-CATEGORIA_FOTO = {_C.FOTO_PANORAMICA: "Foto panorâmica da área", _C.FOTO_SOLO: "Foto do solo",
-                  _C.FOTO_FORRAGEIRA: "Foto do capim (forrageira)", _C.FOTO_INVASORA: "Foto de planta invasora",
-                  _C.FOTO_CUPINZEIRO: "Foto de cupinzeiro", _C.FOTO_EROSAO: "Foto de erosão",
-                  _C.FOTO_MEDICAO: "Foto da medição", _C.DOCUMENTO: "Documento", _C.OUTRA: "Outra"}
 CATEGORIA_FOTO_POR_CODIGO = {c.value: t for c, t in CATEGORIA_FOTO.items()}
 
