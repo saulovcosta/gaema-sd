@@ -31,4 +31,4 @@ Nenhum valor mudou. Na comparação por programa de todas as peças com as da 1.
 - Cópia do exemplo guardada no aparelho antes desta versão continua sem o nexo.
 
 ## Publicação
-Aguarda autorização do usuário.
+Publicada em 22/12/2026, com autorização do usuário, na versão `1797986293-fc5a` do artefato. Os 14 arquivos no ar têm o mesmo hash dos arquivos da compilação testada.
