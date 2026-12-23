@@ -37,11 +37,29 @@ def _par(texto, estilo=_P) -> Paragraph:
     return Paragraph(_t(texto), estilo)
 
 
+def _larguras_se_nao_couber(dados: list[list]) -> list[float] | None:
+    """Palavra muito longa (texto livre sem espaço) não cabe na largura automática e derrubava a emissão. Nesse caso a
+    largura vira fixa, e a palavra é quebrada: coluna estreita fica como está e as largas dividem o que sobra."""
+    minimas = [max(c.minWidth() if isinstance(c, Paragraph) else 0 for c in coluna) + 13 for coluna in zip(*dados)]
+    if sum(minimas) <= LARGURA_UTIL:
+        return None
+    livres, sobra, larguras = set(range(len(minimas))), LARGURA_UTIL, [0.0] * len(minimas)
+    while estreitas := {i for i in livres if minimas[i] <= sobra / len(livres)}:
+        for i in estreitas:
+            larguras[i] = minimas[i]
+        livres -= estreitas
+        sobra -= sum(minimas[i] for i in estreitas)
+    for i in livres:
+        larguras[i] = sobra / len(livres)
+    return larguras
+
+
 def _tabela(cabecalho: list[str], linhas: list[list], larguras=None) -> Table:
     dados = [[Paragraph(f"<b>{_t(c)}</b>", _PEQ) for c in cabecalho]]
     dados += [[Paragraph(_t(v), _PEQ) for v in linha] for linha in linhas] or \
         [[Paragraph("Nenhum registro.", _PEQ)] + [""] * (len(cabecalho) - 1)]
-    t = Table(dados, colWidths=larguras, repeatRows=1, spaceBefore=4, spaceAfter=8)
+    t = Table(dados, colWidths=larguras or _larguras_se_nao_couber(dados), repeatRows=1, spaceBefore=4, spaceAfter=8,
+              splitInRow=1)
     t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
                            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee")),
                            ("VALIGN", (0, 0), (-1, -1), "TOP")]))

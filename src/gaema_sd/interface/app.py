@@ -865,8 +865,8 @@ class Aplicacao(FluxoTecnico):
         transicoes.sort(key=lambda t: (t["cancelar"], not t["disponivel"]))
         normais = {x.value for x in L.caminho_normal(d.estado)}         # cancelar ou marcar exceção não é "a sua vez"
         de_fluxo = [t for t in transicoes if t["destino"] in normais]
-        barra = self._barra_campo(ator) if d.estado is Estado.AGUARDANDO_SINCRONIZACAO else None
-        falta_enviar = bool(barra and (barra["pendentes"] or barra["problemas"]))   # só o dono do aparelho pode enviar
+        falta_enviar = bool(self.campo and d.estado is Estado.AGUARDANDO_SINCRONIZACAO and pode(ator, Acao.SINCRONIZAR)
+                            and not self._razao_dono(ator) and self.campo.por_enviar(campanhas))
         if d.estado in (Estado.ENCERRADA, Estado.CANCELADA_JUSTIFICADA):
             sua_vez = ""                                                # reabrir é possível, mas não é tarefa de ninguém
         elif any(t["disponivel"] for t in de_fluxo) or any(fluxo["tarefas"].values()) or (

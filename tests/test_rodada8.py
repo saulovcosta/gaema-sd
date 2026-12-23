@@ -9,7 +9,7 @@ from datetime import date, timedelta
 import pytest
 
 from gaema_sd.dominio import entidades as E
-from gaema_sd.dominio.enums import Estado, Papel, ResultadoRevisao, TipoProvidencia, VariavelCampo
+from gaema_sd.dominio.enums import Estado, FormatoRelatorio, Papel, ResultadoRevisao, TipoProvidencia, VariavelCampo
 from gaema_sd.erros import AcessoNegado, ErroGaema
 from gaema_sd.interface import Aplicacao
 from gaema_sd.interface import linguagem as L
@@ -395,3 +395,57 @@ def test_foto_substituida_e_vistoria_de_fora_sao_avisadas_a_quem_revisa(tudo):
     t = visivel(_calcular(coord, amb, did))
     assert "substituída por outra: não usar" in t and "corrige uma anterior" in t
     assert "Este cálculo não cobre toda a demanda" in t and "Segunda vistoria sintética" in t
+
+
+def test_correcao_de_correcao_segue_a_mesma_regra_do_relatorio():
+    from types import SimpleNamespace as N
+    from gaema_sd.relatorio.montagem import evidencias_trocadas
+    a, b, c = (N(id=i, substitui_evidencia_id=s) for i, s in (("a", None), ("b", "a"), ("c", "a")))
+    assert evidencias_trocadas([a, b, c]) == {"a": "c", "b": "c"}
+
+
+def test_reenvio_com_ressalva_apagada_nao_e_tido_como_igual(tudo):
+    amb, app, did, rev, base = _aguardando_revisao(tudo)
+    ok = {**base, "resultado": "APROVADO", "fundamentacao": "Fundamentação sintética completa."}
+    rev.post(f"/demanda/{did}/revisao", {**ok, "ressalvas": "ressalva sintética"})
+    rev.get(f"/demanda/{did}")
+    rev.post(f"/demanda/{did}/revisao", {**ok, "ressalvas": ""})
+    assert "já foi enviado com outro conteúdo" in rev.get(f"/demanda/{did}").texto
+
+
+def test_diagnostico_vencido_e_avisado_a_todos_em_qualquer_situacao(tudo):
+    amb, app, did, coord = _ate_conferencia(tudo)
+    _calcular(coord, amb, did)
+    _mover(coord, did, S.DEVOLVIDA_COMPLEMENTACAO)
+    tec = Cliente(app).entrar("tecnico")
+    _mover(tec, did, S.EM_CAMPO)
+    assert "ele não vale mais" not in Cliente(app).entrar("membro").get(f"/demanda/{did}").texto
+    _coletar_e_sincronizar(tec, amb, codigo="P10")
+    for quem in ("membro", "revisor", "tecnico"):
+        assert "ele não vale mais" in Cliente(app).entrar(quem).get(f"/demanda/{did}").texto, quem
+
+
+def test_so_o_dono_do_aparelho_e_chamado_e_so_pela_demanda_certa(tudo):
+    from gaema_sd.acesso import Ator
+    amb, app, campo = tudo
+    did, tec = amb.demanda_id, Cliente(app).entrar("tecnico")
+    _coletar_e_sincronizar(tec, amb)
+    _etapa1(tec, amb, codigo="P12")
+    for caminho, dados in (("visto", {"SULCOS": "sim"}), ("ambiente", {}), ("conferir", None), ("salvar", None)):
+        tec.post(f"/campo/coleta/{caminho}", dados)
+    vistoria = amb.c["CampanhaVistoria"][0].id
+    assert campo.por_enviar({vistoria}) == 2 and campo.por_enviar({"vistoria de outra demanda"}) == 0
+    assert "Há dados no aparelho" in _mover(tec, did, S.AGUARDANDO_SINCRONIZACAO)
+    campo.dispositivo.ator = Ator.de("usuario-sintetico-78", Papel.TECNICO_CAMPO)       # aparelho de outro técnico
+    assert "Há dados no aparelho" not in tec.get(f"/demanda/{did}").texto
+
+
+def test_texto_longo_sem_espaco_nao_impede_o_relatorio_em_pdf(sistema):
+    n = sistema[1]
+    did = next(x for x in n.repo.listar(E.Demanda) if x.estado is S.EM_MONITORAMENTO).id
+    mp, plano = cliente(sistema, "membro"), n.repo.listar(E.PlanoRecuperacao)[0].id
+    mp.post(f"/demanda/{did}/providencia", {"tipo": "OUTRA", "descricao": "W" * 2000})
+    mp.post(f"/demanda/{did}/marco", {"plano": plano, "descricao": "W" * 300, "indicador": "W" * 300, "data_prevista": "2027-05-01"})
+    assert len(n.repo.listar(E.Providencia)) == 2
+    _, pdf = n.emitir_relatorio(A["coord"], did, FormatoRelatorio.PDF, motivo_reemissao="reemissão sintética de teste")
+    assert pdf.read_bytes().startswith(b"%PDF")

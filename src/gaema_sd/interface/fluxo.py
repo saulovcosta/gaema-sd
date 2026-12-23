@@ -16,7 +16,9 @@ from ..acesso.politica import Acao, pode
 from ..dominio import entidades as E
 from ..dominio.enums import (CategoriaEvidencia, Estado, ResultadoRevisao, SituacaoMarco, TipoPlano, TipoProvidencia,
                              VariavelCampo)
+from ..relatorio.montagem import evidencias_trocadas
 from ..erros import AcessoNegado, ErroGaema, RegistroNaoEncontrado
+from ..nucleo import AUTORIA
 from . import linguagem as L
 
 ESTADOS_DE_TRATATIVA = (Estado.DIAGNOSTICO_EMITIDO, Estado.EM_TRATATIVA, Estado.EM_MONITORAMENTO)
@@ -89,8 +91,7 @@ class FluxoTecnico:
             "vistoria_usada": next((v for v in vistorias if vigente and v.id == vigente.campanha_id), None),
             "vistorias_fora": [v for v in vistorias if vigente and v.id in com_pontos and v.id != vigente.campanha_id],
             "rascunho": {rascunho[2]: rascunho[3]} if rascunho else {}, "novo_envio": lambda: str(uuid.uuid4()),
-            "desatualizado": vigente is not None and "diagnóstico não computado" in bloqueios.get(
-                Estado.AGUARDANDO_REVISAO.value, ""),
+            "desatualizado": vigente is not None and not self.nucleo.diagnostico_atual(ator, d.id),
             "revisoes": revisoes, "planos": planos, "marcos": marcos, "providencias": providencias,
             "marcos_abertos": MARCOS_ABERTOS, "vistorias_com_pontos": [v for v in vistorias if v.id in com_pontos],
             "resultados_revisao": [(r.value, L.RESULTADO_REVISAO[r]) for r in ResultadoRevisao],
@@ -116,7 +117,7 @@ class FluxoTecnico:
             o["variavel_leiga"] = L.VARIAVEL[VariavelCampo(o["variavel"])]
             o["unidade_leiga"] = "" if o["unidade_bruta"] in ("presenca", "texto") else o["unidade_bruta"]
         evidencias = ordenado(entradas["evidencias"], "categoria")
-        trocadas = {e.substitui_evidencia_id for e in gravadas}
+        trocadas = evidencias_trocadas(gravadas)
         corrigem = {e.id for e in gravadas if e.substitui_evidencia_id}
         for e in evidencias:
             e["substituida"], e["corrige"] = e["id"] in trocadas, e["id"] in corrigem
@@ -158,7 +159,8 @@ class FluxoTecnico:
         existente = next((x for x in self.nucleo.listar(ator, cls) if x.id == ident), None)
         if existente is None:
             self.nucleo.registrar(ator, cls(id=ident, sintetico=True, **campos))
-        elif existente.criado_por != ator.id or any(getattr(existente, k) != v for k, v in campos.items() if v != ""):
+        elif existente.criado_por != ator.id or any(
+                getattr(existente, k) != v for k, v in campos.items() if k != AUTORIA.get(cls)):   # autoria vem do login
             raise ErroGaema("este formulário já foi enviado com outro conteúdo; confira o que ficou registrado antes de enviar de novo")
 
     def demanda_diagnostico(self, sessao, ator, form, demanda_id):

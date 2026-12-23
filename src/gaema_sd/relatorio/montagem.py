@@ -29,6 +29,14 @@ AVISOS_FIXOS = [
 APROVACOES = (ResultadoRevisao.APROVADO, ResultadoRevisao.APROVADO_COM_RESSALVAS)
 
 
+def evidencias_trocadas(por_gravacao: list[E.Evidencia]) -> dict[str, str]:
+    """Evidência que não vale mais → a que vale. Recebe as evidências na ordem de gravação. Duas correções da mesma
+    evidência: vale a gravada por último; a original e a correção anterior apontam para ela. Regra única do relatório e da tela."""
+    vale = {e.substitui_evidencia_id: e.id for e in por_gravacao if e.substitui_evidencia_id}
+    return {e.id: atual for e in por_gravacao
+            if (atual := vale.get(e.id) or vale.get(e.substitui_evidencia_id)) and atual != e.id}
+
+
 def _obter(repo, cls, id_):
     if not id_:
         return None
@@ -95,10 +103,7 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
     por_gravacao = [x for x in repo.listar(E.Evidencia) if x.id in ev_ids]
     usadas = sorted(por_gravacao, key=lambda x: x.id)
     rotulo = {e.id: f"{e.nome_arquivo_original} (hash {e.sha256[:12]}…)" for e in usadas}
-    # duas correções da mesma evidência: vale a gravada por último; a original e a correção anterior apontam para ela
-    vale = {e.substitui_evidencia_id: e.id for e in por_gravacao if e.substitui_evidencia_id}
-    trocada_por = {e.id: rotulo[atual] for e in por_gravacao
-                   if (atual := vale.get(e.id) or vale.get(e.substitui_evidencia_id)) and atual != e.id}
+    trocada_por = {velha: rotulo[atual] for velha, atual in evidencias_trocadas(por_gravacao).items()}
     evidencias = []
     for e in usadas:
         evidencias.append({

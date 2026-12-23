@@ -28,6 +28,7 @@
 {% if diagnostico %}
 <details class="cartao" id="diagnostico"{% if tarefas.calcular or tarefas.revisar %} open{% endif %}>
   <summary><h2>Diagnóstico e dados usados</h2></summary>
+  {% if desatualizado and not tarefas.calcular %}<p class="aviso atencao">{{ c.icone("atencao") }}<span>Entrou dado de campo depois deste cálculo: ele não vale mais e precisa ser refeito.</span></p>{% endif %}
   <p><strong>{{ diagnostico.rotulo }}</strong></p>
   <p class="discreto">Calculado em {{ diagnostico.criado_em.astimezone().strftime("%d/%m/%Y %H:%M") }}{% if vistoria_usada %}, com a vistoria de {{ vistoria_usada.data_planejada.strftime("%d/%m/%Y") }} ({{ vistoria_usada.objetivo }}){% endif %}, {{ diagnostico.por_ponto|length }} ponto(s). Abaixo estão os dados exatos do cálculo.</p>
   {% if vistorias_fora %}<div class="aviso atencao">{{ c.icone("atencao") }}<div><p><strong>Este cálculo não cobre toda a demanda.</strong> Têm pontos e ficaram de fora: {% for v in vistorias_fora %}vistoria de {{ v.data_planejada.strftime("%d/%m/%Y") }} ({{ v.objetivo }}){% if not loop.last %}; {% endif %}{% endfor %}.</p></div></div>{% endif %}

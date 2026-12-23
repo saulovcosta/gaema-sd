@@ -1016,6 +1016,12 @@ class Nucleo:
             saida.append(item)
         return saida
 
+    def diagnostico_atual(self, ator: Ator, demanda_id: str) -> bool:
+        """Há diagnóstico e nenhum dado de campo entrou ou mudou depois dele? Mesma apuração usada para mudar a situação."""
+        self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
+        return montar_contexto(self.repo, self.repo.obter(E.Demanda, demanda_id), ator, self.trilha.eventos).diagnostico_computado
+
     def resumo_demanda(self, ator: Ator, demanda_id: str) -> dict:
         """Contagens, rótulo de validade e relatórios de uma demanda (sem geometria nem pessoas)."""
         self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)

@@ -98,6 +98,10 @@ class FilaLocal:
                 "UPDATE fila_envio SET situacao='REJEITADO', erro=?, atualizado_em=? WHERE tipo=? AND entidade_id=?"
                 " AND situacao='PENDENTE'", (motivo[:_LIMITE_ERRO], _agora(), tipo, entidade_id)).rowcount
 
+    def a_enviar(self) -> list[dict]:
+        """Itens que ainda podem subir por ação do técnico: pendentes e rejeitados por falha operacional."""
+        return self.itens("PENDENTE") + [i for i in self.itens("REJEITADO") if not i["erro"].startswith("descartado:")]
+
     def reenfileirar_rejeitados(self) -> int:
         """Devolve a PENDENTE os itens REJEITADOS por falha operacional. Não reenfileira os descartados por decisão
         do coordenador (conteúdo que a decisão rejeitou)."""

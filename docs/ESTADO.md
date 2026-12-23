@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 05/10/2026, Rodada 1 (abrir no navegador pelo Codespaces), depois da Fase 6 e do PR 6.
+Atualizado em: 23/12/2026, Rodada 8 (fluxo inteiro pela tela).
 
 ## Feito
 
@@ -147,6 +147,16 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Página Início com 100 demandas | UNITÁRIO (medição local) | técnico: 34,3 s → 0,02 s; coordenador: 0,76 s → 0,01 s |
 | Fuso, coleta, foto e relatório no Codespace | NÃO EXECUTADO | o fuso só vale em Codespace novo ou reconstruído |
 | Revisão humana ou de terceiros | NÃO EXECUTADO | a revisão desta rodada foi de agente de IA (H-S02 pendente) |
+
+### Rodada 8 — fluxo pela tela (DEC-039, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa | UNITÁRIO | 670 passed, 1 skipped (29 testes novos em `tests/test_rodada8.py`) |
+| `demo.sh`, `demo_sincronizacao.sh`, `gerar_contratos.py`, `pip-audit` | UNITÁRIO | OK; sem diferença; nenhuma falha além da exceção já registrada (R-46) |
+| 127 telas a 360 e 1280 px; fluxo inteiro da coleta ao encerramento a 360 px; menu do celular por teclado | NAVEGADOR AUTOMATIZADO | 0 violações do axe; sem rolagem lateral; demanda encerrada só pela tela |
+| Início do conteúdo a 360 px | NAVEGADOR AUTOMATIZADO (medição) | coordenador: 296 px; técnico: 392 px (antes, cerca de 560 e 676 px) |
+| Fluxo, coleta, foto, relatório e fuso no Codespace | NÃO EXECUTADO | depende de teste do usuário |
+| Leitor de tela, pessoas usuárias, revisão humana ou de terceiros | NÃO EXECUTADO | a revisão desta rodada foi de agente de IA |
 
 ## Nível de pronto real de cada entrega
 

@@ -197,3 +197,13 @@ Fonte F13. Regra geral: os critérios e instrumentos da Portaria orientam **deci
 | RQ-123 | PDF e HTML do relatório com as mesmas informações; evidência corrigida identificada | AUTORAL (DEC-038) | TESTADO LOCALMENTE |
 | RQ-124 | Horário local do Tocantins (UTC−03:00) na interface, dito na tela | AUTORAL (DEC-038) | TESTADO LOCALMENTE; CODESPACE REAL NÃO EXECUTADO |
 | RQ-125 | Página Início com número fixo de leituras do banco | AUTORAL (DEC-038) | TESTADO LOCALMENTE |
+
+## Rodada 8 — fluxo pela tela
+
+| ID | Requisito | Proveniência | Nível |
+|---|---|---|---|
+| RQ-126 | Da coleta ao encerramento só pela tela: diagnóstico, revisão, relatório, providência, plano e marcos | INSTITUCIONAL (pedido do usuário, Rodada 8) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+| RQ-127 | Quem revisa vê os dados usados, as fotos íntegras, a vistoria usada e o que ficou de fora; nenhuma opção de decisão pré-marcada | AUTORAL (DEC-039) | TESTADO LOCALMENTE |
+| RQ-128 | "Sua vez" não conta cancelamento nem exceção; cancelar vem por último e com estilo de risco | INSTITUCIONAL (pedido do usuário, Rodada 8) | TESTADO LOCALMENTE |
+| RQ-129 | Topo curto no celular: menu recolhido sem JavaScript, tema na Ajuda | INSTITUCIONAL (pedido do usuário, Rodada 8) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+| RQ-130 | Envio recusado não perde o texto; envio repetido não duplica; nada é cortado em silêncio | AUTORAL (DEC-039) | TESTADO LOCALMENTE |

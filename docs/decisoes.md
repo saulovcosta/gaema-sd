@@ -412,3 +412,16 @@ Revisão de todo o `src/gaema_sd` feita por **agente de IA**: não vale como rev
 - **Backup:** rollback funciona com backup feito pela interface; manifesto ou trilha danificados viram problema na lista.
 - **Desempenho:** o Início lê cada tabela um número fixo de vezes (`Nucleo.resumos_demandas`). Medido neste ambiente com 100 demandas da mesma equipe: técnico, de 34,3 s para 0,02 s; coordenador, de 0,76 s para 0,01 s.
 - **Dependência:** `pillow` de 12.3.0 para 13.0.0. O `pip-audit` de 23/12/2026 passou a listar 43 falhas conhecidas na versão antiga, publicadas depois da Rodada 6. A 13.0.0 resolve 42. A restante (CVE-2026-137940) não tem correção publicada e só atinge ImageMath, que o projeto não usa: exceção única no CI (R-46). Aqui o `pillow` só desenha o logo no PDF (via reportlab).
+
+## DEC-039 — Rodada 8: fluxo inteiro pela tela, "sua vez" e topo curto (23/12/2026)
+Pedido do usuário depois da crítica de design: fechar o fluxo até o relatório, corrigir "Você pode agir" e o destaque do cancelamento e encurtar o topo no celular. Testes em `tests/test_rodada8.py`.
+- **Fluxo:** a página da demanda ganhou as tarefas que faltavam: calcular o diagnóstico, registrar a revisão, providência, plano, marco e verificação do marco (`interface/fluxo.py`). Quem calcula é o motor; quem decide é a pessoa. Nenhuma lista de decisão vem com opção marcada e a tela não sugere resultado, providência nem plano. A matriz de papéis não mudou.
+- **O que o revisor vê:** os dados exatos usados no cálculo, o resultado da penetrometria, as fotos (abertas só se o arquivo ainda tiver o hash registrado: `Nucleo.abrir_evidencia`), a vistoria usada, as vistorias que ficaram de fora e qual foto foi substituída (regra única com o relatório).
+- **Diagnóstico vencido:** aviso a todos os papéis quando entra dado de campo depois do cálculo.
+- **Envio:** texto recusado volta ao formulário; nada é cortado em silêncio; clique duplo não grava em dobro.
+- **"Sua vez":** cancelar ou marcar exceção não conta como agir. A tela diz "Você pode agir agora", "É a sua vez, mas ainda falta algo" ou "Você não precisa fazer nada nesta situação". O técnico é chamado a sincronizar quando o próprio aparelho guarda dado daquela demanda.
+- **Cancelar:** vem por último, com nome próprio e botão de risco.
+- **Celular:** o menu abre por botão (popover do HTML, sem JavaScript; navegador sem esse recurso mostra o menu aberto). O tema foi para "Ajuda e limites" e para a entrada.
+- **PDF:** texto longo sem espaço não derruba mais a emissão.
+- **Sem tela ainda, e dito na tela:** corrigir desenho da área, registrar falta de acesso e indicar demanda duplicada.
+- **Risco:** a revisão desta rodada foi de agente de IA (13 achados em duas passadas, todos corrigidos com teste); não vale como revisão humana (H-S02 continua pendente).
