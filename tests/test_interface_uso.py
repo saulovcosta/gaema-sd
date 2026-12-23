@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 import pytest
 
 from gaema_sd.dominio import entidades as E
-from gaema_sd.dominio.enums import Estado, Papel
+from gaema_sd.dominio.enums import ESTADOS_EXCEPCIONAIS, Estado, Papel
 from gaema_sd.interface import Aplicacao
 from gaema_sd.interface import linguagem as L
 from gaema_sd.interface.campo import Campo
@@ -54,7 +54,7 @@ def test_todas_as_situacoes_tem_nome_comum_acao_no_imperativo_e_tom():
 def test_quem_age_vem_da_tabela_real_de_transicoes():
     from gaema_sd.estados.maquina import TABELA
     assert L.quem_age("AGUARDANDO_REVISAO") == L.papeis(
-        {p for (o, d), t in TABELA.items() if o is Estado.AGUARDANDO_REVISAO and d is not Estado.CANCELADA_JUSTIFICADA
+        {p for (o, d), t in TABELA.items() if o is Estado.AGUARDANDO_REVISAO and d not in ESTADOS_EXCEPCIONAIS
          for p in t.papeis})
     assert L.quem_age("ENCERRADA") == "Membro do Ministério Público"
 

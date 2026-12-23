@@ -60,12 +60,34 @@
   form.em-linha { display:inline-flex; flex-wrap:wrap; align-items:center; gap:var(--e2); margin:0; }
   .usuario label { display:inline; margin:0; font-weight:600; }
   .usuario select { width:auto; min-width:8.5rem; }
-  nav.abas ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:var(--e1) var(--e2); }
-  nav.abas a, nav.abas span { display:inline-flex; align-items:center; gap:var(--e1); min-height:44px; padding:0 var(--e3); white-space:nowrap;
+  /* menu: aberto no computador; no celular abre pelo botão "Menu" (popover do próprio HTML, sem JavaScript). Navegador
+     antigo, sem popover, mostra o menu sempre aberto. */
+  nav.abas[popover] { display:block; position:static; inset:auto; margin:0; padding:0; border:0; width:auto; height:auto;
+                      max-width:none; max-height:none; overflow:visible; background:none; color:inherit; }
+  .menu-abrir { display:none; }
+  nav.abas ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:var(--e1); }
+  nav.abas a, nav.abas span { display:inline-flex; align-items:center; gap:var(--e1); min-height:44px; padding:0 var(--e2); white-space:nowrap;
           border-radius:var(--raio) var(--raio) 0 0; text-decoration:none; color:var(--texto); border-bottom:3px solid transparent; }
   nav.abas a[aria-current="page"] { border-bottom-color:var(--marca); font-weight:700; }
   nav.abas a:hover { background:var(--superficie-2); }
   nav.abas span.bloqueada { color:var(--texto-2); }
+  @supports selector(:popover-open) {
+    @media (max-width: 44rem) {
+      .menu-abrir { display:inline-flex; }
+      nav.abas[popover] { display:none; }
+      nav.abas[popover]:popover-open { display:block; position:fixed; inset:0; margin:auto; width:calc(100% - 2 * var(--e4)); height:fit-content;
+                                       max-height:90vh; overflow:auto; background:var(--superficie); color:var(--texto);
+                                       border:2px solid var(--marca); border-radius:var(--raio); padding:var(--e3); }
+      nav.abas[popover]:popover-open::backdrop { background:rgb(0 0 0 / .5); }
+      nav.abas ul { flex-direction:column; }
+      nav.abas a, nav.abas span.bloqueada { display:flex; }
+    }
+  }
+  @media (max-width: 44rem) { .barra-campo { gap:var(--e1) var(--e4); } }
+  details > summary { cursor:pointer; min-height:44px; display:list-item; padding:var(--e2) 0; font-weight:700; }
+  details > summary > h2 { display:inline; margin:0; }
+  .cartao.tarefa { border-left:6px solid var(--marca); }
+  .tarefa > h2 { margin-top:0; }
   .topo { background:var(--superficie); border-bottom:1px solid var(--borda); }
   /* barra de campo: rede, fila, última sincronização */
   .barra-campo { display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); padding:var(--e2) 0; font-size:var(--t-1); border-top:1px solid var(--borda); }
@@ -186,28 +208,19 @@
       <a class="marca" href="{{ '/painel' if ator else '/entrar' }}">{{ c.icone("marca") }}<span>GAEMA SD <span class="marca-sub">Linha de Atuação em Solos Degradados</span><span class="so-leitor"> — página inicial</span></span></a>
       <div class="usuario">
         {% if ator %}<span class="chip" title="Papel escolhido para teste; não há autenticação real">{{ c.icone("pessoa") }}<span>Papel em teste: {{ L.papeis(ator.papeis) }}<span class="so-leitor"> (sem autenticação real; usuário {{ ator.id }})</span></span></span>{% endif %}
-        <form method="post" action="/tema" class="em-linha">
-          <input type="hidden" name="csrf" value="{{ sessao.csrf if sessao else '' }}">
-          <label for="tema">Tema</label>
-          <select id="tema" name="tema">
-            <option value="auto"{% if tema == "auto" %} selected{% endif %}>Do sistema</option>
-            <option value="claro"{% if tema == "claro" %} selected{% endif %}>Claro</option>
-            <option value="escuro"{% if tema == "escuro" %} selected{% endif %}>Escuro</option>
-          </select>
-          <button type="submit" class="secundario">Aplicar</button>
-        </form>
-        {% if ator %}<form method="post" action="/sair" class="em-linha"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><button type="submit" class="secundario">Sair</button></form>{% endif %}
+        {% if ator %}<form method="post" action="/sair" class="em-linha"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><button type="submit" class="secundario">Sair</button></form>
+        <button type="button" class="secundario menu-abrir" popovertarget="menu">Menu</button>{% endif %}
       </div>
     </div>
     {% if barra_campo %}
     <div class="barra-campo" role="region" aria-label="Situação do aparelho de campo (simulado)">
       <span>{{ c.icone("rede-on" if barra_campo.conectado else "rede-off") }}<strong>Rede (simulada):</strong> {{ "conectada" if barra_campo.conectado else "sem rede" }}</span>
       <span>{{ c.icone("fila") }}<strong>Na fila do aparelho:</strong> {{ barra_campo.pendentes }} esperando envio{% if barra_campo.problemas %}, {{ barra_campo.problemas }} com problema{% endif %}</span>
-      <span>{{ c.icone("relogio") }}<strong>Última sincronização:</strong> {{ barra_campo.ultima or "ainda não sincronizado nesta sessão" }}</span>
+      <span>{{ c.icone("relogio") }}<strong>Última sincronização:</strong> {{ barra_campo.ultima or "nenhuma nesta sessão" }}</span>
     </div>
     {% endif %}
     {% if ator %}
-    <nav class="abas" aria-label="Seções">
+    <nav class="abas" id="menu" popover aria-label="Seções">
       <ul>
       {% for item in menu %}
         <li>{% if item.permitido %}<a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a>

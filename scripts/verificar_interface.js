@@ -51,6 +51,7 @@ async function medir(page, largura) {
       scrollWidth: doc.scrollWidth, clientWidth: doc.clientWidth,
       largos: largos.slice(0, 8), pequenos: pequenos.slice(0, 12), n_pequenos: pequenos.length, cortados: cortados.slice(0, 8),
       h1: document.querySelectorAll("h1").length, salto_de_titulo: salto,
+      inicio_conteudo: Math.round((document.querySelector("main h1") || document.body).getBoundingClientRect().top + scrollY),
       menu_quebrado: [...document.querySelectorAll("nav.abas li > a, nav.abas li > span")]
         .filter((e) => e.getBoundingClientRect().height > 50).map((e) => e.innerText.trim()),
       proxima_acao: !!document.querySelector(".proxima"),
@@ -101,7 +102,8 @@ async function entrar(page, usuario) {
     ["auditor", ["/auditoria"]],
     ["admin", ["/backup", "/acessos"]],
   ];
-  for (const largura of [360, 1280]) {
+  for (const largura of process.argv[4] === "fluxo" ? [] : process.argv[4] ? [Number(process.argv[4])] : [360, 1280]) {
+    // 4º argumento, para rodar em partes paralelas (cada uma com a sua interface): 360, 1280 ou "fluxo" (só os roteiros curtos)
     for (const esquema of ["light", "dark"]) {
       for (const [usuario, paginas] of roteiro) {
         const ctx = await browser.newContext({ viewport: { width: largura, height: 800 }, colorScheme: esquema, bypassCSP: true,
@@ -247,14 +249,84 @@ async function entrar(page, usuario) {
                      ...(await medir(page, 360)), axe: await axe(page) });
     await ctx.close();
   }
+  // Rodada 8: menu recolhido no celular e fluxo inteiro pela tela (demanda de treino, 360 px)
+  {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, bypassCSP: true });
+    const page = await ctx.newPage();
+    const clicar = (sel) => Promise.all([page.waitForNavigation(), page.click(sel)]);
+    const registrar = async (nome, extra = {}) => {
+      await page.screenshot({ path: path.join(OUT, nome + ".png"), fullPage: true });
+      relatorio.push({ nome, largura: 360, esquema: "light", caminho: page.url().replace(BASE, ""), status: 200, ...extra,
+                       ...(await medir(page, 360)), axe: await axe(page) });
+    };
+    const abrir = async (usuario) => { await entrar(page, usuario); await page.goto(BASE + url); };
+    const mover = async (destino) => { const f = `form:has(input[name=destino][value=${destino}])`;
+      if (await page.$(f + " input[name=motivo]")) await page.fill(f + " input[name=motivo]", "verificação automática");
+      await clicar(f + " button[type=submit]"); };
+    await entrar(page, "tecnico");
+    const url = await page.$eval("a:text('Demanda sintética de treino em campo')", (a) => a.getAttribute("href"));
+    // menu: fechado, abre pelo botão, fecha com Esc e devolve o foco
+    const visivel = () => page.isVisible("nav.abas");
+    const menu = [await visivel()];
+    await page.focus(".menu-abrir"); await page.keyboard.press("Enter"); menu.push(await visivel());
+    await page.screenshot({ path: path.join(OUT, "360-menu-aberto.png") });
+    const axeMenu = await axe(page);
+    await page.keyboard.press("Escape"); menu.push(await visivel());
+    menu.push(await page.evaluate(() => document.activeElement.classList.contains("menu-abrir")));
+    relatorio.push({ nome: "360-menu", menu_ok: JSON.stringify(menu) === "[false,true,false,true]", ...(await medir(page, 360)), axe: axeMenu,
+                     largura: 360, esquema: "light", caminho: "/painel (menu aberto)", status: 200 });
+    await page.goto(BASE + "/campo/coleta");
+    await page.selectOption("select[name=missao]", await page.$eval("select[name=missao] option:not([value=''])", (o) => o.value));
+    for (const [k, v] of [["codigo", "P01"], ["latitude", "-10,465"], ["longitude", "-48,465"], ["precisao", "4"],
+                          ["capturado_em", "2026-10-03T09:30"]]) await page.fill(`input[name=${k}]`, v);
+    await clicar("form[action='/campo/coleta/ponto'] button[type=submit]");
+    await page.click("label.opcao:has(input[value=sim])");
+    await clicar("form[action='/campo/coleta/visto'] button[type=submit]");
+    await page.setInputFiles("input[name=foto]", { name: "p.png", mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    await page.fill("input[name=altura]", "35");
+    await clicar("form[action='/campo/coleta/ambiente'] button[type=submit]:not([hidden]):not([formaction])");
+    await clicar("form[action='/campo/coleta/conferir'] button[type=submit]");
+    await clicar("form[action='/campo/coleta/salvar'] button[type=submit]");
+    await clicar("form[action='/campo/sincronizar'] button[type=submit]");
+    await page.goto(BASE + url); await mover("AGUARDANDO_SINCRONIZACAO");
+    await abrir("coord"); await mover("EM_VALIDACAO");
+    await registrar("360-fluxo-1-calcular");
+    await clicar("form[action$='/diagnostico'] button[type=submit]"); await mover("AGUARDANDO_REVISAO");
+    await abrir("revisor"); await registrar("360-fluxo-2-revisar");
+    const foto = await page.request.get(BASE + await page.getAttribute("a[href^='/evidencia/']", "href"));
+    await page.selectOption("#resultado-revisao", "APROVADO");
+    await page.fill("#fundamentacao", "Conferi observações, altura e foto (sintético).");
+    await clicar("form[action$='/revisao'] button[type=submit]"); await mover("DIAGNOSTICO_EMITIDO");
+    await clicar("form[action$='/relatorio'] button[type=submit]");
+    await abrir("membro");
+    await page.selectOption("#tipo-prov", "REUNIAO_TRATATIVA"); await page.fill("#desc-prov", "Reunião marcada (sintético)");
+    await clicar("form[action$='/providencia'] button[type=submit]"); await mover("EM_TRATATIVA");
+    await abrir("coord");
+    await page.click("summary:text('Registrar plano')");
+    await page.selectOption("#tipo-plano", "RECUPERACAO"); await page.fill("#obj-plano", "Recuperar o pasto (sintético)");
+    await clicar("form[action$='/plano'] button[type=submit]");
+    await page.click("summary:text('Acrescentar marco')");
+    await page.fill("#marco-desc-1", "Curvas de nível prontas"); await page.fill("#marco-data-1", "2099-01-10");
+    await clicar("form[action$='/marco'] button[type=submit]"); await mover("EM_MONITORAMENTO");
+    await registrar("360-fluxo-3-acompanhar");
+    await page.selectOption("form[action$='/verificar'] select", "CUMPRIDO");
+    await page.fill("form[action$='/verificar'] input[type=date]", await page.getAttribute("form[action$='/verificar'] input[type=date]", "max"));
+    await clicar("form[action$='/verificar'] button[type=submit]");
+    await abrir("membro"); await mover("ENCERRADA");
+    await registrar("360-fluxo-4-encerrada", { fluxo_completo: (await page.textContent("h1 + .etiqueta")).trim() === "Encerrada" && foto.status() === 200 });
+    await ctx.close();
+  }
   // tema escuro escolhido na própria tela (data-tema), com o sistema em modo claro
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light", bypassCSP: true });
     const page = await ctx.newPage();
     await entrar(page, "coord");
+    await page.goto(BASE + "/ajuda");
     await page.selectOption("select#tema", "escuro");
     await Promise.all([page.waitForNavigation(), page.click("form[action='/tema'] button[type=submit]")]);
     const tema = await page.getAttribute("html", "data-tema");
+    await page.goto(BASE + "/painel");
     await page.screenshot({ path: path.join(OUT, "1280-escolhido-escuro-coord-painel.png"), fullPage: true });
     relatorio.push({ nome: "1280-escolhido-escuro-coord-painel", largura: 1280, esquema: "data-tema=" + tema, usuario: "coord",
                      caminho: "/painel", status: 200, ...(await medir(page, 1280)), axe: await axe(page) });

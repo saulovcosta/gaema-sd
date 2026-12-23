@@ -49,6 +49,7 @@ from ..validacao.anexos import validar_anexo
 from ..validacao.unidades import PARA_CM, ler_numero
 from . import linguagem as L
 from .campo import DISPOSITIVO_ID, Campo
+from .fluxo import FluxoTecnico
 from .mapa import mapa_svg
 
 log = logging.getLogger("gaema_sd.interface")
@@ -124,6 +125,7 @@ class Sessao:
     tema: str = "auto"
     usada_em: float = field(default_factory=time.monotonic)
     avisos: list = field(default_factory=list)   # ("ok", texto) | ("erro", Mensagem); mostrados uma vez
+    rascunho: tuple | None = None                # (usuário, demanda, formulário, campos) de um envio recusado; volta uma vez
     importacao: list = field(default_factory=list)  # resultado por item da última importação; mostrado uma vez
 
 
@@ -140,7 +142,7 @@ _FRASES = {200: "OK", 303: "See Other", 400: "Bad Request", 403: "Forbidden", 40
            409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 500: "Internal Server Error"}
 
 
-class Aplicacao:
+class Aplicacao(FluxoTecnico):
     def __init__(self, nucleo: Nucleo, *, hosts_permitidos: set[str], usuarios: dict[str, Ator] | None = None,
                  campo: Campo | None = None):
         if nucleo.modo != "central":
@@ -162,6 +164,13 @@ class Aplicacao:
             ("POST", rf"/demanda/({_UUID})/equipe", self.demanda_equipe),
             ("POST", rf"/demanda/({_UUID})/vistoria", self.demanda_vistoria),
             ("POST", rf"/demanda/({_UUID})/missao", self.demanda_missao),
+            ("POST", rf"/demanda/({_UUID})/diagnostico", self.demanda_diagnostico),
+            ("POST", rf"/demanda/({_UUID})/revisao", self.demanda_revisao),
+            ("POST", rf"/demanda/({_UUID})/providencia", self.demanda_providencia),
+            ("POST", rf"/demanda/({_UUID})/plano", self.demanda_plano),
+            ("POST", rf"/demanda/({_UUID})/marco", self.demanda_marco),
+            ("POST", rf"/demanda/({_UUID})/marco/({_UUID})/verificar", self.demanda_verificar_marco),
+            ("GET", rf"/evidencia/({_UUID})", self.evidencia),
             ("GET", r"/candidatas", self.candidatas), ("POST", ROTA_IMPORTACAO, self.candidatas_importar),
             ("POST", rf"/candidatas/({_UUID})/alerta", self.candidata_alerta),
             ("POST", rf"/candidatas/({_UUID})/demanda", self.candidata_demanda),
@@ -595,7 +604,7 @@ class Aplicacao:
     def tema(self, sessao, ator, form):
         if form.get("tema") in TEMAS:
             sessao.tema = form["tema"]
-        return self._ir("/painel" if sessao.usuario else "/entrar")
+        return self._ir("/ajuda" if sessao.usuario else "/entrar")       # é onde fica o formulário do tema
 
     def ajuda(self, sessao, ator, form):
         return self._pagina("ajuda", sessao, ator)
@@ -841,6 +850,7 @@ class Aplicacao:
                                 key=lambda p: (p.modo is not ModoProtocolo.DESCRITIVO, p.codigo, p.versao_semantica))
             vistorias = sorted((c for c in self.nucleo.listar(ator, E.CampanhaVistoria) if c.demanda_id == demanda_id),
                                key=lambda c: c.data_planejada)
+            fluxo = self._dados_do_fluxo(sessao, ator, d, vistorias, pontos_reg, transicoes)
         except AcessoNegado as e:
             return self._sem_permissao(e)
         except RegistroNaoEncontrado:
@@ -848,6 +858,24 @@ class Aplicacao:
         for t in transicoes:
             t["papeis_leigos"] = L.papeis(Papel(p) for p in t["papeis"])
             t["bloqueio_leigo"] = L.explicar(t["bloqueio"]).o_que_houve + " " + L._trocar_codigos(t["bloqueio"]) if t["bloqueio"] else ""
+            t["cancelar"] = t["destino"] == Estado.CANCELADA_JUSTIFICADA.value
+            if any(x in t["bloqueio"] for x in L.EXIGENCIA_SEM_TELA):
+                t["bloqueio_leigo"] += " Esta interface ainda não tem tela para isso."
+        # primeiro o que a pessoa pode fazer; cancelar por último
+        transicoes.sort(key=lambda t: (t["cancelar"], not t["disponivel"]))
+        normais = {x.value for x in L.caminho_normal(d.estado)}         # cancelar ou marcar exceção não é "a sua vez"
+        de_fluxo = [t for t in transicoes if t["destino"] in normais]
+        barra = self._barra_campo(ator) if d.estado is Estado.AGUARDANDO_SINCRONIZACAO else None
+        falta_enviar = bool(barra and (barra["pendentes"] or barra["problemas"]))   # só o dono do aparelho pode enviar
+        if d.estado in (Estado.ENCERRADA, Estado.CANCELADA_JUSTIFICADA):
+            sua_vez = ""                                                # reabrir é possível, mas não é tarefa de ninguém
+        elif any(t["disponivel"] for t in de_fluxo) or any(fluxo["tarefas"].values()) or (
+                d.estado is Estado.DIAGNOSTICO_EMITIDO and pode(ator, Acao.EMITIR_RELATORIO)) or falta_enviar:
+            sua_vez = "agir"
+        elif any(ator.papeis & L.papeis_da_mudanca(d.estado, Estado(t["destino"])) for t in de_fluxo):
+            sua_vez = "falta"
+        else:
+            sua_vez = ""
         limite = parametro("gps_precisao_maxima_m")
         pontos = [{"codigo": p.codigo, "latitude": p.latitude, "longitude": p.longitude,
                    "precisao": f"{p.precisao_gps_m:g} m" if p.precisao_gps_m is not None else "não informada",
@@ -887,7 +915,7 @@ class Aplicacao:
                             vistorias=vistorias, hoje=date.today().isoformat(),
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
-                            formatos=[f.value for f in FormatoRelatorio], voce_age=any(t["disponivel"] for t in transicoes),
+                            formatos=[f.value for f in FormatoRelatorio], sua_vez=sua_vez, falta_enviar=falta_enviar, **fluxo,
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
 
     def transitar(self, sessao, ator, form, demanda_id):

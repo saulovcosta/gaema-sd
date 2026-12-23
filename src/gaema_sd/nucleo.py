@@ -621,6 +621,19 @@ class Nucleo:
             self.trilha.registrar(ator, "VERIFICACAO_EVIDENCIA", "Evidencia", ev.id, detalhes={"integro": integro})
         return integro
 
+    def abrir_evidencia(self, ator: Ator, evidencia_id: str) -> tuple[bytes, E.Evidencia]:
+        """Devolve o arquivo original SE ele ainda tem o hash registrado. Acesso, equipe e auditoria: como em `ler`."""
+        ev = self.ler(ator, E.Evidencia, evidencia_id)
+        caminho = self._caminho_evidencia(ev.sha256)      # caminho derivado do hash, nunca do texto gravado
+        if not caminho.is_file():
+            raise ErroGaema("arquivo da evidência não encontrado")
+        conteudo = caminho.read_bytes()
+        if hashlib.sha256(conteudo).hexdigest() != ev.sha256:
+            with self.repo.transacao():
+                self.trilha.registrar(ator, "EVIDENCIA_NAO_CONFERE", "Evidencia", ev.id)
+            raise ErroGaema("o arquivo da evidência não confere com o hash registrado; não será aberto")
+        return conteudo, ev
+
     # ------------------------------------------------------------ relatório
 
     def emitir_relatorio(self, ator: Ator, demanda_id: str, formato: FormatoRelatorio = FormatoRelatorio.HTML,

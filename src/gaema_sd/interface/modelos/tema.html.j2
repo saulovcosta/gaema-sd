@@ -1,0 +1,12 @@
+{# Tema claro/escuro: fica em “Ajuda e limites” e na página de entrada, para o topo da tela ser curto no celular. #}
+<h2>Aparência</h2>
+<form method="post" action="/tema" class="em-linha">
+  <input type="hidden" name="csrf" value="{{ sessao.csrf if sessao else '' }}">
+  <label for="tema">Tema</label>
+  <select id="tema" name="tema">
+    <option value="auto"{% if tema == "auto" %} selected{% endif %}>Do sistema</option>
+    <option value="claro"{% if tema == "claro" %} selected{% endif %}>Claro</option>
+    <option value="escuro"{% if tema == "escuro" %} selected{% endif %}>Escuro</option>
+  </select>
+  <button type="submit" class="secundario">Aplicar</button>
+</form>

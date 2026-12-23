@@ -10,7 +10,9 @@ import re
 from dataclasses import dataclass
 
 from ..acesso.politica import MATRIZ, Acao, Ator
-from ..dominio.enums import Estado, Papel
+from ..config import parametro
+from ..dominio.enums import (ESTADOS_EXCEPCIONAIS, Estado, Papel, ResultadoRevisao as _R, SituacaoMarco as _M, TipoPlano as _T,
+                             TipoProvidencia as _P, VariavelCampo as _V)
 from ..estados.maquina import TABELA, destinos_possiveis
 
 S = Estado
@@ -81,7 +83,7 @@ ACAO_AUDITORIA = {
     "CONFLITO_SINCRONIZACAO_RESOLVIDO": "Conflito decidido pelo coordenador",
     "BACKUP_CRIADO": "Backup criado", "BACKUP_VERIFICADO": "Backup conferido",
     "VERIFICACAO_EVIDENCIA": "Evidência conferida", "REPRODUCAO_DIAGNOSTICO": "Diagnóstico refeito para conferência",
-    "RELATORIO_NAO_CONFERE": "Relatório adulterado (não aberto)", "CONSULTA_DECISAO_CONFLITO": "Aparelho consultou decisões",
+    "RELATORIO_NAO_CONFERE": "Relatório adulterado (não aberto)", "EVIDENCIA_NAO_CONFERE": "Foto ou documento adulterado (não aberto)", "CONSULTA_DECISAO_CONFLITO": "Aparelho consultou decisões",
     "ACESSO_TESTE_APROVADO": "Usuário de teste aprovado", "ACESSO_TESTE_REJEITADO": "Usuário de teste rejeitado",
     "DECISAO_ACESSO_RECUSADA": "Decisão de acesso recusada", "CRIACAO_RECUSADA": "Criação recusada",
     "ATUALIZACAO_RECUSADA": "Alteração recusada",
@@ -103,6 +105,22 @@ ACAO_PERMISSAO = {
     Acao.DECIDIR_ACESSO_TESTE: "aprovar ou rejeitar usuários de teste",
 }
 
+RESULTADO_REVISAO = {_R.APROVADO: "Aprovado", _R.APROVADO_COM_RESSALVAS: "Aprovado com ressalvas",
+                     _R.DEVOLVIDO: "Devolvido para completar", _R.REJEITADO: "Rejeitado"}
+TIPO_PROVIDENCIA = {_P.ENCAMINHAMENTO_TECNICO: "Encaminhamento técnico", _P.REQUISICAO_INFORMACAO: "Requisição de informação",
+                    _P.REUNIAO_TRATATIVA: "Reunião de tratativa", _P.RECOMENDACAO: "Recomendação",
+                    _P.ACOMPANHAMENTO: "Acompanhamento", _P.ARQUIVAMENTO_DA_ANALISE: "Arquivamento da análise", _P.OUTRA: "Outra"}
+TIPO_PLANO = {_T.RECUPERACAO: "Recuperação", _T.RENOVACAO: "Renovação", _T.A_DEFINIR: "A definir"}
+SITUACAO_MARCO = {_M.PREVISTO: "Ainda não verificado", _M.VERIFICACAO_PENDENTE: "Verificação pendente",
+                  _M.CUMPRIDO: "Cumprido", _M.NAO_CUMPRIDO: "Não cumprido", _M.CANCELADO: "Cancelado"}
+VARIAVEL = {_V.COBERTURA_FORRAGEIRA: "Cobertura do capim", _V.VIGOR_FORRAGEIRA: "Vigor do capim", _V.ALTURA_PASTO: "Altura do pasto",
+            _V.SOLO_EXPOSTO: "Solo exposto", _V.PLANTAS_INVASORAS: "Plantas invasoras", _V.CUPINS_MONTICULO: "Cupinzeiros (montículos)",
+            _V.EROSAO_LAMINAR: "Erosão laminar", _V.SULCOS: "Sulcos de erosão", _V.RAVINAS: "Ravinas", _V.VOCOROCAS: "Voçorocas",
+            _V.UMIDADE_SOLO: "Umidade do solo", _V.PRECIPITACAO_RECENTE: "Chuva nas últimas 48 horas", _V.TIPO_SOLO: "Tipo de solo",
+            _V.FORMACAO_GEOLOGICA: "Formação geológica", _V.ANIMAIS_PASTEJO: "Animais em pastejo",
+            _V.CONTEXTO_SAZONAL: "Época do ano", _V.DRENAGEM: "Drenagem", _V.DECLIVIDADE: "Declividade",
+            _V.MANEJO_INFORMADO: "Manejo informado", _V.HIPOTESE_ALTERNATIVA: "Outra explicação possível", _V.OUTRA: "Outra observação"}
+
 CAMPO = {"valor_bruto": "Valor anotado", "valor_normalizado": "Valor convertido", "unidade_bruta": "Unidade anotada",
          "nota": "Nota", "variavel": "Variável observada", "latitude": "Latitude", "longitude": "Longitude",
          "precisao_gps_m": "Precisão do GPS (m)", "codigo": "Código do ponto", "categoria": "Categoria",
@@ -118,14 +136,39 @@ def situacao(estado) -> Situacao:
     return SITUACAO[Estado(estado) if not isinstance(estado, Estado) else estado]
 
 
+# Trabalho próprio de cada situação, além de mudar a situação (a permissão continua sendo a da matriz de acesso).
+TAREFAS = {S.AGUARDANDO_SINCRONIZACAO: (Acao.SINCRONIZAR,), S.EM_VALIDACAO: (Acao.COMPUTAR_DIAGNOSTICO,), S.AGUARDANDO_REVISAO: (Acao.REVISAR_DIAGNOSTICO,),
+           S.DIAGNOSTICO_EMITIDO: (Acao.EMITIR_RELATORIO, Acao.REGISTRAR_PROVIDENCIA, Acao.GERIR_PLANO_MONITORAMENTO),
+           S.EM_TRATATIVA: (Acao.REGISTRAR_PROVIDENCIA, Acao.GERIR_PLANO_MONITORAMENTO),
+           S.EM_MONITORAMENTO: (Acao.GERIR_PLANO_MONITORAMENTO, Acao.REGISTRAR_PROVIDENCIA)}
+
+# Situação cuja próxima ação ainda não tem tela, e exigências de mudança de situação sem tela para cumprir.
+SEM_TELA = {S.GEOMETRIA_INCONSISTENTE: "corrigir o desenho da área"}
+EXIGENCIA_SEM_TELA = ("descrever a falta de acesso", "informar a demanda original")
+
+
+def caminho_normal(estado: Estado) -> list[Estado]:
+    """Destinos que fazem a demanda andar. Marcar exceção (cancelar, duplicada, faltam dados…) é possível, mas não é "a
+    vez" de ninguém. Se só houver exceção (estado que já é exceção), valem todos menos o cancelamento."""
+    destinos = [d for d in destinos_possiveis(estado) if d is not S.CANCELADA_JUSTIFICADA]
+    return [d for d in destinos if d not in ESTADOS_EXCEPCIONAIS] or destinos
+
+
+def papeis_da_mudanca(origem: Estado, destino: Estado) -> frozenset[Papel]:
+    """Papéis da tabela de transições, sem o técnico na atribuição enquanto a autoatribuição estiver desligada."""
+    todos = TABELA[(origem, destino)].papeis
+    if (origem, destino) == (S.DEMANDA_ABERTA, S.ATRIBUIDA) and parametro("autoatribuicao_tecnico") is not True:
+        return todos - {Papel.TECNICO_CAMPO}
+    return todos
+
+
 def quem_age(estado) -> str:
-    """Papéis que podem tirar a demanda desta situação, segundo a tabela real de transições."""
+    """Papéis que trabalham nesta situação: os que fazem a demanda andar (tabela real de transições) e os que têm tarefa
+    própria nela."""
     e = Estado(estado) if not isinstance(estado, Estado) else estado
-    todos = set()
-    for d in destinos_possiveis(e):
-        if d is S.CANCELADA_JUSTIFICADA:
-            continue
-        todos |= TABELA[(e, d)].papeis
+    todos = {p for a in TAREFAS.get(e, ()) for p in MATRIZ[a]}
+    for d in caminho_normal(e):
+        todos |= papeis_da_mudanca(e, d)
     return papeis(todos) if todos else "ninguém (situação final)"
 
 

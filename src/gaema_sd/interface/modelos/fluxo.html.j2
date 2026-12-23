@@ -1,0 +1,105 @@
+{# Tarefas e registros do fluxo depois da coleta. Incluído na página da demanda. Nenhuma lista vem com opção marcada. #}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ sessao.csrf }}">{% endmacro %}
+{% macro envio() %}<input type="hidden" name="envio" value="{{ novo_envio() }}">{% endmacro %}
+{% macro lista(ident, nome, rotulo, opcoes, atual="") %}
+<label for="{{ ident }}">{{ rotulo }}</label>
+<select id="{{ ident }}" name="{{ nome }}" required><option value="">Escolha…</option>{% for v, t in opcoes %}<option value="{{ v }}"{% if v == atual %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+{% endmacro %}
+{% set r_rev = rascunho.get("revisao", {}) %}{% set r_prov = rascunho.get("providencia", {}) %}{% set r_plano = rascunho.get("plano", {}) %}
+
+{% if tarefas.calcular %}
+<section class="cartao tarefa" aria-labelledby="t-calcular"><h2 id="t-calcular">{{ "Calcular de novo o diagnóstico" if diagnostico else "Calcular o diagnóstico" }}</h2>
+  {% if desatualizado %}<p class="aviso atencao">{{ c.icone("atencao") }}<span>Entrou dado de campo depois do último cálculo. Calcule de novo antes da revisão.</span></p>{% endif %}
+  {% if vistorias_com_pontos %}
+  <p class="discreto">O sistema só descreve o que foi registrado, segundo o protocolo da vistoria. Não é laudo: depende da revisão técnica.</p>
+  <form method="post" action="/demanda/{{ d.id }}/diagnostico">{{ csrf() }}
+    <label for="vistoria-diag">Vistoria usada no cálculo</label>
+    <select id="vistoria-diag" name="vistoria" required>{% if vistorias_com_pontos|length > 1 %}<option value="">Escolha…</option>{% endif %}{% for v in vistorias_com_pontos %}<option value="{{ v.id }}">{{ v.data_planejada.strftime("%d/%m/%Y") }}: {{ v.objetivo }}</option>{% endfor %}</select>
+    <div class="acoes"><button type="submit"{% if diagnostico and not desatualizado %} class="secundario"{% endif %}>Calcular diagnóstico</button></div>
+  </form>
+  {% else %}<p>Nenhuma vistoria tem ponto recebido. Devolva a demanda para completar.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if d.estado.value == "AGUARDANDO_REVISAO" and coletou %}
+<p class="aviso atencao">{{ c.icone("atencao") }}<span>Você participou da coleta desta demanda. A revisão precisa ser de outra pessoa.</span></p>
+{% endif %}
+
+{% if diagnostico %}
+<details class="cartao" id="diagnostico"{% if tarefas.calcular or tarefas.revisar %} open{% endif %}>
+  <summary><h2>Diagnóstico e dados usados</h2></summary>
+  <p><strong>{{ diagnostico.rotulo }}</strong></p>
+  <p class="discreto">Calculado em {{ diagnostico.criado_em.astimezone().strftime("%d/%m/%Y %H:%M") }}{% if vistoria_usada %}, com a vistoria de {{ vistoria_usada.data_planejada.strftime("%d/%m/%Y") }} ({{ vistoria_usada.objetivo }}){% endif %}, {{ diagnostico.por_ponto|length }} ponto(s). Abaixo estão os dados exatos do cálculo.</p>
+  {% if vistorias_fora %}<div class="aviso atencao">{{ c.icone("atencao") }}<div><p><strong>Este cálculo não cobre toda a demanda.</strong> Têm pontos e ficaram de fora: {% for v in vistorias_fora %}vistoria de {{ v.data_planejada.strftime("%d/%m/%Y") }} ({{ v.objetivo }}){% if not loop.last %}; {% endif %}{% endfor %}.</p></div></div>{% endif %}
+  {% if diagnostico.categorias %}<table class="tabela"><caption>Resultado por ponto</caption>
+    <thead><tr><th scope="col">Ponto</th><th scope="col">Categoria do protocolo</th></tr></thead>
+    <tbody>{% for p in diagnostico.por_ponto %}<tr><th scope="row">{{ p.codigo }}</th><td data-rotulo="Categoria">{{ p.categoria or "—" }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  <table class="tabela"><caption>O que foi visto</caption>
+    <thead><tr><th scope="col">Ponto</th><th scope="col">O quê</th><th scope="col">Anotado</th><th scope="col">Nota</th></tr></thead>
+    <tbody>{% for o in diagnostico.observacoes %}<tr><th scope="row">{{ o.ponto }}</th><td data-rotulo="O quê">{{ o.variavel_leiga }}</td><td data-rotulo="Anotado">{{ o.valor_bruto }} {{ o.unidade_leiga }}</td><td data-rotulo="Nota">{{ o.nota or "—" }}</td></tr>{% else %}<tr><td colspan="4">Nenhuma observação.</td></tr>{% endfor %}</tbody></table>
+  {% if diagnostico.medicoes %}<table class="tabela"><caption>Penetrometria: o que foi anotado</caption>
+    <thead><tr><th scope="col">Ponto</th><th scope="col" class="num">Repetição</th><th scope="col" class="num">Profundidade</th><th scope="col" class="num">Resistência</th><th scope="col">Umidade</th></tr></thead>
+    <tbody>{% for m in diagnostico.medicoes %}<tr><th scope="row">{{ m.ponto }}</th><td class="num" data-rotulo="Repetição">{{ m.repeticao }}</td><td class="num" data-rotulo="Profundidade">{{ m.profundidade_bruta }} {{ m.profundidade_unidade }}</td><td class="num" data-rotulo="Resistência">{{ m.resistencia_bruta }} {{ m.resistencia_unidade }}</td><td data-rotulo="Umidade">{{ m.contexto_umidade or "—" }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  {% if diagnostico.penetrometria %}<table class="tabela"><caption>Penetrometria: resultado calculado (kPa)</caption>
+    <thead><tr><th scope="col">Ponto</th><th scope="col" class="num">Profundidade</th><th scope="col" class="num">Repetições</th><th scope="col" class="num">Mínimo</th><th scope="col" class="num">Média</th><th scope="col" class="num">Máximo</th></tr></thead>
+    <tbody>{% for p in diagnostico.penetrometria %}<tr><th scope="row">{{ p.ponto }}</th><td class="num" data-rotulo="Profundidade">{{ ("%g"|format(p.profundidade_cm))|replace(".", ",") }} cm</td><td class="num" data-rotulo="Repetições">{{ p.n }}</td><td class="num" data-rotulo="Mínimo">{{ (p.min_kpa|string)|replace(".", ",") }}</td><td class="num" data-rotulo="Média">{{ (p.media_kpa|string)|replace(".", ",") }}</td><td class="num" data-rotulo="Máximo">{{ (p.max_kpa|string)|replace(".", ",") }}</td></tr>{% endfor %}</tbody></table>
+  <p class="discreto">{{ diagnostico.penetrometria[0].metodo }}</p>{% endif %}
+  <h3>Fotos e documentos</h3>
+  {% if diagnostico.evidencias %}<ul>{% for e in diagnostico.evidencias %}<li><a class="alvo-toque" href="/evidencia/{{ e.id }}">Abrir: {{ e.categoria_leiga }}, ponto {{ e.ponto }}</a>{% if e.substituida %} <strong>(substituída por outra: não usar)</strong>{% elif e.corrige %} (corrige uma anterior){% endif %}</li>{% endfor %}</ul>{% else %}<p>Nenhuma.</p>{% endif %}
+  {% if diagnostico.hipoteses %}<h3>Outras explicações anotadas em campo</h3><ul>{% for h in diagnostico.hipoteses %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
+  <h3>Limitações</h3><ul>{% for l in diagnostico.limitacoes %}<li>{{ l }}</li>{% endfor %}</ul>
+  {% if revisoes %}<h3>Revisões registradas</h3><ul>{% for r in revisoes %}<li><strong>{{ L.RESULTADO_REVISAO[r.resultado] }}</strong> ({{ r.revisado_em.astimezone().strftime("%d/%m/%Y %H:%M") }}): {{ r.fundamentacao }}{% if r.ressalvas %} Ressalvas: {{ r.ressalvas }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+</details>
+{% endif %}
+
+{% if tarefas.revisar %}
+<section class="cartao tarefa" aria-labelledby="t-revisar"><h2 id="t-revisar">Registrar a revisão técnica</h2>
+  <p class="discreto">A decisão é sua, com base nos dados acima. A revisão registrada não se apaga: para corrigir, registre outra.</p>
+  <form method="post" action="/demanda/{{ d.id }}/revisao">{{ csrf() }}{{ envio() }}<input type="hidden" name="diagnostico" value="{{ diagnostico.id }}">
+    {{ lista("resultado-revisao", "resultado", "Resultado da revisão", resultados_revisao, r_rev.resultado|default("")) }}
+    <label for="fundamentacao">Fundamentação</label><span class="ajuda-campo" id="aj-fund">Pelo menos 20 letras. Não escreva dados pessoais.</span>
+    <textarea id="fundamentacao" name="fundamentacao" rows="4" required minlength="20" maxlength="2000" aria-describedby="aj-fund">{{ r_rev.fundamentacao|default("") }}</textarea>
+    <label for="ressalvas">Ressalvas</label><span class="ajuda-campo" id="aj-ress">Obrigatório se aprovar com ressalvas.</span>
+    <textarea id="ressalvas" name="ressalvas" rows="2" maxlength="2000" aria-describedby="aj-ress">{{ r_rev.ressalvas|default("") }}</textarea>
+    <div class="acoes"><button type="submit">Registrar revisão</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if tarefas.providencia or tarefas.plano or providencias or planos %}
+<h2>Providências, plano e marcos</h2>
+{% if providencias %}<ul class="lista">{% for p in providencias %}<li><strong>{{ L.TIPO_PROVIDENCIA[p.tipo] }}</strong> <span class="discreto">({{ p.decidido_em.astimezone().strftime("%d/%m/%Y") }})</span><br>{{ p.descricao }}</li>{% endfor %}</ul>{% else %}<p>Nenhuma providência registrada.</p>{% endif %}
+{% for p in planos %}
+<section class="cartao" aria-labelledby="plano-{{ loop.index }}"><h3 id="plano-{{ loop.index }}">Plano: {{ L.TIPO_PLANO[p.tipo] }}{% if p.prazo_meses %} ({{ p.prazo_meses }} meses){% endif %}</h3>
+  <p>{{ p.objetivos }}</p>{% if p.acoes %}<ul>{% for a in p.acoes %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+  <h4>Marcos</h4>
+  {% set meus = marcos|selectattr("plano_id", "equalto", p.id)|list %}
+  {% if meus %}<ul class="lista">{% for m in meus %}<li>
+    <strong>{{ m.descricao }}</strong>: previsto para {{ m.data_prevista.strftime("%d/%m/%Y") }}. {{ L.SITUACAO_MARCO[m.situacao] }}{% if m.data_verificada %} em {{ m.data_verificada.strftime("%d/%m/%Y") }}{% endif %}.{% if m.indicador %} <span class="discreto">Como verificar: {{ m.indicador }}</span>{% endif %}
+    {% if tarefas.plano and m.situacao in marcos_abertos %}<form method="post" action="/demanda/{{ d.id }}/marco/{{ m.id }}/verificar">{{ csrf() }}
+      {% set r = rascunho.get("verificar:" ~ m.id, {}) %}{{ lista("ver-" ~ m.id, "resultado", "O que foi verificado", verificacoes, r.resultado|default("")) }}
+      <label for="quando-{{ m.id }}">Data da verificação</label><input type="date" id="quando-{{ m.id }}" name="data_verificada" value="{{ r.data_verificada|default("") }}" max="{{ hoje }}" required>
+      <div class="acoes"><button type="submit" class="secundario">Registrar verificação: {{ m.descricao }}</button></div></form>{% endif %}
+  </li>{% endfor %}</ul>{% else %}<p>Nenhum marco registrado.</p>{% endif %}
+  {% if tarefas.plano %}{% set r = rascunho.get("marco:" ~ p.id, {}) %}<details{% if r %} open{% endif %}><summary>Acrescentar marco</summary><form method="post" action="/demanda/{{ d.id }}/marco">{{ csrf() }}{{ envio() }}<input type="hidden" name="plano" value="{{ p.id }}">
+    <label for="marco-desc-{{ loop.index }}">O que deve acontecer</label><input type="text" id="marco-desc-{{ loop.index }}" name="descricao" value="{{ r.descricao|default("") }}" required minlength="5" maxlength="300">
+    <label for="marco-ind-{{ loop.index }}">Como verificar (opcional)</label><input type="text" id="marco-ind-{{ loop.index }}" name="indicador" value="{{ r.indicador|default("") }}" maxlength="300">
+    <label for="marco-data-{{ loop.index }}">Data prevista</label><input type="date" id="marco-data-{{ loop.index }}" name="data_prevista" value="{{ r.data_prevista|default("") }}" required>
+    <div class="acoes"><button type="submit" class="secundario">Acrescentar marco</button></div></form></details>{% endif %}
+</section>
+{% endfor %}
+{% if tarefas.providencia %}<details class="cartao"{% if r_prov or not providencias %} open{% endif %}><summary>Registrar providência</summary>
+  <p class="discreto">Registro de decisão humana. O sistema não sugere providência.</p>
+  <form method="post" action="/demanda/{{ d.id }}/providencia">{{ csrf() }}{{ envio() }}
+    {{ lista("tipo-prov", "tipo", "Tipo", tipos_providencia, r_prov.tipo|default("")) }}
+    <label for="desc-prov">Descrição</label><span class="ajuda-campo" id="aj-prov">Pelo menos 10 letras. Não escreva dados pessoais.</span>
+    <textarea id="desc-prov" name="descricao" rows="3" required minlength="10" maxlength="2000" aria-describedby="aj-prov">{{ r_prov.descricao|default("") }}</textarea>
+    <div class="acoes"><button type="submit">Registrar providência</button></div></form></details>{% endif %}
+{% if tarefas.plano %}<details class="cartao"{% if r_plano %} open{% endif %}><summary>Registrar plano de recuperação ou renovação</summary>
+  <form method="post" action="/demanda/{{ d.id }}/plano">{{ csrf() }}{{ envio() }}
+    {{ lista("tipo-plano", "tipo", "Tipo", tipos_plano, r_plano.tipo|default("")) }}
+    <label for="obj-plano">Objetivo</label><textarea id="obj-plano" name="objetivos" rows="3" required minlength="10" maxlength="2000">{{ r_plano.objetivos|default("") }}</textarea>
+    <label for="acoes-plano">Ações (uma por linha, opcional)</label><textarea id="acoes-plano" name="acoes" rows="3" maxlength="4000">{{ r_plano.acoes|default("") }}</textarea>
+    <label for="prazo-plano">Prazo em meses (opcional)</label><input type="text" id="prazo-plano" name="prazo_meses" value="{{ r_plano.prazo_meses|default("") }}" inputmode="numeric" maxlength="4">
+    <div class="acoes"><button type="submit">Registrar plano</button></div></form></details>{% endif %}
+{% endif %}

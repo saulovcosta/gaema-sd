@@ -4,7 +4,11 @@
 {% set s = L.situacao(d.estado) %}
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
-  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}.{% if voce_age %} <strong>Você pode agir.</strong>{% else %} Seu papel não move esta situação.{% endif %}</p></div>
+  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}.{% if sua_vez == "agir" %} <strong>Você pode agir agora.</strong>{% elif sua_vez == "falta" %} <strong>É a sua vez, mas ainda falta algo:</strong> veja o motivo em “Mudar a situação”.{% else %} Você não precisa fazer nada nesta situação.{% endif %}</p>
+  {% if falta_enviar %}<p><a class="alvo-toque" href="/campo">Há dados no aparelho que ainda não chegaram: abrir o Campo e sincronizar</a></p>{% endif %}
+  {% if d.estado in L.SEM_TELA %}<p class="discreto"><strong>Ainda não disponível nesta interface:</strong> {{ L.SEM_TELA[d.estado] }}. Chame a equipe técnica.</p>{% endif %}</div>
+
+{% include "fluxo.html.j2" %}
 
 <h2>Situação</h2>
 <dl class="dados">
@@ -58,7 +62,7 @@
 <ul class="lista">{% for t in transicoes %}
   {% set destino = L.situacao(t.destino) %}
   <li>
-    <div class="linha-titulo"><h3>Para: {{ destino.nome }}</h3>{{ c.etiqueta(t.destino) }}</div>
+    <div class="linha-titulo"><h3>{{ "Cancelar a demanda" if t.cancelar else "Para: " ~ destino.nome }}</h3>{{ c.etiqueta(t.destino) }}</div>
     <p class="discreto">Quem pode: {{ t.papeis_leigos }}.</p>
     {% if t.disponivel %}
     <form method="post" action="/demanda/{{ d.id }}/transitar">
@@ -66,7 +70,7 @@
       {% if t.exige_motivo %}<label for="motivo-{{ t.destino }}">Motivo</label>
       <span class="ajuda-campo" id="ajuda-motivo-{{ t.destino }}">Pelo menos 10 letras. Não escreva dados pessoais.</span>
       <input type="text" id="motivo-{{ t.destino }}" name="motivo" required minlength="10" aria-describedby="ajuda-motivo-{{ t.destino }}">{% endif %}
-      <div class="acoes"><button type="submit">Mover para: {{ destino.nome }}</button></div>
+      <div class="acoes"><button type="submit"{% if t.cancelar %} class="perigo"{% endif %}>{{ "Cancelar a demanda" if t.cancelar else "Mover para: " ~ destino.nome }}</button></div>
     </form>
     {% else %}
     <div class="acoes">{{ c.bloqueado("Mover para: " ~ destino.nome, t.bloqueio_leigo, "t-" ~ loop.index) }}</div>
