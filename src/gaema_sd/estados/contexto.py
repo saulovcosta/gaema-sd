@@ -13,6 +13,7 @@ from ..config import parametro
 from ..dominio import entidades as E
 from ..dominio.enums import (
     CondicaoAcesso,
+    Estado,
     Papel,
     ResultadoRevisao,
     SituacaoDiagnostico,
@@ -38,8 +39,20 @@ def _obter(repo, cls, id_: Optional[str]):
         return None
 
 
+def _computados_apos_ultimo_recebimento(eventos: list[E.EventoAuditoria], demanda_id: str) -> set[str]:
+    """Diagnósticos gravados depois da última entrada de dados de campo (AGUARDANDO_SINCRONIZACAO → EM_VALIDACAO).
+    Diagnóstico anterior a ela não considerou a coleta nova e não sustenta revisão nem emissão."""
+    ultimo = max((ev.sequencia for ev in eventos
+                  if ev.acao == "TRANSICAO" and ev.entidade == "Demanda" and ev.entidade_id == demanda_id
+                  and ev.estado_origem == Estado.AGUARDANDO_SINCRONIZACAO.value
+                  and ev.estado_destino == Estado.EM_VALIDACAO.value), default=0)
+    return {ev.entidade_id for ev in eventos
+            if ev.acao == "CRIAR" and ev.entidade == "Diagnostico" and ev.sequencia > ultimo}
+
+
 def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
                     eventos: Iterable[E.EventoAuditoria]) -> ContextoTransicao:
+    eventos = list(eventos)
     candidata = _obter(repo, E.AreaCandidata, demanda.area_candidata_id)
     area = _obter(repo, E.AreaInteresse, demanda.area_interesse_id)
     equipe = _obter(repo, E.Equipe, demanda.equipe_id)
@@ -63,8 +76,9 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
 
     todos_diag = [d for d in repo.listar(E.Diagnostico) if d.demanda_id == demanda.id]
     substituidos = {d.substitui_diagnostico_id for d in todos_diag if d.substitui_diagnostico_id}
-    diagnosticos = [d for d in todos_diag
-                    if d.situacao is not SituacaoDiagnostico.SUBSTITUIDO and d.id not in substituidos]
+    atuais = _computados_apos_ultimo_recebimento(eventos, demanda.id)
+    diagnosticos = [d for d in todos_diag if d.situacao is not SituacaoDiagnostico.SUBSTITUIDO
+                    and d.id not in substituidos and d.id in atuais]
     ids_diag = {d.id for d in diagnosticos}
     # ordem de gravação no banco, não a data declarada pelo revisor
     revisoes = [r for r in repo.listar(E.RevisaoTecnica) if r.diagnostico_id in ids_diag]
@@ -78,8 +92,9 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
         ev.estado_destino for ev in eventos
         if ev.acao == "TRANSICAO" and ev.entidade == "Demanda" and ev.entidade_id == demanda.id)
 
-    so_tecnico = Papel.TECNICO_CAMPO in ator.papeis and not (ator.papeis - {Papel.TECNICO_CAMPO})
-    autoatribuicao = not so_tecnico or (parametro("autoatribuicao_tecnico") is True and equipe is not None
+    # só COORDENADOR e TECNICO_CAMPO atribuem: outro papel acumulado pelo técnico não dispensa a regra
+    como_tecnico = Papel.TECNICO_CAMPO in ator.papeis and Papel.COORDENADOR not in ator.papeis
+    autoatribuicao = not como_tecnico or (parametro("autoatribuicao_tecnico") is True and equipe is not None
                                         and ator.id in {m.usuario_id for m in equipe.membros})
 
     return ContextoTransicao(
@@ -100,7 +115,7 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
         erros_validacao=sum(tem_erro(validar(r)) for r in coleta),
         revisao_aprovada=bool(ultima and ultima.resultado in APROVACOES and ultima.revisor_id == ator.id),
         revisor_participou_da_coleta=ator.id in coletores,
-        relatorio_emitido=any(r.demanda_id == demanda.id for r in repo.listar(E.Relatorio)),
+        relatorio_emitido=any(r.demanda_id == demanda.id and r.diagnostico_id in ids_diag for r in repo.listar(E.Relatorio)),
         providencia_registrada=any(p.demanda_id == demanda.id for p in repo.listar(E.Providencia)),
         marcos_monitoramento=len(marcos),
         marcos_pendentes=sum(m.situacao in MARCOS_ABERTOS for m in marcos),

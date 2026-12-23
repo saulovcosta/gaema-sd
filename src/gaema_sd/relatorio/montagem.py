@@ -140,7 +140,7 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
         "metodologia": {"protocolo": vp.codigo, "versao": vp.versao_semantica, "modo": vp.modo.value,
                         "descricao": definicao.get("descricao", ""), "hash_definicao": vp.hash_definicao,
                         "categorias": definicao.get("categorias", {}),
-                        "regras": [{"id": r["id"], "categoria": r["categoria"], "descricao": r["descricao"]}
+                        "regras": [{"id": r["id"], "categoria": r["categoria"], "descricao": r.get("descricao", "")}
                                    for r in definicao.get("regras", [])],
                         "hash_entradas": diag.hash_entradas,
                         "metodo_penetrometria": (resultado["penetrometria"][0]["metodo"]

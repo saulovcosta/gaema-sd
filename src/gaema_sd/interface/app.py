@@ -57,6 +57,7 @@ LIMITE_CORPO = 64 * 1024
 ROTA_FOTO = "/campo/coleta/foto"     # rotas que aceitam multipart/form-data: foto do ponto e arquivo de áreas candidatas
 ROTA_IMPORTACAO = "/candidatas/importar"
 TOTAL_ETAPAS = 5
+PACOTE_DECLARADO = "pacote sintético declarado na interface de teste (aparelho simulado)"
 TIPOS_FOTO = ("image/jpeg", "image/png")
 AMBIENTE_VAZIO = {"altura": "", "altura_unidade": "cm", "solo": "", "solo_fonte": "", "geologia": "",
                   "geologia_fonte": "", "chuva": "nao_observado", "chuva_nota": ""}
@@ -154,6 +155,7 @@ class Aplicacao:
             ("GET", r"/demanda/nova", self.demanda_nova), ("POST", r"/demanda/nova", self.demanda_criar),
             ("POST", rf"/demanda/({_UUID})/equipe", self.demanda_equipe),
             ("POST", rf"/demanda/({_UUID})/vistoria", self.demanda_vistoria),
+            ("POST", rf"/demanda/({_UUID})/missao", self.demanda_missao),
             ("GET", r"/candidatas", self.candidatas), ("POST", ROTA_IMPORTACAO, self.candidatas_importar),
             ("POST", rf"/candidatas/({_UUID})/alerta", self.candidata_alerta),
             ("POST", rf"/candidatas/({_UUID})/demanda", self.candidata_demanda),
@@ -795,14 +797,24 @@ class Aplicacao:
             objetivo = form.get("objetivo", "").strip()[:300]
             if len(objetivo) < 10:
                 raise ErroGaema("descreva o objetivo da vistoria (pelo menos 10 letras)")
-            pacote = ("pacote sintético declarado na interface de teste (aparelho simulado)"
-                      if form.get("missao_baixada") == "sim" else "")
+            pacote = PACOTE_DECLARADO if form.get("missao_baixada") == "sim" else ""
             self.nucleo.registrar(ator, E.CampanhaVistoria(demanda_id=d.id, equipe_id=d.equipe_id or "",
                                                             versao_protocolo_id=form["protocolo"], objetivo=objetivo,
                                                             data_planejada=quando, pacote_offline=pacote, sintetico=True))
             return quando.strftime("%d/%m/%Y")
         return self._executar(sessao, f"/demanda/{demanda_id}", fazer,
                               "Vistoria agendada para {extra}. Agora a demanda pode passar para “planejada”.")
+
+    def demanda_missao(self, sessao, ator, form, demanda_id):
+        """Declara que a missão de uma vistoria já agendada foi baixada (quem agendou marcou “Ainda não”)."""
+        def fazer():
+            c = self.nucleo.ler(ator, E.CampanhaVistoria, form.get("vistoria", ""))
+            if c.demanda_id != demanda_id:
+                raise ErroGaema("esta vistoria é de outra demanda")
+            if c.pacote_offline:
+                raise ErroGaema("a missão desta vistoria já consta como baixada")
+            self.nucleo.atualizar(ator, dataclasses.replace(c, pacote_offline=PACOTE_DECLARADO), c.versao)
+        return self._executar(sessao, f"/demanda/{demanda_id}", fazer, "Missão registrada como baixada no aparelho simulado.")
 
     def demanda(self, sessao, ator, form, demanda_id):
         try:
@@ -1040,6 +1052,8 @@ class Aplicacao:
             return "o aparelho simulado não está ligado nesta execução."
         if not pode(ator, acao):
             return f"seu papel ({L.papeis(ator.papeis)}) não pode fazer isso no aparelho."
+        if ator.id != self.campo.dispositivo.ator.id:   # o aparelho grava e envia tudo em nome do técnico dono dele
+            return "este aparelho simulado é de outro técnico; o que você fizesse nele sairia no nome dele."
         return None
 
     def campo_sincronizar(self, sessao, ator, form):
@@ -1124,6 +1138,7 @@ class Aplicacao:
                             max_foto_mb=int(parametro("interface_foto_maximo_bytes")) // (1024 * 1024),
                             variaveis=[(v.value, ROTULO_VARIAVEL[v]) for v in VARIAVEIS_PRESENCA],
                             unidades_p=list(PARA_CM), unidades_r=UNIDADES_R, limite_gps=f"{limite:g}", gps_ruim=gps_ruim,
+                            fuso=_fuso_do_aparelho(r.get("capturado_em", "")),
                             rotulo_unidade=lambda u: dict(UNIDADES_R).get(u, u))
 
     def coleta_ponto(self, sessao, ator, form):
@@ -1391,12 +1406,13 @@ class Aplicacao:
                                                      "Volte à etapa indicada, corrija e salve de novo.", "; ".join(problemas)[:400])))
             return self._ir("/campo/coleta")
         try:
-            for reg in registros:
-                self.campo.dispositivo.coletar(reg)
-            for ev, conteudo in fotos:
-                self.campo.dispositivo.coletar(ev, conteudo)
+            self.campo.dispositivo.coletar_lote([(reg, None) for reg in registros] + fotos)   # tudo ou nada
         except ErroGaema as e:
             self._aviso_erro(sessao, str(e))
+            return self._ir("/campo/coleta")
+        except OSError as e:
+            self._aviso_erro(sessao, f"o aparelho não conseguiu gravar os arquivos ({type(e).__name__}); nada foi salvo e o "
+                                     "rascunho continua aqui.")
             return self._ir("/campo/coleta")
         self.campo.descartar_rascunho()
         for f in r.get("fotos", []):
@@ -1408,6 +1424,16 @@ class Aplicacao:
                                     f"e {len(fotos)} foto(s). "
                                     f"Na fila: {st['pendentes']}. Sincronize quando houver rede."))
         return self._ir("/campo")
+
+
+def _fuso_do_aparelho(texto: str) -> str:
+    """Fuso em que a hora digitada será gravada, na data dela: o deste computador (num Codespace, UTC)."""
+    try:
+        quando = datetime.fromisoformat(texto)
+    except ValueError:
+        quando = datetime.now()
+    d = quando.astimezone().strftime("%z")
+    return f"UTC{d[:3]}:{d[3:5]}"
 
 
 def dataclasses_replace_autoria(reg, ator):

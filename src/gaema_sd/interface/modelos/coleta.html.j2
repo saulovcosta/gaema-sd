@@ -35,7 +35,7 @@
   <span class="ajuda-campo" id="aj-prec">Acima de {{ limite_gps }} m o sistema avisa (valor provisório), mas não bloqueia.</span>
   <div class="com-unidade"><input type="text" id="precisao" name="precisao" value="{{ r.precisao }}" inputmode="decimal" required aria-describedby="aj-prec"><span class="chip">metros</span></div>
   <label for="capturado_em">Data e hora da coleta</label>
-  <span class="ajuda-campo" id="aj-quando">Horário deste aparelho. Confira antes de seguir.</span>
+  <span class="ajuda-campo" id="aj-quando">Horário deste aparelho, no fuso {{ fuso }}. Se o seu relógio está em outro fuso, converta antes de seguir.</span>
   <input type="datetime-local" id="capturado_em" name="capturado_em" value="{{ r.capturado_em }}" required aria-describedby="aj-quando">
   <div class="acoes"><button type="submit">Salvar e seguir</button><a class="botao secundario" href="/campo">Voltar ao Campo</a></div>
 </form>
@@ -147,7 +147,7 @@
     <dt>Vistoria</dt><dd>{{ missao_rotulo }}</dd>
     <dt>Ponto</dt><dd>{{ r.codigo }}</dd>
     <dt>Coordenadas</dt><dd>{{ r.latitude }}, {{ r.longitude }} (precisão {{ r.precisao }} m{% if gps_ruim %}; <strong>acima do limite: vai gerar alerta</strong>{% endif %})</dd>
-    <dt>Data e hora</dt><dd>{{ r.capturado_em.replace("T", " ") }}</dd>
+    <dt>Data e hora</dt><dd>{{ r.capturado_em.replace("T", " ") }} ({{ fuso }})</dd>
     {% for v, rotulo in variaveis %}<dt>{{ rotulo }}</dt><dd>{{ {"sim": "Sim, presente", "nao": "Não, ausente"}.get(r.presenca.get(v), "Não observado") }}</dd>{% endfor %}
     <dt>Hipótese alternativa</dt><dd>{{ r.hipotese or "—" }}</dd>
     <dt>Altura do pasto</dt><dd>{{ (r.ambiente.altura ~ " " ~ r.ambiente.altura_unidade) if r.ambiente.altura else "—" }}</dd>

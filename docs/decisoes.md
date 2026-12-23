@@ -387,3 +387,18 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **GPS:** o limite de 10 m (`gps_precisao_maxima_m`) foi listado em `docs/pendencias.md`, seção 5, como valor provisório sem fonte, a validar.
 - **Menu:** os itens não quebram mais por dentro (`white-space:nowrap`); a lista continua quebrando entre itens. Medido a 360 e 1280 px.
 - **Achado na captura a 360 px:** a situação inicial dizia "Área indicada por satélite", mas não existe triagem por satélite (DEC-035). Passou a "Área indicada (sem conclusão)", com teste.
+
+## DEC-038 — Revisão geral do código (23/12/2026)
+- **Feita por agente de IA**, sobre `src/gaema_sd/` e `scripts/`; não é revisão humana (R-30). Vinte e cinco defeitos corrigidos em duas passadas, com testes em `tests/test_regressao_revisao_geral.py`.
+- **Regras que mudaram (AUTORAL):**
+  - Depois de nova entrada de dados de campo (AGUARDANDO_SINCRONIZACAO → EM_VALIDACAO), só vale diagnóstico computado depois dela; a revisão e o relatório também têm de ser desse diagnóstico.
+  - Técnico de campo só corrige vistoria de demanda da própria equipe e não troca a demanda nem a equipe da vistoria.
+  - A regra da DEC-028 (técnico só lê registros da própria equipe) passa a valer também para diagnóstico, revisão, providência, plano, marco e área de interesse, e para reproduzir diagnóstico e conferir evidência.
+  - O aparelho simulado só é operado pelo técnico dono dele.
+  - A chave de envio da tradução de submissão de campo passa a incluir a campanha.
+  - A demanda da vistoria não muda; o protocolo não muda depois do início da coleta (regra já escrita em `docs/dominio.md`, agora conferida).
+  - Escolher ou trocar a equipe da demanda é só do coordenador e só antes da atribuição, também por `Nucleo.registrar` e `Nucleo.atualizar`.
+  - Papel acumulado pelo técnico não dispensa a regra da equipe ao planejar vistoria ou se atribuir.
+  - A tela da demanda permite registrar depois que a missão de uma vistoria já agendada foi baixada.
+  - Arquivo de relatório sem registro (emissão interrompida) é separado com o sufixo `.orfao-<hora>`, nunca apagado.
+- **Correções sem mudança de regra:** CSV com polígono de mais de 300 caracteres; rollback a partir de backup guardado em `saida/backups`; PDF com texto mais alto que uma página; gravação e fila do aparelho na mesma transação; coleta da tela gravada inteira ou nada; conflito já decidido e reenviado não volta a bloquear a demanda; recusa na consulta de decisões não derruba a rodada; PDF com os mesmos sinais, cruzamentos, nota de acesso e prazo do HTML; vazio interno do polígono sem preenchimento nos mapas; importação reconhece área registrada pela tela; arquivo ilegível recusado com mensagem; protocolo com regra sem descrição não impede o relatório; backup em pasta com `#`, `?` ou `%`; fuso da hora de coleta à vista na tela.

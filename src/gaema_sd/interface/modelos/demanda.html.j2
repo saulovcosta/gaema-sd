@@ -29,7 +29,8 @@
 </section>
 <section class="cartao" aria-labelledby="t-vistoria">
   <h3 id="t-vistoria">Agendar vistoria</h3>
-  {% if vistorias %}<ul>{% for v in vistorias %}<li>{{ v.data_planejada.strftime("%d/%m/%Y") }}: {{ v.objetivo }}{% if not v.pacote_offline %} <span class="discreto">(missão ainda não baixada no aparelho)</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p>Nenhuma vistoria agendada.</p>{% endif %}
+  {% if vistorias %}<ul>{% for v in vistorias %}<li>{{ v.data_planejada.strftime("%d/%m/%Y") }}: {{ v.objetivo }}{% if not v.pacote_offline %} <span class="discreto">(missão ainda não baixada no aparelho)</span>
+    {% if permissoes.PLANEJAR_CAMPANHA and d.estado.value in ("ATRIBUIDA", "PLANEJADA", "DEVOLVIDA_COMPLEMENTACAO") %}<form method="post" action="/demanda/{{ d.id }}/missao"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="vistoria" value="{{ v.id }}"><div class="acoes"><button type="submit" class="secundario">Registrar missão baixada: {{ v.data_planejada.strftime("%d/%m/%Y") }}</button></div></form>{% endif %}{% endif %}</li>{% endfor %}</ul>{% else %}<p>Nenhuma vistoria agendada.</p>{% endif %}
   {% if not razao_vistoria %}
   <form method="post" action="/demanda/{{ d.id }}/vistoria">
     <input type="hidden" name="csrf" value="{{ sessao.csrf }}">

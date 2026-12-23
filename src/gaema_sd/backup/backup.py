@@ -61,7 +61,7 @@ def _arquivos(raiz: Path) -> dict[str, Path]:
 
 
 def _resumo_banco(caminho: Path) -> dict:
-    con = sqlite3.connect(f"file:{caminho}?mode=ro", uri=True)
+    con = sqlite3.connect(caminho.resolve().as_uri() + "?mode=ro", uri=True)   # as_uri escapa #, ? e % do caminho
     try:
         if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise BackupInvalido("banco do backup não passou na checagem de integridade")
@@ -286,7 +286,8 @@ def _arquivos_restaurados(saida: Path) -> dict[str, Path]:
 
 def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | Path) -> Path:
     """Volta ao estado do backup. O estado atual NÃO é apagado: vai para `<saida>.descartado-<hora>`.
-    Feche o Repositorio antes (o arquivo não pode estar em uso)."""
+    Feche o Repositorio antes (o arquivo não pode estar em uso). Backup que esteja dentro de `saida_atual` (é onde
+    `Nucleo.criar_backup` grava) é movido junto com ela e lido, e conservado, na pasta guardada."""
     pasta_backup, db_atual, saida_atual = Path(pasta_backup), Path(db_atual), Path(saida_atual)
     problemas = verificar_backup(pasta_backup)
     if problemas:
@@ -294,6 +295,8 @@ def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | 
     carimbo = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     guarda = saida_atual.with_name(f"{saida_atual.name}.descartado-{carimbo}")
     guarda.mkdir(parents=True)
+    backup_real, saida_real = pasta_backup.resolve(), saida_atual.resolve()
+    dentro_da_saida = backup_real.relative_to(saida_real) if backup_real.is_relative_to(saida_real) else None
     movidos: list[tuple[Path, Path]] = []
     try:
         for origem in (db_atual, Path(str(db_atual) + "-wal"), Path(str(db_atual) + "-shm")):
@@ -303,6 +306,8 @@ def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | 
         if saida_atual.exists():
             shutil.move(str(saida_atual), guarda / "saida")
             movidos.append((guarda / "saida", saida_atual))
+            if dentro_da_saida is not None:
+                pasta_backup = guarda / "saida" / dentro_da_saida
         restaurar_backup(pasta_backup, db_atual, saida_atual)
     except BaseException:
         for de, para in reversed(movidos):  # desfaz: o estado anterior volta ao lugar
