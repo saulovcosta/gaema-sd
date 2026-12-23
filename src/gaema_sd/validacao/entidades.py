@@ -16,6 +16,7 @@ from ..dominio.enums import (
     Estado,
     ModoProtocolo,
     Papel,
+    ResultadoRevisao,
     SituacaoIntegracao,
     SituacaoMarco,
     SituacaoPedidoAcesso,
@@ -216,6 +217,11 @@ def _revisao(o: E.RevisaoTecnica):
     p = []
     if len(o.fundamentacao.strip()) < 20:
         p.append(erro("FUNDAMENTACAO_CURTA", "fundamentacao", "fundamentar a revisão (mín. 20 caracteres)"))
+    com_ressalvas = o.resultado is ResultadoRevisao.APROVADO_COM_RESSALVAS
+    if com_ressalvas and len(o.ressalvas.strip()) < 10:
+        p.append(erro("SEM_RESSALVAS", "ressalvas", "aprovação com ressalvas exige descrever as ressalvas (mín. 10 caracteres)"))
+    if o.resultado is ResultadoRevisao.APROVADO and o.ressalvas.strip():
+        p.append(erro("RESSALVA_SEM_INDICACAO", "ressalvas", "há ressalvas escritas: escolha “aprovado com ressalvas” ou apague o texto"))
     if o.revisado_em > E.agora() + timedelta(minutes=5):
         p.append(erro("DATA_FUTURA", "revisado_em", "data da revisão no futuro"))
     return p
@@ -230,6 +236,10 @@ def _plano(o: E.PlanoRecuperacao):
 def _marco(o: E.MarcoMonitoramento):
     if o.situacao in (SituacaoMarco.CUMPRIDO, SituacaoMarco.NAO_CUMPRIDO) and not o.data_verificada:
         return [erro("SEM_DATA_VERIFICACAO", "data_verificada", "informar data da verificação")]
+    if o.data_verificada and o.situacao not in (SituacaoMarco.CUMPRIDO, SituacaoMarco.NAO_CUMPRIDO):
+        return [erro("DATA_SEM_VERIFICACAO", "data_verificada", "a data da verificação só vale para marco cumprido ou não cumprido")]
+    if o.data_verificada and o.data_verificada > E.agora().date():
+        return [erro("DATA_FUTURA", "data_verificada", "data da verificação no futuro")]
     return []
 
 

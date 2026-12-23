@@ -4,7 +4,8 @@
 {% set s = L.situacao(d.estado) %}
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
-  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p></div>
+  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p>
+  {% if atalho %}<p><a class="botao" href="/demanda/{{ d.id }}/{{ atalho[0] }}">{{ atalho[1] }}</a></p>{% endif %}</div>
 
 <h2>Situação</h2>
 <dl class="dados">
@@ -51,7 +52,7 @@
   {% else %}<div class="acoes">{{ c.bloqueado("Agendar vistoria", razao_vistoria, "vistoria") }}</div>{% endif %}
 </section>
 
-<h2>Mudar a situação</h2>
+<h2 id="mudar">Mudar a situação</h2>
 {% macro mudanca(t, classe="") %}
   {% set destino = L.situacao(t.destino) %}
   <li>
@@ -77,6 +78,14 @@
 {% if outras %}<details class="recolhido"><summary>Registrar problema ou cancelar a demanda</summary>
 <ul class="lista">{% for t in outras %}{{ mudanca(t, "perigo" if t.destino == "CANCELADA_JUSTIFICADA" else "secundario") }}{% endfor %}</ul></details>{% endif %}
 {% else %}<p>Esta é uma situação final: não há mudança possível.</p>{% endif %}
+
+<h2>Diagnóstico e decisões</h2>
+<ul class="lista">
+  <li><h3>Diagnóstico e revisão técnica</h3><p class="discreto">Resultado calculado, limitações e o que o revisor concluiu.</p>
+    <p><a class="botao secundario" href="/demanda/{{ d.id }}/diagnostico">Abrir diagnóstico e revisão</a></p></li>
+  <li><h3>Providências, plano e marcos</h3><p class="discreto">Decisões registradas pelo Membro do MP e acompanhamento dos prazos.</p>
+    <p><a class="botao secundario" href="/demanda/{{ d.id }}/tratativa">Abrir providências e marcos</a></p></li>
+</ul>
 
 <h2>Mapa e pontos</h2>
 {% if pontos %}

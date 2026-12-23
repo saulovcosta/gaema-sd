@@ -1,0 +1,99 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Diagnóstico e revisão técnica{% endblock %}
+{% macro revisao(r) %}
+  <li><div class="linha-titulo"><h3>{{ rotulo_revisao[r.resultado] }}</h3></div>
+    <p class="discreto">Por {{ r.revisor_id }}, em {{ r.revisado_em.strftime("%d/%m/%Y %H:%M") }} (UTC).</p>
+    <p class="texto-livre">{{ r.fundamentacao }}</p>
+    {% if r.ressalvas %}<p class="texto-livre"><strong>Ressalvas:</strong> {{ r.ressalvas }}</p>{% endif %}</li>
+{% endmacro %}
+{% block conteudo %}
+<p><a class="alvo-toque" href="/demanda/{{ d.id }}">Voltar à demanda</a></p>
+<h1>Diagnóstico e revisão técnica</h1>
+<div class="linha-titulo"><p>{{ d.titulo }}</p>{{ c.etiqueta(d.estado) }}</div>
+<div class="proxima"><p class="rotulo">O que fazer agora</p><p class="frase">{{ proxima }}</p></div>
+{% if erros %}{{ c.erros("A revisão não foi registrada.", erros) }}{% endif %}
+
+<h2>1. Resultado calculado</h2>
+{% if atual %}
+<div class="aviso atencao" role="note">{{ c.icone("atencao") }}<div><p><strong>{{ atual.rotulo_validade }}</strong></p>
+  <p>Conta automática feita em {{ atual.criado_em.strftime("%d/%m/%Y %H:%M") }} (UTC). Não é laudo nem revisão técnica, e não conclui autoria, ilicitude, dano jurídico, responsabilidade nem nexo causal.</p></div></div>
+<table class="tabela">
+  <caption>Resultado por ponto</caption>
+  <thead><tr><th scope="col">Ponto</th>{% if resultado.com_categoria %}<th scope="col">Categoria descritiva</th><th scope="col">Por quê</th><th scope="col">Não deu para avaliar</th>{% else %}<th scope="col">Resultado</th>{% endif %}</tr></thead>
+  <tbody>{% for p in resultado.pontos %}<tr><th scope="row">{{ p.codigo }}</th>
+    {% if resultado.com_categoria %}<td data-rotulo="Categoria descritiva">{{ p.categoria }}</td><td data-rotulo="Por quê">{{ p.regras|join("; ") or "nenhuma regra atendida" }}</td><td data-rotulo="Não deu para avaliar">{{ p.nao_avaliaveis|join("; ") or "—" }}</td>
+    {% else %}<td data-rotulo="Resultado">sem classificação (modo descritivo)</td>{% endif %}</tr>{% endfor %}</tbody>
+</table>
+{% if resultado.variaveis %}<table class="tabela">
+  <caption>O que foi observado (número de pontos)</caption>
+  <thead><tr><th scope="col">Variável</th><th scope="col">Contagem</th></tr></thead>
+  <tbody>{% for nome, contagem in resultado.variaveis %}<tr><th scope="row">{{ nome }}</th><td data-rotulo="Contagem">{{ contagem }}</td></tr>{% endfor %}</tbody>
+</table>{% endif %}
+{% if resultado.penetrometria %}<table class="tabela">
+  <caption>Resistência à penetração (kPa, sem limite de referência)</caption>
+  <thead><tr><th scope="col">Ponto</th><th scope="col" class="num">Profundidade (cm)</th><th scope="col" class="num">Repetições</th><th scope="col" class="num">Mínimo</th><th scope="col" class="num">Máximo</th><th scope="col" class="num">Média</th></tr></thead>
+  <tbody>{% for x in resultado.penetrometria %}<tr><th scope="row">{{ x.ponto }}</th><td class="num" data-rotulo="Profundidade (cm)">{{ "%g"|format(x.profundidade_cm) }}</td><td class="num" data-rotulo="Repetições">{{ x.n }}</td><td class="num" data-rotulo="Mínimo">{{ "%.0f"|format(x.min_kpa) }}</td><td class="num" data-rotulo="Máximo">{{ "%.0f"|format(x.max_kpa) }}</td><td class="num" data-rotulo="Média">{{ "%.0f"|format(x.media_kpa) }}</td></tr>{% endfor %}</tbody>
+</table>{% endif %}
+<h3>Limitações</h3>
+<ul>{% for x in resultado.limitacoes %}<li>{{ x }}</li>{% endfor %}</ul>
+{% if resultado.hipoteses %}<h3>Outras explicações anotadas em campo</h3>
+<ul>{% for x in resultado.hipoteses %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+<details class="recolhido"><summary>Protocolo e códigos de conferência</summary>
+<dl class="dados">
+  <dt>Protocolo</dt><dd>{{ resultado.protocolo }} ({{ resultado.modo }})</dd>
+  <dt>Código do protocolo</dt><dd class="hash">{{ atual.hash_definicao_protocolo }}</dd>
+  <dt>Código dos dados usados</dt><dd class="hash">{{ atual.hash_entradas }}</dd>
+</dl>
+<form method="post" action="/demanda/{{ d.id }}/diagnostico/conferir">
+  <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="diagnostico" value="{{ atual.id }}">
+  <p class="discreto">Refaz a conta com os dados guardados e compara com o resultado gravado. Não muda nada.</p>
+  <div class="acoes"><button type="submit" class="secundario">Refazer a conta para conferir</button></div>
+</form></details>
+{% else %}<p>Ainda não calculado.</p>{% endif %}
+
+<section class="cartao" aria-labelledby="t-calcular">
+  <h3 id="t-calcular">{{ "Calcular de novo" if atual else "Calcular o diagnóstico" }}</h3>
+  {% if not razao_calcular %}
+  <form method="post" action="/demanda/{{ d.id }}/diagnostico">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    {% if atual %}<p class="discreto">O novo resultado substitui o atual, que continua guardado abaixo. As revisões do atual não valem para o novo.</p>{% endif %}
+    <label for="vistoria">Vistoria usada no cálculo</label>
+    <select id="vistoria" name="vistoria" required>{% if opcoes|length > 1 %}<option value="">Escolha a vistoria</option>{% endif %}{% for v, t in opcoes %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select>
+    <div class="acoes"><button type="submit"{% if atual %} class="secundario"{% endif %}>Calcular diagnóstico</button></div>
+  </form>
+  {% else %}<div class="acoes">{{ c.bloqueado("Calcular diagnóstico", razao_calcular, "calcular") }}</div>{% endif %}
+</section>
+
+<h2 id="revisao">2. Revisão técnica (humana)</h2>
+{% if revisoes %}
+{% if revisoes|length > 1 %}<p class="nota">Vale a revisão mais recente, a primeira da lista.</p>{% endif %}
+<ul class="lista">{% for r in revisoes %}{{ revisao(r) }}{% endfor %}</ul>
+{% else %}<p>Nenhuma revisão deste resultado.</p>{% endif %}
+<section class="cartao" aria-labelledby="t-revisar">
+  <h3 id="t-revisar">Registrar revisão</h3>
+  {% if not razao_revisar %}
+  <form method="post" action="/demanda/{{ d.id }}/revisao">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="diagnostico" value="{{ atual.id }}">
+    <p class="discreto">Depois de gravada, a revisão não é alterada: para corrigir, registre outra.</p>
+    <fieldset><legend>Resultado da revisão</legend><div class="opcoes">
+      {% for v, t, ajuda in opcoes_revisao %}<label for="res-{{ v }}" class="opcao"><input type="radio" id="res-{{ v }}" name="resultado" value="{{ v }}" required{% if v == valores.resultado %} checked{% endif %}><span>{{ t }}: <span class="discreto">{{ ajuda }}</span></span></label>{% endfor %}
+    </div></fieldset>
+    <label for="fundamentacao">Fundamentação</label>
+    <span class="ajuda-campo" id="aj-fund">Pelo menos 20 letras. O que foi conferido e por que concluiu assim. Sai no relatório. Não escreva dados pessoais.</span>
+    <textarea id="fundamentacao" name="fundamentacao" rows="5" required minlength="20" maxlength="{{ limite }}" aria-describedby="aj-fund">{{ valores.fundamentacao }}</textarea>
+    <label for="ressalvas">Ressalvas</label>
+    <span class="ajuda-campo" id="aj-ress">Obrigatório só em “Aprovado com ressalvas” (pelo menos 10 letras). Não escreva dados pessoais.</span>
+    <textarea id="ressalvas" name="ressalvas" rows="3" maxlength="{{ limite }}" aria-describedby="aj-ress">{{ valores.ressalvas }}</textarea>
+    <div class="acoes"><button type="submit">Registrar revisão</button></div>
+  </form>
+  {% else %}<div class="acoes">{{ c.bloqueado("Registrar revisão", razao_revisar, "revisar") }}</div>{% endif %}
+</section>
+
+{% if anteriores %}
+<h2>Diagnósticos anteriores</h2>
+<details class="recolhido"><summary>Ver {{ anteriores|length }} diagnóstico(s) substituído(s)</summary>
+{% for a in anteriores %}<section class="cartao"><h3>Calculado em {{ a.d.criado_em.strftime("%d/%m/%Y %H:%M") }} (UTC)</h3>
+  <p class="discreto">{{ a.d.rotulo_validade }}. Substituído: não vale mais para a demanda.</p>
+  {% if a.revisoes %}<ul class="lista">{% for r in a.revisoes %}{{ revisao(r) }}{% endfor %}</ul>{% else %}<p>Sem revisão.</p>{% endif %}</section>{% endfor %}
+</details>{% endif %}
+{% endblock %}

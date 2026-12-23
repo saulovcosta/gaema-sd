@@ -98,7 +98,9 @@
   ul.lista { list-style:none; padding:0; margin:0 0 var(--e4); display:grid; gap:var(--e3); }
   ul.lista > li { background:var(--superficie); border:1px solid var(--borda); border-radius:var(--raio); padding:var(--e4); }
   .linha-titulo { display:flex; flex-wrap:wrap; align-items:center; gap:var(--e2) var(--e3); margin:0 0 var(--e2); }
-  .linha-titulo h2, .linha-titulo h3 { margin:0; }
+  .linha-titulo h2, .linha-titulo h3, .linha-titulo h5, .linha-titulo p { margin:0; }
+  h4, h5 { font-size:var(--t0); margin:var(--e3) 0 var(--e2); }
+  .texto-livre { white-space:pre-line; overflow-wrap:anywhere; }
   dl.dados { display:grid; grid-template-columns:minmax(10rem, max-content) 1fr; gap:var(--e1) var(--e4); }
   dl.dados dt { font-weight:600; } dl.dados dd { margin:0; font-variant-numeric:tabular-nums; }
   /* tabelas: zebra leve, números alinhados; em tela estreita viram cartões */
@@ -127,7 +129,7 @@
   .alvo-toque { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; }
   .opcoes { display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); }
   .opcoes label { display:inline-flex; align-items:center; gap:var(--e2); font-weight:400; min-height:44px; margin:0; }
-  .opcoes input { width:1.25rem; height:1.25rem; }
+  .opcoes input { width:1.25rem; height:1.25rem; flex:none; }
   /* sim / não / não observado como botões: o rótulo inteiro é o alvo de toque (>= 44 x 44 px); marcado = borda grossa + negrito */
   .opcoes label.opcao { min-width:44px; padding:var(--e2) var(--e3); border:1.5px solid var(--borda-campo); border-radius:var(--raio);
                         background:var(--superficie); cursor:pointer; }

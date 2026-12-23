@@ -110,25 +110,28 @@ TEXTOS: dict[str, dict[str, str]] = {
     "RevisaoTecnica": dict(
         finalidade="Juízo técnico humano sobre o diagnóstico.",
         relacoes="1 Diagnostico.",
-        validacoes="Fundamentação mínima; revisor independente da coleta (pré-condição de transição).",
+        validacoes="Fundamentação mínima; só do diagnóstico vigente, com a demanda aguardando revisão; revisor independente "
+                   "da coleta (conferido ao gravar e na transição); ressalvas escritas se, e só se, aprovado com ressalvas.",
         atualizacao="**Imutável.** Nova revisão gera novo registro.",
         retencao=RETENCAO_PENDENTE),
     "Providencia": dict(
         finalidade="Registro de decisão institucional tomada por membro do MP. O sistema não sugere nem infere.",
         relacoes="1 Demanda; referências a Diagnostico/RevisaoTecnica como base técnica.",
-        validacoes="Tipo da lista de ações; descrição obrigatória; só MEMBRO_MP registra.",
+        validacoes="Tipo da lista de ações; descrição obrigatória; só MEMBRO_MP registra, depois do diagnóstico revisado; base "
+                   "técnica da mesma demanda.",
         atualizacao="Edição versionada.",
         retencao=RETENCAO_PENDENTE),
     "PlanoRecuperacao": dict(
         finalidade="Plano de recuperação ou renovação acordado ou apresentado.",
         relacoes="1 Demanda; 0..n MarcoMonitoramento.",
-        validacoes="Prazo positivo quando informado.",
+        validacoes="Prazo positivo quando informado; só depois do diagnóstico revisado.",
         atualizacao="Edição versionada.",
         retencao=RETENCAO_PENDENTE),
     "MarcoMonitoramento": dict(
         finalidade="Ponto de verificação do plano.",
         relacoes="1 PlanoRecuperacao; 0..1 CampanhaVistoria de verificação.",
-        validacoes="Cumprido/não cumprido exige data de verificação.",
+        validacoes="Nasce previsto; cumprido/não cumprido exige data de verificação, não futura; mudança de situação exige "
+                   "motivo, que vai para a trilha; vistoria de verificação da mesma demanda.",
         atualizacao="Edição versionada.",
         retencao=RETENCAO_PENDENTE),
     "Relatorio": dict(

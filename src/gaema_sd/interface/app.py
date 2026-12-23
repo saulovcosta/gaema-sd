@@ -49,6 +49,7 @@ from ..validacao.anexos import validar_anexo
 from ..validacao.unidades import PARA_CM, ler_numero
 from . import linguagem as L
 from .campo import DISPOSITIVO_ID, Campo
+from .decisao import MARCOS_ABERTOS, TelasDecisao
 from .mapa import mapa_svg
 
 log = logging.getLogger("gaema_sd.interface")
@@ -135,7 +136,7 @@ _FRASES = {200: "OK", 303: "See Other", 400: "Bad Request", 403: "Forbidden", 40
            409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 500: "Internal Server Error"}
 
 
-class Aplicacao:
+class Aplicacao(TelasDecisao):
     def __init__(self, nucleo: Nucleo, *, hosts_permitidos: set[str], usuarios: dict[str, Ator] | None = None,
                  campo: Campo | None = None):
         if nucleo.modo != "central":
@@ -164,6 +165,15 @@ class Aplicacao:
             ("POST", rf"/acessos/({_UUID})/decidir", self.acesso_decidir),
             ("GET", rf"/demanda/({_UUID})", self.demanda), ("POST", rf"/demanda/({_UUID})/transitar", self.transitar),
             ("POST", rf"/demanda/({_UUID})/relatorio", self.emitir_relatorio), ("GET", rf"/relatorio/({_UUID})", self.relatorio),
+            ("GET", rf"/demanda/({_UUID})/diagnostico", self.diagnostico),
+            ("POST", rf"/demanda/({_UUID})/diagnostico", self.diagnostico_calcular),
+            ("POST", rf"/demanda/({_UUID})/diagnostico/conferir", self.diagnostico_conferir),
+            ("POST", rf"/demanda/({_UUID})/revisao", self.revisao_registrar),
+            ("GET", rf"/demanda/({_UUID})/tratativa", self.tratativa),
+            ("POST", rf"/demanda/({_UUID})/providencia", self.providencia_registrar),
+            ("POST", rf"/demanda/({_UUID})/plano", self.plano_registrar),
+            ("POST", rf"/demanda/({_UUID})/marco", self.marco_registrar),
+            ("POST", rf"/demanda/({_UUID})/marco/({_UUID})", self.marco_verificar),
             ("GET", r"/conflitos", self.conflitos), ("GET", rf"/conflitos/({_UUID})", self.conflito),
             ("POST", rf"/conflitos/({_UUID})/resolver", self.resolver),
             ("GET", r"/auditoria", self.auditoria), ("POST", r"/auditoria/verificar", self.verificar_auditoria),
@@ -642,7 +652,13 @@ class Aplicacao:
             if st["problemas"]:
                 atencao.append({"tom": "erro", "icone": "atencao", "titulo": f"{st['problemas']} registro(s) com problema no aparelho",
                                 "texto": "Veja a fila do aparelho: há conflito ou recusa.", "href": "/campo", "link": "Ver a fila"})
+        if pode(ator, Acao.GERIR_PLANO_MONITORAMENTO):
+            atencao += self._marcos_vencidos(ator, demandas)
         for d in demandas:
+            if d["estado"] == Estado.AGUARDANDO_REVISAO.value and pode(ator, Acao.REVISAR_DIAGNOSTICO):
+                atencao.append({"tom": "info", "icone": "auditoria", "titulo": f"{d['titulo']}: diagnóstico esperando revisão técnica",
+                                "texto": "Quem coletou não pode revisar.", "href": f"/demanda/{d['demanda_id']}/diagnostico",
+                                "link": "Abrir diagnóstico"})
             if L.situacao(d["estado"]).tom in ("critico", "atencao"):
                 atencao.append({"tom": "atencao", "icone": L.situacao(d["estado"]).tom,
                                 "titulo": f"{d['titulo']}: {L.situacao(d['estado']).nome}",
@@ -696,6 +712,20 @@ class Aplicacao:
         if f.get("ate_data") and d["criado"] > f["ate_data"]:
             return False
         return True
+
+    def _marcos_vencidos(self, ator, demandas: list[dict]) -> list[dict]:
+        """Aviso por demanda em andamento com marco em aberto depois da data prevista (conta de calendário, sem juízo)."""
+        em_aberto = {d["demanda_id"]: d["titulo"] for d in demandas
+                     if d["estado"] not in (Estado.ENCERRADA.value, Estado.CANCELADA_JUSTIFICADA.value)}
+        demanda_do_plano = {p.id: p.demanda_id for p in self.nucleo.listar(ator, E.PlanoRecuperacao)}
+        contagem: dict[str, int] = {}
+        for m in self.nucleo.listar(ator, E.MarcoMonitoramento):
+            did = demanda_do_plano.get(m.plano_id)
+            if did in em_aberto and m.situacao in MARCOS_ABERTOS and m.data_prevista < date.today():
+                contagem[did] = contagem.get(did, 0) + 1
+        return [{"tom": "atencao", "icone": "relogio", "titulo": f"{em_aberto[did]}: {n} marco(s) com prazo vencido",
+                 "texto": "Registre o que foi verificado.", "href": f"/demanda/{did}/tratativa", "link": "Abrir marcos"}
+                for did, n in contagem.items()]
 
     @staticmethod
     def _razao_criar(ator: Ator) -> str:
@@ -872,7 +902,7 @@ class Aplicacao:
             razao_vistoria = "não há protocolo publicado neste banco."
         else:
             razao_vistoria = ""
-        return self._pagina("demanda", sessao, ator, d=d, resumo=resumo, transicoes=transicoes, historico=historico,
+        return self._pagina("demanda", sessao, ator, d=d, resumo=resumo, transicoes=transicoes, historico=historico, atalho=L.ATALHO.get(d.estado),
                             equipes=sorted(equipes.items(), key=lambda x: x[1]), equipe_nome=equipes.get(d.equipe_id or "", ""),
                             razao_equipe=razao_equipe, razao_vistoria=razao_vistoria, protocolos=protocolos,
                             vistorias=vistorias, hoje=date.today().isoformat(),

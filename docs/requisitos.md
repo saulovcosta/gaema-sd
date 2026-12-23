@@ -185,3 +185,11 @@ Fonte F13. Regra geral: os critérios e instrumentos da Portaria orientam **deci
 |---|---|---|---|
 | RQ-117 | A demonstração da interface traz áreas candidatas sintéticas, com origem e incerteza declaradas, sem alerta nem demanda automáticos | INSTITUCIONAL (pedido do usuário, Rodada 6) | TESTADO LOCALMENTE |
 | RQ-118 | Itens do menu sem quebra de linha interna a 360 e 1280 px | INSTITUCIONAL (pedido do usuário, Rodada 6) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+
+## Telas de decisão (DEC-043)
+
+| ID | Requisito | Proveniência | Nível |
+|---|---|---|---|
+| RQ-119 | Calcular o diagnóstico e registrar a revisão técnica pela tela, com resultado calculado e revisão humana separados e limitações à vista | INSTITUCIONAL (pedido do usuário, 23/12/2026) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+| RQ-120 | Registrar providência (só Membro do MP), plano e marcos pela tela, sem sugestão nem escolha prévia | INSTITUCIONAL (pedido do usuário, 23/12/2026) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+| RQ-121 | Revisão, providência, plano e marco só entram na etapa certa e ligados à mesma demanda; mudar a situação de um marco exige motivo na trilha | AUTORAL | TESTADO LOCALMENTE |

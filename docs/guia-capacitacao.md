@@ -122,6 +122,16 @@ Peça à equipe técnica para executar a demonstração (`scripts/demo.sh`) e ab
 - **Protocolo:** conjunto de regras que descreve o que foi observado. No protótipo, só presença e ausência.
 - **Evidência:** foto ou documento guardado como original.
 
-## 11. Limites desta etapa
+## 11. Diagnóstico, revisão e providência na interface de teste
+
+1. **Coordenador:** com os dados recebidos, abre "Diagnóstico e revisão", calcula e, na página da demanda, envia para revisão.
+2. **Revisor técnico:** lê o resultado e as limitações, escolhe o resultado da revisão, escreve a fundamentação e depois move a demanda.
+3. **Coordenador ou revisor:** emite o relatório.
+4. **Membro do MP:** registra a providência que decidiu. O sistema não sugere nenhuma.
+5. **Coordenador ou Membro do MP:** registra o plano e os marcos e, em cada data, o que foi verificado.
+
+Registrar não muda a situação da demanda: isso é sempre um segundo passo, na página dela.
+
+## 12. Limites desta etapa
 
 Há uma interface local de teste (`scripts/interface.sh`, abre em http://127.0.0.1:8765/ só neste computador), com usuários sintéticos e sem autenticação real; ela não substitui um sistema institucional. Não há rede real, aplicativo de campo, ArcGIS, Radar ou Painel. As pendências estão em `docs/pendencias.md`; o que falta demonstrar, em `docs/homologacao.md`; os pontos de troca previstos, em `docs/integracao-radar-painel.md`.

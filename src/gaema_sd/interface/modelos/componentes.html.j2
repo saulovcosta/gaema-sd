@@ -30,6 +30,10 @@
 <span class="etiqueta tom-{{ s.tom }}">{{ icone(s.tom) }}<span>{{ s.nome }}</span></span>
 {%- endmacro %}
 
+{% macro erros(titulo, lista) -%}
+<div class="aviso erro" role="alert">{{ icone("critico") }}<div><p><strong>{{ titulo }}</strong></p><ul>{% for e in lista %}<li>{{ e }}</li>{% endfor %}</ul><p>O que você digitou continua no formulário.</p></div></div>
+{%- endmacro %}
+
 {% macro bloqueado(texto, razao, ident) -%}
 <button type="button" disabled aria-describedby="razao-{{ ident }}">{{ icone("cadeado") }}{{ texto }}</button>
 <p class="razao" id="razao-{{ ident }}">{{ icone("cadeado") }}<span>Por que não: {{ razao }}</span></p>

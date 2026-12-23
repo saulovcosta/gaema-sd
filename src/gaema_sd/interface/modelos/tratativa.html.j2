@@ -1,0 +1,112 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Providências, plano e marcos{% endblock %}
+{% macro verificacao(m) %}
+  <form method="post" action="/demanda/{{ d.id }}/marco/{{ m.id }}">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="versao" value="{{ m.versao }}">
+    <fieldset><legend>Resultado da verificação</legend><div class="opcoes">
+      {% for s, t in situacoes %}<label for="sit-{{ s }}-{{ m.id }}" class="opcao"><input type="radio" id="sit-{{ s }}-{{ m.id }}" name="situacao" value="{{ s }}" required{% if s == v(m.id, "situacao") %} checked{% endif %}><span>{{ t }}</span></label>{% endfor %}
+    </div></fieldset>
+    <label for="dv-{{ m.id }}">Data da verificação</label>
+    <span class="ajuda-campo" id="aj-dv-{{ m.id }}">Obrigatória para “Cumprido” e “Não cumprido”. Nos outros casos, deixe vazia.</span>
+    <input type="date" id="dv-{{ m.id }}" name="data_verificada" max="{{ hoje }}" value="{{ v(m.id, "data_verificada") }}" aria-describedby="aj-dv-{{ m.id }}">
+    {% if vistorias %}<label for="vist-{{ m.id }}">Vistoria que verificou (opcional)</label>
+    <select id="vist-{{ m.id }}" name="vistoria"><option value="">Nenhuma</option>{% for i, t in vistorias.items() %}<option value="{{ i }}"{% if i == v(m.id, "vistoria") %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% endif %}
+    <label for="mot-{{ m.id }}">O que foi verificado</label>
+    <span class="ajuda-campo" id="aj-mot-{{ m.id }}">Pelo menos 10 letras. Fica na trilha de auditoria (só o auditor e o administrador leem). Não escreva dados pessoais.</span>
+    <input type="text" id="mot-{{ m.id }}" name="motivo" required minlength="10" maxlength="{{ linha }}" value="{{ v(m.id, "motivo") }}" aria-describedby="aj-mot-{{ m.id }}">
+    <div class="acoes"><button type="submit">Registrar verificação</button></div>
+  </form>
+{% endmacro %}
+{% block conteudo %}
+<p><a class="alvo-toque" href="/demanda/{{ d.id }}">Voltar à demanda</a></p>
+<h1>Providências, plano e marcos</h1>
+<div class="linha-titulo"><p>{{ d.titulo }}</p>{{ c.etiqueta(d.estado) }}</div>
+<div class="proxima"><p class="rotulo">O que fazer agora</p><p class="frase">{{ proxima }}</p></div>
+<p class="nota">Tudo aqui é decisão humana. O sistema não sugere providência nem conclui autoria, ilicitude, dano jurídico, responsabilidade ou nexo causal.</p>
+{% if erros %}{{ c.erros("Nada foi gravado.", erros) }}{% endif %}
+
+<h2 id="providencias">1. Providências</h2>
+{% if providencias %}
+<ul class="lista">{% for p in providencias %}
+  <li><h3>{{ rotulo.PROVIDENCIA[p.tipo] }}</h3>
+    <p class="discreto">Decidida por {{ p.decidido_por }}, em {{ p.decidido_em.strftime("%d/%m/%Y %H:%M") }} (UTC).{% if p.base_tecnica_ids %} Ligada ao diagnóstico revisado que valia nessa data.{% endif %}</p>
+    <p class="texto-livre">{{ p.descricao }}</p></li>{% endfor %}</ul>
+{% else %}<p>Nenhuma providência registrada.</p>{% endif %}
+<section class="cartao" aria-labelledby="t-prov">
+  <h3 id="t-prov">Registrar providência</h3>
+  {% if not razoes.providencia %}
+  <form method="post" action="/demanda/{{ d.id }}/providencia">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    <p class="discreto">Registra uma decisão já tomada. Não produz documento, não envia nada e não pode ser apagada: para corrigir, registre outra.</p>
+    <label for="tipo-prov">Tipo</label>
+    <select id="tipo-prov" name="tipo" required><option value="">Escolha o tipo</option>{% for i, t in tipos_providencia %}<option value="{{ i }}"{% if i == v("providencia", "tipo") %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    <label for="desc-prov">Descrição da decisão</label>
+    <span class="ajuda-campo" id="aj-prov">Pelo menos 10 letras. Sai no relatório. Não escreva nome, documento ou endereço de pessoas.</span>
+    <textarea id="desc-prov" name="descricao" rows="4" required minlength="10" maxlength="{{ limite }}" aria-describedby="aj-prov">{{ v("providencia", "descricao") }}</textarea>
+    <div class="acoes"><button type="submit">Registrar providência</button></div>
+  </form>
+  {% else %}<div class="acoes">{{ c.bloqueado("Registrar providência", razoes.providencia, "prov") }}</div>{% endif %}
+</section>
+
+<h2 id="planos">2. Plano e marcos</h2>
+{% for p in planos %}
+<section class="cartao" aria-labelledby="plano-{{ p.id }}">
+  <h3 id="plano-{{ p.id }}">Plano {{ loop.index }}: {{ rotulo.PLANO[p.tipo] }}</h3>
+  <p class="texto-livre">{{ p.objetivos }}</p>
+  {% if p.acoes %}<ul>{% for a in p.acoes %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+  <p class="discreto">Prazo: {{ p.prazo_meses ~ " meses" if p.prazo_meses else "não informado" }}. Documento de origem: {{ p.origem_documento or "não informado" }}.</p>
+  <h4>Marcos</h4>
+  {% if marcos_de[p.id] %}<ul class="lista">{% for m in marcos_de[p.id] %}
+    <li><div class="linha-titulo"><h5>{{ m.descricao }}</h5><span class="etiqueta tom-{{ tom_marco[m.situacao] }}">{{ c.icone(tom_marco[m.situacao]) }}<span>{{ rotulo.MARCO[m.situacao] }}</span></span>{% if m.id in vencidos %}<span class="etiqueta tom-atencao">{{ c.icone("relogio") }}<span>prazo vencido</span></span>{% endif %}</div>
+      <p class="discreto">Previsto para {{ m.data_prevista.strftime("%d/%m/%Y") }}{% if m.data_verificada %}; verificado em {{ m.data_verificada.strftime("%d/%m/%Y") }}{% endif %}.{% if m.indicador %} Como será medido: {{ m.indicador }}.{% endif %}{% if m.campanha_verificacao_id %} Vistoria: {{ vistorias.get(m.campanha_verificacao_id, "não encontrada") }}.{% endif %}</p>
+      {% if not razoes.marco %}<details class="recolhido"{% if qual == m.id %} open{% endif %}><summary>{{ "Registrar verificação" if m.situacao.value in ("PREVISTO", "VERIFICACAO_PENDENTE") else "Corrigir a verificação" }}<span class="so-leitor">: {{ m.descricao }}</span></summary>{{ verificacao(m) }}</details>{% endif %}
+    </li>{% endfor %}</ul>
+  <p class="discreto">“Não cumprido” registra só que a verificação não encontrou o previsto; não atribui causa nem responsabilidade.</p>
+  {% else %}<p>Nenhum marco.</p>{% endif %}
+</section>
+{% else %}<p>Nenhum plano registrado.</p>{% endfor %}
+
+{% if planos %}
+<section class="cartao" aria-labelledby="t-marco">
+  <h3 id="t-marco">Acrescentar marco</h3>
+  {% if not razoes.marco %}
+  <form method="post" action="/demanda/{{ d.id }}/marco">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    <label for="marco-plano">Plano</label>
+    <select id="marco-plano" name="plano" required>{% if planos|length > 1 %}<option value="">Escolha o plano</option>{% endif %}{% for p in planos %}<option value="{{ p.id }}"{% if p.id == v("marco", "plano") %} selected{% endif %}>Plano {{ loop.index }}: {{ rotulo.PLANO[p.tipo] }}</option>{% endfor %}</select>
+    <label for="marco-desc">O que será verificado</label>
+    <span class="ajuda-campo" id="aj-marco">Pelo menos 10 letras. Sai no relatório. Não escreva dados pessoais.</span>
+    <input type="text" id="marco-desc" name="descricao" required minlength="10" maxlength="{{ linha }}" value="{{ v("marco", "descricao") }}" aria-describedby="aj-marco">
+    <label for="marco-ind">Como será medido (opcional)</label>
+    <input type="text" id="marco-ind" name="indicador" maxlength="{{ linha }}" value="{{ v("marco", "indicador") }}">
+    <label for="marco-data">Data prevista</label>
+    <input type="date" id="marco-data" name="data_prevista" required value="{{ v("marco", "data_prevista") }}">
+    <div class="acoes"><button type="submit">Registrar marco</button></div>
+  </form>
+  {% else %}<div class="acoes">{{ c.bloqueado("Registrar marco", razoes.marco, "marco") }}</div>{% endif %}
+</section>
+{% endif %}
+
+<section class="cartao" aria-labelledby="t-plano">
+  <h3 id="t-plano">{{ "Registrar outro plano" if planos else "Registrar plano" }}</h3>
+  {% if not razoes.plano %}
+  <form method="post" action="/demanda/{{ d.id }}/plano">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
+    <fieldset><legend>Tipo de plano</legend><div class="opcoes">
+      {% for i, t in tipos_plano %}<label for="plano-{{ i }}" class="opcao"><input type="radio" id="plano-{{ i }}" name="tipo" value="{{ i }}" required{% if i == v("plano", "tipo") %} checked{% endif %}><span>{{ t }}</span></label>{% endfor %}
+    </div></fieldset>
+    <label for="plano-obj">Objetivos</label>
+    <span class="ajuda-campo" id="aj-obj">Pelo menos 10 letras. Sai no relatório. Não escreva dados pessoais.</span>
+    <textarea id="plano-obj" name="objetivos" rows="3" required minlength="10" maxlength="{{ limite }}" aria-describedby="aj-obj">{{ v("plano", "objetivos") }}</textarea>
+    <label for="plano-acoes">Ações (opcional)</label>
+    <span class="ajuda-campo" id="aj-acoes">Uma por linha.</span>
+    <textarea id="plano-acoes" name="acoes" rows="4" maxlength="{{ limite }}" aria-describedby="aj-acoes">{{ v("plano", "acoes") }}</textarea>
+    <label for="plano-doc">Documento de origem (opcional)</label>
+    <input type="text" id="plano-doc" name="origem_documento" maxlength="{{ linha }}" value="{{ v("plano", "origem_documento") }}">
+    <label for="plano-prazo">Prazo em meses (opcional)</label>
+    <input type="text" id="plano-prazo" name="prazo_meses" inputmode="numeric" maxlength="4" value="{{ v("plano", "prazo_meses") }}">
+    <div class="acoes"><button type="submit"{% if planos %} class="secundario"{% endif %}>Registrar plano</button></div>
+  </form>
+  {% else %}<div class="acoes">{{ c.bloqueado("Registrar plano", razoes.plano, "plano") }}</div>{% endif %}
+</section>
+{% endblock %}

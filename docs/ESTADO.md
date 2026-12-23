@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 23/12/2026, revisão geral do código e leitura filtrada (DEC-038 e DEC-039), depois da Rodada 6.
+Atualizado em: 23/12/2026, telas de diagnóstico, revisão, providência, plano e marcos (DEC-043).
 
 ## Feito
 
@@ -154,7 +154,7 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Coleta com foto anexada, foto retirada, "Voltar", Enter e medição não anotada, a 360 px | NAVEGADOR AUTOMATIZADO | nada do que foi digitado se perdeu |
 | Suíte completa, Python 3.12 e 3.13 | UNITÁRIO | 648 passed, 1 skipped (12 testes novos em `tests/test_critica_design.py`) |
 | 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; pontos do mapa seguem com ~32 px (R-35) |
-| Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTEM | pela tela, a demanda não passa da conferência dos dados; o núcleo e a demonstração fazem o fluxo |
+| Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTIAM nesta data | criadas depois, na DEC-043 (abaixo) |
 | Celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
 
 ### Unidade da resistência e nomes no relatório (DEC-042, 23/12/2026)
@@ -163,6 +163,15 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Suíte completa, Python 3.12 e 3.13; `scripts/demo.sh`; `gerar_contratos.py` | UNITÁRIO | 669 passed, 1 skipped; OK; gerados sem mudança |
 | Relatório da demonstração em HTML e PDF | UNITÁRIO | nenhum código interno impresso; diagnóstico gravado não muda |
 | 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral |
+| Celular real, Codespace real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
+### Telas de diagnóstico, revisão, providência, plano e marcos (DEC-043, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Demanda criada, coletada, diagnosticada, revisada, tratada, acompanhada e encerrada só pelos formulários da tela | UNITÁRIO | funciona (`tests/test_telas_decisao.py`) |
+| Suíte completa, Python 3.12 e 3.13; `scripts/demo.sh`; `gerar_contratos.py` | UNITÁRIO | 687 passed, 1 skipped; OK |
+| 180 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral |
+| Revisão com erro (texto mantido), corrigida, registrada e demanda movida, a 360 px | NAVEGADOR AUTOMATIZADO | funciona |
 | Celular real, Codespace real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
 
 ## Nível de pronto real de cada entrega

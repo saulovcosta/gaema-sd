@@ -45,7 +45,7 @@ def pronto(tmp_path):
 
 def _nova_vistoria_ate_validacao(n, d):
     for m in n.repo.listar(E.MarcoMonitoramento):
-        n.atualizar(A["coord"], dataclasses.replace(m, situacao=SituacaoMarco.CUMPRIDO, data_verificada=date(2026, 9, 1)), 1)
+        n.atualizar(A["coord"], dataclasses.replace(m, situacao=SituacaoMarco.CUMPRIDO, data_verificada=date(2026, 9, 1)), 1, motivo=MOTIVO)
     n.transitar(A["membro"], d, S.ENCERRADA, motivo=MOTIVO)
     n.transitar(A["membro"], d, S.REABERTA, motivo=MOTIVO)
     n.transitar(A["coord"], d, S.ATRIBUIDA)

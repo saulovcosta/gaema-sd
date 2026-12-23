@@ -89,13 +89,16 @@ async function entrar(page, usuario) {
     const p = await ctx.newPage();
     await entrar(p, "coord");
     await p.goto(BASE + "/painel");
-    demandaIds = await p.$$eval("a[href^='/demanda/']", (as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
+    demandaIds = await p.$$eval("a[href^='/demanda/']", (as) => [...new Set(as.map((a) => a.getAttribute("href")).filter((h) => /^\/demanda\/[0-9a-f-]{36}$/.test(h)))]);
     await ctx.close();
   }
   const roteiro = [
     ["anonimo", ["/entrar", "/nao-existe"]],
     ["coord", ["/painel", "/painel?situacao=EM_CAMPO&municipio=x", "/candidatas", ...demandaIds, demandaIds[0] + "?ponto=P01#ponto-P01",
                "/conflitos", "/exportar", "/ajuda", "/demanda/nova"]],
+    ["coord", demandaIds.flatMap((d) => [d + "/diagnostico", d + "/tratativa"])],
+    ["revisor", ["/painel", ...demandaIds.map((d) => d + "/diagnostico")]],
+    ["membro", ["/painel", ...demandaIds.map((d) => d + "/tratativa")]],
     ["analista", [demandaIds[0], "/demanda/nova", "/candidatas"]],
     ["tecnico", ["/painel", "/campo", "/campo/coleta", "/backup"]],
     ["auditor", ["/auditoria"]],
@@ -110,7 +113,7 @@ async function entrar(page, usuario) {
         if (usuario !== "anonimo") await entrar(page, usuario);
         for (const caminho of paginas) {
           const resp = await page.goto(BASE + caminho);
-          const nome = `${largura}-${esquema}-${usuario}-${caminho.replace(/[^a-z0-9]+/gi, "_").slice(0, 40)}`;
+          const nome = `${largura}-${esquema}-${usuario}-${caminho.replace(/[^a-z0-9]+/gi, "_").slice(0, 64)}`;
           await page.screenshot({ path: path.join(OUT, nome + ".png"), fullPage: true });
           const m = await medir(page, largura);
           const a = await axe(page);

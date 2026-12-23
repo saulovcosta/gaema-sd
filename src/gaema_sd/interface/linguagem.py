@@ -54,6 +54,11 @@ SITUACAO: dict[Estado, Situacao] = {
     S.DEVOLVIDA_COMPLEMENTACAO: Situacao(NOME_ESTADO[S.DEVOLVIDA_COMPLEMENTACAO], "atencao", "Complete a coleta ou a análise indicada."),
 }
 
+# Tela onde se faz a próxima ação da situação (endereço, texto do botão).
+ATALHO = {S.EM_VALIDACAO: ("diagnostico", "Abrir diagnóstico"), S.AGUARDANDO_REVISAO: ("diagnostico", "Abrir diagnóstico e revisão"),
+          S.DIAGNOSTICO_EMITIDO: ("tratativa", "Abrir providências e marcos"), S.EM_TRATATIVA: ("tratativa", "Abrir providências e marcos"),
+          S.EM_MONITORAMENTO: ("tratativa", "Abrir providências e marcos")}
+
 TOM = {"neutro": "Situação inicial ou final", "andamento": "Em andamento", "ok": "Concluída",
        "atencao": "Precisa de atenção", "critico": "Bloqueada: decisão necessária"}
 
@@ -175,6 +180,11 @@ _REGRAS = [
      "Essa mudança não existe a partir da situação atual.", "Use um dos botões disponíveis nesta página."),
     (r"pré-condições não atendidas",
      "Ainda falta algo antes desta mudança.", "Veja no detalhe o que falta, complete e tente de novo."),
+    (r"diagnóstico só é computado", "O diagnóstico só é calculado na conferência dos dados.",
+     "Na página da demanda, confirme o recebimento dos dados; depois calcule."),
+    (r"escolha a vistoria", "Falta escolher a vistoria.", "Escolha a vistoria na lista e tente de novo."),
+    (r"conta refeita não confere", "A conta refeita não bateu com o resultado guardado.",
+     "Não use este diagnóstico. Chame a equipe técnica e guarde o que foi encontrado."),
     (r"relatório só é emitido",
      "O relatório só pode ser emitido depois do diagnóstico revisado.", "Conclua a revisão técnica antes."),
     (r"mudou na central depois do conflito",

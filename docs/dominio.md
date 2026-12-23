@@ -716,7 +716,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 Diagnostico.
 
-**Validações.** Obrigatórios da tabela acima, mais: Fundamentação mínima; revisor independente da coleta (pré-condição de transição).
+**Validações.** Obrigatórios da tabela acima, mais: Fundamentação mínima; só do diagnóstico vigente, com a demanda aguardando revisão; revisor independente da coleta (conferido ao gravar e na transição); ressalvas escritas se, e só se, aprovado com ressalvas.
 
 **Atualização.** **Imutável.** Nova revisão gera novo registro.
 
@@ -747,7 +747,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 Demanda; referências a Diagnostico/RevisaoTecnica como base técnica.
 
-**Validações.** Obrigatórios da tabela acima, mais: Tipo da lista de ações; descrição obrigatória; só MEMBRO_MP registra.
+**Validações.** Obrigatórios da tabela acima, mais: Tipo da lista de ações; descrição obrigatória; só MEMBRO_MP registra, depois do diagnóstico revisado; base técnica da mesma demanda.
 
 **Atualização.** Edição versionada.
 
@@ -779,7 +779,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 Demanda; 0..n MarcoMonitoramento.
 
-**Validações.** Obrigatórios da tabela acima, mais: Prazo positivo quando informado.
+**Validações.** Obrigatórios da tabela acima, mais: Prazo positivo quando informado; só depois do diagnóstico revisado.
 
 **Atualização.** Edição versionada.
 
@@ -811,7 +811,7 @@ INTERNA: leitura por qualquer papel humano. RESTRITA: leitura só por papéis do
 
 **Relações.** 1 PlanoRecuperacao; 0..1 CampanhaVistoria de verificação.
 
-**Validações.** Obrigatórios da tabela acima, mais: Cumprido/não cumprido exige data de verificação.
+**Validações.** Obrigatórios da tabela acima, mais: Nasce previsto; cumprido/não cumprido exige data de verificação, não futura; mudança de situação exige motivo, que vai para a trilha; vistoria de verificação da mesma demanda.
 
 **Atualização.** Edição versionada.
 

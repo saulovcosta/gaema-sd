@@ -22,7 +22,7 @@ from .backup.ancora import conferir_ancora, gerar_ancora
 from .backup.backup import criar_backup as criar_backup_arquivos
 from .backup.backup import verificar_backup as verificar_backup_arquivos
 from .dominio import entidades as E
-from .dominio.enums import (Estado, FormatoRelatorio, Papel, Proveniencia, Sensibilidade, SituacaoPedidoAcesso,
+from .dominio.enums import (Estado, FormatoRelatorio, Papel, Proveniencia, Sensibilidade, SituacaoMarco, SituacaoPedidoAcesso,
                            StatusSincronizacao, TipoFonte)
 from .dominio.serializacao import de_dict, json_canonico, para_dict, sha256_texto
 from .erros import (
@@ -112,6 +112,10 @@ VINCULOS: dict[type, tuple[str, ...]] = {E.PontoAmostral: ("campanha_id",), E.Ob
                                          E.MedicaoPenetracao: ("ponto_id",),
                                          E.Evidencia: ("campanha_id", "ponto_id", "observacao_id")}
 
+# Decisão e acompanhamento (DEC-043): só depois do diagnóstico revisado e enquanto a demanda está aberta.
+TIPOS_DE_DECISAO = (E.RevisaoTecnica, E.Providencia, E.PlanoRecuperacao, E.MarcoMonitoramento)
+ESTADOS_DE_PROVIDENCIA = (Estado.DIAGNOSTICO_EMITIDO, Estado.EM_TRATATIVA, Estado.EM_MONITORAMENTO)
+
 ESTADOS_COM_RELATORIO = (Estado.DIAGNOSTICO_EMITIDO, Estado.EM_TRATATIVA, Estado.EM_MONITORAMENTO,
                          Estado.ENCERRADA, Estado.REABERTA)
 
@@ -160,6 +164,9 @@ class Nucleo:
                                                 or obj.motivo_decisao or obj.decidido_em is not None):
             problemas.append(erro("ESTADO_INICIAL", "situacao",
                                   "pedido nasce PENDENTE; decisão só por Nucleo.decidir_acesso_teste"))
+        if isinstance(obj, E.MarcoMonitoramento) and (obj.situacao is not SituacaoMarco.PREVISTO
+                                                      or obj.data_verificada is not None):
+            problemas.append(erro("ESTADO_INICIAL", "situacao", "marco nasce previsto; a verificação é registrada depois"))
         campo = AUTORIA.get(type(obj))
         if campo and getattr(obj, campo) not in ("", ator.id):
             problemas.append(erro("AUTORIA_DIVERGENTE", campo, "deve ser o próprio usuário que registra"))
@@ -194,6 +201,9 @@ class Nucleo:
                 demanda = self._contexto_de_coleta(ator, obj)
                 if self.repo.achar_por_chave_ou_id(type(obj), obj.id, getattr(obj, "chave_idempotencia", "")) is None:
                     self._exigir_estado_de_coleta(demanda)   # reenvio idempotente continua valendo depois
+            if self.modo == "central" and isinstance(obj, TIPOS_DE_DECISAO) and \
+                    self.repo.achar_por_chave_ou_id(type(obj), obj.id) is None:
+                self._exigir_base_da_decisao(ator, obj)
             alertas = exigir_sem_erros(self._regras_de_criacao(ator, obj) + validar(obj))
             if isinstance(obj, E.Demanda) and obj.equipe_id:
                 self._exigir(ator, Acao.GERIR_EQUIPE, tipo, obj.id)   # escolher a equipe é do coordenador, também na criação
@@ -210,13 +220,14 @@ class Nucleo:
                 self._auditar_recusa(ator, "CRIACAO_RECUSADA", tipo, obj.id, e)
             raise
         except ErroGaema as e:
-            if self.modo == "central" and isinstance(obj, TIPOS_DE_CAMPO):
+            if self.modo == "central" and isinstance(obj, TIPOS_DE_CAMPO + TIPOS_DE_DECISAO):
                 self._auditar_recusa(ator, "CRIACAO_RECUSADA", tipo, obj.id, e)
             raise
         return gravado, alertas
 
-    def atualizar(self, ator: Ator, obj: T, versao_lida: int) -> tuple[T, list[Problema]]:
-        """Grava nova versão. Leitura, conferências e gravação na mesma transação."""
+    def atualizar(self, ator: Ator, obj: T, versao_lida: int, *, motivo: str = "") -> tuple[T, list[Problema]]:
+        """Grava nova versão. Leitura, conferências e gravação na mesma transação. `motivo` vai para a trilha
+        (obrigatório para mudar a situação de um marco)."""
         tipo = type(obj).__name__
         self._exigir(ator, ACAO_DE_ESCRITA[type(obj)], tipo, obj.id)
         if isinstance(obj, E.CampanhaVistoria) and self._planeja_como_tecnico(ator):
@@ -246,10 +257,15 @@ class Nucleo:
                         raise ErroGaema("a equipe só é escolhida antes da atribuição (até a demanda aberta ou reaberta)")
                 if isinstance(obj, E.CampanhaVistoria):
                     self._exigir_base_da_vistoria_inalterada(original, obj)
+                if self.modo == "central" and isinstance(obj, TIPOS_DE_DECISAO):
+                    self._exigir_decisao_corrigivel(ator, original, obj, motivo)
                 obj = dataclasses.replace(obj, criado_por=original.criado_por, criado_em=original.criado_em)
                 alertas = exigir_sem_erros(validar(obj))
                 novo = self.repo.atualizar(obj, versao_lida)
-                self.trilha.registrar(ator, "ATUALIZAR", tipo, obj.id, detalhes={"versao": novo.versao})
+                detalhes = {"versao": novo.versao}
+                if isinstance(obj, E.MarcoMonitoramento) and obj.situacao is not original.situacao:
+                    detalhes |= {"situacao_anterior": original.situacao.value, "situacao": obj.situacao.value}
+                self.trilha.registrar(ator, "ATUALIZAR", tipo, obj.id, detalhes=detalhes, motivo=motivo.strip())
         except ConflitoAtualizacao as e:
             self._auditar_recusa(ator, "CONFLITO_ATUALIZACAO", tipo, obj.id, e)
             raise
@@ -274,6 +290,106 @@ class Nucleo:
             self._auditar_recusa(ator, "TRANSICAO_RECUSADA", "Demanda", demanda_id, e,
                                  estado_destino=destino.value)
             raise
+
+    # ---- revisão, providência, plano e marcos (DEC-043)
+
+    def _demanda_da_decisao(self, obj) -> E.Demanda:
+        ids = self._demandas_de(obj)
+        if not ids:
+            raise ErroGaema("o registro de origem (diagnóstico ou plano) não foi encontrado")
+        return self.repo.obter(E.Demanda, next(iter(ids)))
+
+    def _exigir_base_da_decisao(self, ator: Ator, obj) -> None:
+        """Decisão nova só entra na etapa certa e ligada a registros da mesma demanda."""
+        demanda = self._demanda_da_decisao(obj)
+        if isinstance(obj, E.RevisaoTecnica):
+            impedimento = self._impedimento_de_revisao(ator, demanda, obj.diagnostico_id)
+        else:
+            impedimento = self._impedimento_de_tratamento(demanda, type(obj))
+        if impedimento:
+            raise ErroGaema(impedimento)
+        if isinstance(obj, E.Providencia):
+            da_demanda = {x.id for cls in (E.Diagnostico, E.Relatorio)
+                          for x in self.repo.listar_por(cls, "demanda_id", [demanda.id])}
+            da_demanda |= {x.id for x in self.repo.listar_por(E.RevisaoTecnica, "diagnostico_id", da_demanda)}
+            if set(obj.base_tecnica_ids) - da_demanda:
+                raise ErroGaema("a base técnica precisa ser diagnóstico, revisão ou relatório desta demanda")
+        self._exigir_vistoria_do_marco(demanda, obj)
+
+    def _exigir_vistoria_do_marco(self, demanda: E.Demanda, obj) -> None:
+        if isinstance(obj, E.MarcoMonitoramento) and obj.campanha_verificacao_id and \
+                self.repo.obter(E.CampanhaVistoria, obj.campanha_verificacao_id).demanda_id != demanda.id:
+            raise ErroGaema("a vistoria de verificação precisa ser desta demanda")
+
+    def _exigir_decisao_corrigivel(self, ator: Ator, original, obj, motivo: str) -> None:
+        for campo in ("demanda_id", "plano_id"):
+            if getattr(obj, campo, None) != getattr(original, campo, None):
+                raise ErroGaema(f"o vínculo do registro ({campo}) não pode ser alterado")
+        demanda = self._demanda_da_decisao(original)
+        impedimento = self._impedimento_de_tratamento(demanda, type(obj))
+        if impedimento:
+            raise ErroGaema(impedimento)
+        self._exigir_vistoria_do_marco(demanda, obj)
+        if isinstance(obj, E.MarcoMonitoramento) and obj.situacao is not original.situacao and \
+                len(motivo.strip()) < maquina.MOTIVO_MINIMO:
+            raise ErroGaema(f"motivo obrigatório para mudar a situação do marco (mínimo {maquina.MOTIVO_MINIMO} caracteres)")
+
+    def _impedimento_de_tratamento(self, demanda: E.Demanda, cls: type) -> str:
+        """Por que providência, plano ou marco não cabe agora (vazio = cabe). REABERTA aceita plano e marcos: a volta
+        ao monitoramento exige marco."""
+        aceitos = ESTADOS_DE_PROVIDENCIA if cls is E.Providencia else (*ESTADOS_DE_PROVIDENCIA, Estado.REABERTA)
+        if demanda.estado in aceitos and montagem.diagnostico_vigente(self.repo, demanda.id) is not None:
+            return ""
+        if demanda.estado in (Estado.ENCERRADA, Estado.CANCELADA_JUSTIFICADA):
+            return "a demanda está encerrada ou cancelada; reabra antes de registrar"
+        return "só depois do diagnóstico revisado e emitido, com a demanda em andamento"
+
+    def _impedimento_de_revisao(self, ator: Ator, demanda: E.Demanda, diagnostico_id: str = "") -> str:
+        """Por que este usuário não pode revisar agora (vazio = pode)."""
+        if demanda.estado is not Estado.AGUARDANDO_REVISAO:
+            return "a revisão só é registrada com a demanda aguardando revisão técnica"
+        contexto = montar_contexto(self.repo, demanda, ator, self._eventos_da_demanda(demanda.id))
+        vigente = montagem.diagnostico_vigente(self.repo, demanda.id)
+        if vigente is None or not contexto.diagnostico_computado:
+            return "não há diagnóstico calculado com os últimos dados recebidos"
+        if diagnostico_id and diagnostico_id != vigente.id:
+            return "este diagnóstico foi substituído por outro mais novo; revise o atual"
+        if contexto.revisor_participou_da_coleta:
+            return "quem participou da coleta não pode revisar o diagnóstico desta demanda"
+        return ""
+
+    def impedimento_de_revisao(self, ator: Ator, demanda_id: str) -> str:
+        """Leitura: motivo que impede este usuário de revisar agora (vazio = pode)."""
+        self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
+        if not pode(ator, Acao.REVISAR_DIAGNOSTICO):
+            return "só o revisor técnico revisa o diagnóstico"
+        return self._impedimento_de_revisao(ator, self.repo.obter(E.Demanda, demanda_id))
+
+    def impedimento_de_tratamento(self, ator: Ator, demanda_id: str, cls: type) -> str:
+        """Leitura: motivo que impede este usuário de registrar `cls` (Providencia, PlanoRecuperacao ou
+        MarcoMonitoramento) agora (vazio = pode)."""
+        self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
+        if not pode(ator, ACAO_DE_ESCRITA[cls]):
+            return ("só o Membro do MP registra providência" if cls is E.Providencia
+                    else "só o coordenador ou o Membro do MP registra plano e marcos")
+        return self._impedimento_de_tratamento(self.repo.obter(E.Demanda, demanda_id), cls)
+
+    def registros_da_demanda(self, ator: Ator, cls: type[T], demanda_id: str) -> list[T]:
+        """Registros de um tipo ligados a UMA demanda, com o mesmo controle de acesso e a mesma auditoria de `listar`."""
+        restrito = cls.SENSIBILIDADE in (Sensibilidade.RESTRITA, Sensibilidade.SIGILOSA)
+        self._exigir(ator, Acao.LER_RESTRITO if restrito else Acao.LER, cls.__name__, demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, cls.__name__, demanda_id)
+        if cls in (E.RevisaoTecnica, E.MarcoMonitoramento):
+            pai, campo = (E.Diagnostico, "diagnostico_id") if cls is E.RevisaoTecnica else (E.PlanoRecuperacao, "plano_id")
+            itens = self.repo.listar_por(cls, campo, [x.id for x in self.repo.listar_por(pai, "demanda_id", [demanda_id])])
+        else:
+            itens = self.repo.listar_por(cls, "demanda_id", [demanda_id])
+        if restrito:
+            with self.repo.transacao():
+                self.trilha.registrar(ator, "LISTAGEM_RESTRITA", cls.__name__, demanda_id, detalhes={"quantidade": len(itens)})
+        return itens
 
     def _eventos_da_demanda(self, demanda_id: str) -> tuple[E.EventoAuditoria, ...]:
         """Eventos da demanda e dos diagnósticos dela: tudo que o contexto da transição e o relatório consultam."""

@@ -442,3 +442,17 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **O que não muda:** banco, trilha, cálculo e texto gravado no diagnóstico seguem com os códigos; relatórios já emitidos ficam como estão. Texto escrito por pessoa não é traduzido. Regras e categorias do protocolo (`R-B1`, `CAT-B`) continuam, com a legenda na seção 5.
 - **Fora desta rodada:** profundidade e altura do pasto continuam com "cm" pré-escolhido.
 - **Teste:** `tests/test_rotulos_e_unidade.py`.
+
+## DEC-043 — Telas de diagnóstico, revisão, providência, plano e marcos (23/12/2026)
+- **Motivo:** pela tela, a demanda parava na conferência dos dados. Agora vai da criação ao encerramento só pelos botões.
+- **Duas páginas por demanda:** "Diagnóstico e revisão técnica" e "Providências, plano e marcos", abertas pela página da demanda. Código em `interface/decisao.py`; as regras ficam no `Nucleo`.
+- **Separação:** resultado calculado, revisão técnica e providência aparecem em blocos distintos. Nenhuma decisão vem escolhida nem sugerida. Registrar não muda a situação da demanda: a mudança continua sendo um passo próprio.
+- **Regras novas no núcleo (AUTORAIS), porque a tela abre caminhos antes só usados em teste:**
+  - Revisão só do diagnóstico vigente, com a demanda aguardando revisão, e nunca por quem coletou (antes, só a transição conferia).
+  - Ressalvas escritas se, e só se, o resultado for "aprovado com ressalvas".
+  - Providência, plano e marco só depois do diagnóstico revisado, e não em demanda encerrada ou cancelada; base técnica e vistoria de verificação da mesma demanda.
+  - Marco nasce previsto; mudar a situação exige motivo, que fica na trilha; data da verificação só para cumprido ou não cumprido.
+- **Prazo vencido:** comparação da data prevista com a de hoje, sem consequência automática.
+- **Limites conhecidos:** o motivo da verificação do marco só é lido na trilha (auditor e administrador), não sai na tela nem no relatório; a tela não corrige providência nem plano (registra-se outro); não há aviso por e-mail.
+- **Demonstração:** a interface ganhou uma terceira demanda sintética, esperando revisão.
+- **Teste:** `tests/test_telas_decisao.py`.
