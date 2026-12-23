@@ -429,3 +429,9 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Celular (até 44rem):** papel, tema, sair e seções recolhidos em "Menu" (caixa de seleção nativa, sem JavaScript; menu único no HTML). Início do título, a 360 px: coleta de 676 px (topo do conteúdo) para 180 px. A faixa de protótipo continua; "sem integração" passa para dentro do menu.
 - **Fora desta rodada:** telas de diagnóstico, revisão, providência, plano e marcos; unidade "kPa" pré-escolhida; códigos internos no relatório; página da demanda longa.
 - **Teste:** `tests/test_critica_design.py`.
+
+## DEC-041 — pillow 13.0.0 (23/12/2026)
+- **Motivo:** a auditoria de dependências do GitHub reprovou o `pillow` 12.3.0 por 43 alertas publicados depois de outubro; 42 são corrigidos na 13.0.0.
+- **Uso no projeto:** só o logotipo do relatório em PDF (`relatorio/pdf.py`, pelo reportlab). As fotos de campo não são abertas pela biblioteca, só conferidas pela assinatura e pelo hash.
+- **Teste:** suíte completa em Python 3.12 e PDF idêntico byte a byte com as duas versões.
+- **Em aberto:** CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), sem correção publicada: travamento em `ImageMath` com imagem TIFF adulterada. Nem o projeto nem as dependências instaladas usam `ImageMath`. A auditoria do GitHub continua reprovando enquanto o alerta não tiver correção ou exceção decidida pelo usuário.
