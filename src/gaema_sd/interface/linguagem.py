@@ -116,7 +116,8 @@ ACAO_AUDITORIA = {
     "CONFLITO_SINCRONIZACAO_RESOLVIDO": "Conflito decidido pelo coordenador",
     "BACKUP_CRIADO": "Backup criado", "BACKUP_VERIFICADO": "Backup conferido",
     "VERIFICACAO_EVIDENCIA": "Evidência conferida", "REPRODUCAO_DIAGNOSTICO": "Diagnóstico refeito para conferência",
-    "RELATORIO_NAO_CONFERE": "Relatório adulterado (não aberto)", "CONSULTA_DECISAO_CONFLITO": "Aparelho consultou decisões",
+    "RELATORIO_NAO_CONFERE": "Relatório adulterado (não aberto)",
+    "EVIDENCIA_NAO_CONFERE": "Foto ou documento adulterado (não aberto)", "CONSULTA_DECISAO_CONFLITO": "Aparelho consultou decisões",
     "ACESSO_TESTE_APROVADO": "Usuário de teste aprovado", "ACESSO_TESTE_REJEITADO": "Usuário de teste rejeitado",
     "DECISAO_ACESSO_RECUSADA": "Decisão de acesso recusada", "CRIACAO_RECUSADA": "Criação recusada",
     "ATUALIZACAO_RECUSADA": "Alteração recusada",
@@ -180,6 +181,8 @@ def quem_age(estado) -> str:
         if not avanca(d):
             continue
         todos |= TABELA[(e, d)].papeis
+    if e is S.AGUARDANDO_SINCRONIZACAO:      # antes de a demanda seguir, o técnico envia o que está no aparelho
+        todos |= MATRIZ[Acao.SINCRONIZAR]
     for acao in ETAPA_NA_TELA.get(e, ("", "", ()))[2]:
         todos |= MATRIZ[acao]
     return papeis(todos) if todos else "ninguém (situação final)"

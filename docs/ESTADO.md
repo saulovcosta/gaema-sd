@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 23/12/2026, revisão geral, leitura filtrada e telas de etapa (DEC-038 a DEC-044), depois da Rodada 6.
+Atualizado em: 23/12/2026, revisão geral, leitura filtrada e telas de etapa (DEC-038 a DEC-045), depois da Rodada 6.
 
 ## Feito
 
@@ -172,6 +172,13 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Demanda sintética levada da conferência dos dados ao encerramento, a 360 px, com três papéis | NAVEGADOR AUTOMATIZADO | concluída; axe-core sem violações automáticas nas 7 telas do caminho |
 | `scripts/verificar_interface.js`: 141 capturas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações automáticas; sem rolagem lateral |
 | Codespace real, celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
+### Complemento das telas de etapa (DEC-045, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.13; `demo.sh`; `demo_sincronizacao.sh`; `gerar_contratos.py` | UNITÁRIO | 707 passed, 1 skipped (9 testes novos em `tests/test_complemento_revisao.py`); OK; OK; sem diferença |
+| `scripts/verificar_interface.js` a 360 e 1280 px, claro e escuro (inclui a tela de revisão com fotos) | NAVEGADOR AUTOMATIZADO | 140 telas medidas; 0 violações automáticas; sem rolagem lateral |
+| Codespace real, celular real, leitor de tela, pessoas usuárias, revisão humana | NÃO EXECUTADO | |
 
 ## Nível de pronto real de cada entrega
 

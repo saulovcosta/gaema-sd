@@ -185,3 +185,10 @@ Fonte F13. Regra geral: os critérios e instrumentos da Portaria orientam **deci
 |---|---|---|---|
 | RQ-117 | A demonstração da interface traz áreas candidatas sintéticas, com origem e incerteza declaradas, sem alerta nem demanda automáticos | INSTITUCIONAL (pedido do usuário, Rodada 6) | TESTADO LOCALMENTE |
 | RQ-118 | Itens do menu sem quebra de linha interna a 360 e 1280 px | INSTITUCIONAL (pedido do usuário, Rodada 6) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+
+## Complemento das telas de etapa
+
+| ID | Requisito | Proveniência | Nível |
+|---|---|---|---|
+| RQ-119 | Quem revisa vê as anotações e abre as fotos íntegras usadas no cálculo, com aviso de foto substituída, cálculo vencido e vistoria de fora | AUTORAL (DEC-045) | TESTADO LOCALMENTE |
+| RQ-120 | Envio repetido não duplica registro, e texto longo não impede o relatório em PDF | AUTORAL (DEC-045) | TESTADO LOCALMENTE |

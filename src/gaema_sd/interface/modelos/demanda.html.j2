@@ -5,6 +5,7 @@
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
   <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p>
+  {% if falta_enviar %}<p>Há dados desta demanda no aparelho que ainda não chegaram à central.</p><div class="acoes"><a class="botao" href="/campo">Abrir o Campo e sincronizar</a></div>{% endif %}
   {% if etapa %}<div class="acoes"><a class="botao" href="/demanda/{{ d.id }}/{{ etapa[0] }}">{{ etapa[1] }}</a></div>{% endif %}</div>
 {% if fora_da_tela %}<div class="aviso info">{{ c.icone("ajuda") }}<div><p><strong>Esta etapa ainda não é feita por aqui.</strong></p><p>O protótipo ainda não tem tela para {{ fora_da_tela }}.</p></div></div>{% endif %}
 

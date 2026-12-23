@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .linguagem import FUSO_TOCANTINS
 from ..acesso.politica import Ator
+from ..dominio import entidades as E
 from ..nucleo import Nucleo
 from ..persistencia.sqlite import Repositorio
 from ..sincronizacao import CanalSimulado, Dispositivo, Sincronizador
@@ -49,6 +50,17 @@ class Campo:
         cont = self.dispositivo.fila.contagem()
         return {"conectado": not self.canal.fora_do_ar, "pendentes": cont["PENDENTE"],
                 "problemas": cont["CONFLITO"] + cont["REJEITADO"], "ultima": self.ultima}
+
+    def por_enviar(self, vistorias: set[str]) -> int:
+        """Itens da fila destas vistorias que o dono do aparelho ainda pode enviar (os em conflito esperam o coordenador)."""
+        fila, repo, total = self.dispositivo.fila, self.dispositivo.fila.repo, 0
+        rejeitados = [i for i in fila.itens("REJEITADO") if not (i["erro"] or "").startswith("descartado:")]
+        for i in fila.itens("PENDENTE") + rejeitados:
+            obj = repo.obter(getattr(E, i["tipo"]), i["entidade_id"])
+            if not hasattr(obj, "campanha_id"):
+                obj = repo.obter(E.PontoAmostral, obj.ponto_id)
+            total += obj.campanha_id in vistorias
+        return total
 
     # ---- rascunho (salvo a cada etapa, neste aparelho)
     @property

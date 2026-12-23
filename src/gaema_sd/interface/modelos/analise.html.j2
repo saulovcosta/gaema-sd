@@ -13,9 +13,12 @@
 <h2>Resultado calculado</h2>
 {% if vigente %}
 <div class="aviso atencao">{{ c.icone("atencao") }}<div><p><strong>{{ vigente.rotulo_validade }}</strong></p><p>É uma descrição dos dados de campo. Só vale depois da revisão técnica e não aponta causa nem responsável.</p></div></div>
+{% if vencido %}<div class="aviso atencao">{{ c.icone("atencao") }}<div><p><strong>Este cálculo não vale mais.</strong> Entraram dados de campo depois dele: é preciso calcular de novo.</p></div></div>{% endif %}
+{% if vistorias_fora %}<div class="aviso atencao">{{ c.icone("atencao") }}<div><p><strong>Este cálculo não cobre toda a demanda.</strong> Têm pontos e ficaram de fora: {% for v in vistorias_fora %}vistoria de {{ v.data_planejada.strftime("%d/%m/%Y") }} ({{ v.objetivo }}){% if not loop.last %}; {% endif %}{% endfor %}.</p></div></div>{% endif %}
 <dl class="dados">
   <dt>Calculado em</dt><dd>{{ L.hora_local(vigente.criado_em) }}</dd>
   <dt>Protocolo</dt><dd>{{ resultado.codigo_protocolo }} {{ resultado.versao_protocolo }}</dd>
+  {% if vistoria_usada %}<dt>Vistoria usada</dt><dd>{{ vistoria_usada.data_planejada.strftime("%d/%m/%Y") }}: {{ vistoria_usada.objetivo }}</dd>{% endif %}
   <dt>Pontos avaliados</dt><dd>{{ resultado.por_ponto|length }}</dd>
   {% if anteriores %}<dt>Cálculos anteriores</dt><dd>{{ anteriores }} (guardados, sem valor atual)</dd>{% endif %}
 </dl>
@@ -32,6 +35,12 @@
   <thead><tr><th scope="col">Ponto</th><th scope="col" class="num">Profundidade</th><th scope="col" class="num">Repetições</th><th scope="col" class="num">Mínimo</th><th scope="col" class="num">Máximo</th><th scope="col" class="num">Média</th></tr></thead>
   <tbody>{% for p in resultado.penetrometria %}<tr><th scope="row">{{ p.ponto }}</th><td class="num" data-rotulo="Profundidade">{{ "%g"|format(p.profundidade_cm) }} cm</td><td class="num" data-rotulo="Repetições">{{ p.n }}</td>
     <td class="num" data-rotulo="Mínimo">{{ "%.0f"|format(p.min_kpa) }} kPa</td><td class="num" data-rotulo="Máximo">{{ "%.0f"|format(p.max_kpa) }} kPa</td><td class="num" data-rotulo="Média">{{ "%.0f"|format(p.media_kpa) }} kPa</td></tr>{% endfor %}</tbody></table>{% endif %}
+<h3>Fotos e documentos</h3>
+{% if usados.fotos %}<ul>{% for e in usados.fotos %}<li><a class="alvo-toque" href="/evidencia/{{ e.id }}">Abrir: {{ e.nome }}, ponto {{ e.ponto }}</a>{% if e.trocada %} <strong>(substituída por outra: não usar)</strong>{% elif e.corrige %} (corrige uma anterior){% endif %}</li>{% endfor %}</ul>{% else %}<p>Nenhuma foto nem documento neste cálculo.</p>{% endif %}
+{% if usados.observacoes %}<details class="cartao"><summary>Ver cada anotação de campo usada</summary>
+<table class="tabela"><caption>Anotações por ponto</caption>
+  <thead><tr><th scope="col">Ponto</th><th scope="col">Item</th><th scope="col">Anotado</th><th scope="col">Nota</th></tr></thead>
+  <tbody>{% for o in usados.observacoes %}<tr><th scope="row">{{ o.ponto }}</th><td data-rotulo="Item">{{ o.item }}</td><td data-rotulo="Anotado">{{ o.valor }} {{ o.unidade }}</td><td data-rotulo="Nota">{{ o.nota or "—" }}</td></tr>{% endfor %}</tbody></table></details>{% endif %}
 <h3>Limitações</h3>
 <ul>{% for x in resultado.limitacoes %}<li>{{ x }}</li>{% endfor %}</ul>
 {% if resultado.hipoteses_alternativas %}<h3>Outras explicações anotadas em campo</h3>
@@ -64,7 +73,7 @@
   {% else %}
   <p class="discreto">A revisão não pode ser editada depois. Quem coletou dados desta demanda não pode revisar.</p>
   <form method="post" action="/demanda/{{ d.id }}/revisao">
-    <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="diagnostico" value="{{ vigente.id }}">
+    <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="diagnostico" value="{{ vigente.id }}"><input type="hidden" name="envio" value="{{ novo_envio() }}">
     <fieldset><legend>Resultado da revisão</legend><div class="opcoes">
       {% for v, t in resultados %}<label for="res-{{ v }}" class="opcao"><input type="radio" id="res-{{ v }}" name="resultado" value="{{ v }}"{% if digitado("revisao", "resultado") == v %} checked{% endif %} required><span>{{ t }}</span></label>{% endfor %}
     </div></fieldset>
