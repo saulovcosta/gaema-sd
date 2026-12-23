@@ -4,7 +4,7 @@
 {% set s = L.situacao(d.estado) %}
 <div class="linha-titulo"><h1>{{ d.titulo }}</h1>{{ c.etiqueta(d.estado) }}</div>
 <div class="proxima"><p class="rotulo">Próxima ação</p><p class="frase">{{ s.acao }}</p>
-  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ posso }}</strong></p>
+  <p class="discreto">Quem age agora: {{ L.quem_age(d.estado) }}. <strong>{{ vez }}</strong></p>
   {% if etapa %}<div class="acoes"><a class="botao" href="/demanda/{{ d.id }}/{{ etapa[0] }}">{{ etapa[1] }}</a></div>{% endif %}</div>
 {% if fora_da_tela %}<div class="aviso info">{{ c.icone("ajuda") }}<div><p><strong>Esta etapa ainda não é feita por aqui.</strong></p><p>O protótipo ainda não tem tela para {{ fora_da_tela }}.</p></div></div>{% endif %}
 
@@ -32,7 +32,8 @@
 </section>
 <section class="cartao" aria-labelledby="t-vistoria">
   <h3 id="t-vistoria">Agendar vistoria</h3>
-  {% if vistorias %}<ul>{% for v in vistorias %}<li>{{ v.data_planejada.strftime("%d/%m/%Y") }}: {{ v.objetivo }}{% if not v.pacote_offline %} <span class="discreto">(missão ainda não baixada no aparelho)</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p>Nenhuma vistoria agendada.</p>{% endif %}
+  {% if vistorias %}<ul>{% for v in vistorias %}<li>{{ v.data_planejada.strftime("%d/%m/%Y") }}: {{ v.objetivo }}{% if not v.pacote_offline %} <span class="discreto">(missão ainda não baixada no aparelho)</span>
+    {% if permissoes.PLANEJAR_CAMPANHA and d.estado.value in ("ATRIBUIDA", "PLANEJADA", "DEVOLVIDA_COMPLEMENTACAO") %}<form method="post" action="/demanda/{{ d.id }}/missao"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="vistoria" value="{{ v.id }}"><div class="acoes"><button type="submit" class="secundario">Registrar missão baixada: {{ v.data_planejada.strftime("%d/%m/%Y") }}</button></div></form>{% endif %}{% endif %}</li>{% endfor %}</ul>{% else %}<p>Nenhuma vistoria agendada.</p>{% endif %}
   {% if not razao_vistoria %}
   <form method="post" action="/demanda/{{ d.id }}/vistoria">
     <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
@@ -53,12 +54,14 @@
   {% else %}<div class="acoes">{{ c.bloqueado("Agendar vistoria", razao_vistoria, "vistoria") }}</div>{% endif %}
 </section>
 {% endset %}
-{% if not razao_equipe or not razao_vistoria %}{{ bloco_equipe }}{% endif %}
+{% set equipe_antes = not razao_equipe or not razao_vistoria or d.estado.value in ("PLANEJADA", "DEVOLVIDA_COMPLEMENTACAO") %}
+{% if equipe_antes %}{{ bloco_equipe }}{% endif %}
 
-{% macro mudanca(t, ident) %}
+<h2 id="mudar-situacao">Mudar a situação</h2>
+{% macro mudanca(t, classe="") %}
   {% set destino = L.situacao(t.destino) %}
   <li>
-    <h3>Para: {{ destino.nome }}</h3>
+    <div class="linha-titulo"><h3>Para: {{ destino.nome }}</h3>{{ c.etiqueta(t.destino) }}</div>
     <p class="discreto">Quem pode: {{ t.papeis_leigos }}.</p>
     {% if t.disponivel %}
     <form method="post" action="/demanda/{{ d.id }}/transitar">
@@ -66,29 +69,21 @@
       {% if t.exige_motivo %}<label for="motivo-{{ t.destino }}">Motivo</label>
       <span class="ajuda-campo" id="ajuda-motivo-{{ t.destino }}">Pelo menos 10 letras. Não escreva dados pessoais.</span>
       <input type="text" id="motivo-{{ t.destino }}" name="motivo" required minlength="10" aria-describedby="ajuda-motivo-{{ t.destino }}">{% endif %}
-      <div class="acoes"><button type="submit">Mover para: {{ destino.nome }}</button></div>
+      {% if t.destino == "CANCELADA_JUSTIFICADA" %}<div class="opcoes acoes"><label for="confirmo" class="opcao"><input type="checkbox" id="confirmo" name="confirmo" value="sim" required><span>Confirmo que quero cancelar esta demanda</span></label></div>{% endif %}
+      <div class="acoes"><button type="submit"{% if classe %} class="{{ classe }}"{% endif %}>Mover para: {{ destino.nome }}</button></div>
     </form>
     {% else %}
-    <div class="acoes">{{ c.bloqueado("Mover para: " ~ destino.nome, t.bloqueio_leigo, ident) }}</div>
+    <div class="acoes">{{ c.bloqueado("Mover para: " ~ destino.nome, t.bloqueio_leigo, "t-" ~ t.destino) }}</div>
     {% endif %}
   </li>
 {% endmacro %}
-<h2 id="mudar-situacao">Mudar a situação</h2>
-{% if livres or pendentes %}<ul class="lista">{% for t in livres + pendentes %}{{ mudanca(t, "t-" ~ loop.index) }}{% endfor %}</ul>
-{% elif alheias %}<p>Nenhuma mudança está ao alcance do seu papel agora.</p>
-{% elif not cancelar %}<p>Esta é uma situação final: não há mudança possível.</p>{% endif %}
-{% if alheias %}<details class="cartao"><summary>Outras mudanças, de outros papéis ({{ alheias|length }})</summary>
-<ul class="lista">{% for t in alheias %}{{ mudanca(t, "a-" ~ loop.index) }}{% endfor %}</ul></details>{% endif %}
-{% if cancelar and cancelar.disponivel %}<details class="cartao"><summary>Cancelar a demanda</summary>
-<form method="post" action="/demanda/{{ d.id }}/transitar">
-  <input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="destino" value="{{ cancelar.destino }}">
-  <p>O trabalho nesta demanda para. Ela só volta se for reaberta, com motivo.</p>
-  <label for="motivo-{{ cancelar.destino }}">Motivo do cancelamento</label>
-  <span class="ajuda-campo" id="ajuda-motivo-cancelar">Pelo menos 10 letras. Não escreva dados pessoais.</span>
-  <input type="text" id="motivo-{{ cancelar.destino }}" name="motivo" required minlength="10" aria-describedby="ajuda-motivo-cancelar">
-  <div class="opcoes acoes"><label for="confirmo" class="opcao"><input type="checkbox" id="confirmo" name="confirmo" value="sim" required><span>Confirmo que quero cancelar esta demanda</span></label></div>
-  <div class="acoes"><button type="submit" class="perigo">Cancelar a demanda</button></div>
-</form></details>{% endif %}
+{% set adiante = transicoes | selectattr("avanca") | list %}
+{% set outras = transicoes | rejectattr("avanca") | list %}
+{% if transicoes %}
+{% if adiante %}<ul class="lista">{% for t in adiante %}{{ mudanca(t) }}{% endfor %}</ul>{% endif %}
+{% if outras %}<details class="recolhido"><summary>Registrar problema ou cancelar a demanda</summary>
+<ul class="lista">{% for t in outras %}{{ mudanca(t, "perigo" if t.destino == "CANCELADA_JUSTIFICADA" else "secundario") }}{% endfor %}</ul></details>{% endif %}
+{% else %}<p>Esta é uma situação final: não há mudança possível.</p>{% endif %}
 
 <h2>Mapa e pontos</h2>
 {% if pontos %}
@@ -100,7 +95,7 @@
       <ul class="legenda">
         <li><svg aria-hidden="true" viewBox="0 0 20 20"><rect class="area" x="2" y="2" width="16" height="16" fill="var(--mapa-area)" stroke="var(--mapa-borda)" stroke-width="2"/></svg> Área de interesse</li>
         <li><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="var(--mapa-ponto)"/></svg> Ponto amostral (círculo)</li>
-        <li><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="var(--marca)"/></svg> Ponto selecionado (losango)</li>
+        <li><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" transform="rotate(45 10 10)" fill="var(--critico)"/></svg> Ponto selecionado (losango)</li>
         {% if escala.rotulo %}<li>Barra de escala: {{ escala.rotulo }} (aproximada)</li>{% endif %}
       </ul>
       <p class="discreto">Esquema sem base cartográfica: não serve para medir área nem para localizar limites. Escala aproximada; coordenadas em WGS84. Toque num ponto para destacá-lo na lista.</p>
@@ -112,7 +107,7 @@
       <thead><tr><th scope="col">Ponto</th><th scope="col" class="num">Latitude</th><th scope="col" class="num">Longitude</th><th scope="col" class="num">Precisão do GPS</th></tr></thead>
       <tbody>{% for p in pontos %}
         <tr id="ponto-{{ p.codigo }}"{% if p.codigo == selecionado %} class="selecionado"{% endif %}>
-          <th scope="row"><a class="alvo-toque" href="?ponto={{ p.codigo }}#ponto-{{ p.codigo }}">{{ p.codigo }}</a>{% if p.codigo == selecionado %} <span class="etiqueta tom-marca">{{ c.icone("campo") }}<span>selecionado</span></span>{% endif %}</th>
+          <th scope="row"><a class="alvo-toque" href="?ponto={{ p.codigo }}#ponto-{{ p.codigo }}">{{ p.codigo }}</a>{% if p.codigo == selecionado %} <span class="etiqueta tom-critico">{{ c.icone("critico") }}<span>selecionado</span></span>{% endif %}</th>
           <td class="num" data-rotulo="Latitude">{{ "%.5f"|format(p.latitude) }}</td>
           <td class="num" data-rotulo="Longitude">{{ "%.5f"|format(p.longitude) }}</td>
           <td class="num" data-rotulo="Precisão do GPS">{{ p.precisao }}{% if p.gps_ruim %} <span class="etiqueta tom-atencao">{{ c.icone("atencao") }}<span>acima do limite</span></span>{% endif %}</td>
@@ -159,7 +154,7 @@
   {% else %}<div class="acoes">{{ c.bloqueado("Emitir relatório", razao_emitir, "emitir") }}</div>{% endif %}
 </section>
 
-{% if razao_equipe and razao_vistoria %}{{ bloco_equipe }}{% endif %}
+{% if not equipe_antes %}{{ bloco_equipe }}{% endif %}
 
 <h2>Histórico desta demanda</h2>
 {% if not historico_completo %}<p class="nota">Aqui aparecem só as mudanças de situação. Quem fez cada ação e o motivo ficam na trilha completa, aberta ao auditor e ao administrador.</p>{% endif %}

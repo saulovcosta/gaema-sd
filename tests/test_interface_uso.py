@@ -52,9 +52,10 @@ def test_todas_as_situacoes_tem_nome_comum_acao_no_imperativo_e_tom():
 
 
 def test_quem_age_vem_da_tabela_real_de_transicoes():
+    from gaema_sd.dominio.enums import ESTADOS_NORMAIS
     from gaema_sd.estados.maquina import TABELA
     assert L.quem_age("AGUARDANDO_REVISAO") == L.papeis(
-        {p for (o, d), t in TABELA.items() if o is Estado.AGUARDANDO_REVISAO and d is not Estado.CANCELADA_JUSTIFICADA
+        {p for (o, d), t in TABELA.items() if o is Estado.AGUARDANDO_REVISAO and d in ESTADOS_NORMAIS
          for p in t.papeis})
     assert L.quem_age("ENCERRADA") == "Membro do Ministério Público"
 
@@ -326,8 +327,8 @@ def test_entrada_em_um_toque_faixa_curta_e_papel_em_teste(sistema):
     assert t.count('<button type="submit">Entrar como ') == len(USUARIOS_DE_TESTE)
     assert t.count('name="usuario"') == len(USUARIOS_DE_TESTE) and 'type="radio"' not in t
     assert "autenticação real" in t and "Linha de Atuação em Solos Degradados" in t
-    assert ("PROTÓTIPO DE TESTE, SEM VALIDADE CIENTÍFICA</strong> · DADOS SINTÉTICOS · "
-            "SEM INTEGRAÇÃO COM ARCGIS, RADAR, PAINEL OU SISTEMAS DO MPTO") in t
+    assert ("PROTÓTIPO DE TESTE, SEM VALIDADE CIENTÍFICA · DADOS SINTÉTICOS · "
+            "SEM INTEGRAÇÃO COM ARCGIS, RADAR, PAINEL OU SISTEMAS DO MPTO") in re.sub("<[^>]+>", "", t)
     painel = cliente(sistema, "coord").get("/painel").texto
     assert "Papel em teste: Coordenador" in painel and "sem autenticação real" in painel
     assert "autenticação real" in cliente(sistema, "coord").get("/ajuda").texto

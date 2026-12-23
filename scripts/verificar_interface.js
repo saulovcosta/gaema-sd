@@ -11,7 +11,7 @@ const BASE = process.argv[2] || "http://127.0.0.1:8765";
 const OUT = process.argv[3] || "capturas";
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const CHROME = fs.readdirSync("/opt/pw-browsers").filter((d) => d.startsWith("chromium-"))
-  .flatMap((d) => ["chrome-linux", "chrome-linux64"].map((p) => `/opt/pw-browsers/${d}/${p}/chrome`)).find((c) => fs.existsSync(c));
+  .flatMap((d) => [`/opt/pw-browsers/${d}/chrome-linux/chrome`, `/opt/pw-browsers/${d}/chrome-linux64/chrome`]).find((c) => fs.existsSync(c));
 fs.mkdirSync(OUT, { recursive: true });
 
 async function medir(page, largura) {
@@ -144,7 +144,7 @@ async function entrar(page, usuario) {
               } else if (etapa === 3) {
                 await page.setInputFiles("input[name=foto]", { name: "ponto-sintetico.png", mimeType: "image/png",
                   buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("foto sintetica " + largura + esquema)]) });
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/foto'] button[type=submit]")]);
+                await Promise.all([page.waitForNavigation(), page.click("button[formaction='/campo/coleta/foto']")]);
                 const nomeF = `${largura}-${esquema}-tecnico-coleta-etapa3-com-foto`;
                 await page.screenshot({ path: path.join(OUT, nomeF + ".png"), fullPage: true });
                 relatorio.push({ nome: nomeF, largura, esquema, usuario, caminho: "/campo/coleta (etapa 3, 1 foto)", status: 200,
@@ -156,12 +156,13 @@ async function entrar(page, usuario) {
               } else if (etapa === 4) {
                 await page.fill("input[name=profundidade]", "20");
                 await page.fill("input[name=resistencia]", "1,4");
+                await page.selectOption("select[name=unidade_r]", "mpa");
                 await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/medicao'] button[type=submit]")]);
                 const nome4 = `${largura}-${esquema}-tecnico-coleta-etapa4-com-medicao`;
                 await page.screenshot({ path: path.join(OUT, nome4 + ".png"), fullPage: true });
                 relatorio.push({ nome: nome4, largura, esquema, usuario, caminho: "/campo/coleta (etapa 4, 1 medição)", status: 200,
                                  ...(await medir(page, largura)), axe: await axe(page) });
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/conferir'] button[type=submit]")]);
+                await Promise.all([page.waitForNavigation(), page.click("button[formaction='/campo/coleta/conferir']:not([name])")]);
               }
             }
             await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/descartar'] button[type=submit]")]);

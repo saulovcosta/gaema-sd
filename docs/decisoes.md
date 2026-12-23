@@ -388,32 +388,76 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **Menu:** os itens não quebram mais por dentro (`white-space:nowrap`); a lista continua quebrando entre itens. Medido a 360 e 1280 px.
 - **Achado na captura a 360 px:** a situação inicial dizia "Área indicada por satélite", mas não existe triagem por satélite (DEC-035). Passou a "Área indicada (sem conclusão)", com teste.
 
-## DEC-038 — Correções da revisão geral do código (23/12/2026)
-Revisão feita por agente de IA; não vale como revisão humana nem de terceiros. Regras que mudaram (todas AUTORAIS), com teste em `tests/test_revisao_geral.py`:
-- **Diagnóstico em dia:** a demanda só vai para a revisão técnica se o diagnóstico foi computado depois do último dado de campo, pela ordem da trilha.
-- **Equipe:** só quem tem `GERIR_EQUIPE` troca a equipe da demanda. Técnico só altera vistoria da própria equipe, e vistoria não muda de demanda.
-- **Leitura do técnico:** área de interesse, diagnóstico, revisão, providência, plano e marcos também ficam limitados às demandas da própria equipe.
-- **Aparelho simulado:** só o técnico dono do aparelho coleta e sincroniza nele.
-- **Tradução de campo:** a chave de envio passa a levar a vistoria; os identificadores não mudaram.
-- **PDF do relatório:** traz os mesmos dados do HTML (nota de acesso, cruzamentos, sinais, resolução, prazo, quem registrou a evidência). Linha de tabela só é partida quando sozinha não cabe em uma página.
-- **Coleta no aparelho:** o ponto e tudo o que foi visto nele são gravados juntos ou não são gravados; a recusa fica na trilha (`COLETA_DESFEITA`).
-- **Desempenho:** o painel lê cada tabela uma vez, e não uma vez por demanda (`Nucleo.listar_com_resumo`); as equipes do técnico e a trilha também. Sem cache: a tela sempre mostra o que está gravado. Medido com 1.122 observações sintéticas e cerca de 50 demandas: painel do coordenador de 2,1 s para 0,05 s; do técnico, de 5,0 s para 0,03 s.
+## DEC-038 — Revisão geral do código (23/12/2026)
+- **Feita por agente de IA**, sobre `src/gaema_sd/` e `scripts/`; não é revisão humana (R-30). Vinte e cinco defeitos corrigidos em duas passadas, com testes em `tests/test_regressao_revisao_geral.py`.
+- **Regras que mudaram (AUTORAL):**
+  - Depois de nova entrada de dados de campo (AGUARDANDO_SINCRONIZACAO → EM_VALIDACAO), só vale diagnóstico computado depois dela; a revisão e o relatório também têm de ser desse diagnóstico.
+  - Técnico de campo só corrige vistoria de demanda da própria equipe e não troca a demanda nem a equipe da vistoria.
+  - A regra da DEC-028 (técnico só lê registros da própria equipe) passa a valer também para diagnóstico, revisão, providência, plano, marco e área de interesse, e para reproduzir diagnóstico e conferir evidência.
+  - O aparelho simulado só é operado pelo técnico dono dele.
+  - A chave de envio da tradução de submissão de campo passa a incluir a campanha.
+  - A demanda da vistoria não muda; o protocolo não muda depois do início da coleta (regra já escrita em `docs/dominio.md`, agora conferida).
+  - Escolher ou trocar a equipe da demanda é só do coordenador e só antes da atribuição, também por `Nucleo.registrar` e `Nucleo.atualizar`.
+  - Papel acumulado pelo técnico não dispensa a regra da equipe ao planejar vistoria ou se atribuir.
+  - A tela da demanda permite registrar depois que a missão de uma vistoria já agendada foi baixada.
+  - Arquivo de relatório sem registro (emissão interrompida) é separado com o sufixo `.orfao-<hora>`, nunca apagado.
+- **Correções sem mudança de regra:** CSV com polígono de mais de 300 caracteres; rollback a partir de backup guardado em `saida/backups`; PDF com texto mais alto que uma página; gravação e fila do aparelho na mesma transação; coleta da tela gravada inteira ou nada; conflito já decidido e reenviado não volta a bloquear a demanda; recusa na consulta de decisões não derruba a rodada; PDF com os mesmos sinais, cruzamentos, nota de acesso e prazo do HTML; vazio interno do polígono sem preenchimento nos mapas; importação reconhece área registrada pela tela; arquivo ilegível recusado com mensagem; protocolo com regra sem descrição não impede o relatório; backup em pasta com `#`, `?` ou `%`; fuso da hora de coleta à vista na tela.
+- **Achado posterior, na conferência da revisão:** coleta em bloco desfeita deixava a foto no aparelho sem registro (e ela entrava no backup). O arquivo agora é apagado junto com o registro (`Repositorio.ao_desfazer`).
 
-## DEC-039 — Correções da crítica de design da interface (23/12/2026)
-Crítica feita por agente de IA sobre capturas de tela; não substitui teste com pessoas usuárias. Escolhas AUTORAIS, com teste em `tests/test_critica_design.py`:
-- **A tela só promete o que faz:** onde a próxima ação não tem tela (diagnóstico, revisão técnica, providência, plano, marcos, desenho da área, missão baixada depois do agendamento), há aviso. Criar essas telas fica para uma rodada própria.
-- **"Você pode agir"** virou frase exata: pode mudar, falta condição, só pode cancelar ou não muda. Cancelar não conta como agir.
-- **Cancelar** fica recolhido, separado, em vermelho e com confirmação conferida no servidor.
-- **O que foi visto:** nenhuma resposta vem marcada e todas são obrigatórias; "não observado" em lote só por botão próprio. Motivo: esquecimento virava dado.
-- **Menu:** só o que o papel abre; as seções fechadas e o motivo ficam na Ajuda (muda a escolha anterior, que as mostrava com cadeado). No celular, menu e tema ficam recolhidos. Botões sem permissão dentro das páginas seguem visíveis e com motivo.
+## DEC-039 — Leitura filtrada no banco (23/12/2026)
+- **Hipótese:** o tempo das telas cresce com o acervo porque cada operação relê e converte tabelas e trilha inteiras.
+- **Medição** (150 demandas sintéticas, 8.103 registros, 9.001 eventos; uma máquina de nuvem, melhor de duas execuções nas três primeiras linhas e uma nas demais; não é garantia de desempenho):
+
+| Operação | Antes | Depois |
+|---|---|---|
+| Situações possíveis de uma demanda (abrir a demanda) | 378 ms | 22 ms |
+| Resumo da demanda | 189 ms | 12 ms |
+| Lista de demandas (coordenador) | 4,4 ms | 2,0 ms |
+| Lista de observações (técnico) | 891 ms | 79 ms |
+| Lista de pontos (técnico) | 492 ms | 15 ms |
+| Computar diagnóstico | 158 ms | 16 ms |
+| Verificar a trilha inteira | 267 ms | 256 ms |
+
+- **Mudança:** conversores de tipo analisados uma vez (`serializacao._conversor`); `Repositorio.listar_por` e `TrilhaAuditoria.eventos_de` filtram no SQLite; lista do técnico montada por equipe, não registro a registro. Sem índice nem coluna nova: `VERSAO_ESQUEMA` continua 2.
+- **Risco:** a regra "só a própria equipe" passa a existir em duas formas (`_demandas_de`, por registro, e `_listar_da_equipe`, em conjunto). `tests/test_desempenho.py` confere que dão o mesmo resultado nos 13 tipos. Verificar a trilha continua lendo tudo, de propósito.
+
+## DEC-040 — Consertos da crítica de design (23/12/2026)
+- **Origem:** crítica feita por agente de IA sobre capturas da interface; não é teste com pessoas usuárias. Pedido do usuário: perda de dados na coleta, cabeçalho no celular, aviso errado e botão de cancelar.
+- **Perda de dados (reproduzida no navegador):** anexar ou retirar foto apagava o texto da etapa 3; medição digitada e não anotada sumia ao seguir; "Voltar" descartava a etapa. Agora qualquer botão da coleta salva antes o que foi digitado; a medição digitada e a foto escolhida entram ao seguir, e a recusa mantém a pessoa na etapa. Foto acima do tamanho máximo continua recusada sem ler o envio: a tela avisa que o texto da etapa não foi salvo.
+- **Aviso de vez:** "Você pode agir" só para quem pode levar a demanda adiante; `quem_age` passa a listar só esses papéis. Cancelar ou marcar problema não conta.
+- **Cancelar:** fica com as situações de problema num bloco recolhido, com botão de perigo.
+- **Celular (até 44rem):** papel, tema, sair e seções recolhidos em "Menu" (caixa de seleção nativa, sem JavaScript; menu único no HTML). Início do título, a 360 px: coleta de 676 px (topo do conteúdo) para 180 px. A faixa de protótipo continua; "sem integração" passa para dentro do menu.
+- **Fora desta rodada:** telas de diagnóstico, revisão, providência, plano e marcos; unidade "kPa" pré-escolhida; códigos internos no relatório; página da demanda longa.
+- **Teste:** `tests/test_critica_design.py`.
+
+## DEC-041 — pillow 13.0.0 (23/12/2026)
+- **Motivo:** a auditoria de dependências do GitHub reprovou o `pillow` 12.3.0 por 43 alertas publicados depois de outubro; 42 são corrigidos na 13.0.0.
+- **Uso no projeto:** só o logotipo do relatório em PDF (`relatorio/pdf.py`, pelo reportlab). As fotos de campo não são abertas pela biblioteca, só conferidas pela assinatura e pelo hash.
+- **Teste:** suíte completa em Python 3.12 e PDF idêntico byte a byte com as duas versões.
+- **Em aberto:** CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), sem correção publicada: travamento em `ImageMath` com imagem TIFF adulterada. Nem o projeto nem as dependências instaladas usam `ImageMath`. **Exceção autorizada pelo usuário em 23/12/2026**, só para esse alerta (`--ignore-vuln CVE-2026-137940` em `.github/workflows/testes.yml`); qualquer outro continua reprovando. Retirar quando houver versão corrigida (R-45). `tests/test_dependencias.py` confere que a exceção é única e que o código não usa `ImageMath`.
+
+## DEC-042 — Unidade da resistência sem escolha prévia e relatório sem códigos internos (23/12/2026)
+- **Unidade:** a medição vinha com "kPa" marcado; quem media em MPa e não trocava gravava um valor mil vezes menor. Agora começa em "Escolha", é obrigatória e, sem ela, a repetição não entra (o valor digitado fica na tela). Escolhida, vale para as próximas repetições do mesmo ponto; ponto novo pede de novo. Nenhuma faixa de valor "esperado" foi criada: não há fonte para isso.
+- **Relatório (HTML e PDF):** situação, papel, variável, tipo de foto, critério, origem, fonte, proveniência, modo, revisão, plano, providência, marco e unidade saem por nome comum. Fonte única em `dominio/rotulos.py`, também usada pela tela e pelo formulário de campo.
+- **O que não muda:** banco, trilha, cálculo e texto gravado no diagnóstico seguem com os códigos; relatórios já emitidos ficam como estão. Texto escrito por pessoa não é traduzido. Regras e categorias do protocolo (`R-B1`, `CAT-B`) continuam, com a legenda na seção 5.
+- **Fora desta rodada:** profundidade e altura do pasto continuam com "cm" pré-escolhido.
+- **Teste:** `tests/test_rotulos_e_unidade.py`.
+
+## DEC-043 — Correções de tela e junção com a revisão geral (23/12/2026)
+Duas sessões revisaram o projeto no mesmo dia. Na junção vale a versão já mesclada na `main` (DEC-038 a DEC-042); daqui entrou só o que ela não tinha. A crítica foi feita por agente de IA sobre capturas; não substitui teste com pessoas usuárias. Escolhas AUTORAIS, com teste em `tests/test_telas_correcoes.py`:
+- **O que foi visto:** nenhuma resposta vem marcada e todas são obrigatórias para seguir; "não observado" em lote só por botão próprio. Motivo: esquecimento virava dado. "Voltar" continua salvando o que foi marcado.
+- **Cancelar** exige confirmação, conferida também no servidor.
+- **Menu:** só o que o papel abre; as seções fechadas e o motivo ficam na Ajuda (antes apareciam com cadeado). Botões sem permissão dentro das páginas seguem visíveis e com motivo.
 - **Hora:** as telas usam a hora do Tocantins (UTC−3), também na coleta; antes, no Codespace, a hora digitada era gravada como UTC. Auditoria e relatório seguem em UTC.
-- **Limite conhecido:** alvo de toque dos pontos do mapa tem cerca de 31 px no celular; a lista de pontos tem alvos de 44 px.
+- **Página da demanda:** a mudança de situação vem antes de equipe e vistoria quando não há nada a fazer nelas; o filtro do painel fica recolhido.
+- **Mapa:** o ponto selecionado usa a cor da marca, e não o vermelho de erro. Limite conhecido: o alvo de toque dos pontos tem cerca de 31 px no celular; a lista de pontos tem alvos de 44 px.
+- **Defeitos corrigidos:** falha ao confirmar uma gravação deixava as seguintes travadas; disco cheio escondia o erro original; CSV com fim de linha antigo era recusado; manifesto de backup com bytes inválidos dava erro interno; mensagem que só citava "equipe" virava "não faz parte da equipe"; o PDF não trazia o nome da equipe.
 
-## DEC-040 — Telas de diagnóstico, revisão, providências, plano e marcos (23/12/2026)
+## DEC-044 — Telas de diagnóstico, revisão, providências, plano e marcos (23/12/2026)
 Pedido do usuário. Duas páginas ligadas à demanda: `/analise` (diagnóstico e revisão) e `/acompanhamento` (providências, plano e marcos), em `interface/etapas.py`. Escolhas AUTORAIS, com teste em `tests/test_telas_de_etapa.py`:
 - **O núcleo passou a conferir a etapa** (`Nucleo._exigir_etapa`): revisão só em AGUARDANDO_REVISAO, sobre o diagnóstico vigente e por quem não coletou; plano e marcos só depois do diagnóstico emitido; providência não entra em demanda encerrada, cancelada ou duplicada, e sua base técnica precisa ser da própria demanda. Antes, só a mudança de situação conferia parte disso.
 - **Registrar não move a demanda:** a mudança de situação continua sendo um passo separado e humano.
 - **Nada é sugerido:** resultado da revisão, tipo de providência, tipo de plano e resultado do marco começam sem escolha.
 - **Marco:** ganhou `nota_verificacao` (o que foi verificado ou por que foi cancelado), que sai no relatório HTML e PDF. Marco decidido não muda; engano se corrige com outro marco.
 - **Aprovação com ressalvas** exige escrever as ressalvas.
-- **Limites conhecidos:** providência e plano não têm tela de edição (novo registro complementa); as fotos não são exibidas na tela de revisão; continuam sem tela o desenho da área e a baixa da missão depois do agendamento.
+- **Limites conhecidos:** providência e plano não têm tela de edição (novo registro complementa); as fotos não são exibidas na tela de revisão; continua sem tela o desenho da área.

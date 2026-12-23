@@ -11,7 +11,7 @@ from __future__ import annotations
 import dataclasses
 import re
 from datetime import datetime, timezone
-from typing import Callable, Iterable, Optional
+from typing import Iterable, Optional
 
 from ..acesso.politica import Ator
 from ..dominio.entidades import EventoAuditoria
@@ -73,14 +73,14 @@ class ArmazenamentoMemoria:
     def todos(self) -> list[EventoAuditoria]:
         return list(self._eventos)
 
-    def filtrar(self, aceita: Callable[[dict], bool]) -> list[EventoAuditoria]:
-        return [ev for ev in self._eventos if aceita(para_dict(ev))]
+    def das_entidades(self, ids: set[str]) -> list[EventoAuditoria]:
+        return [e for e in self._eventos if e.entidade_id in ids]
+
+    def quantidade(self) -> int:
+        return len(self._eventos)
 
     def ultimos(self, limite: int) -> list[EventoAuditoria]:
-        return self._eventos[-limite:]
-
-    def total(self) -> int:
-        return len(self._eventos)
+        return self._eventos[-limite:] if limite > 0 else []
 
 
 class TrilhaAuditoria:
@@ -93,15 +93,15 @@ class TrilhaAuditoria:
     def eventos(self) -> tuple[EventoAuditoria, ...]:
         return tuple(self._arm.todos())
 
-    def filtrar(self, aceita: Callable[[dict], bool]) -> list[EventoAuditoria]:
-        """Eventos cujo conteúdo (dicionário) passa no teste. Só leitura; não confere a cadeia."""
-        return self._arm.filtrar(aceita)
+    def eventos_de(self, *ids: str) -> tuple[EventoAuditoria, ...]:
+        """Eventos só destes registros, na ordem da trilha. Não serve para conferir a cadeia (use `verificar`)."""
+        return tuple(self._arm.das_entidades(set(ids)))
 
-    def ultimos(self, limite: int) -> list[EventoAuditoria]:
-        return self._arm.ultimos(limite)
+    def quantidade(self) -> int:
+        return self._arm.quantidade()
 
-    def total(self) -> int:
-        return self._arm.total()
+    def ultimos_eventos(self, limite: int) -> tuple[EventoAuditoria, ...]:
+        return tuple(self._arm.ultimos(limite))
 
     def ultimo_evento(self) -> Optional[EventoAuditoria]:
         return self._arm.ultimo()

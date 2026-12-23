@@ -132,8 +132,7 @@ Nada passou de **TESTADO LOCALMENTE** (testes automáticos no computador, dados 
 
 - **Rodada 6:** login confirmado no Codespace real; a demonstração já mostra 3 áreas candidatas sintéticas; menu sem quebra de linha.
 - **Rodada 5 (auditoria escrita):** `docs/auditoria-comparativa.md` compara, função por função, o que o SIPADE mostra publicamente com o que o GAEMA SD tem, o teste que cobre e a lacuna. `docs/pendencias.md` (seção 4) lista as decisões que dependem do coordenador.
-- **Revisão geral do código (dezembro de 2026, por agente de IA; não vale como revisão humana):** 17 defeitos corrigidos, cada mudança de regra explicada em `docs/decisoes.md` (DEC-038). Se um dado de campo entrar ou mudar depois do diagnóstico, é preciso computar de novo antes da revisão técnica. O aparelho simulado só atende o técnico que o usa. O painel abre muito mais rápido com muitas demandas.
-- **Crítica de design:** na coleta, cada item precisa de resposta; cancelar exige confirmação; menu enxuto, recolhido no celular; horários do Tocantins.
+- **Correções de tela:** na coleta, cada item precisa de resposta; cancelar exige confirmação; o menu só mostra o que o papel abre; horários do Tocantins.
 - **Diagnóstico, revisão e acompanhamento pela tela:** o coordenador calcula o diagnóstico, o revisor registra a revisão, o membro do MP registra providências, e plano e marcos têm registro e verificação. A demanda vai do campo ao encerramento pela interface.
 
 **Nível de pronto real:** TESTADO LOCALMENTE. Verificação automática de acessibilidade (axe-core) sem violações em 124 telas, mas **não foi feito teste com leitor de tela nem com pessoas usuárias**, e **não há conformidade WCAG declarada**. Sem autenticação real, sem rede real, sem ArcGIS, Radar Ambiental ou sistema do MPTO.

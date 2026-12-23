@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 from xml.sax.saxutils import escape
 
-from reportlab.graphics.shapes import Circle, Drawing, Polygon, Rect, String
+from reportlab.graphics.shapes import FILL_EVEN_ODD, Circle, Drawing, Path, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -24,7 +24,6 @@ _H2 = ParagraphStyle("h2", parent=_EST["Heading2"], fontSize=11.5, spaceBefore=1
 _INST = ParagraphStyle("inst", parent=_P, fontSize=11, leading=14, fontName="Helvetica-Bold")
 _LINHA = ParagraphStyle("linha", parent=_P, fontSize=9.5, alignment=1, fontName="Helvetica-Bold", spaceAfter=8)
 LARGURA_UTIL = 21.0 * cm - 2 * 1.6 * cm
-ALTURA_UTIL = A4[1] - 2 * 1.5 * cm - 12   # 12 pt: folga interna do quadro da página
 _FAIXA = ParagraphStyle("faixa", parent=_P, fontSize=11, textColor=colors.HexColor("#8a1c1c"),
                         borderColor=colors.HexColor("#8a1c1c"), borderWidth=1.5, borderPadding=6,
                         alignment=1, spaceBefore=6, spaceAfter=10)
@@ -42,13 +41,11 @@ def _tabela(cabecalho: list[str], linhas: list[list], larguras=None) -> Table:
     dados = [[Paragraph(f"<b>{_t(c)}</b>", _PEQ) for c in cabecalho]]
     dados += [[Paragraph(_t(v), _PEQ) for v in linha] for linha in linhas] or \
         [[Paragraph("Nenhum registro.", _PEQ)] + [""] * (len(cabecalho) - 1)]
-    t = Table(dados, colWidths=larguras, repeatRows=1, spaceBefore=4, spaceAfter=8)
+    # splitInRow: linha mais alta que a página (texto longo) continua na página seguinte em vez de impedir a emissão
+    t = Table(dados, colWidths=larguras, repeatRows=1, spaceBefore=4, spaceAfter=8, splitInRow=1)
     t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
                            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee")),
                            ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    t.wrap(LARGURA_UTIL, ALTURA_UTIL)
-    if t._rowHeights[0] + max(t._rowHeights[1:]) > ALTURA_UTIL:
-        t.splitInRow = 1   # linha maior que a página: só neste caso ela é partida (senão o PDF nunca sai)
     return t
 
 
@@ -71,17 +68,20 @@ LARGURAS_PONTOS = [1.4 * cm, 2.5 * cm, 2.7 * cm, 2.2 * cm, 3.6 * cm, 3.6 * cm]
 
 
 def _mapa(dados: dict) -> Drawing:
-    projetar, aneis = projecao(dados["area"]["geometria_wkt"], dados["pontos"])
+    projetar, poligonos = projecao(dados["area"]["geometria_wkt"], dados["pontos"])
     fator = LARGURA_UTIL / LARGURA
     d = Drawing(LARGURA * fator, ALTURA * fator)
     d.add(Rect(0, 0, LARGURA * fator, ALTURA * fator, fillColor=colors.white, strokeColor=colors.grey))
     if projetar:
-        for anel in aneis:
-            pts = []
-            for c in anel:
-                x, y = projetar(*c[:2])
-                pts += [x * fator, (ALTURA - y) * fator]
-            d.add(Polygon(pts, fillColor=colors.HexColor("#e8f0e0"), strokeColor=colors.HexColor("#2f5d1e")))
+        for aneis in poligonos:
+            forma = Path(fillColor=colors.HexColor("#e8f0e0"), strokeColor=colors.HexColor("#2f5d1e"),
+                         fillMode=FILL_EVEN_ODD)   # vazio interno do polígono fica sem preenchimento
+            for anel in aneis:
+                for i, c in enumerate(anel):
+                    x, y = projetar(*c[:2])
+                    (forma.lineTo if i else forma.moveTo)(x * fator, (ALTURA - y) * fator)
+                forma.closePath()
+            d.add(forma)
         for p in dados["pontos"]:
             x, y = projetar(p["longitude"], p["latitude"])
             d.add(Circle(x * fator, (ALTURA - y) * fator, 4.5, fillColor=colors.HexColor("#8a1c1c")))
@@ -106,20 +106,20 @@ def renderizar(dados: dict) -> bytes:
     s.append(_par(f"Versão do relatório: {v['numero']} · emitido em {data_br(v['gerado_em'])} por {v['gerado_por']}"
                   + (f" · motivo da reemissão: {v['motivo_reemissao']}" if v["motivo_reemissao"] else "")))
 
-    dm, camp = dados["demanda"], dados["campanha"]
-    acesso = camp["condicao_acesso"] + (f" — {camp['nota_acesso']}" if camp["nota_acesso"] else "")
+    dm = dados["demanda"]
     s += [Paragraph("1. Identificação da demanda", _H2),
           _tabela(["Campo", "Valor"], [["Identificador", dm["id"]], ["Título", dm["titulo"]],
                                        ["Situação no fluxo", dm["estado"]],
                                        ["Referência interna", dm["referencia_interna"]],
                                        ["Critério de priorização (escolhido por pessoa)",
-                                        f"{dm['criterio_priorizacao']} {dm['motivo_priorizacao']}".strip()]],
+                                        " — ".join(x for x in (dm["criterio_priorizacao"], dm["motivo_priorizacao"]) if x)]],
                   [5 * cm, 12.6 * cm]),
           _tabela(["Origem", "Data", "Descrição", "Documento de referência"],
                   [[a["origem"], data_br(a["data"]), a["descricao"], a["referencia_documento"]] for a in dados["alertas"]]),
           Paragraph("2. Objetivo", _H2), _par(dm["objetivo"]),
-          _par(f"Objetivo da vistoria: {camp['objetivo']} (planejada para "
-               f"{data_br(camp['data_planejada'])}; acesso: {acesso})."),
+          _par(f"Objetivo da vistoria: {dados['campanha']['objetivo']} (planejada para "
+               f"{data_br(dados['campanha']['data_planejada'])}; acesso: {dados['campanha']['condicao_acesso']}"
+               + (f" — {dados['campanha']['nota_acesso']}" if dados["campanha"]["nota_acesso"] else "") + ")."),
           KeepTogether([Paragraph("3. Área e mapa", _H2),   # título não fica órfão longe do mapa
                         _par(f"Área de interesse: {dados['area']['descricao']}. Recorte geográfico de análise; não "
                              "identifica imóvel, cadastro, ocupante ou responsável."), _mapa(dados)])]
@@ -135,9 +135,9 @@ def renderizar(dados: dict) -> bytes:
     if dados["sinais"]:
         s += [_par("Sinais remotos (indicativos; não são conclusão):"),
               _tabela(["Sinal", "Valor", "Data", "Método"],
-                      [[x["nome"], f"{'—' if x['valor'] is None else x['valor']} {x['unidade']}".strip(),
+                      [[x["nome"], "—" if x["valor"] is None else f"{x['valor']} {x['unidade']}".strip(),
                         data_br(x["data_referencia"]), x["metodo"]] for x in dados["sinais"]])]
-    s.append(Paragraph("5. Metodologia e versão do protocolo", _H2))
+    s += [Paragraph("5. Metodologia e versão do protocolo", _H2)]
     m = dados["metodologia"]
     s += [_par(f"Protocolo {m['protocolo']}, versão {m['versao']}, modo {m['modo']}. {m['descricao']}"),
           _par(f"Hash da definição do protocolo: {m['hash_definicao']}", _PEQ),
@@ -174,7 +174,7 @@ def renderizar(dados: dict) -> bytes:
           _tabela(["Categoria", "Arquivo", "Ponto", "Registrado por", "Data declarada", "Coord. declarada", "SHA-256"],
                   [[e["categoria"], f"{e['nome']} ({e['tipo']}, {e['tamanho_bytes']} bytes)", e["ponto"],
                     e["registrado_por"], data_br(e["data_declarada"]), e["coordenada_declarada"], e["sha256"]] for e in dados["evidencias"]],
-                  [2.3 * cm, 3.1 * cm, 1.2 * cm, 2.4 * cm, 2.2 * cm, 2.2 * cm, 4.2 * cm]),
+                  [2.2 * cm, 3.0 * cm, 1.2 * cm, 2.3 * cm, 2.3 * cm, 2.3 * cm, 4.3 * cm]),
           Paragraph("11. Resultado computado", _H2), _par(dados["resultado"]["rotulo_validade"])]
     r = dados["resultado"]
     if r["categoria_resumo"]:

@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 23/12/2026, revisão geral do código (DEC-038), depois da Rodada 6.
+Atualizado em: 23/12/2026, revisão geral, leitura filtrada e telas de etapa (DEC-038 a DEC-044), depois da Rodada 6.
 
 ## Feito
 
@@ -138,32 +138,40 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 | Suíte completa, Python 3.11 e 3.12 | UNITÁRIO | 593 passed, 1 skipped (4 testes novos em `tests/test_rodada6.py`) |
 | 120 telas a 360 e 1280 px; menu sem quebra interna; capturas de Início, Coleta e Relatório a 360 px | NAVEGADOR AUTOMATIZADO | 0 violações; nenhum item do menu com mais de uma linha; o relatório a 360 px rola de lado nas tabelas (R-40, documento A4) |
 
-### Telas de diagnóstico, revisão, providências, plano e marcos (DEC-040, 23/12/2026)
-| Verificação | Tipo | Resultado |
+### Revisão geral e desempenho (DEC-038 e DEC-039, 23/12/2026)
+| Verificação | Classe | Resultado |
 |---|---|---|
-| Suíte completa, Python 3.13 | UNITÁRIO | 652 passed, 1 skipped |
+| Revisão de `src/gaema_sd/` e `scripts/` por agente de IA | REVISÃO POR IA (não humana) | 26 defeitos corrigidos, com testes em `tests/test_regressao_revisao_geral.py` |
+| Suíte completa, Python 3.12 e 3.13 | UNITÁRIO | 636 passed, 1 skipped (27 testes de regressão e 16 de equivalência novos) |
+| 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; pontos do mapa seguem com ~32 px (R-35) |
+| Botão "Registrar missão baixada" a 360 px | NAVEGADOR AUTOMATIZADO | funciona; 68 px de altura; 0 violações |
+| Tempo das operações com 150 demandas sintéticas | MEDIÇÃO LOCAL | abrir demanda: 378 → 22 ms; demais na DEC-039 |
+| Telas alteradas no Codespace real | NÃO EXECUTADO | |
+
+### Consertos da crítica de design (DEC-040, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Coleta com foto anexada, foto retirada, "Voltar", Enter e medição não anotada, a 360 px | NAVEGADOR AUTOMATIZADO | nada do que foi digitado se perdeu |
+| Suíte completa, Python 3.12 e 3.13 | UNITÁRIO | 648 passed, 1 skipped (12 testes novos em `tests/test_critica_design.py`) |
+| 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral; pontos do mapa seguem com ~32 px (R-35) |
+| Telas de diagnóstico, revisão, providência, plano e marcos | NÃO EXISTIAM (criadas na DEC-044) | pela tela, a demanda não passava da conferência dos dados; o núcleo e a demonstração fazem o fluxo |
+| Celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
+### Unidade da resistência e nomes no relatório (DEC-042, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.12 e 3.13; `scripts/demo.sh`; `gerar_contratos.py` | UNITÁRIO | 669 passed, 1 skipped; OK; gerados sem mudança |
+| Relatório da demonstração em HTML e PDF | UNITÁRIO | nenhum código interno impresso; diagnóstico gravado não muda |
+| 121 telas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações; sem rolagem lateral |
+| Celular real, Codespace real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
+
+### Telas de etapa e correções de tela, já juntas com a `main` (DEC-043 e DEC-044, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.13; `scripts/demo.sh`; `scripts/demo_sincronizacao.sh`; `gerar_contratos.py` | UNITÁRIO | 698 passed, 1 skipped; OK; OK; gerados em dia |
 | Demanda sintética levada da conferência dos dados ao encerramento, a 360 px, com três papéis | NAVEGADOR AUTOMATIZADO | concluída; axe-core sem violações automáticas nas 7 telas do caminho |
-| `scripts/verificar_interface.js` (360 e 1280 px, claro e escuro) | NAVEGADOR AUTOMATIZADO | 0 violações automáticas, sem rolagem lateral |
-| Codespace real, leitor de tela, pessoas usuárias | NÃO EXECUTADO | — |
-
-### Crítica de design (DEC-039, 23/12/2026)
-| Verificação | Tipo | Resultado |
-|---|---|---|
-| Suíte completa, Python 3.13 | UNITÁRIO | 637 passed, 1 skipped |
-| `scripts/verificar_interface.js` (360 e 1280 px, claro e escuro) | NAVEGADOR AUTOMATIZADO | 120 telas com axe-core: 0 violações automáticas, sem rolagem lateral |
-| Codespace real, leitor de tela, pessoas usuárias | NÃO EXECUTADO | — |
-
-### Revisão geral do código (DEC-038, 23/12/2026)
-Feita por agente de IA; não vale como revisão humana nem de terceiros. 17 defeitos corrigidos, com testes em `tests/test_revisao_geral.py`.
-
-| Verificação | Tipo | Resultado |
-|---|---|---|
-| Suíte completa, Python 3.13 | UNITÁRIO | 627 passed, 1 skipped |
-| `scripts/demo.sh` e `scripts/demo_sincronizacao.sh` | UNITÁRIO | "Resultado: OK" nas duas |
-| `scripts/verificar_interface.js` (360 e 1280 px, claro e escuro) | NAVEGADOR AUTOMATIZADO | 120 telas com axe-core: 0 violações automáticas, sem rolagem lateral; contraste do mapa segue "a revisar" |
-| Segundo técnico no aparelho simulado (360 px) | NAVEGADOR AUTOMATIZADO | botões bloqueados com motivo; 0 violações automáticas |
-| GitHub Actions: auditoria de dependências | UNITÁRIO (no GitHub) | **vermelha**: 43 falhas publicadas na `pillow` 12.3.0; com a 13.0.0 resta 1, sem correção disponível e sem uso no projeto (R-45). Testes e demonstração passaram no GitHub |
-| Codespace real, leitor de tela, pessoas usuárias | NÃO EXECUTADO | — |
+| `scripts/verificar_interface.js`: 141 capturas a 360 e 1280 px, claro e escuro | NAVEGADOR AUTOMATIZADO | 0 violações automáticas; sem rolagem lateral |
+| Codespace real, celular real, leitor de tela e pessoas usuárias | NÃO EXECUTADO | |
 
 ## Nível de pronto real de cada entrega
 

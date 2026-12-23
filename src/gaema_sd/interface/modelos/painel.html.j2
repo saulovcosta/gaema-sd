@@ -23,8 +23,8 @@
 
 <h2>Demandas</h2>
 <div class="acoes">{% if pode_criar %}<a class="botao" href="/demanda/nova">Nova demanda</a>{% else %}{{ c.bloqueado("Nova demanda", razao_criar, "nova") }}{% endif %}</div>
-<details class="cartao"{% if filtros.ativo or erros_filtro %} open{% endif %}><summary id="t-filtros">Filtrar a lista</summary>
-<form method="get" action="/painel" class="filtros" aria-labelledby="t-filtros">
+<details class="recolhido"{% if filtros.ativo or erros_filtro %} open{% endif %}><summary id="t-filtros">Filtrar a lista</summary>
+<form method="get" action="/painel" class="cartao filtros" aria-labelledby="t-filtros">
   {% if erros_filtro %}<p class="aviso erro" role="alert">{{ c.icone("atencao") }}<span>Filtro ignorado: {{ erros_filtro|join("; ") }}.</span></p>{% endif %}
   <div class="grade">
     <div><label for="f-situacao">Situação</label>
@@ -43,7 +43,7 @@
 <ul class="lista">{% for d in demandas %}
   <li>
     <div class="linha-titulo"><h3><a href="/demanda/{{ d.demanda_id }}">{{ d.titulo or "Demanda sem título" }}</a></h3>{{ c.etiqueta(d.estado) }}</div>
-    <p><strong>Próxima ação:</strong> {{ L.situacao(d.estado).acao }} <span class="discreto">Quem age: {{ L.quem_age(d.estado) }}.{% if L.fora_da_tela(d.estado) %} Ainda não há tela para {{ L.fora_da_tela(d.estado) }}.{% endif %}</span></p>
+    <p><strong>Próxima ação:</strong> {{ L.situacao(d.estado).acao }} <span class="discreto">Quem age: {{ L.quem_age(d.estado) }}.</span></p>
     <dl class="dados">
       <dt>Prioridade</dt><dd>{{ L.CRITERIO.get(d.criterio_priorizacao, "não registrada") }}</dd>
       <dt>Equipe</dt><dd>{{ d.equipe_nome }}</dd>

@@ -40,9 +40,7 @@
   .pular { position:absolute; left:-999px; top:0; background:var(--superficie); color:var(--texto); padding:var(--e3); z-index:10; }
   .pular:focus { left:var(--e3); }
   :focus-visible { outline:3px solid var(--foco); outline-offset:2px; }
-  .cartao > :is(h2, h3):first-child, ul.lista > li > h3:first-child, .cartao > input[type=hidden] + :is(h2, h3) { margin-top:0; }
   .oculto { display:none; }
-  .texto-livre { white-space:pre-line; overflow-wrap:anywhere; }
   .so-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   /* topo */
   .faixa-prototipo { background:var(--atencao-fundo); color:var(--atencao); border-bottom:2px solid var(--atencao); padding:var(--e2) 0;
@@ -67,14 +65,14 @@
   nav.abas a[aria-current="page"] { border-bottom-color:var(--marca); font-weight:700; }
   nav.abas a:hover { background:var(--superficie-2); }
   nav.abas span.bloqueada { color:var(--texto-2); }
-  /* menu e tema: recolhidos no celular; em tela larga ficam sempre abertos (navegador sem ::details-content mantém o botão) */
-  .menu-corpo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--e2) var(--e4); padding:0 0 var(--e2); }
-  @supports selector(::details-content) { @media (min-width: 44.01rem) {
-    .menu-topo > summary { display:none; }
-    .menu-topo::details-content { content-visibility:visible; } } }
-  details.cartao { padding-top:var(--e1); padding-bottom:var(--e1); }
-  details.cartao > ul.lista > li { padding:var(--e3); }
-  summary { display:list-item; min-height:44px; padding:var(--e2) 0; font-weight:600; color:var(--marca); cursor:pointer; }
+  /* tela estreita: papel, tema, sair e seções ficam recolhidos em "Menu" (caixa de seleção nativa, sem JavaScript) */
+  .menu-estado, .menu-botao, .so-estreita { display:none; }
+  .cartao > :is(h2, h3):first-child, .cartao > input[type=hidden]:first-child + h2, ul.lista > li > h3:first-child { margin-top:0; }
+  .texto-livre { white-space:pre-line; overflow-wrap:anywhere; }
+  summary { min-height:44px; padding:var(--e2) 0; font-weight:600; color:var(--marca); cursor:pointer; }
+  .recolhido > summary { min-height:44px; padding:var(--e2) var(--e3); cursor:pointer;
+          font-weight:600; border:2px solid var(--borda-campo); border-radius:var(--raio); background:var(--superficie); }
+  .recolhido { margin:0 0 var(--e4); } .recolhido[open] > summary { margin-bottom:var(--e3); }
   .topo { background:var(--superficie); border-bottom:1px solid var(--borda); }
   /* barra de campo: rede, fila, última sincronização */
   .barra-campo { display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); padding:var(--e2) 0; font-size:var(--t-1); border-top:1px solid var(--borda); }
@@ -91,7 +89,7 @@
   .etiqueta { display:inline-flex; align-items:center; gap:var(--e1); border:1.5px solid currentColor; border-radius:999px;
               padding:.1rem var(--e3); font-size:var(--t-1); font-weight:600; background:var(--superficie); }
   .tom-ok { color:var(--ok); } .tom-atencao { color:var(--atencao); } .tom-critico { color:var(--critico); }
-  .tom-andamento { color:var(--info); } .tom-neutro { color:var(--texto-2); } .tom-marca { color:var(--marca); }
+  .tom-andamento { color:var(--info); } .tom-neutro { color:var(--texto-2); }
   .icone { width:1.1em; height:1.1em; flex:none; fill:currentColor; }
   .aviso { display:flex; gap:var(--e3); align-items:flex-start; border-left:6px solid currentColor; border-radius:var(--raio);
            padding:var(--e3) var(--e4); margin:var(--e3) 0 var(--e4); }
@@ -133,7 +131,7 @@
   .alvo-toque { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; }
   .opcoes { display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); }
   .opcoes label { display:inline-flex; align-items:center; gap:var(--e2); font-weight:400; min-height:44px; margin:0; }
-  .opcoes input { width:1.25rem; height:1.25rem; flex:none; }
+  .opcoes input { width:1.25rem; height:1.25rem; }
   /* sim / não / não observado como botões: o rótulo inteiro é o alvo de toque (>= 44 x 44 px); marcado = borda grossa + negrito */
   .opcoes label.opcao { min-width:44px; padding:var(--e2) var(--e3); border:1.5px solid var(--borda-campo); border-radius:var(--raio);
                         background:var(--superficie); cursor:pointer; }
@@ -174,50 +172,42 @@
     .tabela td, .tabela th { border:0; padding:var(--e1) 0; }
     .tabela td[data-rotulo]::before { content:attr(data-rotulo) ": "; font-weight:600; }
     .tabela td.num { text-align:left; }
-    .usuario { margin-left:0; width:100%; }
-    .usuario .chip { flex:1 1 100%; }
-    .usuario select { width:8.5rem; }
+    .so-larga { display:none !important; } .so-estreita { display:block; margin:0; }
+    .topo .conteiner { position:relative; }
+    .menu-estado { display:block; position:absolute; opacity:0; width:1px; height:1px; margin:0; }
+    .menu-botao { display:inline-flex; align-items:center; min-height:44px; margin:0 0 0 auto; padding:0 var(--e4); cursor:pointer;
+                  border:2px solid var(--marca); border-radius:var(--raio); color:var(--marca); }
+    .menu-botao::after { content:"\25BE"; content:"\25BE" / ""; margin-left:var(--e2); }
+    .menu-estado:checked ~ .barra .menu-botao { background:var(--marca); color:var(--marca-texto); }
+    .menu-estado:focus-visible ~ .barra .menu-botao { outline:3px solid var(--foco); outline-offset:2px; }
+    .menu-estado:not(:checked) ~ .barra .usuario, .menu-estado:not(:checked) ~ nav.abas { display:none; }
+    .usuario { margin-left:0; width:100%; } .usuario select { width:8.5rem; }
+    nav.abas ul { flex-direction:column; }
+    .barra { padding:var(--e2) 0; } .marca-sub { display:none; }
+    .faixa-prototipo { padding:var(--e1) 0; } .faixa-prototipo strong { font-size:var(--t-1); }
+    .barra-campo { gap:var(--e1) var(--e4); padding:var(--e1) 0; }
+    ol.etapas li:not([aria-current]) { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); padding:0; border:0; }
+    h1 { margin-top:var(--e3); }
     .tabela caption { display:block; width:100%; text-align:left; }
-    .ajuda-campo { font-size:var(--t0); }   /* leitura ao sol */
-    .menu-corpo .em-linha { margin:0; }
-    .usuario button { padding-left:var(--e3); padding-right:var(--e3); }
-    .faixa-prototipo { font-size:var(--t-1); }
     h1 { font-size:var(--t2); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
-  @media print { .pular, nav, .menu-topo, .barra-campo, .usuario form, .acoes { display:none; } body { background:#fff; color:#000; } }
+  @media print { .pular, nav, .menu-botao, .barra-campo, .usuario form, .acoes { display:none; } body { background:#fff; color:#000; } }
 </style>
 </head>
 <body>
 {{ c.simbolos() }}
 <a class="pular" href="#principal">Ir para o conteúdo</a>
 <header class="topo">
-  <div class="faixa-prototipo" role="note"><div class="conteiner"><strong>PROTÓTIPO DE TESTE, SEM VALIDADE CIENTÍFICA</strong> · DADOS SINTÉTICOS · SEM INTEGRAÇÃO COM ARCGIS, RADAR, PAINEL OU SISTEMAS DO MPTO</div></div>
+  <div class="faixa-prototipo" role="note"><div class="conteiner"><strong>PROTÓTIPO DE TESTE, SEM VALIDADE CIENTÍFICA</strong> · DADOS SINTÉTICOS<span class="so-larga"> · SEM INTEGRAÇÃO COM ARCGIS, RADAR, PAINEL OU SISTEMAS DO MPTO</span></div></div>
   <div class="conteiner">
+    <input type="checkbox" id="abrir-menu" class="menu-estado" autocomplete="off">
     <div class="barra">
       <a class="marca" href="{{ '/painel' if ator else '/entrar' }}">{{ c.icone("marca") }}<span>GAEMA SD <span class="marca-sub">Linha de Atuação em Solos Degradados</span><span class="so-leitor"> — página inicial</span></span></a>
+      <label for="abrir-menu" class="menu-botao">Menu</label>
       <div class="usuario">
         {% if ator %}<span class="chip" title="Papel escolhido para teste; não há autenticação real">{{ c.icone("pessoa") }}<span>Papel em teste: {{ L.papeis(ator.papeis) }}<span class="so-leitor"> (sem autenticação real; usuário {{ ator.id }})</span></span></span>{% endif %}
-      </div>
-    </div>
-    {% if barra_campo %}
-    <div class="barra-campo" role="region" aria-label="Situação do aparelho de campo (simulado)">
-      <span>{{ c.icone("rede-on" if barra_campo.conectado else "rede-off") }}<strong>Rede (simulada):</strong> {{ "conectada" if barra_campo.conectado else "sem rede" }}</span>
-      <span>{{ c.icone("fila") }}<strong>Na fila do aparelho:</strong> {{ barra_campo.pendentes }} esperando envio{% if barra_campo.problemas %}, {{ barra_campo.problemas }} com problema{% endif %}</span>
-      <span>{{ c.icone("relogio") }}<strong>Última sincronização:</strong> {{ barra_campo.ultima or "ainda não sincronizado nesta sessão" }}</span>
-    </div>
-    {% endif %}
-    <details class="menu-topo"><summary>{{ "Menu e tema" if ator else "Tema da tela" }}</summary><div class="menu-corpo">
-    {% if ator %}
-    <nav class="abas" aria-label="Seções">
-      <ul>
-      {% for item in menu if item.permitido %}
-        <li><a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a></li>
-      {% endfor %}
-      </ul>
-    </nav>
-    {% endif %}
-    <div class="usuario">
+        <p class="discreto so-estreita">Sem integração com ArcGIS, Radar, Painel ou sistemas do MPTO.</p>
         <form method="post" action="/tema" class="em-linha">
           <input type="hidden" name="csrf" value="{{ sessao.csrf if sessao else '' }}">
           <label for="tema">Tema</label>
@@ -229,8 +219,24 @@
           <button type="submit" class="secundario">Aplicar</button>
         </form>
         {% if ator %}<form method="post" action="/sair" class="em-linha"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><button type="submit" class="secundario">Sair</button></form>{% endif %}
+      </div>
     </div>
-    </div></details>
+    {% if barra_campo %}
+    <div class="barra-campo" role="region" aria-label="Situação do aparelho de campo (simulado)">
+      <span>{{ c.icone("rede-on" if barra_campo.conectado else "rede-off") }}<strong>Rede (simulada):</strong> {{ "conectada" if barra_campo.conectado else "sem rede" }}</span>
+      <span>{{ c.icone("fila") }}<strong>Na fila do aparelho:</strong> {{ barra_campo.pendentes }} esperando envio{% if barra_campo.problemas %}, {{ barra_campo.problemas }} com problema{% endif %}</span>
+      <span{% if pagina_atual.startswith("/campo/coleta") %} class="so-larga"{% endif %}>{{ c.icone("relogio") }}<strong>Última sincronização:</strong> {{ barra_campo.ultima or "ainda não sincronizado nesta sessão" }}</span>
+    </div>
+    {% endif %}
+    {% if ator %}
+    <nav class="abas" aria-label="Seções">
+      <ul>
+      {% for item in menu if item.permitido %}
+        <li><a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a></li>
+      {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
   </div>
 </header>
 <main id="principal" class="conteiner">

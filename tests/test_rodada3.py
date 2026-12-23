@@ -10,13 +10,13 @@ from datetime import date, timedelta
 
 import pytest
 
+from gaema_sd.interface import linguagem as L
 from gaema_sd.acesso.politica import Ator
 from gaema_sd.config import CAMINHO_PADRAO, parametro
 from gaema_sd.dominio import entidades as E
 from gaema_sd.dominio.enums import Estado, Papel, SituacaoPedidoAcesso
 from gaema_sd.erros import AcessoNegado, ErroGaema, TransicaoInvalida, ValidacaoFalhou
 from gaema_sd.estados import contexto as ctx_mod
-from gaema_sd.interface import linguagem as L
 from gaema_sd.interface.app import USUARIOS_DE_TESTE
 from gaema_sd.nucleo import ATOR_PEDIDO_ACESSO
 

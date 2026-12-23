@@ -43,33 +43,33 @@ def _dicas(cls: type) -> dict[str, Any]:
     return typing.get_type_hints(cls)
 
 
-def _igual(valor: Any) -> Any:
+def _identidade(valor: Any) -> Any:
     return valor
 
 
 @lru_cache(maxsize=None)
 def _conversor(tipo: Any) -> Callable[[Any], Any]:
-    """Conversor de um valor não nulo para o tipo anotado (decidido uma vez por tipo)."""
+    """Função que converte um valor JSON não nulo para `tipo`. O tipo é analisado uma vez só, não a cada registro lido."""
     origem = typing.get_origin(tipo)
     args = typing.get_args(tipo)
     if origem in (typing.Union, types.UnionType):
         nao_nulos = [a for a in args if a is not type(None)]
-        return _conversor(nao_nulos[0]) if len(nao_nulos) == 1 else _igual
+        return _conversor(nao_nulos[0]) if len(nao_nulos) == 1 else _identidade
     if origem in (list, tuple):
-        interno = _conversor(args[0]) if args else _igual
-        return lambda valor: origem(None if v is None else interno(v) for v in valor)
+        interno = _conversor(args[0]) if args else _identidade
+        return lambda valor: origem([None if v is None else interno(v) for v in valor])
     if origem is dict or tipo is dict:
         return dict
     if isinstance(tipo, type):
         if issubclass(tipo, Enum):
             return tipo
         if issubclass(tipo, (datetime, date)):
-            return (datetime if issubclass(tipo, datetime) else date).fromisoformat
+            return tipo.fromisoformat
         if dataclasses.is_dataclass(tipo):
             return lambda valor: de_dict(tipo, valor)
         if tipo is float:
             return lambda valor: float(valor) if isinstance(valor, int) else valor
-    return _igual
+    return _identidade
 
 
 @lru_cache(maxsize=None)

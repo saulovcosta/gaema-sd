@@ -1,101 +1,153 @@
-"""Correções da crítica de design (DEC-039): a tela só promete o que faz. Dados sintéticos."""
+"""Consertos da crítica de design (DEC-040): a coleta não perde o que foi digitado, o aviso de vez diz a verdade, cancelar
+não é a ação em destaque e o cabeçalho recolhe em tela estreita. Dados sintéticos; aparelho e rede simulados."""
 
 import re
 
 import pytest
 
-from gaema_sd.dominio import entidades as E
-from gaema_sd.dominio.enums import Estado
+from gaema_sd.demo import ATORES
+from gaema_sd.dominio.enums import CategoriaEvidencia
 from gaema_sd.interface import linguagem as L
-from gaema_sd.interface.app import VARIAVEIS_PRESENCA, Aplicacao
 
-from .test_interface import Cliente, _demanda_id, cliente, modelo, sistema  # noqa: F401  (fixtures)
-from .test_interface_uso import _etapa1, com_campo  # noqa: F401  (fixture)
+from .test_interface import Cliente, cliente, modelo, sistema  # noqa: F401  (fixtures)
+from .test_interface_uso import _etapa1, com_campo  # noqa: F401  (fixtures)
+from .test_rodada2 import PDF, PNG, ate_etapa3, multipart
 
-RESTANTES = {"restantes": "nao_observado"}
-
-
-def _pagina(sistema, quem):
-    return cliente(sistema, quem).get(f"/demanda/{_demanda_id(sistema[1])}").texto
+AMBIENTE = {"altura": "37", "altura_unidade": "cm", "solo": "Solo sintético", "solo_fonte": "", "geologia": "",
+            "geologia_fonte": "", "chuva": "sim", "chuva_nota": ""}
+MEDICAO = {"profundidade": "20", "unidade_p": "cm", "resistencia": "1500", "unidade_r": "kpa", "umidade": "seco"}
 
 
-def test_aviso_de_etapa_sem_tela_so_para_o_que_falta(sistema):
-    """Diagnóstico, revisão, providência, plano e marcos ganharam tela (DEC-040); só o desenho da área segue sem."""
-    assert set(L.FORA_DA_TELA) == {Estado.GEOMETRIA_INCONSISTENTE}
-    assert "Esta etapa ainda não é feita por aqui" not in _pagina(sistema, "membro")
-    rotas = [r[1] for r in sistema[0].rotas]
-    for pagina, _, _ in L.ETAPA_NA_TELA.values():
-        assert any(r.endswith("/" + pagina) for r in rotas)
-    assert not any("geometria" in r for r in rotas)
-
-
-def test_so_diz_que_pode_mudar_a_situacao_quem_pode_mais_do_que_cancelar(sistema):
-    coord, membro, tec = (_pagina(sistema, q) for q in ("coord", "membro", "tecnico"))
-    assert "Você pode registrar os dados desta etapa" in coord and "Você pode mudar a situação agora" not in coord
-    transicoes = [{"disponivel": True, "meu_papel": True, "destino": "CANCELADA_JUSTIFICADA"}]
-    assert "aqui você só pode cancelar a demanda" in Aplicacao._o_que_posso(None, transicoes)
-    assert "Você pode mudar a situação agora" in membro
-    assert "Seu papel não muda esta situação" in tec
-
-
-def test_cancelar_fica_separado_e_exige_confirmacao_no_servidor(sistema):
-    _, nucleo, _ = sistema
-    did, c = _demanda_id(nucleo), cliente(sistema, "coord")
-    t = c.get(f"/demanda/{did}").texto
-    assert "Mover para: Cancelada" not in t and '<button type="submit" class="perigo">Cancelar a demanda</button>' in t
-    dados = {"destino": "CANCELADA_JUSTIFICADA", "motivo": "motivo sintético de teste"}
-    c.post(f"/demanda/{did}/transitar", dados)
-    assert "A demanda não foi cancelada" in c.get(f"/demanda/{did}").texto
-    assert nucleo.repo.obter(E.Demanda, did).estado is Estado.EM_MONITORAMENTO
-    c.post(f"/demanda/{did}/transitar", dados | {"confirmo": "sim"})
-    assert nucleo.repo.obter(E.Demanda, did).estado is Estado.CANCELADA_JUSTIFICADA
-
-
-def test_o_que_foi_visto_comeca_sem_resposta_e_exige_todas(com_campo):
+@pytest.fixture
+def tecnico(com_campo):
     amb, app, campo = com_campo
     c = Cliente(app).entrar("tecnico")
-    _etapa1(c, amb)
-    t = c.get("/campo/coleta").texto
-    assert not re.search(r'type="radio"[^>]*\bchecked', t) and t.count(" required>") >= 3 * len(VARIAVEIS_PRESENCA)
-    c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim"})
-    t = c.get("/campo/coleta").texto
-    assert "Etapa 2 de 5" in t and "Faltou responder:" in t
-    assert re.search(r'id="PLANTAS_INVASORAS-sim"[^>]*\bchecked', t)                # o que foi marcado fica
-    c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim"} | RESTANTES)
-    assert "Etapa 3 de 5" in c.get("/campo/coleta").texto
-    p = campo.rascunho()["presenca"]
-    assert p.pop("PLANTAS_INVASORAS") == "sim" and set(p.values()) == {"nao_observado"}
-    assert len(p) == len(VARIAVEIS_PRESENCA) - 1
+    ate_etapa3(c, amb)
+    return c, campo
 
 
-def test_voltar_e_deixar_item_sem_resposta_trava_a_conferencia(com_campo):
-    amb, app, campo = com_campo
-    c = Cliente(app).entrar("tecnico")
-    _etapa1(c, amb)
-    for caminho, d in (("visto", RESTANTES), ("ambiente", {}), ("conferir", {}), ("visto", {"PLANTAS_INVASORAS": "sim"}),
-                       ("conferir", {}), ("salvar", {})):
-        c.post(f"/campo/coleta/{caminho}", d)
-    assert campo.rascunho() is not None and campo.status()["pendentes"] == 0
+def etapa3(c, rota, foto=None, **extra):
+    """Envia a etapa 3 como o navegador: um formulário só, com o texto e o campo de arquivo (vazio ou não)."""
+    corpo, ct = multipart({"csrf": c.csrf, **AMBIENTE, "categoria": CategoriaEvidencia.FOTO_SOLO.value, **extra},
+                          {"foto": foto or ("", "application/octet-stream", b"")})
+    return c.pedir("POST", rota, corpo=corpo, tipo=ct)
 
 
-@pytest.mark.parametrize("valor", ["2026-12-23T03:06:00+00:00", "2026-12-23T00:06:00-03:00"])
-def test_hora_da_tela_e_a_do_tocantins(valor):
-    assert L.hora_local(valor) == "23/12/2026 00:06"
+# ---------------------------------------------------------------- a coleta não perde o que foi digitado
+
+def test_anexar_foto_guarda_o_texto_da_etapa(tecnico):
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/foto", ("p.png", "image/png", PNG))
+    r = campo.rascunho()
+    assert r["ambiente"]["altura"] == "37" and r["ambiente"]["chuva"] == "sim" and len(r["fotos"]) == 1 and r["etapa"] == 3
+    assert 'value="Solo sintético"' in c.get("/campo/coleta").texto
+    c.post("/campo/coleta/foto/remover", {**AMBIENTE, "altura": "38", "sha256": r["fotos"][0]["sha256"], "foto": ""})
+    r = campo.rascunho()
+    assert r["fotos"] == [] and r["ambiente"]["altura"] == "38"
 
 
-def test_coleta_grava_a_hora_digitada_como_hora_do_tocantins(com_campo):
-    amb, app, campo = com_campo
-    c = Cliente(app).entrar("tecnico")
-    _etapa1(c, amb)                                                                # 03/10/2026 09:30
-    for caminho, d in (("visto", RESTANTES), ("ambiente", {}), ("conferir", {}), ("salvar", {})):
-        c.post(f"/campo/coleta/{caminho}", d)
-    ponto = next(p for p in campo.dispositivo.nucleo.repo.listar(E.PontoAmostral) if p.codigo == "P09")
-    assert ponto.capturado_em.isoformat() == "2026-10-03T09:30:00-03:00"
+def test_foto_recusada_tambem_guarda_o_texto(tecnico):
+    c, campo = tecnico
+    for foto in (None, ("doc.pdf", "application/pdf", PDF)):
+        etapa3(c, "/campo/coleta/foto", foto, solo="Texto digitado")
+        assert campo.rascunho()["ambiente"]["solo"] == "Texto digitado" and campo.rascunho()["fotos"] == []
 
 
-def test_telas_sem_utc_e_filtro_recolhido_que_abre_quando_usado(sistema):
-    assert "UTC" not in _pagina(sistema, "coord")
-    c = cliente(sistema, "coord")
-    filtro = r'<details class="cartao"( open)?><summary id="t-filtros">'
-    assert not re.search(filtro, c.get("/painel").texto).group(1)
-    assert re.search(filtro, c.get("/painel", cabecalhos={"QUERY_STRING": "municipio=x"}).texto).group(1)
+def test_seguir_leva_a_foto_escolhida_e_nao_anexada(tecnico):
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/ambiente", ("doc.pdf", "application/pdf", PDF))
+    assert campo.rascunho()["etapa"] == 3 and campo.rascunho()["fotos"] == []      # recusada: não segue calada
+    etapa3(c, "/campo/coleta/ambiente", ("p.png", "image/png", PNG))
+    assert campo.rascunho()["etapa"] == 4 and len(campo.rascunho()["fotos"]) == 1
+
+
+def test_seguir_anota_a_medicao_digitada(tecnico):
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/ambiente")
+    c.post("/campo/coleta/conferir", MEDICAO)
+    r = campo.rascunho()
+    assert r["etapa"] == 5 and [m["resistencia"] for m in r["medicoes"]] == ["1500"]
+    assert "20 cm: 1500 kPa" in c.get("/campo/coleta").texto
+
+
+def test_medicao_incompleta_nao_segue_e_continua_na_tela(tecnico):
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/ambiente")
+    for rota in ("/campo/coleta/conferir", "/campo/coleta/medicao"):
+        c.post(rota, {**MEDICAO, "profundidade": ""})
+        r = campo.rascunho()
+        assert r["etapa"] == 4 and r["medicoes"] == []
+        assert 'name="resistencia" value="1500"' in c.get("/campo/coleta").texto
+    c.post("/campo/coleta/conferir", {**MEDICAO, "profundidade": "", "resistencia": ""})     # nada digitado: segue sem medição
+    assert campo.rascunho()["etapa"] == 5 and campo.rascunho()["medicoes"] == []
+
+
+def test_desfazer_mantem_o_que_esta_sendo_digitado(tecnico):
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/ambiente")
+    c.post("/campo/coleta/medicao", MEDICAO)
+    c.post("/campo/coleta/desfazer", {**MEDICAO, "resistencia": "1600"})
+    assert campo.rascunho()["medicoes"] == [] and campo.rascunho()["digitando"]["resistencia"] == "1600"
+
+
+def test_voltar_guarda_o_que_foi_digitado_em_cada_etapa(tecnico, com_campo):
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/ambiente")
+    c.post("/campo/coleta/conferir", {**MEDICAO, "voltar": "1"})
+    assert campo.rascunho()["etapa"] == 3 and campo.rascunho()["digitando"]["profundidade"] == "20"
+    etapa3(c, "/campo/coleta/ambiente", altura="valor em revisão", voltar="1")       # voltar não exige campo válido
+    assert campo.rascunho()["etapa"] == 2 and campo.rascunho()["ambiente"]["altura"] == "valor em revisão"
+    c.post("/campo/coleta/visto", {"SULCOS": "sim", "hipotese": "pisoteio", "voltar": "1"})
+    r = campo.rascunho()
+    assert r["etapa"] == 1 and r["presenca"]["SULCOS"] == "sim" and r["hipotese"] == "pisoteio"
+    assert c.post("/campo/coleta/ponto", {"codigo": "P99", "voltar": "1"}).cab["location"] == ["/campo"]
+    assert campo.rascunho()["codigo"] == "P99"
+
+
+def test_enter_no_campo_aciona_o_botao_certo(tecnico):
+    """Enter aciona o primeiro botão de envio do formulário: não pode ser retirar, desfazer nem voltar."""
+    c, campo = tecnico
+    etapa3(c, "/campo/coleta/foto", ("p.png", "image/png", PNG))
+    primeiro = lambda: re.search(r"<button[^>]*>([^<]*)", c.get("/campo/coleta").texto.split('<nav aria-label="Etapas')[1]).group(1)
+    assert primeiro() == "Salvar e seguir"
+    etapa3(c, "/campo/coleta/ambiente")
+    c.post("/campo/coleta/medicao", MEDICAO)
+    assert primeiro() == "Anotar repetição" and "Desfazer a última repetição" in c.get("/campo/coleta").texto
+
+
+# ---------------------------------------------------------------- aviso de vez e cancelamento
+
+def _demanda(sistema, usuario):
+    c = cliente(sistema, usuario)
+    return c.get(re.search(r'href="(/demanda/[0-9a-f-]{36})"', c.get("/painel").texto).group(1)).texto
+
+
+def test_quem_so_pode_cancelar_nao_le_voce_pode_agir(sistema):
+    coord, membro = _demanda(sistema, "coord"), _demanda(sistema, "membro")
+    assert "Você pode agir." not in coord and "Você pode registrar os dados desta etapa" in coord
+    cancelar = {"destino": "CANCELADA_JUSTIFICADA", "papeis": ["COORDENADOR"], "disponivel": True}
+    assert "só pode registrar um problema ou cancelar" in L.vez_de(ATORES["coord"], [cancelar])
+    assert "Você pode agir." in membro
+
+
+def test_vez_com_condicao_pendente():
+    t = {"destino": "AGUARDANDO_REVISAO", "papeis": ["COORDENADOR"], "disponivel": False}
+    assert "É a sua vez" in L.vez_de(ATORES["coord"], [t])
+    assert L.vez_de(ATORES["tecnico"], [t]) == "Seu papel não move esta situação."
+
+
+def test_cancelar_fica_recolhido_e_sem_destaque(sistema):
+    t = _demanda(sistema, "coord")
+    recolhido = t[t.index('<details class="recolhido">'):t.index("</details>")]
+    botao = re.search(r"<button[^>]*>Mover para: Cancelada", t).group(0)
+    assert 'class="perigo"' in botao and botao in recolhido
+    assert "Mover para: Encerrada" not in recolhido
+
+
+# ---------------------------------------------------------------- cabeçalho em tela estreita
+
+def test_menu_unico_recolhivel_sem_javascript(sistema):
+    t = cliente(sistema, "coord").get("/painel").texto
+    assert t.count('<nav class="abas"') == 1 and "<script" not in t
+    assert '<input type="checkbox" id="abrir-menu"' in t and '<label for="abrir-menu" class="menu-botao">Menu</label>' in t
+    assert re.search(r"menu-estado:focus-visible ~ \.barra \.menu-botao \{ outline", t)          # foco visível no teclado

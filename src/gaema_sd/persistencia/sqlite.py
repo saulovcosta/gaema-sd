@@ -16,7 +16,7 @@ import sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Callable, Iterator, Optional, TypeVar
+from typing import Callable, Iterable, Iterator, Optional, TypeVar
 
 from ..dominio.entidades import EventoAuditoria
 from ..dominio.serializacao import de_dict, json_canonico, para_dict, sha256_texto
@@ -149,6 +149,7 @@ class Repositorio:
         self.con.executescript(ESQUEMA)
         self._migrar()
         self._profundidade = 0
+        self._ao_desfazer: list[Callable[[], None]] = []
 
     def _migrar(self) -> None:
         """Banco novo recebe a versão atual; banco antigo é migrado sem perder dados. Banco mais novo que o código
@@ -184,9 +185,18 @@ class Repositorio:
         except BaseException:
             if self.con.in_transaction:   # disco cheio: o SQLite pode já ter desfeito sozinho
                 self.con.execute("ROLLBACK")
+            for desfazer in reversed(self._ao_desfazer):
+                desfazer()
             raise
         finally:
             self._profundidade = 0
+            self._ao_desfazer.clear()
+
+    def ao_desfazer(self, acao: Callable[[], None]) -> None:
+        """Executa `acao` se a transação aberta for desfeita (ex.: apagar o arquivo gravado junto com o registro).
+        Sem transação aberta não há o que desfazer."""
+        if self._profundidade:
+            self._ao_desfazer.append(acao)
 
     # ------------------------------------------------------------ registros
 
@@ -240,6 +250,18 @@ class Repositorio:
     def listar(self, cls: type[T]) -> list[T]:
         linhas = self.con.execute("SELECT dados FROM registros WHERE tipo=? ORDER BY rowid",
                                   (cls.__name__,)).fetchall()
+        return [de_dict(cls, json.loads(x[0])) for x in linhas]
+
+    def listar_por(self, cls: type[T], campo: str, valores: Iterable[Optional[str]]) -> list[T]:
+        """Como `listar`, só com os registros cujo `campo` (texto) está em `valores`: o banco filtra antes da conversão."""
+        if campo not in {f.name for f in dataclasses.fields(cls)}:
+            raise ValueError(f"{cls.__name__} não tem o campo {campo}")
+        alvo = json.dumps(sorted({v for v in valores if v}))
+        if alvo == "[]":
+            return []
+        linhas = self.con.execute(
+            "SELECT dados FROM registros WHERE tipo=? AND json_extract(dados, ?) IN (SELECT value FROM json_each(?))"
+            " ORDER BY rowid", (cls.__name__, f"$.{campo}", alvo)).fetchall()
         return [de_dict(cls, json.loads(x[0])) for x in linhas]
 
     def atualizar(self, obj: T, versao_lida: int) -> T:
@@ -370,14 +392,15 @@ class ArmazenamentoAuditoriaSQLite:
         linhas = self.repo.con.execute("SELECT dados FROM auditoria ORDER BY sequencia").fetchall()
         return [de_dict(EventoAuditoria, json.loads(x[0])) for x in linhas]
 
-    def filtrar(self, aceita: Callable[[dict], bool]) -> list[EventoAuditoria]:
-        linhas = self.repo.con.execute("SELECT dados FROM auditoria ORDER BY sequencia")
-        return [de_dict(EventoAuditoria, d) for d in (json.loads(x[0]) for x in linhas) if aceita(d)]
+    def das_entidades(self, ids: set[str]) -> list[EventoAuditoria]:
+        linhas = self.repo.con.execute(
+            "SELECT dados FROM auditoria WHERE json_extract(dados, '$.entidade_id') IN (SELECT value FROM json_each(?))"
+            " ORDER BY sequencia", (json.dumps(sorted(ids)),)).fetchall()
+        return [de_dict(EventoAuditoria, json.loads(x[0])) for x in linhas]
+
+    def quantidade(self) -> int:
+        return self.repo.con.execute("SELECT COUNT(*) FROM auditoria").fetchone()[0]
 
     def ultimos(self, limite: int) -> list[EventoAuditoria]:
-        linhas = self.repo.con.execute(
-            "SELECT dados FROM auditoria ORDER BY sequencia DESC LIMIT ?", (limite,)).fetchall()
+        linhas = self.repo.con.execute("SELECT dados FROM auditoria ORDER BY sequencia DESC LIMIT ?", (limite,)).fetchall()
         return [de_dict(EventoAuditoria, json.loads(x[0])) for x in reversed(linhas)]
-
-    def total(self) -> int:
-        return self.repo.con.execute("SELECT COUNT(*) FROM auditoria").fetchone()[0]

@@ -1,7 +1,7 @@
 """Dispositivo de campo: núcleo local (SQLite próprio) + fila de envio.
 
-Grava localmente primeiro (offline-first) e enfileira. Se o processo morrer entre gravar e
-enfileirar, `recuperar_nao_enfileirados` reenfileira os registros PENDENTE que ficaram de fora.
+Grava localmente (offline-first) e enfileira na mesma transação. `recuperar_nao_enfileirados` cobre criações
+PENDENTE que ainda assim estejam fora da fila (por exemplo, gravadas direto pelo núcleo).
 """
 
 from __future__ import annotations
@@ -33,27 +33,38 @@ class Dispositivo:
         self.ator = ator
         self.fila = FilaLocal(nucleo.repo)
 
+    def _gravar_e_enfileirar(self, gravar, operacao: str, versao_base: int = 0):
+        """Registro e item da fila na mesma transação: queda no meio não deixa gravado o que nunca seria enviado.
+        A recusa do núcleo é levantada depois de fechar a transação, para a auditoria dela não ser desfeita."""
+        recusa = None
+        with self.nucleo.repo.transacao():
+            try:
+                gravado = gravar()
+            except ErroGaema as e:
+                recusa = e
+            else:
+                self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, operacao, versao_base=versao_base))
+        if recusa is not None:
+            raise recusa
+        return gravado
+
     def coletar(self, obj, conteudo: bytes | None = None):
         """Grava no dispositivo (status PENDENTE) e enfileira a criação."""
         obj = dataclasses.replace(obj, status_sincronizacao=StatusSincronizacao.PENDENTE)
         if isinstance(obj, E.Evidencia):
             if conteudo is None:
                 raise ValueError("evidência exige o conteúdo do arquivo")
-            gravado = self.nucleo.registrar_evidencia(self.ator, obj, conteudo)
-        else:
-            gravado, _ = self.nucleo.registrar(self.ator, obj)
-        self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, "CRIAR"))
-        return gravado
+            return self._gravar_e_enfileirar(lambda: self.nucleo.registrar_evidencia(self.ator, obj, conteudo), "CRIAR")
+        return self._gravar_e_enfileirar(lambda: self.nucleo.registrar(self.ator, obj)[0], "CRIAR")
 
-    def coletar_conjunto(self, registros: list, evidencias: list[tuple]) -> None:
-        """Grava e enfileira tudo ou nada (um ponto e o que foi visto nele). A recusa é auditada depois de desfazer."""
-        atual = None
+    def coletar_lote(self, itens: list[tuple]) -> list:
+        """Grava e enfileira o ponto com tudo que é dele, ou nada: `itens` = [(registro, conteúdo ou None)]. Coleta salva
+        pela metade não poderia ser refeita, porque a chave de envio do ponto já estaria usada."""
         try:
             with self.nucleo.repo.transacao():
-                for atual, conteudo in [*((r, None) for r in registros), *evidencias]:
-                    self.coletar(atual, conteudo)
-        except ErroGaema as e:
-            self.nucleo._auditar_recusa(self.ator, "COLETA_DESFEITA", type(atual).__name__, atual.id, e)
+                return [self.coletar(obj, conteudo) for obj, conteudo in itens]
+        except ErroGaema as e:   # a recusa de dentro voltou com a transação; registra a do lote
+            self.nucleo.auditar_recusa_de_coleta(self.ator, [obj for obj, _ in itens], e)
             raise
 
     def corrigir(self, obj, versao_lida: int):
@@ -62,13 +73,10 @@ class Dispositivo:
         if (tipo, obj.id) in self.fila.entidades_retidas():
             raise ErroGaema("registro em conflito de sincronização aguardando decisão do coordenador; "
                             "consulte as decisões antes de corrigir")
-        self.recuperar_nao_enfileirados()   # versão anterior que ficou fora da fila precisa ir antes desta
         obj = dataclasses.replace(obj, status_sincronizacao=StatusSincronizacao.PENDENTE)
-        gravado, _ = self.nucleo.atualizar(self.ator, obj, versao_lida)
         # a versão local pode diferir da central depois de uma decisão: base = versão local + deslocamento
         base = versao_lida + self.fila.deslocamento(tipo, obj.id)
-        self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, "ATUALIZAR", versao_base=base))
-        return gravado
+        return self._gravar_e_enfileirar(lambda: self.nucleo.atualizar(self.ator, obj, versao_lida)[0], "ATUALIZAR", base)
 
     def aplicar_decisao(self, d: DecisaoConflito) -> str:
         """Traz para o dispositivo o desfecho de um conflito. Devolve um texto curto do que foi feito."""
@@ -114,19 +122,12 @@ class Dispositivo:
             return "versões realinhadas"
 
     def recuperar_nao_enfileirados(self) -> int:
-        """Reenfileira criações e correções PENDENTE sem item na fila (queda entre gravar e enfileirar). O que já esteve
-        na fila (enviado, em conflito ou rejeitado) tem o mesmo hash e não entra de novo."""
+        """Reenfileira criações PENDENTE sem item na fila (ex.: gravadas direto pelo núcleo)."""
         n = 0
         for cls in TIPOS_COLETA:
             for obj in self.nucleo.repo.listar(cls):
-                if obj.status_sincronizacao is not StatusSincronizacao.PENDENTE:
-                    continue
-                if obj.versao == 1:
-                    item = ItemSincronizacao.de_registro(obj, "CRIAR")
-                else:
-                    base = obj.versao - 1 + self.fila.deslocamento(cls.__name__, obj.id)
-                    item = ItemSincronizacao.de_registro(obj, "ATUALIZAR", versao_base=base)
-                n += self.fila.enfileirar(item)
+                if obj.status_sincronizacao is StatusSincronizacao.PENDENTE and obj.versao == 1:
+                    n += self.fila.enfileirar(ItemSincronizacao.de_registro(obj, "CRIAR"))
         return n
 
     def conteudo_evidencia(self, sha256: str) -> bytes:

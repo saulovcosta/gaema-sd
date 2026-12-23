@@ -91,7 +91,7 @@ def test_traducao_gera_ponto_observacoes_e_medicoes_em_ordem():
     ponto = itens[0].dados
     assert (ponto["latitude"], ponto["longitude"], ponto["altitude_m"], ponto["precisao_gps_m"]) == \
         (-10.495, -48.495, 250.0, 4.0)
-    assert ponto["sintetico"] is True and itens[0].chave_idempotencia == f"{ponto['campanha_id']}:dispositivo-sintetico:P01"
+    assert ponto["sintetico"] is True and itens[0].chave_idempotencia == f"dispositivo-sintetico:{ponto['campanha_id']}:P01"
     presenca = {i.dados["variavel"]: i.dados["valor_bruto"] for i in itens[1:8]}
     assert presenca["PLANTAS_INVASORAS"] == "sim" and presenca["CUPINS_MONTICULO"] == "não"
     assert all(i.dados["unidade_bruta"] == "presenca" for i in itens[1:8])

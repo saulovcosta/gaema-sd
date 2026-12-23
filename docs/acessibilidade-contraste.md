@@ -29,7 +29,7 @@ O texto do mapa usa `fill: var(--texto)` com contorno ("halo") de 3 px na cor `v
 | ponto selecionado (losango) / área de interesse | 5,84 | 5,48 | 3 (gráfico) | sim |
 | borda da área / superfície | 7,86 | 7,96 | 3 (gráfico) | sim |
 
-**Conclusão:** nenhum dos itens "a revisar" fica abaixo do mínimo. Não houve correção de cor nesta rodada. Em 23/12/2026 o ponto selecionado passou do vermelho para a cor da marca (DEC-039) e a tabela foi recalculada.
+**Conclusão:** nenhum dos itens "a revisar" fica abaixo do mínimo. Não houve correção de cor nesta rodada. Em 23/12/2026 o ponto selecionado passou do vermelho para a cor da marca (DEC-043) e a tabela foi recalculada.
 
 ## Como se mantém
 

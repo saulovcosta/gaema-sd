@@ -206,7 +206,7 @@ def test_multipart_so_na_rota_de_foto_e_com_token(com_campo):
     amb, app, campo = com_campo
     c = Cliente(app).entrar("tecnico")
     ate_etapa3(c, amb)
-    r = enviar_foto(c, rota="/campo/coleta/ambiente")
+    r = enviar_foto(c, rota="/campo/coleta/visto")
     assert r.status == 400 and "Tipo de conteúdo não aceito" in r.texto
     r = enviar_foto(c, csrf="0" * 32)
     assert r.status == 403 and campo.rascunho()["fotos"] == []
