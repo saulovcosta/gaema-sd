@@ -1,7 +1,7 @@
 """Dispositivo de campo: núcleo local (SQLite próprio) + fila de envio.
 
-Grava localmente primeiro (offline-first) e enfileira. Se o processo morrer entre gravar e
-enfileirar, `recuperar_nao_enfileirados` reenfileira os registros PENDENTE que ficaram de fora.
+Grava localmente primeiro (offline-first) e enfileira, na MESMA transação: ou as duas coisas ficam, ou nenhuma.
+`recuperar_nao_enfileirados` continua para bancos de versões anteriores, em que a queda no meio podia separá-las.
 """
 
 from __future__ import annotations
@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import dataclasses
+import hashlib
+from contextlib import contextmanager
 from pathlib import Path
 
 from ..acesso.politica import Ator
@@ -35,11 +37,42 @@ class Dispositivo:
 
     def coletar(self, obj, conteudo: bytes | None = None):
         """Grava no dispositivo (status PENDENTE) e enfileira a criação."""
+        return self.coletar_lote([(obj, conteudo)])[0]
+
+    def coletar_lote(self, itens: list[tuple]) -> list:
+        """Grava e enfileira vários registros [(objeto, conteúdo do arquivo ou None)] numa transação só: ou o ponto
+        entra inteiro, com observações, medições e fotos, ou nada entra e a coleta pode ser salva de novo."""
+        novos: list[Path] = []
+        try:
+            with self._tudo_ou_nada("COLETA_RECUSADA", itens[-1][0]):
+                return [self._coletar(obj, conteudo, novos) for obj, conteudo in itens]
+        except BaseException:
+            for caminho in novos:          # o registro voltou atrás com a transação; o arquivo da foto também sai
+                caminho.unlink(missing_ok=True)
+            raise
+
+    @contextmanager
+    def _tudo_ou_nada(self, acao: str, obj):
+        """Transação do aparelho. A recusa auditada lá dentro volta atrás com ela; por isso é registrada aqui."""
+        try:
+            with self.nucleo.repo.transacao():
+                yield
+        except ErroGaema as e:
+            with self.nucleo.repo.transacao():
+                self.nucleo.trilha.registrar(self.ator, acao, type(obj).__name__, obj.id,
+                                             detalhes={"erro": type(e).__name__, "mensagem": str(e)})
+            raise
+
+    def _coletar(self, obj, conteudo: bytes | None, novos: list[Path]):
         obj = dataclasses.replace(obj, status_sincronizacao=StatusSincronizacao.PENDENTE)
         if isinstance(obj, E.Evidencia):
             if conteudo is None:
                 raise ValueError("evidência exige o conteúdo do arquivo")
+            caminho = self.nucleo.saida / "evidencias" / hashlib.sha256(conteudo).hexdigest()
+            existia = caminho.exists()
             gravado = self.nucleo.registrar_evidencia(self.ator, obj, conteudo)
+            if not existia:
+                novos.append(caminho)
         else:
             gravado, _ = self.nucleo.registrar(self.ator, obj)
         self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, "CRIAR"))
@@ -52,10 +85,11 @@ class Dispositivo:
             raise ErroGaema("registro em conflito de sincronização aguardando decisão do coordenador; "
                             "consulte as decisões antes de corrigir")
         obj = dataclasses.replace(obj, status_sincronizacao=StatusSincronizacao.PENDENTE)
-        gravado, _ = self.nucleo.atualizar(self.ator, obj, versao_lida)
-        # a versão local pode diferir da central depois de uma decisão: base = versão local + deslocamento
-        base = versao_lida + self.fila.deslocamento(tipo, obj.id)
-        self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, "ATUALIZAR", versao_base=base))
+        with self._tudo_ou_nada("CORRECAO_RECUSADA", obj):   # gravar e enfileirar juntos: queda no meio não perde o envio
+            gravado, _ = self.nucleo.atualizar(self.ator, obj, versao_lida)
+            # a versão local pode diferir da central depois de uma decisão: base = versão local + deslocamento
+            base = versao_lida + self.fila.deslocamento(tipo, obj.id)
+            self.fila.enfileirar(ItemSincronizacao.de_registro(gravado, "ATUALIZAR", versao_base=base))
         return gravado
 
     def aplicar_decisao(self, d: DecisaoConflito) -> str:

@@ -194,6 +194,8 @@ def verificar_backup(pasta: str | Path, ancora: dict | None = None) -> list[str]
         esperado = (pasta / "manifesto.sha256").read_text(encoding="utf-8").strip()
     except OSError:
         return ["manifesto ausente"]
+    except UnicodeDecodeError:
+        return ["manifesto ilegível"]
     if hashlib.sha256(texto.encode("utf-8")).hexdigest() != esperado:
         return ["manifesto alterado (hash não confere)"]
     try:
@@ -240,7 +242,7 @@ def verificar_backup(pasta: str | Path, ancora: dict | None = None) -> list[str]
             problemas += _conferir_arquivos_do_banco(resumo, presentes)
         except AuditoriaCorrompida as e:
             problemas.append(f"trilha de auditoria corrompida: {e}")
-        except (BackupInvalido, sqlite3.DatabaseError, KeyError, ValueError) as e:
+        except (BackupInvalido, sqlite3.DatabaseError, KeyError, ValueError, TypeError, AttributeError) as e:
             problemas.append(f"banco do backup inválido: {type(e).__name__}")
     elif BANCO not in presentes:
         problemas.append("banco ausente do backup")
@@ -285,7 +287,8 @@ def _arquivos_restaurados(saida: Path) -> dict[str, Path]:
 
 
 def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | Path) -> Path:
-    """Volta ao estado do backup. O estado atual NÃO é apagado: vai para `<saida>.descartado-<hora>`.
+    """Volta ao estado do backup. O estado atual NÃO é apagado: vai para `<saida>.descartado-<hora>`
+    (com os backups que estavam dentro de `saida`, inclusive o usado aqui).
     Feche o Repositorio antes (o arquivo não pode estar em uso)."""
     pasta_backup, db_atual, saida_atual = Path(pasta_backup), Path(db_atual), Path(saida_atual)
     problemas = verificar_backup(pasta_backup)
@@ -293,6 +296,8 @@ def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | 
         raise BackupInvalido("backup não confere; rollback não executado: " + "; ".join(problemas))
     carimbo = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     guarda = saida_atual.with_name(f"{saida_atual.name}.descartado-{carimbo}")
+    origem_bk, raiz = pasta_backup.resolve(), saida_atual.resolve()
+    dentro = origem_bk.relative_to(raiz) if origem_bk.is_relative_to(raiz) else None
     guarda.mkdir(parents=True)
     movidos: list[tuple[Path, Path]] = []
     try:
@@ -303,6 +308,8 @@ def rollback(pasta_backup: str | Path, db_atual: str | Path, saida_atual: str | 
         if saida_atual.exists():
             shutil.move(str(saida_atual), guarda / "saida")
             movidos.append((guarda / "saida", saida_atual))
+            if dentro:                              # backup feito pela interface: foi junto com a pasta de saída
+                pasta_backup = guarda / "saida" / dentro
         restaurar_backup(pasta_backup, db_atual, saida_atual)
     except BaseException:
         for de, para in reversed(movidos):  # desfaz: o estado anterior volta ao lugar

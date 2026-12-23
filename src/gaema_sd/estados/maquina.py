@@ -90,7 +90,7 @@ PRECONDICOES: dict[str, tuple[str, Checagem]] = {
     "sem_conflito_aberto": ("Nenhum conflito de sincronização aberto",
                             _se(lambda d, c, x: c.conflitos_abertos == 0, "há conflito de sincronização aberto")),
     "diagnostico_computado": ("Diagnóstico computado com protocolo versionado",
-                              _se(lambda d, c, x: c.diagnostico_computado, "diagnóstico não computado")),
+                              _se(lambda d, c, x: c.diagnostico_computado, "diagnóstico não computado com os dados atuais")),
     "sem_erro_validacao": ("Dados de campo sem erro de validação",
                            _se(lambda d, c, x: c.erros_validacao == 0, "há erros de validação nos dados")),
     "revisao_aprovada": ("Revisão técnica aprovada (com ou sem ressalvas)",

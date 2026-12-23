@@ -63,8 +63,20 @@ def montar_contexto(repo, demanda: E.Demanda, ator: Ator,
 
     todos_diag = [d for d in repo.listar(E.Diagnostico) if d.demanda_id == demanda.id]
     substituidos = {d.substitui_diagnostico_id for d in todos_diag if d.substitui_diagnostico_id}
-    diagnosticos = [d for d in todos_diag
-                    if d.situacao is not SituacaoDiagnostico.SUBSTITUIDO and d.id not in substituidos]
+    # O diagnóstico vale enquanto nenhum dado de campo da demanda entrou ou mudou DEPOIS dele (ordem da trilha). Mudar um
+    # parâmetro de alerta não o invalida, e dado que já estava gravado quando ele foi computado também não.
+    eventos = list(eventos)
+    ids_coleta = {r.id for r in coleta}
+    ultima_mudanca = max((ev.sequencia for ev in eventos if ev.entidade_id in ids_coleta and (
+        ev.acao in ("CRIAR", "ATUALIZAR") or (ev.acao == "CONFLITO_SINCRONIZACAO_RESOLVIDO"
+                                              and ev.detalhes.get("decisao") == "ACEITAR_DISPOSITIVO"))), default=0)
+    computado_em = {ev.entidade_id: ev.sequencia for ev in eventos if ev.acao == "CRIAR" and ev.entidade == "Diagnostico"}
+
+    def com_dados_atuais(d: E.Diagnostico) -> bool:
+        return computado_em.get(d.id, 0) > ultima_mudanca
+
+    diagnosticos = [d for d in todos_diag if d.situacao is not SituacaoDiagnostico.SUBSTITUIDO
+                    and d.id not in substituidos and com_dados_atuais(d)]
     ids_diag = {d.id for d in diagnosticos}
     # ordem de gravação no banco, não a data declarada pelo revisor
     revisoes = [r for r in repo.listar(E.RevisaoTecnica) if r.diagnostico_id in ids_diag]

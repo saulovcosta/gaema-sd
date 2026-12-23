@@ -185,3 +185,15 @@ Fonte F13. Regra geral: os critérios e instrumentos da Portaria orientam **deci
 |---|---|---|---|
 | RQ-117 | A demonstração da interface traz áreas candidatas sintéticas, com origem e incerteza declaradas, sem alerta nem demanda automáticos | INSTITUCIONAL (pedido do usuário, Rodada 6) | TESTADO LOCALMENTE |
 | RQ-118 | Itens do menu sem quebra de linha interna a 360 e 1280 px | INSTITUCIONAL (pedido do usuário, Rodada 6) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+
+## Rodada 7 — revisão geral
+
+| ID | Requisito | Proveniência | Nível |
+|---|---|---|---|
+| RQ-119 | Vínculo da vistoria imutável; técnico só altera a da própria equipe e só lê registros restritos das demandas da equipe | AUTORAL (revisão do código, DEC-038) | TESTADO LOCALMENTE |
+| RQ-120 | Diagnóstico e revisão só seguem no fluxo se nenhum dado de campo mudou depois deles | AUTORAL (DEC-038) | TESTADO LOCALMENTE |
+| RQ-121 | Coleta gravada por inteiro ou não gravada; correção nunca fica fora da fila | AUTORAL (DEC-038) | TESTADO LOCALMENTE |
+| RQ-122 | Missão baixada declarável depois do agendamento | AUTORAL (DEC-038) | TESTADO LOCALMENTE (UNITÁRIO + NAVEGADOR AUTOMATIZADO) |
+| RQ-123 | PDF e HTML do relatório com as mesmas informações; evidência corrigida identificada | AUTORAL (DEC-038) | TESTADO LOCALMENTE |
+| RQ-124 | Horário local do Tocantins (UTC−03:00) na interface, dito na tela | AUTORAL (DEC-038) | TESTADO LOCALMENTE; CODESPACE REAL NÃO EXECUTADO |
+| RQ-125 | Página Início com número fixo de leituras do banco | AUTORAL (DEC-038) | TESTADO LOCALMENTE |

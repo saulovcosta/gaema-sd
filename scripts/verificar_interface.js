@@ -10,7 +10,8 @@ const path = require("path");
 const BASE = process.argv[2] || "http://127.0.0.1:8765";
 const OUT = process.argv[3] || "capturas";
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const CHROME = fs.readdirSync("/opt/pw-browsers").filter((d) => d.startsWith("chromium-")).map((d) => `/opt/pw-browsers/${d}/chrome-linux/chrome`)[0];
+const CHROME = fs.readdirSync("/opt/pw-browsers").filter((d) => d.startsWith("chromium-"))
+  .flatMap((d) => ["chrome-linux", "chrome-linux64"].map((p) => `/opt/pw-browsers/${d}/${p}/chrome`)).find((c) => fs.existsSync(c));
 fs.mkdirSync(OUT, { recursive: true });
 
 async function medir(page, largura) {
@@ -139,17 +140,20 @@ async function entrar(page, usuario) {
               if (etapa === 2) {
                 await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/visto'] button[type=submit]")]);
               } else if (etapa === 3) {
+                await page.fill("input[name=altura]", "35");           // digitado ANTES da foto: não pode se perder
+                await page.fill("input[name=solo]", "Solo sintético");
                 await page.setInputFiles("input[name=foto]", { name: "ponto-sintetico.png", mimeType: "image/png",
                   buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("foto sintetica " + largura + esquema)]) });
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/foto'] button[type=submit]")]);
+                await Promise.all([page.waitForNavigation(), page.click("button[formaction='/campo/coleta/foto']")]);
                 const nomeF = `${largura}-${esquema}-tecnico-coleta-etapa3-com-foto`;
                 await page.screenshot({ path: path.join(OUT, nomeF + ".png"), fullPage: true });
                 relatorio.push({ nome: nomeF, largura, esquema, usuario, caminho: "/campo/coleta (etapa 3, 1 foto)", status: 200,
                                  foto_anexada: (await page.content()).includes("Foto 1 anexada"),
+                                 ambiente_mantido: (await page.inputValue("input[name=altura]")) === "35" && (await page.inputValue("input[name=solo]")) === "Solo sintético",
                                  ...(await medir(page, largura)), axe: await axe(page) });
-                await page.fill("input[name=altura]", "35");
-                await page.fill("input[name=solo]", "Solo sintético");
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/ambiente'] button[type=submit]")]);
+                // a 360 px segue pela tecla Enter: tem de avançar, nunca retirar a foto (primeiro botão do formulário)
+                await Promise.all([page.waitForNavigation(), largura === 360 ? page.press("input[name=solo]", "Enter")
+                  : page.click("form[action='/campo/coleta/ambiente'] button[type=submit]:not([hidden]):not([formaction])")]);
               } else if (etapa === 4) {
                 await page.fill("input[name=profundidade]", "20");
                 await page.fill("input[name=resistencia]", "1,4");
@@ -209,6 +213,38 @@ async function entrar(page, usuario) {
     await page.screenshot({ path: path.join(OUT, "360-admin-acessos-pendente.png"), fullPage: true });
     relatorio.push({ nome: "360-admin-acessos-pendente", largura: 360, esquema: "light", usuario: "admin", caminho: "/acessos (pendente)",
                      status: 200, ...(await medir(page, 360)), axe: await axe(page) });
+    await ctx.close();
+  }
+  // Rodada 7: missão baixada registrada depois do agendamento (coordenador, 360 px)
+  {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, bypassCSP: true });
+    const page = await ctx.newPage();
+    const clicar = (sel) => Promise.all([page.waitForNavigation(), page.click(sel)]);
+    const mover = async (destino) => { const f = `form:has(input[name=destino][value=${destino}])`;
+      if (await page.$(f + " input[name=motivo]")) await page.fill(f + " input[name=motivo]", "verificação automática");
+      await clicar(f + " button[type=submit]"); };
+    await entrar(page, "analista");
+    await page.goto(BASE + "/demanda/nova");
+    for (const [k, v] of [["titulo", "Demanda da missão (sintética)"], ["descricao", "texto sintético"], ["lat_max", "-10,70"],
+                          ["lat_min", "-10,72"], ["lon_min", "-48,72"], ["lon_max", "-48,70"]]) await page.fill(`input[name=${k}]`, v);
+    await clicar("form[action='/demanda/nova'] button[type=submit]");
+    const url = page.url();
+    await mover("ALERTA"); await mover("EM_TRIAGEM");
+    await entrar(page, "coord"); await page.goto(url);
+    await mover("DEMANDA_ABERTA");
+    await clicar("form[action$='/equipe'] button[type=submit]");
+    await mover("ATRIBUIDA");
+    await page.fill("input[name=data_planejada]", "2099-01-10");
+    await page.fill("input[name=objetivo]", "vistoria sintética");
+    await clicar("form[action$='/vistoria'] button[type=submit]");
+    await mover("PLANEJADA");
+    await page.screenshot({ path: path.join(OUT, "360-coord-missao-pendente.png"), fullPage: true });
+    relatorio.push({ nome: "360-coord-missao-pendente", largura: 360, esquema: "light", usuario: "coord", caminho: "/demanda (missão pendente)",
+                     status: 200, ...(await medir(page, 360)), axe: await axe(page) });
+    await clicar("form[action$='/missao'] button[type=submit]");
+    relatorio.push({ nome: "360-coord-missao-registrada", largura: 360, esquema: "light", usuario: "coord", caminho: "/demanda (missão registrada)",
+                     status: 200, missao_registrada: (await page.content()).includes("Missão baixada registrada"),
+                     ...(await medir(page, 360)), axe: await axe(page) });
     await ctx.close();
   }
   // tema escuro escolhido na própria tela (data-tema), com o sistema em modo claro

@@ -92,8 +92,15 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
     medicoes = sorted((dict(m, ponto=codigos.get(m["ponto_id"], "?")) for m in entradas["medicoes"]),
                       key=lambda m: (m["ponto"], m["repeticao"], m["id"]))
     ev_ids = {e["id"] for e in entradas["evidencias"]}
+    por_gravacao = [x for x in repo.listar(E.Evidencia) if x.id in ev_ids]
+    usadas = sorted(por_gravacao, key=lambda x: x.id)
+    rotulo = {e.id: f"{e.nome_arquivo_original} (hash {e.sha256[:12]}…)" for e in usadas}
+    # duas correções da mesma evidência: vale a gravada por último; a original e a correção anterior apontam para ela
+    vale = {e.substitui_evidencia_id: e.id for e in por_gravacao if e.substitui_evidencia_id}
+    trocada_por = {e.id: rotulo[atual] for e in por_gravacao
+                   if (atual := vale.get(e.id) or vale.get(e.substitui_evidencia_id)) and atual != e.id}
     evidencias = []
-    for e in sorted((x for x in repo.listar(E.Evidencia) if x.id in ev_ids), key=lambda x: x.id):
+    for e in usadas:
         evidencias.append({
             "categoria": e.categoria.value, "nome": e.nome_arquivo_original, "tipo": e.tipo_mime,
             "tamanho_bytes": e.tamanho_bytes, "sha256": e.sha256, "ponto": codigos.get(e.ponto_id, "—"),
@@ -101,7 +108,10 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
             "data_declarada": e.capturado_em_declarado.isoformat() if e.capturado_em_declarado else "—",
             "coordenada_declarada": (f"{e.latitude_declarada:.6f}, {e.longitude_declarada:.6f}"
                                      if e.latitude_declarada is not None else "—"),
-            "substitui": e.substitui_evidencia_id or "—"})
+            # correção de evidência = registro novo: o leitor precisa saber qual das duas vale
+            "substitui": (rotulo.get(e.substitui_evidencia_id, "evidência fora deste relatório")
+                          if e.substitui_evidencia_id else ""),
+            "substituida_por": trocada_por.get(e.id, "")})
 
     planos = [p for p in repo.listar(E.PlanoRecuperacao) if p.demanda_id == demanda.id]
     ids_plano = {p.id for p in planos}

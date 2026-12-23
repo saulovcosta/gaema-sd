@@ -35,7 +35,7 @@
   <span class="ajuda-campo" id="aj-prec">Acima de {{ limite_gps }} m o sistema avisa (valor provisório), mas não bloqueia.</span>
   <div class="com-unidade"><input type="text" id="precisao" name="precisao" value="{{ r.precisao }}" inputmode="decimal" required aria-describedby="aj-prec"><span class="chip">metros</span></div>
   <label for="capturado_em">Data e hora da coleta</label>
-  <span class="ajuda-campo" id="aj-quando">Horário deste aparelho. Confira antes de seguir.</span>
+  <span class="ajuda-campo" id="aj-quando">Horário deste aparelho ({{ fuso }}). Confira antes de seguir.</span>
   <input type="datetime-local" id="capturado_em" name="capturado_em" value="{{ r.capturado_em }}" required aria-describedby="aj-quando">
   <div class="acoes"><button type="submit">Salvar e seguir</button><a class="botao secundario" href="/campo">Voltar ao Campo</a></div>
 </form>
@@ -59,9 +59,11 @@
 </form>
 
 {% elif etapa == 3 %}
-<form method="post" action="/campo/coleta/ambiente" class="cartao">
+<form method="post" action="/campo/coleta/ambiente" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
-  <h2>3. Ambiente do ponto {{ r.codigo }}</h2>
+  <button type="submit" hidden>Salvar e seguir</button>{# primeiro botão do formulário: a tecla Enter segue, não retira foto #}
+<section class="cartao" aria-labelledby="t-amb">
+  <h2 id="t-amb">3. Ambiente do ponto {{ r.codigo }}</h2>
   <p class="discreto">Tudo aqui é opcional: deixe em branco o que não foi anotado. O sistema não classifica nada com estes dados (não há faixa nem limiar validado).</p>
   <label for="altura">Altura do pasto</label>
   <span class="ajuda-campo" id="aj-alt">Como foi medida no ponto. Não há faixas: anote o número.</span>
@@ -85,26 +87,24 @@
   </div></fieldset>
   <label for="chuva_nota">Observação sobre a chuva (opcional)</label>
   <input type="text" id="chuva_nota" name="chuva_nota" value="{{ r.ambiente.chuva_nota or "" }}" maxlength="120">
-  <div class="acoes"><button type="submit">Salvar e seguir</button><a class="botao secundario" href="/campo/coleta?etapa=2">Voltar à etapa 2</a></div>
-</form>
+</section>
 <section class="cartao" aria-labelledby="t-fotos">
   <h2 id="t-fotos">Fotos do ponto {{ r.codigo }}</h2>
   <p class="discreto">JPEG ou PNG, até {{ max_foto_mb }} MB cada, no máximo {{ max_fotos }} por ponto. A foto original é guardada com o código de conferência (hash); data e local da foto são declarações do aparelho.</p>
   {% if r.fotos %}<ul class="lista">{% for f in r.fotos %}
     <li>{{ loop.index }}. {{ L.CATEGORIA_FOTO_POR_CODIGO.get(f.categoria, f.categoria) }} — {{ f.nome }} ({{ (f.tamanho / 1024)|round(0)|int }} KB)
-      <form method="post" action="/campo/coleta/foto/remover" class="em-linha"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="sha256" value="{{ f.sha256 }}"><button type="submit" class="perigo">Retirar foto {{ loop.index }}</button></form></li>
+      <button type="submit" formaction="/campo/coleta/foto/remover" name="sha256" value="{{ f.sha256 }}" class="perigo">Retirar foto {{ loop.index }}</button></li>
   {% endfor %}</ul>{% else %}<p>Nenhuma foto anexada.</p>{% endif %}
   {% if r.fotos|length < max_fotos %}
-  <form method="post" action="/campo/coleta/foto" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
     <label for="categoria">Tipo da foto</label>
     <select id="categoria" name="categoria">{% for v, rot in categorias_foto %}<option value="{{ v }}">{{ rot }}</option>{% endfor %}</select>
     <label for="foto">Arquivo da foto</label>
-    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png" required>
-    <div class="acoes"><button type="submit" class="secundario">Anexar foto</button></div>
-  </form>
+    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png">
+    <div class="acoes"><button type="submit" formaction="/campo/coleta/foto" class="secundario">Anexar foto</button></div>
   {% else %}<p class="aviso info"><span>Limite de fotos deste ponto atingido. Retire uma para anexar outra.</span></p>{% endif %}
 </section>
+  <div class="acoes"><button type="submit">Salvar e seguir</button><a class="botao secundario" href="/campo/coleta?etapa=2">Voltar à etapa 2</a></div>
+</form>
 
 {% elif etapa == 4 %}
 <section class="cartao" aria-labelledby="t-pen">

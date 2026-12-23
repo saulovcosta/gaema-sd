@@ -56,6 +56,10 @@ log = logging.getLogger("gaema_sd.interface")
 LIMITE_CORPO = 64 * 1024
 ROTA_FOTO = "/campo/coleta/foto"     # rotas que aceitam multipart/form-data: foto do ponto e arquivo de áreas candidatas
 ROTA_IMPORTACAO = "/candidatas/importar"
+ROTAS_ETAPA_3 = ("/campo/coleta/ambiente", ROTA_FOTO, ROTA_FOTO + "/remover")   # um formulário só: ambiente e fotos
+CHUVA = ("sim", "nao", "nao_observado")
+PACOTE_DECLARADO = "pacote sintético declarado na interface de teste (aparelho simulado)"
+ESTADOS_ANTES_DO_CAMPO = (Estado.ATRIBUIDA, Estado.PLANEJADA, Estado.DEVOLVIDA_COMPLEMENTACAO)
 TOTAL_ETAPAS = 5
 TIPOS_FOTO = ("image/jpeg", "image/png")
 AMBIENTE_VAZIO = {"altura": "", "altura_unidade": "cm", "solo": "", "solo_fonte": "", "geologia": "",
@@ -68,12 +72,15 @@ def limite_importacao() -> int:
 
 def limite_multipart(caminho: str) -> int | None:
     """Limite do corpo multipart na rota, ou None se a rota não aceita multipart."""
-    return {ROTA_FOTO: limite_foto, ROTA_IMPORTACAO: limite_importacao}.get(caminho, lambda: None)()
+    if caminho in ROTAS_ETAPA_3:
+        return limite_etapa_3()
+    return limite_importacao() if caminho == ROTA_IMPORTACAO else None
 
 
-def limite_foto() -> int:
-    """Corpo máximo do envio de foto: o tamanho máximo da foto mais uma folga para os campos do formulário."""
-    return int(parametro("interface_foto_maximo_bytes")) + LIMITE_CORPO
+def limite_etapa_3() -> int:
+    """Corpo máximo do formulário de ambiente e foto. É maior que o da foto (`interface_foto_maximo_bytes`, conferido em
+    `_anexar_foto`) para que foto grande demais seja recusada sozinha, sem perder o que foi digitado junto."""
+    return int(parametro("anexo_tamanho_maximo_bytes")) + LIMITE_CORPO
 MAX_SESSOES = 50
 MAX_ANONIMAS = 20
 SESSAO_TTL = 8 * 3600          # segundos sem uso até a sessão expirar (escolha de projeto, AUTORAL)
@@ -154,6 +161,7 @@ class Aplicacao:
             ("GET", r"/demanda/nova", self.demanda_nova), ("POST", r"/demanda/nova", self.demanda_criar),
             ("POST", rf"/demanda/({_UUID})/equipe", self.demanda_equipe),
             ("POST", rf"/demanda/({_UUID})/vistoria", self.demanda_vistoria),
+            ("POST", rf"/demanda/({_UUID})/missao", self.demanda_missao),
             ("GET", r"/candidatas", self.candidatas), ("POST", ROTA_IMPORTACAO, self.candidatas_importar),
             ("POST", rf"/candidatas/({_UUID})/alerta", self.candidata_alerta),
             ("POST", rf"/candidatas/({_UUID})/demanda", self.candidata_demanda),
@@ -347,7 +355,8 @@ class Aplicacao:
                                   f"Envie um arquivo de até {int(parametro('importacao_max_bytes')) // 1024} KB.")
             if multipart:
                 return self._erro(413, "Foto grande demais.",
-                                  f"Envie uma foto de até {int(parametro('interface_foto_maximo_bytes')) // (1024 * 1024)} MB.")
+                                  f"Envie uma foto de até {int(parametro('interface_foto_maximo_bytes')) // (1024 * 1024)} MB. O que foi "
+                                  "digitado nesta tela não chegou a ser guardado: volte e confira.")
             return self._erro(413, "Pedido grande demais.", "Envie menos texto de uma vez.")
         tipo = (environ.get("CONTENT_TYPE") or "").split(";")[0].strip().lower()
         if n and not multipart and tipo != "application/x-www-form-urlencoded":
@@ -596,9 +605,9 @@ class Aplicacao:
     def painel(self, sessao, ator, form):
         demandas, sem_acesso = [], False
         try:
-            demandas = [self.nucleo.resumo_demanda(ator, d.id) | {"titulo": d.titulo, "municipio": d.municipio,
-                                                                  "equipe_id": d.equipe_id or "", "criado": d.criado_em.astimezone().date()}
-                        for d in self.nucleo.listar(ator, E.Demanda)]
+            demandas = [resumo | {"titulo": d.titulo, "municipio": d.municipio, "equipe_id": d.equipe_id or "",
+                                  "criado": d.criado_em.astimezone().date()}
+                        for d, resumo in self.nucleo.resumos_demandas(ator)]
         except AcessoNegado:
             sem_acesso = True
         equipes = {}
@@ -795,14 +804,26 @@ class Aplicacao:
             objetivo = form.get("objetivo", "").strip()[:300]
             if len(objetivo) < 10:
                 raise ErroGaema("descreva o objetivo da vistoria (pelo menos 10 letras)")
-            pacote = ("pacote sintético declarado na interface de teste (aparelho simulado)"
-                      if form.get("missao_baixada") == "sim" else "")
+            pacote = PACOTE_DECLARADO if form.get("missao_baixada") == "sim" else ""
             self.nucleo.registrar(ator, E.CampanhaVistoria(demanda_id=d.id, equipe_id=d.equipe_id or "",
                                                             versao_protocolo_id=form["protocolo"], objetivo=objetivo,
                                                             data_planejada=quando, pacote_offline=pacote, sintetico=True))
             return quando.strftime("%d/%m/%Y")
         return self._executar(sessao, f"/demanda/{demanda_id}", fazer,
                               "Vistoria agendada para {extra}. Agora a demanda pode passar para “planejada”.")
+
+    def demanda_missao(self, sessao, ator, form, demanda_id):
+        """Declara que a missão de uma vistoria já agendada foi baixada (aparelho simulado: é a pessoa que diz)."""
+        def fazer():
+            vistoria = next((c for c in self.nucleo.listar(ator, E.CampanhaVistoria)
+                             if c.id == form.get("vistoria") and c.demanda_id == demanda_id), None)
+            if vistoria is None:
+                raise ErroGaema("escolha uma vistoria desta demanda")
+            if vistoria.pacote_offline.strip():
+                raise ErroGaema("a missão desta vistoria já está registrada como baixada")
+            self.nucleo.atualizar(ator, dataclasses.replace(vistoria, pacote_offline=PACOTE_DECLARADO), vistoria.versao)
+        return self._executar(sessao, f"/demanda/{demanda_id}", fazer,
+                              "Missão baixada registrada. Com a demanda planejada, o técnico já pode iniciar a vistoria.")
 
     def demanda(self, sessao, ator, form, demanda_id):
         try:
@@ -857,7 +878,10 @@ class Aplicacao:
             razao_vistoria = "não há protocolo publicado neste banco."
         else:
             razao_vistoria = ""
-        return self._pagina("demanda", sessao, ator, d=d, resumo=resumo, transicoes=transicoes, historico=historico,
+        razao_missao = "" if pode(ator, Acao.PLANEJAR_CAMPANHA) else (
+            f"seu papel ({L.papeis(ator.papeis)}) não registra missão baixada; quem registra é o coordenador ou o técnico.")
+        return self._pagina("demanda", sessao, ator, razao_missao=razao_missao,
+                            antes_do_campo=d.estado in ESTADOS_ANTES_DO_CAMPO, d=d, resumo=resumo, transicoes=transicoes, historico=historico,
                             equipes=sorted(equipes.items(), key=lambda x: x[1]), equipe_nome=equipes.get(d.equipe_id or "", ""),
                             razao_equipe=razao_equipe, razao_vistoria=razao_vistoria, protocolos=protocolos,
                             vistorias=vistorias, hoje=date.today().isoformat(),
@@ -1043,7 +1067,7 @@ class Aplicacao:
         return None
 
     def campo_sincronizar(self, sessao, ator, form):
-        razao = self._exigir_campo(ator, Acao.SINCRONIZAR)
+        razao = self._exigir_campo(ator, Acao.SINCRONIZAR) or self._razao_dono(ator)
         if razao:
             self._aviso_erro(sessao, "Sem permissão: " + razao)
             return self._ir("/campo")
@@ -1065,7 +1089,7 @@ class Aplicacao:
         return self._ir("/campo")
 
     def campo_rede(self, sessao, ator, form):
-        razao = self._exigir_campo(ator, Acao.SINCRONIZAR)
+        razao = self._exigir_campo(ator, Acao.SINCRONIZAR) or self._razao_dono(ator)
         if razao:
             self._aviso_erro(sessao, "Sem permissão: " + razao)
             return self._ir("/campo")
@@ -1075,7 +1099,7 @@ class Aplicacao:
         return self._ir("/campo")
 
     def campo_reenfileirar(self, sessao, ator, form):
-        razao = self._exigir_campo(ator, Acao.SINCRONIZAR)
+        razao = self._exigir_campo(ator, Acao.SINCRONIZAR) or self._razao_dono(ator)
         if razao:
             self._aviso_erro(sessao, "Sem permissão: " + razao)
             return self._ir("/campo")
@@ -1088,11 +1112,17 @@ class Aplicacao:
         return self.campo.rascunho() or Campo.rascunho_novo()
 
     def _guarda_coleta(self, sessao, ator) -> Resposta | None:
-        razao = self._exigir_campo(ator, Acao.COLETAR_CAMPO)
+        razao = self._exigir_campo(ator, Acao.COLETAR_CAMPO) or self._razao_dono(ator)
         if razao:
             self._aviso_erro(sessao, "Sem permissão: " + razao)
             return self._ir("/campo")
         return None
+
+    def _razao_dono(self, ator) -> str:
+        """O aparelho grava e envia como o técnico dono dele: outro usuário não coleta nem sincroniza por ele."""
+        if ator.id == self.campo.dispositivo.ator.id:
+            return ""
+        return "este aparelho simulado é de outro técnico; só o dono coleta e sincroniza por ele."
 
     def _ir_etapa(self, r: dict, etapa: int) -> Resposta:
         r["etapa"] = etapa
@@ -1124,7 +1154,12 @@ class Aplicacao:
                             max_foto_mb=int(parametro("interface_foto_maximo_bytes")) // (1024 * 1024),
                             variaveis=[(v.value, ROTULO_VARIAVEL[v]) for v in VARIAVEIS_PRESENCA],
                             unidades_p=list(PARA_CM), unidades_r=UNIDADES_R, limite_gps=f"{limite:g}", gps_ruim=gps_ruim,
-                            rotulo_unidade=lambda u: dict(UNIDADES_R).get(u, u))
+                            rotulo_unidade=lambda u: dict(UNIDADES_R).get(u, u), fuso=self._fuso())
+
+    @staticmethod
+    def _fuso() -> str:
+        desvio = datetime.now().astimezone().strftime("%z")
+        return f"UTC{desvio[:3]}:{desvio[3:5]}"
 
     def coleta_ponto(self, sessao, ator, form):
         bloqueio = self._guarda_coleta(sessao, ator)
@@ -1133,6 +1168,12 @@ class Aplicacao:
         r = self._rascunho_ou_novo()
         for k in ("missao", "codigo", "latitude", "longitude", "precisao", "capturado_em"):
             r[k] = form.get(k, "").strip()[:80]
+        self.campo.salvar_rascunho(r)                      # nada se perde, mesmo com erro
+        return self._ajustar_etapa_1(sessao, ator, r) or self._ir_etapa(r, 2)
+
+    def _ajustar_etapa_1(self, sessao, ator, r: dict, *, vistorias: set[str] | None = None) -> Resposta | None:
+        """Confere a etapa 1 do rascunho. Com erro: avisa, volta para ela e devolve a resposta. Usada ao salvar a etapa e
+        de novo ao salvar no aparelho (o rascunho pode ter mudado depois, por exemplo pelo botão Voltar)."""
         faltando = [n for k, n in (("missao", "vistoria"), ("codigo", "código do ponto"), ("latitude", "latitude"),
                                    ("longitude", "longitude"), ("precisao", "precisão do GPS"), ("capturado_em", "data e hora"))
                     if not r[k]]
@@ -1148,15 +1189,16 @@ class Aplicacao:
                 erros.append("a precisão do GPS precisa ser maior que zero")
         except ValueError:
             erros.append("a precisão do GPS precisa ser um número")
-        if r["missao"] and r["missao"] not in {m["id"] for m in self._missoes(ator)}:
+        if vistorias is None:
+            vistorias = {m["id"] for m in self._missoes(ator)}
+        if r["missao"] and r["missao"] not in vistorias:
             erros.append("escolha uma vistoria da lista")
-        self.campo.salvar_rascunho(r)                      # nada se perde, mesmo com erro
-        if faltando or erros:
-            texto = ("Falta preencher: " + ", ".join(faltando) + ". " if faltando else "") + "; ".join(erros)
-            sessao.avisos.append(("erro", L.Mensagem("Alguns campos da etapa 1 precisam de ajuste.",
-                                                     "Corrija o que está indicado e toque em “Salvar e seguir”.", texto.strip())))
-            return self._ir("/campo/coleta")
-        return self._ir_etapa(r, 2)
+        if not faltando and not erros:
+            return None
+        texto = ("Falta preencher: " + ", ".join(faltando) + ". " if faltando else "") + "; ".join(erros)
+        sessao.avisos.append(("erro", L.Mensagem("Alguns campos da etapa 1 precisam de ajuste.",
+                                                 "Corrija o que está indicado e toque em “Salvar e seguir”.", texto.strip())))
+        return self._ir_etapa(r, 1)
 
     def coleta_visto(self, sessao, ator, form):
         bloqueio = self._guarda_coleta(sessao, ator)
@@ -1213,12 +1255,23 @@ class Aplicacao:
         if r.get("max_etapa", 1) < 3:
             self._aviso_erro(sessao, "complete as etapas anteriores antes do ambiente do ponto.")
             return self._ir("/campo/coleta")
-        amb = {k: form.get(k, "").strip()[:120] for k in ("altura", "altura_unidade", "solo", "solo_fonte", "geologia",
-                                                           "geologia_fonte", "chuva_nota")}
-        amb["chuva"] = form.get("chuva") if form.get("chuva") in ("sim", "nao", "nao_observado") else "nao_observado"
-        r["ambiente"] = amb
-        self.campo.salvar_rascunho(r)                     # nada se perde, mesmo com erro
-        erros = []
+        r["etapa"] = 3
+        self._guardar_ambiente(r, form)                   # nada se perde, mesmo com erro
+        if self._foto_enviada() and not self._anexar_foto(sessao, r, form):   # foto escolhida e não anexada entra junto
+            return self._ir("/campo/coleta")
+        return self._ajustar_etapa_3(sessao, r) or self._ir_etapa(r, 4)
+
+    def _guardar_ambiente(self, r: dict, form: dict) -> None:
+        """Os botões de foto ficam no mesmo formulário: o que foi digitado sobre o ambiente é guardado em todos eles."""
+        if "altura" in form or "chuva" in form or not r.get("ambiente"):
+            amb = {k: form.get(k, "").strip()[:120] for k in AMBIENTE_VAZIO}
+            amb["chuva"] = amb["chuva"] if amb["chuva"] in CHUVA else "nao_observado"
+            r["ambiente"] = amb
+        self.campo.salvar_rascunho(r)
+
+    def _ajustar_etapa_3(self, sessao, r: dict) -> Resposta | None:
+        """Como `_ajustar_etapa_1`, para a altura do pasto (número não negativo e unidade da lista)."""
+        amb, erros = {**AMBIENTE_VAZIO, **r.get("ambiente", {})}, []
         if amb["altura"]:
             try:
                 if ler_numero(amb["altura"]) < 0:
@@ -1227,11 +1280,11 @@ class Aplicacao:
                 erros.append("a altura do pasto precisa ser um número (use vírgula ou ponto)")
             if amb["altura_unidade"] not in PARA_CM:
                 erros.append("escolha a unidade da altura da lista")
-        if erros:
-            sessao.avisos.append(("erro", L.Mensagem("A etapa do ambiente precisa de ajuste.",
-                                                     "Corrija o que está indicado e toque em “Salvar e seguir”.", "; ".join(erros))))
-            return self._ir("/campo/coleta")
-        return self._ir_etapa(r, 4)
+        if not erros:
+            return None
+        sessao.avisos.append(("erro", L.Mensagem("A etapa do ambiente precisa de ajuste.",
+                                                 "Corrija o que está indicado e toque em “Salvar e seguir”.", "; ".join(erros))))
+        return self._ir_etapa(r, 3)
 
     def _pasta_fotos(self) -> Path:
         return self.campo.pasta / "fotos-rascunho"
@@ -1241,35 +1294,48 @@ class Aplicacao:
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
-        r.setdefault("fotos", [])
         if r.get("max_etapa", 1) < 3:
             self._aviso_erro(sessao, "complete as etapas anteriores antes de anexar fotos.")
             return self._ir("/campo/coleta")
-        arq = getattr(self, "_arquivos", {}).get("foto")
-        if not arq or not arq[2]:
+        self._guardar_ambiente(r, form)
+        if self._foto_enviada():
+            self._anexar_foto(sessao, r, form)
+        else:
             self._aviso_erro(sessao, "escolha uma foto antes de enviar.")
-            return self._ir("/campo/coleta")
+        return self._ir("/campo/coleta")
+
+    def _foto_enviada(self) -> tuple[str, str, bytes] | None:
+        arq = getattr(self, "_arquivos", {}).get("foto")
+        return arq if arq and arq[2] else None
+
+    def _anexar_foto(self, sessao, r: dict, form: dict) -> bool:
+        """Confere e guarda a foto enviada no rascunho. Falso = recusada (o aviso já foi dado)."""
+        r.setdefault("fotos", [])
         if len(r["fotos"]) >= int(parametro("interface_fotos_por_ponto")):
             self._aviso_erro(sessao, f"este ponto já tem {len(r['fotos'])} foto(s), o máximo nesta interface de teste.")
-            return self._ir("/campo/coleta")
+            return False
         try:
             categoria = CategoriaEvidencia(form.get("categoria", ""))
         except ValueError:
             self._aviso_erro(sessao, "escolha o tipo da foto na lista.")
-            return self._ir("/campo/coleta")
-        nome, tipo, conteudo = arq
+            return False
+        nome, tipo, conteudo = self._foto_enviada()
+        maximo = int(parametro("interface_foto_maximo_bytes"))
+        if len(conteudo) > maximo:
+            self._aviso_erro(sessao, f"foto grande demais: envie uma de até {maximo // (1024 * 1024)} MB. O que você digitou foi guardado.")
+            return False
         nome = nome.replace("\\", "/").rsplit("/", 1)[-1][:120]
         resultado = validar_anexo(conteudo, nome, tipo)
         if resultado.aceito and resultado.tipo_detectado not in TIPOS_FOTO:
             self._aviso_erro(sessao, "aqui só entra foto (JPEG ou PNG); documento em PDF não é foto do ponto.")
-            return self._ir("/campo/coleta")
+            return False
         if not resultado.aceito:
             sessao.avisos.append(("erro", L.Mensagem("A foto não foi aceita.", "Envie uma foto JPEG ou PNG do próprio aparelho.",
                                                      "; ".join(p.mensagem for p in resultado.problemas)[:300])))
-            return self._ir("/campo/coleta")
+            return False
         if any(f["sha256"] == resultado.sha256 for f in r["fotos"]):
             self._aviso_erro(sessao, "esta mesma foto já foi anexada a este ponto.")
-            return self._ir("/campo/coleta")
+            return False
         pasta = self._pasta_fotos()
         pasta.mkdir(parents=True, exist_ok=True)
         arquivo = resultado.sha256 + "." + nome.rsplit(".", 1)[-1].lower()
@@ -1280,13 +1346,14 @@ class Aplicacao:
                            "sha256": resultado.sha256, "categoria": categoria.value})
         self.campo.salvar_rascunho(r)
         sessao.avisos.append(("ok", f"Foto {len(r['fotos'])} anexada ao rascunho ({L.CATEGORIA_FOTO[categoria]})."))
-        return self._ir("/campo/coleta")
+        return True
 
     def coleta_foto_remover(self, sessao, ator, form):
         bloqueio = self._guarda_coleta(sessao, ator)
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
+        self._guardar_ambiente(r, form)
         sha = form.get("sha256", "")
         resto = [f for f in r.get("fotos", []) if f["sha256"] != sha]
         if len(resto) != len(r.get("fotos", [])):
@@ -1350,6 +1417,12 @@ class Aplicacao:
         if not r or r.get("max_etapa", 1) < TOTAL_ETAPAS:
             self._aviso_erro(sessao, "a coleta ainda não passou por todas as etapas.")
             return self._ir("/campo/coleta")
+        # aqui basta a vistoria existir e ser da equipe: se a demanda saiu da coleta nesse meio tempo, o ponto fica salvo
+        # no aparelho e quem decide é a central, no envio
+        vistorias = {c.id for c in self.nucleo.listar(ator, E.CampanhaVistoria)}
+        ajuste = self._ajustar_etapa_1(sessao, ator, r, vistorias=vistorias) or self._ajustar_etapa_3(sessao, r)
+        if ajuste:
+            return ajuste
         try:
             quando = datetime.fromisoformat(r["capturado_em"]).astimezone()
             base = dict(sintetico=True)
@@ -1391,10 +1464,7 @@ class Aplicacao:
                                                      "Volte à etapa indicada, corrija e salve de novo.", "; ".join(problemas)[:400])))
             return self._ir("/campo/coleta")
         try:
-            for reg in registros:
-                self.campo.dispositivo.coletar(reg)
-            for ev, conteudo in fotos:
-                self.campo.dispositivo.coletar(ev, conteudo)
+            self.campo.dispositivo.coletar_lote([(reg, None) for reg in registros] + fotos)
         except ErroGaema as e:
             self._aviso_erro(sessao, str(e))
             return self._ir("/campo/coleta")

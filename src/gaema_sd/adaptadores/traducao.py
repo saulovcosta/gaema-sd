@@ -76,16 +76,18 @@ def traduzir_submissao(sub: dict[str, Any], *, ignorar_nao_traduzidos: bool = Fa
     base = {"criado_em": quando, "criado_por": sub["observador_id"], "sintetico": bool(sub.get("sintetico", False)),
             "status_sincronizacao": StatusSincronizacao.PENDENTE}
     chave = f"{sub['dispositivo_id']}:{sub['codigo_ponto']}"
+    # A chave de envio leva a vistoria: o mesmo código (P01) no mesmo aparelho, em outra vistoria, é outro ponto.
+    envio = f"{sub['dispositivo_id']}:{sub['campanha_id']}:{sub['codigo_ponto']}"
     ponto_id = _id(sub["campanha_id"], chave, "ponto")
     registros: list = [E.PontoAmostral(
         id=ponto_id, campanha_id=sub["campanha_id"], codigo=sub["codigo_ponto"], latitude=lat, longitude=lon,
         altitude_m=alt, precisao_gps_m=precisao, capturado_em=quando, dispositivo_id=sub["dispositivo_id"],
-        chave_idempotencia=chave, **base)]
+        chave_idempotencia=envio, **base)]
 
     def obs(sufixo: str, variavel: VariavelCampo, valor: str, unidade: str, nota: str = "") -> E.Observacao:
         return E.Observacao(id=_id(sub["campanha_id"], chave, "obs", sufixo), ponto_id=ponto_id, variavel=variavel,
                             valor_bruto=valor, unidade_bruta=unidade, nota=nota, observado_em=quando,
-                            observador_id=sub["observador_id"], chave_idempotencia=f"{chave}:obs:{sufixo}", **base)
+                            observador_id=sub["observador_id"], chave_idempotencia=f"{envio}:obs:{sufixo}", **base)
 
     for v in VARIAVEIS_PRESENCA:
         bruto = sub.get(nome_presenca(v))
@@ -116,5 +118,5 @@ def traduzir_submissao(sub: dict[str, Any], *, ignorar_nao_traduzidos: bool = Fa
             repeticao=int(m["pen_repeticao"]), profundidade_bruta=str(m["pen_profundidade"]),
             profundidade_unidade=m["pen_profundidade_unidade"], resistencia_bruta=str(m["pen_resistencia"]),
             resistencia_unidade=m["pen_resistencia_unidade"], contexto_umidade=m.get("pen_contexto_umidade") or "",
-            medido_em=quando, chave_idempotencia=f"{chave}:pen:{m['pen_repeticao']}", **base))
+            medido_em=quando, chave_idempotencia=f"{envio}:pen:{m['pen_repeticao']}", **base))
     return [ItemSincronizacao.de_registro(r, "CRIAR") for r in registros]

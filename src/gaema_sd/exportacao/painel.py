@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 
 from ..dominio import entidades as E
 from ..dominio.entidades import ROTULO_PROTOTIPO
 from ..dominio.serializacao import json_canonico
+from ..protocolo.motor import NAO_CLASSIFICADO
 
 FORMATO = "gaema-sd-exportacao"
 VERSAO_FORMATO = "0.1"
@@ -25,7 +26,8 @@ AVISO = ("Formato PRÓPRIO do GAEMA SD, não é o do Painel do art. 18 nem o do 
 
 NAO_EXPORTADO = "[FORA DO PADRÃO; NÃO EXPORTADO]"
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
-_CATEGORIAS = re.compile(r"(?:[A-Z][A-Z0-9_-]{0,19}: \d+ ponto\(s\)(?:; [A-Z][A-Z0-9_-]{0,19}: \d+ ponto\(s\))*)?")
+_CATEGORIA = rf"(?:[A-Z][A-Z0-9_-]{{0,19}}|{re.escape(NAO_CLASSIFICADO)}): \d+ ponto\(s\)"   # códigos do protocolo ou a constante do motor
+_CATEGORIAS = re.compile(rf"(?:{_CATEGORIA}(?:; {_CATEGORIA})*)?")
 _ROTULOS = {ROTULO_PROTOTIPO, "MODO DESCRITIVO: sem classificação"}
 
 
@@ -43,26 +45,53 @@ def _contagem(itens) -> dict[str, int]:
     return dict(sorted(Counter(itens).items()))
 
 
-def _demanda(repo, d: E.Demanda, alertas, campanhas, pontos, obs, med, evid, diag, rels, planos, marcos, provs) -> dict:
-    ids_campanha = {c.id for c in campanhas if c.demanda_id == d.id}
-    ids_ponto = {p.id for p in pontos if p.campanha_id in ids_campanha}
-    substituidos = {x.substitui_diagnostico_id for x in diag if x.demanda_id == d.id and x.substitui_diagnostico_id}
-    vigente = next((x for x in diag if x.demanda_id == d.id and x.id not in substituidos), None)
+def _por(itens, chave) -> dict:
+    """Agrupa preservando a ordem de leitura."""
+    grupos: dict = defaultdict(list)
+    for x in itens:
+        grupos[chave(x)].append(x)
+    return grupos
+
+
+class _Indices:
+    """Lê cada tabela UMA vez e agrupa por demanda: o custo não se multiplica pelo número de demandas."""
+
+    def __init__(self, repo):
+        campanhas = repo.listar(E.CampanhaVistoria)
+        demanda_da_campanha = {c.id: c.demanda_id for c in campanhas}
+        pontos = repo.listar(E.PontoAmostral)
+        demanda_do_ponto = {p.id: demanda_da_campanha.get(p.campanha_id) for p in pontos}
+        planos = {p.id: p.demanda_id for p in repo.listar(E.PlanoRecuperacao)}
+        self.origem_do_alerta = {a.id: a.origem.value for a in repo.listar(E.Alerta)}
+        self.campanhas = Counter(demanda_da_campanha.values())
+        self.pontos = Counter(demanda_do_ponto.values())
+        self.observacoes = Counter(demanda_do_ponto.get(o.ponto_id) for o in repo.listar(E.Observacao))
+        self.medicoes = Counter(demanda_do_ponto.get(m.ponto_id) for m in repo.listar(E.MedicaoPenetracao))
+        self.evidencias = Counter(demanda_da_campanha.get(e.campanha_id) for e in repo.listar(E.Evidencia))
+        self.diagnosticos = _por(repo.listar(E.Diagnostico), lambda x: x.demanda_id)
+        self.relatorios = _por(repo.listar(E.Relatorio), lambda x: x.demanda_id)
+        self.providencias = _por(repo.listar(E.Providencia), lambda x: x.demanda_id)
+        self.marcos = _por(repo.listar(E.MarcoMonitoramento), lambda m: planos.get(m.plano_id))
+
+
+def _demanda(d: E.Demanda, ix: _Indices) -> dict:
+    diag = ix.diagnosticos.get(d.id, [])
+    substituidos = {x.substitui_diagnostico_id for x in diag if x.substitui_diagnostico_id}
+    vigente = next((x for x in diag if x.id not in substituidos), None)
     ultimos: dict[str, E.Relatorio] = {}
-    for r in sorted((r for r in rels if r.demanda_id == d.id), key=lambda r: r.numero_versao):
+    for r in sorted(ix.relatorios.get(d.id, []), key=lambda r: r.numero_versao):
         ultimos[r.formato.value] = r
-    ids_plano = {p.id for p in planos if p.demanda_id == d.id}
     return {
         "demanda_id": _id_seguro(d.id),
         "sintetico": d.sintetico,
         "estado": d.estado.value,
         "criterio_priorizacao": d.criterio_priorizacao.value if d.criterio_priorizacao else None,
-        "origens_alerta": sorted({a.origem.value for a in alertas if a.id in d.alerta_ids}),
-        "campanhas": len(ids_campanha),
-        "pontos": len(ids_ponto),
-        "observacoes": sum(o.ponto_id in ids_ponto for o in obs),
-        "medicoes_penetracao": sum(m.ponto_id in ids_ponto for m in med),
-        "evidencias": sum(e.campanha_id in ids_campanha for e in evid),
+        "origens_alerta": sorted({ix.origem_do_alerta[i] for i in d.alerta_ids if i in ix.origem_do_alerta}),
+        "campanhas": ix.campanhas[d.id],
+        "pontos": ix.pontos[d.id],
+        "observacoes": ix.observacoes[d.id],
+        "medicoes_penetracao": ix.medicoes[d.id],
+        "evidencias": ix.evidencias[d.id],
         "diagnostico": None if vigente is None else {
             "categoria_descritiva": _so_se_padrao(vigente.categoria_descritiva, _CATEGORIAS.fullmatch),
             "rotulo_validade": _so_se_padrao(vigente.rotulo_validade, _ROTULOS.__contains__),
@@ -70,37 +99,35 @@ def _demanda(repo, d: E.Demanda, alertas, campanhas, pontos, obs, med, evid, dia
             "hash_entradas": vigente.hash_entradas},
         "relatorios": [{"formato": f, "numero_versao": r.numero_versao, "hash_conteudo": r.hash_conteudo,
                         "gerado_em": r.gerado_em.isoformat()} for f, r in sorted(ultimos.items())],
-        "providencias_por_tipo": _contagem(p.tipo.value for p in provs if p.demanda_id == d.id),
+        "providencias_por_tipo": _contagem(p.tipo.value for p in ix.providencias.get(d.id, [])),
         "marcos": [{"situacao": m.situacao.value, "data_prevista": m.data_prevista.isoformat(),
                     "data_verificada": m.data_verificada.isoformat() if m.data_verificada else None}
-                   for m in marcos if m.plano_id in ids_plano],
+                   for m in ix.marcos.get(d.id, [])],
     }
 
 
-def montar_pacote(repo, *, gerado_por_papeis: list[str], gerado_em: datetime, demanda_ids: list[str] | None = None) -> dict:
-    todas = repo.listar(E.Demanda)
+def montar_pacote(repo, *, gerado_por_papeis: list[str], gerado_em: datetime, demanda_ids: list[str] | None = None,
+                  demandas: list[E.Demanda] | None = None) -> dict:
+    """`demandas`: lista já lida (e já filtrada por acesso) por quem chama; sem ela, lê todas ou as de `demanda_ids`."""
+    todas = repo.listar(E.Demanda) if demandas is None else demandas
     if demanda_ids is not None:
         pedidas = set(demanda_ids)
         todas = [d for d in todas if d.id in pedidas]
-    dados = dict(
-        alertas=repo.listar(E.Alerta), campanhas=repo.listar(E.CampanhaVistoria), pontos=repo.listar(E.PontoAmostral),
-        obs=repo.listar(E.Observacao), med=repo.listar(E.MedicaoPenetracao), evid=repo.listar(E.Evidencia),
-        diag=repo.listar(E.Diagnostico), rels=repo.listar(E.Relatorio), planos=repo.listar(E.PlanoRecuperacao),
-        marcos=repo.listar(E.MarcoMonitoramento), provs=repo.listar(E.Providencia))
-    demandas = [_demanda(repo, d, **dados) for d in todas]
-    marcos = [m for d in demandas for m in d["marcos"]]
+    ix = _Indices(repo)
+    resumos = [_demanda(d, ix) for d in todas]
+    marcos = [m for d in resumos for m in d["marcos"]]
     return {
         "formato": FORMATO, "versao_formato": VERSAO_FORMATO, "aviso": AVISO,
         "gerado_em": gerado_em.isoformat(), "gerado_por_papeis": sorted(gerado_por_papeis),
-        "todos_sinteticos": all(d["sintetico"] for d in demandas),
-        "demandas": demandas,
+        "todos_sinteticos": all(d["sintetico"] for d in resumos),
+        "demandas": resumos,
         "agregados": {
-            "demandas": len(demandas),
-            "por_estado": _contagem(d["estado"] for d in demandas),
-            "por_criterio_priorizacao": _contagem(d["criterio_priorizacao"] or "NAO_REGISTRADO" for d in demandas),
-            "por_origem_alerta": _contagem(o for d in demandas for o in d["origens_alerta"]),
+            "demandas": len(resumos),
+            "por_estado": _contagem(d["estado"] for d in resumos),
+            "por_criterio_priorizacao": _contagem(d["criterio_priorizacao"] or "NAO_REGISTRADO" for d in resumos),
+            "por_origem_alerta": _contagem(o for d in resumos for o in d["origens_alerta"]),
             "marcos_por_situacao": _contagem(m["situacao"] for m in marcos),
-            "com_relatorio_emitido": sum(bool(d["relatorios"]) for d in demandas),
+            "com_relatorio_emitido": sum(bool(d["relatorios"]) for d in resumos),
         },
     }
 

@@ -27,6 +27,8 @@ from ..validacao.problemas import Problema, erro
 FORMATOS = ("geojson", "csv")
 COLUNAS_CSV = ("geometria_wkt", "data_deteccao", "origem_declarada", "incerteza", "fonte")
 LIMITE_TEXTO = 300
+LIMITE_WKT = 20000          # caracteres da geometria numa linha do CSV
+PREFIXO_CHAVE = "geom:"
 
 
 @dataclass
@@ -49,7 +51,7 @@ def chave_geometria(texto_wkt: str) -> str:
     """Mesma área → mesma chave, independentemente da ordem dos vértices ou do anel inicial (shapely normalize).
     Coordenadas arredondadas a 7 casas (~1 cm), para não separar a mesma área por ruído de impressão."""
     g = shapely_wkt.loads(texto_wkt).normalize()
-    return "geom:" + hashlib.sha256(shapely_wkt.dumps(g, rounding_precision=7).encode()).hexdigest()[:32]
+    return PREFIXO_CHAVE + hashlib.sha256(shapely_wkt.dumps(g, rounding_precision=7).encode()).hexdigest()[:32]
 
 
 def _texto(v) -> str:
@@ -62,6 +64,11 @@ def _completar(item: ItemImportado, dados: dict, hoje: date) -> ItemImportado:
     item.fonte = _texto(dados.get("fonte"))[:120]
     if not item.origem_declarada:
         item.problemas.append(erro("ORIGEM_AUSENTE", "origem_declarada", "informe a origem declarada da área"))
+    for campo in ("origem_declarada", "incerteza", "fonte"):
+        try:
+            getattr(item, campo).encode("utf-8")
+        except UnicodeEncodeError:
+            item.problemas.append(erro("TEXTO_INVALIDO", campo, "o texto tem caractere que não pode ser gravado"))
     bruto = _texto(dados.get("data_deteccao"))
     try:
         item.data_deteccao = date.fromisoformat(bruto)
@@ -82,6 +89,8 @@ def _geojson(texto: str, hoje: date) -> list[ItemImportado]:
         dados = json.loads(texto)
     except json.JSONDecodeError as e:
         raise ValueError(f"GeoJSON ilegível (linha {e.lineno})") from None
+    except RecursionError:
+        raise ValueError("GeoJSON com níveis demais, um dentro do outro") from None
     if not isinstance(dados, dict) or dados.get("type") != "FeatureCollection" or not isinstance(dados.get("features"), list):
         raise ValueError("o GeoJSON precisa ser uma FeatureCollection")
     itens = []
@@ -94,21 +103,28 @@ def _geojson(texto: str, hoje: date) -> list[ItemImportado]:
         else:
             try:
                 item.geometria_wkt = shape(geom).wkt
-            except (ShapelyError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+            except (ShapelyError, ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError):
                 item.problemas.append(erro("GEOM_ILEGIVEL", "geometry", "coordenadas da feição ilegíveis"))
         itens.append(_completar(item, props, hoje))
     return itens
 
 
 def _csv(texto: str, hoje: date) -> list[ItemImportado]:
+    try:
+        return _linhas_csv(texto, hoje)
+    except csv.Error:        # ex.: célula maior que o limite do leitor, aspas quebradas
+        raise ValueError("CSV ilegível: confira as aspas e o tamanho da coluna geometria_wkt") from None
+
+
+def _linhas_csv(texto: str, hoje: date) -> list[ItemImportado]:
     leitor = csv.DictReader(io.StringIO(texto))
     faltam = [c for c in ("geometria_wkt", "data_deteccao", "origem_declarada") if c not in (leitor.fieldnames or [])]
     if faltam:
         raise ValueError("faltam colunas no CSV: " + ", ".join(faltam))
     itens = []
     for i, linha in enumerate(leitor, 1):
-        item = ItemImportado(numero=i, geometria_wkt=_texto(linha.get("geometria_wkt")) if len(
-            linha.get("geometria_wkt") or "") <= 20000 else "")
+        wkt = (linha.get("geometria_wkt") or "").strip()      # sem o corte de _texto: contorno cortado seria outro
+        item = ItemImportado(numero=i, geometria_wkt=wkt if len(wkt) <= LIMITE_WKT else "")
         if not item.geometria_wkt:
             item.problemas.append(erro("GEOM_AUSENTE", "geometria_wkt", "geometria ausente ou longa demais"))
         else:

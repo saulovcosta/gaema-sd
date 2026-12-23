@@ -37,6 +37,13 @@ def sanear_texto(texto: str) -> str:
     return _EMAIL.sub("[REMOVIDO]", texto)
 
 
+def _identificador(texto: str) -> str:
+    """Tipo e identificador na trilha: normalmente nome de classe e UUID, que saem intactos. Se vier outra coisa (texto
+    digitado, item malformado), é saneada e encurtada: a trilha não pode ser apagada depois."""
+    texto = sanear_texto(str(texto))
+    return texto[:_TAMANHO_MAX_TEXTO] + "…" if len(texto) > _TAMANHO_MAX_TEXTO else texto
+
+
 def sanear_detalhes(detalhes: Optional[dict]) -> dict:
     """Remove chaves sensíveis e encurta textos longos (logs sem excesso de dados)."""
     limpo = {}
@@ -98,8 +105,8 @@ class TrilhaAuditoria:
             ator_id=ator.id,
             papeis=tuple(sorted(p.value for p in ator.papeis)),
             acao=acao,
-            entidade=entidade,
-            entidade_id=entidade_id,
+            entidade=_identificador(entidade),
+            entidade_id=_identificador(entidade_id),
             estado_origem=estado_origem,
             estado_destino=estado_destino,
             motivo=sanear_texto(motivo),

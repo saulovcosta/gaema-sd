@@ -143,7 +143,7 @@
 <section aria-labelledby="s10"><h2 id="s10">10. Evidências</h2>
   <table class="inteira"><caption>Arquivos originais preservados (hash SHA-256)</caption>
     <thead><tr><th scope="col">Categoria</th><th scope="col">Arquivo e hash SHA-256</th><th scope="col">Ponto</th><th scope="col">Registrado por</th><th scope="col">Data declarada</th><th scope="col">Coordenada declarada</th></tr></thead>
-    <tbody>{% for e in d.evidencias %}<tr><td>{{ e.categoria }}</td><td>{{ e.nome }} ({{ e.tipo }}, {{ e.tamanho_bytes }} bytes)<br>{{ e.sha256|blocos }}</td><td>{{ e.ponto }}</td><td>{{ e.registrado_por }}</td><td>{{ e.data_declarada|data_br }}</td><td>{{ e.coordenada_declarada }}</td></tr>{% else %}<tr><td colspan="6">Nenhuma evidência.</td></tr>{% endfor %}</tbody></table>
+    <tbody>{% for e in d.evidencias %}<tr><td>{{ e.categoria }}</td><td>{{ e.nome }} ({{ e.tipo }}, {{ e.tamanho_bytes }} bytes)<br>{{ e.sha256|blocos }}{% if e.substituida_por %}<br><strong>SUBSTITUÍDA por {{ e.substituida_por }}</strong>{% endif %}{% if e.substitui %}<br>Corrige {{ e.substitui }}{% endif %}</td><td>{{ e.ponto }}</td><td>{{ e.registrado_por }}</td><td>{{ e.data_declarada|data_br }}</td><td>{{ e.coordenada_declarada }}</td></tr>{% else %}<tr><td colspan="6">Nenhuma evidência.</td></tr>{% endfor %}</tbody></table>
 </section>
 
 <section aria-labelledby="s11"><h2 id="s11">11. Resultado computado</h2>

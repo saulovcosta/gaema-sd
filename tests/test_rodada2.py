@@ -197,7 +197,7 @@ def test_foto_grande_demais_e_recusada_antes_de_ler(com_campo, monkeypatch):
     amb, app, campo = com_campo
     c = Cliente(app).entrar("tecnico")
     ate_etapa3(c, amb)
-    monkeypatch.setattr(A, "limite_foto", lambda: 100)
+    monkeypatch.setattr(A, "limite_etapa_3", lambda: 100)
     r = enviar_foto(c, dados=PNG + b"x" * 200)
     assert r.status == 413 and "Foto grande demais" in r.texto and campo.rascunho()["fotos"] == []
 
@@ -206,7 +206,7 @@ def test_multipart_so_na_rota_de_foto_e_com_token(com_campo):
     amb, app, campo = com_campo
     c = Cliente(app).entrar("tecnico")
     ate_etapa3(c, amb)
-    r = enviar_foto(c, rota="/campo/coleta/ambiente")
+    r = enviar_foto(c, rota="/campo/coleta/visto")            # a etapa 3 (ambiente e fotos) é um formulário só (DEC-038)
     assert r.status == 400 and "Tipo de conteúdo não aceito" in r.texto
     r = enviar_foto(c, csrf="0" * 32)
     assert r.status == 403 and campo.rascunho()["fotos"] == []
@@ -227,7 +227,8 @@ def test_foto_exige_sessao_de_tecnico_e_etapa(com_campo):
 
 
 def test_limite_de_corpo_da_foto_vem_do_parametro():
-    assert A.limite_foto() == int(parametro("interface_foto_maximo_bytes")) + A.LIMITE_CORPO
+    assert A.limite_etapa_3() == int(parametro("anexo_tamanho_maximo_bytes")) + A.LIMITE_CORPO
+    assert int(parametro("interface_foto_maximo_bytes")) < int(parametro("anexo_tamanho_maximo_bytes"))
 
 
 # ================= botões de opção e lista alternativa ao mapa =========================================================

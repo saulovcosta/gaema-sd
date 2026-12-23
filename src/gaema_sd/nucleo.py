@@ -39,7 +39,7 @@ from .estados import maquina
 from .exportacao import painel as exportacao_painel
 from .estados.contexto import montar_contexto
 from .config import parametro
-from .importacao.candidatas import ler_candidatas
+from .importacao.candidatas import PREFIXO_CHAVE, chave_geometria, ler_candidatas
 from .persistencia.sqlite import ArmazenamentoAuditoriaSQLite, Repositorio
 from .protocolo.definicao import canonizar, carregar_definicao
 from .sincronizacao.item import DecisaoConflito, ItemSincronizacao, ResultadoSincronizacao
@@ -49,7 +49,8 @@ from .relatorio import montagem
 from .relatorio import pdf as relatorio_pdf
 from .validacao.anexos import validar_anexo
 from .validacao.entidades import validar
-from .validacao.problemas import Problema, erro, exigir_sem_erros
+from .validacao.geometria import validar_poligono_wkt
+from .validacao.problemas import Problema, erro, exigir_sem_erros, tem_erro
 
 T = TypeVar("T")
 
@@ -107,10 +108,11 @@ ESTADOS_DE_COLETA = (Estado.EM_CAMPO, Estado.COLETA_PARCIAL, Estado.AGUARDANDO_S
 # é o aparelho de campo (não tem a campanha, só grava local e enfileira); "livre" é só para testes e desenvolvimento.
 MODOS = ("central", "dispositivo", "livre")
 TIPOS_DE_CAMPO = tuple(TIPOS_SINCRONIZAVEIS.values())
-# Campos que ligam o dado de campo à sua demanda; não mudam depois de gravados.
+# Campos que ligam o dado de campo (e a vistoria) à sua demanda; não mudam depois de gravados.
 VINCULOS: dict[type, tuple[str, ...]] = {E.PontoAmostral: ("campanha_id",), E.Observacao: ("ponto_id",),
                                          E.MedicaoPenetracao: ("ponto_id",),
-                                         E.Evidencia: ("campanha_id", "ponto_id", "observacao_id")}
+                                         E.Evidencia: ("campanha_id", "ponto_id", "observacao_id"),
+                                         E.CampanhaVistoria: ("demanda_id", "equipe_id")}
 
 ESTADOS_COM_RELATORIO = (Estado.DIAGNOSTICO_EMITIDO, Estado.EM_TRATATIVA, Estado.EM_MONITORAMENTO,
                          Estado.ENCERRADA, Estado.REABERTA)
@@ -187,6 +189,8 @@ class Nucleo:
         campo = AUTORIA.get(type(obj))
         preencher = {campo: ator.id} if campo and getattr(obj, campo) == "" else {}
         obj = dataclasses.replace(obj, criado_por=ator.id, **preencher)  # autoria vem do login
+        if isinstance(obj, E.AreaCandidata):
+            obj = self._com_chave_de_geometria(obj)
         if isinstance(obj, E.CampanhaVistoria) and self._so_tecnico(ator):
             self._exigir_vistoria_da_equipe(ator, obj)
         try:
@@ -215,8 +219,14 @@ class Nucleo:
 
     def atualizar(self, ator: Ator, obj: T, versao_lida: int) -> tuple[T, list[Problema]]:
         """Grava nova versão. Leitura, conferências e gravação na mesma transação."""
+        return self._atualizar(ator, obj, versao_lida)
+
+    def _atualizar(self, ator: Ator, obj: T, versao_lida: int, *, equipe_definida: bool = False) -> tuple[T, list[Problema]]:
+        """`equipe_definida=True` só vem de `definir_equipe`, único caminho que muda a equipe de uma demanda."""
         tipo = type(obj).__name__
         self._exigir(ator, ACAO_DE_ESCRITA[type(obj)], tipo, obj.id)
+        if isinstance(obj, E.CampanhaVistoria) and self._so_tecnico(ator):
+            self._exigir_membro_da_vistoria(ator, self.repo.obter(E.CampanhaVistoria, obj.id))   # a gravada, não a enviada
         try:
             if self.modo == "central" and isinstance(obj, TIPOS_DE_CAMPO):
                 gravado = self.repo.obter(type(obj), obj.id)
@@ -235,6 +245,13 @@ class Nucleo:
                 if isinstance(obj, E.Demanda) and (obj.estado, obj.estado_anterior) != (
                         original.estado, original.estado_anterior):
                     raise ErroGaema("estado da Demanda só muda por transição (Nucleo.transitar)")
+                if isinstance(obj, E.Demanda) and obj.equipe_id != original.equipe_id and not equipe_definida:
+                    raise ErroGaema("a equipe da demanda só muda por Nucleo.definir_equipe")
+                if isinstance(obj, E.CampanhaVistoria):
+                    self._exigir_vinculo_inalterado(original, obj)
+                if isinstance(obj, E.AreaCandidata) and obj.geometria_wkt != original.geometria_wkt:
+                    obj = dataclasses.replace(obj, chave_deduplicacao="")   # a chave acompanha a geometria nova
+                    obj = self._com_chave_de_geometria(obj)
                 self._exigir_identidade_inalterada(original, obj)
                 obj = dataclasses.replace(obj, criado_por=original.criado_por, criado_em=original.criado_em)
                 alertas = exigir_sem_erros(validar(obj))
@@ -265,6 +282,14 @@ class Nucleo:
                                  estado_destino=destino.value)
             raise
 
+    @staticmethod
+    def _com_chave_de_geometria(obj: E.AreaCandidata) -> E.AreaCandidata:
+        """Toda área candidata sai com a chave da geometria (se não trouxe uma), para a importação reconhecer repetida.
+        Geometria inválida fica sem chave: a validação recusa o registro logo depois."""
+        if obj.chave_deduplicacao or tem_erro(validar_poligono_wkt(obj.geometria_wkt)):
+            return obj
+        return dataclasses.replace(obj, chave_deduplicacao=chave_geometria(obj.geometria_wkt))
+
     def _membros_da_demanda(self, demanda: E.Demanda) -> set[str]:
         equipes = {demanda.equipe_id} | {c.equipe_id for c in self.repo.listar(E.CampanhaVistoria)
                                         if c.demanda_id == demanda.id}
@@ -282,21 +307,36 @@ class Nucleo:
 
     # Tipos cuja leitura pelo técnico é limitada às demandas da própria equipe.
     _TIPOS_POR_DEMANDA = (E.Demanda, E.CampanhaVistoria, E.PontoAmostral, E.Observacao, E.MedicaoPenetracao,
-                          E.Evidencia, E.Relatorio)
+                          E.Evidencia, E.Relatorio, E.AreaInteresse, E.Providencia, E.Diagnostico, E.RevisaoTecnica,
+                          E.PlanoRecuperacao, E.MarcoMonitoramento)
 
-    def _demanda_de(self, obj) -> str:
+    def _demandas_de(self, obj) -> set[str]:
+        """Demanda(s) a que o registro pertence (vazio se a cadeia está incompleta). Só a área de interesse pode ter
+        mais de uma."""
         if isinstance(obj, E.Demanda):
-            return obj.id
-        if isinstance(obj, (E.CampanhaVistoria, E.Relatorio)):
-            return obj.demanda_id
-        return self._demanda_da_coleta(obj)
+            return {obj.id}
+        if isinstance(obj, E.AreaInteresse):
+            return {d.id for d in self.repo.listar(E.Demanda) if d.area_interesse_id == obj.id}
+        if hasattr(obj, "demanda_id"):
+            return {obj.demanda_id}
+        try:
+            if isinstance(obj, E.RevisaoTecnica):
+                return {self.repo.obter(E.Diagnostico, obj.diagnostico_id).demanda_id}
+            if isinstance(obj, E.MarcoMonitoramento):
+                return {self.repo.obter(E.PlanoRecuperacao, obj.plano_id).demanda_id}
+        except RegistroNaoEncontrado:
+            return set()
+        return {self._demanda_da_coleta(obj)}
 
     def _demandas_da_equipe(self, ator: Ator) -> set[str]:
-        return {d.id for d in self.repo.listar(E.Demanda) if ator.id in self._membros_da_demanda(d)}
+        """Demandas em que o usuário está na equipe da demanda ou de uma vistoria dela (uma leitura de cada tabela)."""
+        minhas = {q.id for q in self.repo.listar(E.Equipe) if any(m.usuario_id == ator.id for m in q.membros)}
+        return ({d.id for d in self.repo.listar(E.Demanda) if d.equipe_id in minhas}
+                | {c.demanda_id for c in self.repo.listar(E.CampanhaVistoria) if c.equipe_id in minhas})
 
-    def _exigir_demanda_visivel(self, ator: Ator, demanda_id: str, entidade: str, entidade_id: str) -> None:
+    def _exigir_demanda_visivel(self, ator: Ator, demanda_ids: set[str], entidade: str, entidade_id: str) -> None:
         """Quem só é técnico de campo lê apenas demandas (e seus registros) da própria equipe."""
-        if self._so_tecnico(ator) and demanda_id not in self._demandas_da_equipe(ator):
+        if self._so_tecnico(ator) and not demanda_ids & self._demandas_da_equipe(ator):
             e = AcessoNegado("técnico de campo só vê demanda da própria equipe")
             self._auditar_recusa(ator, "ACESSO_NEGADO", entidade, entidade_id, e)
             raise e
@@ -318,6 +358,17 @@ class Nucleo:
         if equipe is None or campanha.equipe_id != equipe.id or ator.id not in {m.usuario_id for m in equipe.membros}:
             e = AcessoNegado("técnico de campo só agenda vistoria de demanda da própria equipe")
             self._auditar_recusa(ator, "ACESSO_NEGADO", "CampanhaVistoria", campanha.id, e)
+            raise e
+
+    def _exigir_membro_da_vistoria(self, ator: Ator, gravada: E.CampanhaVistoria) -> None:
+        """Técnico só altera vistoria já gravada se for da equipe dela (a demanda pode ter mudado de equipe depois)."""
+        try:
+            membros = {m.usuario_id for m in self.repo.obter(E.Equipe, gravada.equipe_id).membros}
+        except RegistroNaoEncontrado:
+            membros = set()
+        if ator.id not in membros:
+            e = AcessoNegado("técnico de campo só altera vistoria da própria equipe")
+            self._auditar_recusa(ator, "ACESSO_NEGADO", "CampanhaVistoria", gravada.id, e)
             raise e
 
     def registrar_em_lote(self, ator: Ator, objetos: list) -> list:
@@ -346,7 +397,14 @@ class Nucleo:
             e = ErroGaema("a equipe só é escolhida antes da atribuição (até a demanda aberta ou reaberta)")
             self._auditar_recusa(ator, "ATUALIZACAO_RECUSADA", "Demanda", demanda_id, e)
             raise e
-        return self.atualizar(ator, dataclasses.replace(d, equipe_id=equipe_id), d.versao)[0]   # confere a versão
+        return self._atualizar(ator, dataclasses.replace(d, equipe_id=equipe_id), d.versao, equipe_definida=True)[0]
+
+    @staticmethod
+    def _chave_da_area(c: E.AreaCandidata) -> str:
+        """Chave da geometria. Registro antigo (sem chave, ou com chave de outro formato) é calculado na hora."""
+        if c.chave_deduplicacao.startswith(PREFIXO_CHAVE) or tem_erro(validar_poligono_wkt(c.geometria_wkt)):
+            return c.chave_deduplicacao
+        return chave_geometria(c.geometria_wkt)
 
     METODO_IMPORTACAO = "importação de arquivo (área declarada; sem processamento de imagem nem NDVI)"
 
@@ -356,8 +414,8 @@ class Nucleo:
         transação, cada um com evento CRIAR; o resumo da importação também vai para a trilha. Nada vira alerta nem
         demanda aqui: isso é ação humana separada."""
         self._exigir(ator, Acao.REGISTRAR_AREA_CANDIDATA, "AreaCandidata", "*")
-        bruto = (texto or "").encode("utf-8")
         try:
+            bruto = (texto or "").encode("utf-8")
             if len(bruto) > int(parametro("importacao_max_bytes")):
                 raise ValueError(f"arquivo maior que {int(parametro('importacao_max_bytes')) // 1024} KB")
             itens = ler_candidatas(texto or "", formato, maximo_itens=int(parametro("importacao_max_itens")))
@@ -365,7 +423,7 @@ class Nucleo:
             erro_ = ErroGaema(f"importação recusada: {e}")
             self._auditar_recusa(ator, "IMPORTACAO_RECUSADA", "AreaCandidata", "*", erro_)
             raise erro_ from None
-        existentes = {c.chave_deduplicacao for c in self.repo.listar(E.AreaCandidata) if c.chave_deduplicacao}
+        existentes = {self._chave_da_area(c) for c in self.repo.listar(E.AreaCandidata)}
         for item in itens:
             if item.aceito and item.chave in existentes:
                 item.problemas.append(erro("DUPLICADA_NO_BANCO", "geometria_wkt", "área já registrada antes"))
@@ -719,8 +777,11 @@ class Nucleo:
             except ErroGaema as e:
                 self._recusar_sincronizacao(ator, item, e)
                 raise
+        # a chave de envio fica fora da comparação: mesmo identificador e mesmo conteúdo é o mesmo envio, ainda que a chave
+        # esteja no formato anterior (sem a vistoria, DEC-038)
         if existente is not None and existente.id == obj.id and any(
-                h.versao == 1 and self._conteudo_comparavel(h) == self._conteudo_comparavel(obj)
+                h.versao == 1 and self._conteudo_comparavel(h, "chave_idempotencia")
+                == self._conteudo_comparavel(obj, "chave_idempotencia")
                 for h in self.repo.historico(cls, existente.id)):
             # reenvio da criação original, ainda que a central já tenha alterado o registro depois
             with self.repo.transacao():
@@ -751,8 +812,8 @@ class Nucleo:
         return self.repo.achar_por_chave_ou_id(cls, obj.id, obj.chave_idempotencia)
 
     @staticmethod
-    def _conteudo_comparavel(registro) -> str:
-        return json_canonico({k: v for k, v in para_dict(registro).items() if k not in _META})
+    def _conteudo_comparavel(registro, *fora: str) -> str:
+        return json_canonico({k: v for k, v in para_dict(registro).items() if k not in _META and k not in fora})
 
     def _sincronizar_atualizacao(self, ator, item, cls, obj, demanda) -> ResultadoSincronizacao:
         try:
@@ -913,7 +974,11 @@ class Nucleo:
         itens = self.repo.listar(cls)
         if issubclass(cls, self._TIPOS_POR_DEMANDA) and self._so_tecnico(ator):
             visiveis = self._demandas_da_equipe(ator)
-            itens = [x for x in itens if self._demanda_de(x) in visiveis]
+            if cls is E.AreaInteresse:      # uma leitura das demandas para todas as áreas
+                areas = {d.area_interesse_id for d in self.repo.listar(E.Demanda) if d.id in visiveis}
+                itens = [x for x in itens if x.id in areas]
+            else:
+                itens = [x for x in itens if self._demandas_de(x) & visiveis]
         if restrito:
             with self.repo.transacao():
                 self.trilha.registrar(ator, "LISTAGEM_RESTRITA", cls.__name__, "*", detalhes={"quantidade": len(itens)})
@@ -923,7 +988,7 @@ class Nucleo:
         """Para cada destino da situação atual: se este usuário pode agora e, se não, por quê. Não altera nada."""
         self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
         d = self.repo.obter(E.Demanda, demanda_id)
-        self._exigir_demanda_visivel(ator, demanda_id, "Demanda", demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
         contexto = montar_contexto(self.repo, d, ator, self.trilha.eventos)
         saida = []
         for destino in maquina.destinos_possiveis(d.estado):
@@ -941,19 +1006,26 @@ class Nucleo:
     def resumo_demanda(self, ator: Ator, demanda_id: str) -> dict:
         """Contagens, rótulo de validade e relatórios de uma demanda (sem geometria nem pessoas)."""
         self._exigir(ator, Acao.LER_RESTRITO, "Demanda", demanda_id)
-        self._exigir_demanda_visivel(ator, demanda_id, "Demanda", demanda_id)
+        self._exigir_demanda_visivel(ator, {demanda_id}, "Demanda", demanda_id)
         pacote = exportacao_painel.montar_pacote(self.repo, gerado_por_papeis=[], gerado_em=datetime.now(timezone.utc),
                                                  demanda_ids=[demanda_id])
         if not pacote["demandas"]:
             raise RegistroNaoEncontrado(f"Demanda {demanda_id} não encontrada")
         return pacote["demandas"][0]
 
+    def resumos_demandas(self, ator: Ator) -> list[tuple[E.Demanda, dict]]:
+        """Demandas visíveis ao usuário, cada uma com o mesmo resumo de `resumo_demanda`, lendo cada tabela uma vez só."""
+        demandas = self.listar(ator, E.Demanda)
+        pacote = exportacao_painel.montar_pacote(self.repo, gerado_por_papeis=[], gerado_em=datetime.now(timezone.utc),
+                                                 demandas=demandas)
+        return list(zip(demandas, pacote["demandas"], strict=True))
+
     def historico_de(self, ator: Ator, entidade: str, entidade_id: str, limite: int = 30) -> list[E.EventoAuditoria]:
         """Histórico de um registro. Com permissão de auditoria: todos os eventos. Sem ela: só as mudanças de
         situação, sem quem fez e sem motivo (a trilha completa é do auditor)."""
         self._exigir(ator, Acao.LER, entidade, entidade_id)
         if entidade == "Demanda":
-            self._exigir_demanda_visivel(ator, entidade_id, entidade, entidade_id)
+            self._exigir_demanda_visivel(ator, {entidade_id}, entidade, entidade_id)
         eventos = [e for e in self.trilha.eventos if e.entidade == entidade and e.entidade_id == entidade_id]
         if not pode(ator, Acao.VERIFICAR_AUDITORIA):
             eventos = [dataclasses.replace(e, ator_id="", papeis=(), motivo="", detalhes={})
@@ -1026,8 +1098,9 @@ class Nucleo:
         return {"nome": nome, "arquivos": len(manifesto["arquivos"]), "eventos": manifesto["auditoria"]["eventos"]}
 
     def verificar_backup(self, ator: Ator, nome: str, ancora: dict | None = None) -> list[str]:
-        self._exigir(ator, Acao.GERIR_BACKUP, "Backup", nome)
-        if not re.fullmatch(r"\d{8}T\d{6}Z", nome or ""):
+        valido = bool(re.fullmatch(r"\d{8}T\d{6}Z", nome or ""))
+        self._exigir(ator, Acao.GERIR_BACKUP, "Backup", nome if valido else "*")   # texto livre não vai para a trilha
+        if not valido:
             raise ErroGaema("nome de backup inválido")
         problemas = verificar_backup_arquivos(self._pasta_backups() / nome, ancora)
         with self.repo.transacao():
@@ -1041,7 +1114,7 @@ class Nucleo:
         self._exigir(ator, Acao.LER_RESTRITO if restrito else Acao.LER, cls.__name__, id)
         obj = self.repo.obter(cls, id)
         if isinstance(obj, self._TIPOS_POR_DEMANDA):
-            self._exigir_demanda_visivel(ator, self._demanda_de(obj), cls.__name__, id)
+            self._exigir_demanda_visivel(ator, self._demandas_de(obj), cls.__name__, id)
         if restrito:
             with self.repo.transacao():
                 self.trilha.registrar(ator, "LEITURA_RESTRITA", cls.__name__, id)

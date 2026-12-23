@@ -22,6 +22,7 @@ from .dispositivo import Dispositivo
 from .item import ErroTransporte, ResultadoSincronizacao
 
 log = logging.getLogger("gaema_sd.sincronizacao")
+LOTE_CONSULTA = 500      # máximo que a central aceita por consulta (Nucleo.consultar_decisoes_conflito)
 
 
 @dataclass
@@ -100,23 +101,34 @@ class Sincronizador:
         if not abertos:
             return resumo
         consultas = [(c["tipo"], c["hash_dados"]) for c in abertos]
-        for tentativa in range(1, self.tentativas_maximas + 1):
-            try:
-                decisoes = self.canal.consultar_decisoes(consultas)
+        for i in range(0, len(consultas), LOTE_CONSULTA):
+            decisoes = self._consultar_com_reenvio(consultas[i:i + LOTE_CONSULTA], resumo)
+            if decisoes is None:
                 break
-            except ErroTransporte as e:
-                log.warning("falha ao consultar decisões (tentativa %d): %s", tentativa, type(e).__name__)
-                if tentativa == self.tentativas_maximas:
-                    resumo.interrompido = True
-                    resumo.motivo_interrupcao = f"{type(e).__name__} após {tentativa} tentativas"
-                    return resumo
-                self.esperar(self.espera_inicial_s * 2 ** (tentativa - 1))
-        for d in decisoes:
-            self.disp.aplicar_decisao(d)
-            resumo.aplicadas += 1
+            for d in decisoes:
+                self.disp.aplicar_decisao(d)
+                resumo.aplicadas += 1
         resumo.aguardando = len(self.disp.fila.conflitos_sem_decisao())
         log.info("reconciliação: aplicadas=%d aguardando=%d", resumo.aplicadas, resumo.aguardando)
         return resumo
+
+    def _consultar_com_reenvio(self, consultas, resumo: ResumoReconciliacao):
+        """Decisões de um lote, ou None se a consulta parou (o motivo fica no resumo; nada se perde)."""
+        for tentativa in range(1, self.tentativas_maximas + 1):
+            try:
+                return self.canal.consultar_decisoes(consultas)
+            except ErroTransporte as e:
+                log.warning("falha ao consultar decisões (tentativa %d): %s", tentativa, type(e).__name__)
+                if tentativa < self.tentativas_maximas:
+                    self.esperar(self.espera_inicial_s * 2 ** (tentativa - 1))
+                    continue
+                motivo = f"{type(e).__name__} após {tentativa} tentativas"
+            except ErroGaema as e:       # usuário inativo, papel errado ou recusa da central: erro operacional recuperável
+                log.warning("consulta de decisões recusada: %s", type(e).__name__)
+                motivo = f"{type(e).__name__}: {sanear_texto(str(e))[:120]}"
+            resumo.interrompido, resumo.motivo_interrupcao = True, motivo
+            return None
+        return None
 
     def _enviar_com_reenvio(self, seq, item, resumo: ResumoSincronizacao) -> bool:
         conteudo = None

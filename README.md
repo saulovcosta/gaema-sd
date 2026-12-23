@@ -130,6 +130,7 @@ Nada passou de **TESTADO LOCALMENTE** (testes automáticos no computador, dados 
 - **Rodada 4 (áreas candidatas):** importação de áreas SINTÉTICAS em GeoJSON ou CSV, conferindo geometria, data, origem declarada e duplicidade; mostra origem e incerteza declaradas; uma área só vira alerta ou demanda por decisão de uma pessoa, registrada na trilha.
 - **Não existe triagem por satélite.** O GAEMA SD não processa imagem, não calcula NDVI nem outro índice e não detecta áreas sozinho: as áreas candidatas são as informadas ou importadas por pessoas. O limiar de NDVI para o Cerrado tocantinense segue PENDENTE (LA-03).
 
+- **Rodada 7 (revisão geral):** 30 problemas achados por revisão automática e corrigidos, cada um com teste: acesso do técnico, diagnóstico desatualizado, coleta salva pela metade, foto que apagava o ambiente, relatório em PDF incompleto, rollback, horário do Tocantins e página Início lenta. Não substitui revisão humana.
 - **Rodada 6:** login confirmado no Codespace real; a demonstração já mostra 3 áreas candidatas sintéticas; menu sem quebra de linha.
 - **Rodada 5 (auditoria escrita):** `docs/auditoria-comparativa.md` compara, função por função, o que o SIPADE mostra publicamente com o que o GAEMA SD tem, o teste que cobre e a lacuna. `docs/pendencias.md` (seção 4) lista as decisões que dependem do coordenador.
 

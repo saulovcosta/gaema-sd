@@ -86,6 +86,13 @@ def _mapa(dados: dict) -> Drawing:
     return d
 
 
+def _arquivo(e: dict) -> str:
+    texto = f"{e['nome']} ({e['tipo']}, {e['tamanho_bytes']} bytes)"
+    if e["substituida_por"]:
+        texto += f" — SUBSTITUÍDA por {e['substituida_por']}"
+    return texto + (f" — Corrige {e['substitui']}" if e["substitui"] else "")
+
+
 def renderizar(dados: dict) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.5 * cm,
@@ -114,15 +121,26 @@ def renderizar(dados: dict) -> bytes:
                   [[a["origem"], data_br(a["data"]), a["descricao"], a["referencia_documento"]] for a in dados["alertas"]]),
           Paragraph("2. Objetivo", _H2), _par(dm["objetivo"]),
           _par(f"Objetivo da vistoria: {dados['campanha']['objetivo']} (planejada para "
-               f"{data_br(dados['campanha']['data_planejada'])}; acesso: {dados['campanha']['condicao_acesso']})."),
+               f"{data_br(dados['campanha']['data_planejada'])}; acesso: {dados['campanha']['condicao_acesso']}"
+               + (f" — {dados['campanha']['nota_acesso']}" if dados["campanha"]["nota_acesso"] else "") + ")."),
           KeepTogether([Paragraph("3. Área e mapa", _H2),   # título não fica órfão longe do mapa
                         _par(f"Área de interesse: {dados['area']['descricao']}. Recorte geográfico de análise; não "
-                             "identifica imóvel, cadastro, ocupante ou responsável."), _mapa(dados)]),
-          Paragraph("4. Fontes de dados", _H2),
-          _tabela(["Nome", "Tipo", "Provedor", "Data", "Autorização", "Proveniência"],
-                  [[f["nome"], f["tipo"], f["provedor"], data_br(f["data_referencia"]), f["autorizacao_uso"],
-                    f["proveniencia"]] for f in dados["fontes"]]),
-          Paragraph("5. Metodologia e versão do protocolo", _H2)]
+                             "identifica imóvel, cadastro, ocupante ou responsável."), _mapa(dados)])]
+    if dados["area"]["cruzamentos"]:
+        s += [_par("Cruzamentos territoriais (indícios espaciais, não titularidade):"),
+              _tabela(["Camada", "Identificador externo", "Sobreposição (%)", "Observação"],
+                      [[c["camada"], c["identificador_externo"], c["sobreposicao_percentual"], c["observacao"]]
+                       for c in dados["area"]["cruzamentos"]])]
+    s += [Paragraph("4. Fontes de dados", _H2),
+          _tabela(["Nome", "Tipo", "Provedor", "Data", "Resolução (m)", "Autorização", "Proveniência"],
+                  [[f["nome"], f["tipo"], f["provedor"], data_br(f["data_referencia"]), f["resolucao_m"],
+                    f["autorizacao_uso"], f["proveniencia"]] for f in dados["fontes"]])]
+    if dados["sinais"]:
+        s += [_par("Sinais remotos (indicativos; não são conclusão):"),
+              _tabela(["Sinal", "Valor", "Data", "Método"],
+                      [[x["nome"], f"{'—' if x['valor'] is None else x['valor']} {x['unidade']}".strip(),
+                        data_br(x["data_referencia"]), x["metodo"]] for x in dados["sinais"]])]
+    s.append(Paragraph("5. Metodologia e versão do protocolo", _H2))
     m = dados["metodologia"]
     s += [_par(f"Protocolo {m['protocolo']}, versão {m['versao']}, modo {m['modo']}. {m['descricao']}"),
           _par(f"Hash da definição do protocolo: {m['hash_definicao']}", _PEQ),
@@ -156,10 +174,10 @@ def renderizar(dados: dict) -> bytes:
                          [[x["ponto"], x["profundidade_cm"], x["n"], x["min_kpa"], x["max_kpa"], x["media_kpa"]]
                           for x in dados["resultado"]["penetrometria"]]))
     s += [Paragraph("10. Evidências", _H2),
-          _tabela(["Categoria", "Arquivo", "Ponto", "Data declarada", "Coord. declarada", "SHA-256"],
-                  [[e["categoria"], f"{e['nome']} ({e['tipo']}, {e['tamanho_bytes']} bytes)", e["ponto"],
-                    data_br(e["data_declarada"]), e["coordenada_declarada"], e["sha256"]] for e in dados["evidencias"]],
-                  [2.4 * cm, 3.4 * cm, 1.2 * cm, 2.6 * cm, 2.6 * cm, 5.4 * cm]),
+          _tabela(["Categoria", "Arquivo", "Ponto", "Registrado por", "Data declarada", "Coord. declarada", "SHA-256"],
+                  [[e["categoria"], _arquivo(e), e["ponto"], e["registrado_por"], data_br(e["data_declarada"]),
+                    e["coordenada_declarada"], e["sha256"]] for e in dados["evidencias"]],
+                  [2.1 * cm, 3.2 * cm, 1.1 * cm, 3.2 * cm, 2.0 * cm, 2.2 * cm, 4.0 * cm]),
           Paragraph("11. Resultado computado", _H2), _par(dados["resultado"]["rotulo_validade"])]
     r = dados["resultado"]
     if r["categoria_resumo"]:
@@ -182,7 +200,8 @@ def renderizar(dados: dict) -> bytes:
     if not dados["recomendacoes"]:
         s.append(_par("Nenhum plano registrado até a emissão desta versão."))
     for rec in dados["recomendacoes"]:
-        s.append(_par(f"{rec['tipo']}: {rec['objetivos']}"))
+        s.append(_par(f"{rec['tipo']}: {rec['objetivos']}"
+                      + (f" (prazo: {rec['prazo_meses']} meses)" if rec["prazo_meses"] else "")))
         s += [_par(f"• {a}") for a in rec["acoes"]]
     if dados["providencias"]:
         s.append(_tabela(["Tipo", "Descrição", "Decidido por", "Em"],

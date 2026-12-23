@@ -387,3 +387,28 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **GPS:** o limite de 10 m (`gps_precisao_maxima_m`) foi listado em `docs/pendencias.md`, seção 5, como valor provisório sem fonte, a validar.
 - **Menu:** os itens não quebram mais por dentro (`white-space:nowrap`); a lista continua quebrando entre itens. Medido a 360 e 1280 px.
 - **Achado na captura a 360 px:** a situação inicial dizia "Área indicada por satélite", mas não existe triagem por satélite (DEC-035). Passou a "Área indicada (sem conclusão)", com teste.
+
+## DEC-038 — Rodada 7: revisão geral do código (23/12/2026)
+Revisão de todo o `src/gaema_sd` feita por **agente de IA**: não vale como revisão humana nem de terceiros (H-S02 continua pendente). Achou 21 problemas, todos reproduzidos por teste antes da correção. Uma segunda passada, só sobre as correções, achou mais 9, também corrigidos. Testes em `tests/test_rodada7.py`.
+- **Acesso:**
+  - Técnico só altera vistoria da própria equipe; `demanda_id` e `equipe_id` da vistoria não mudam.
+  - A equipe da demanda só muda por `definir_equipe`.
+  - Área de interesse, providência, diagnóstico, revisão, plano e marco entram no filtro por equipe do técnico.
+  - A matriz de papéis não mudou.
+- **Trilha:** tipo e identificador também são saneados e encurtados.
+- **Diagnóstico atual:** diagnóstico e revisão só valem para seguir no fluxo se nenhum dado de campo da demanda entrou ou mudou depois deles, pela ordem da trilha. Mudar parâmetro de alerta não os invalida.
+- **Missão baixada:** pode ser declarada depois do agendamento (antes, a demanda planejada ficava presa). Continua sendo declaração da pessoa, com aparelho simulado.
+- **Aparelho:**
+  - Gravar e enfileirar são uma transação só; o ponto entra inteiro ou não entra (`Dispositivo.coletar_lote`).
+  - Só o técnico dono do aparelho coleta e sincroniza por ele.
+  - Ao salvar, as etapas 1 e 3 são conferidas de novo.
+- **Etapa 3:** ambiente e fotos num formulário só. Foto grande demais é recusada sozinha; o que foi digitado fica.
+- **Horário:** `TZ=America/Araguaina` no Codespaces e em `scripts/interface.sh`; a tela mostra o fuso. Os relatórios continuam em UTC, como já diziam.
+- **Chave de envio da tradução de campo:** inclui a vistoria. Reenvio de submissão gravada com a chave antiga continua reconhecido.
+- **Sincronização:** recusa da central na consulta de decisões pausa a rodada, com motivo; consulta em lotes de 500.
+- **Relatório:** o PDF traz o que o HTML já trazia (nota de acesso, cruzamentos, sinais, resolução, quem registrou a evidência, prazo do plano). Evidência corrigida aparece como "SUBSTITUÍDA por…".
+- **Exportação:** "NÃO CLASSIFICADO" passa pelo padrão fechado das categorias.
+- **Importação:** contorno de até 20.000 caracteres no CSV; arquivo inválido é recusado com explicação e auditoria; área já registrada pela tela é reconhecida como repetida.
+- **Backup:** rollback funciona com backup feito pela interface; manifesto ou trilha danificados viram problema na lista.
+- **Desempenho:** o Início lê cada tabela um número fixo de vezes (`Nucleo.resumos_demandas`). Medido neste ambiente com 100 demandas da mesma equipe: técnico, de 34,3 s para 0,02 s; coordenador, de 0,76 s para 0,01 s.
+- **Dependência:** `pillow` de 12.3.0 para 13.0.0. O `pip-audit` de 23/12/2026 passou a listar 43 falhas conhecidas na versão antiga, publicadas depois da Rodada 6. Aqui ele só desenha o logo no PDF (via reportlab).
