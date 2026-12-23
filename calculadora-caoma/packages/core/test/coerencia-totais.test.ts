@@ -106,6 +106,8 @@ describe("1.5.0, parte B: totais coerentes em todos os blocos", () => {
   it("adesão e recuperação rápidas: R$ 6.567 e R$ 5.582 de referência e R$ 14.582 de desembolso só na ficha", () => {
     const rap = caso91((x) => {
       x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
+      // 1.5.18: a nota diz "aderir e isolar a área no primeiro ano". O acordo é do mesmo ano, e o fator fica o do quadro.
+      x.marcos.t1 = "2024-12-10";
       x.pacote.recuperacaoPactuada = 10;
       x.danoMoral.referencia.fi = 0.85;
       x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };

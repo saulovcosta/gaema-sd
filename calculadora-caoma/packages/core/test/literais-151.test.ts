@@ -17,7 +17,7 @@ describe("1.5.1: transcrições literais travadas", () => {
     expect(QUADRO_A13.every((l) => l.length === 4)).toBe(true);
   });
 
-  it("J10: Quadro A13, 40 células idênticas ao texto da NT 026/2026 (comparadas por programa com o arquivo de 13/12/2026, 17h40)", () => {
+  it("J10: Quadro A13, 40 células idênticas ao texto da NT 026/2026 (comparadas por programa com a nota revista em 22/12/2026, na versão 1.5.18)", () => {
     expect(QUADRO_A13).toEqual([
   [
     "Técnica e orçamento",
@@ -27,8 +27,8 @@ describe("1.5.1: transcrições literais travadas", () => {
   ],
   [
     "Forma de cumprir",
-    "Recuperar, compensar em espécie ou pagar; parcela climática em espécie, por projeto em área com servidão averbada",
-    "A medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)",
+    "Compensação ecológica e parcela climática em espécie ou em dinheiro; a parcela climática em espécie depende de área com proteção permanente",
+    "A recuperação da área continua obrigação de fazer, e a medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)",
     "5.1 e 8.1"
   ],
   [
@@ -64,7 +64,7 @@ describe("1.5.1: transcrições literais travadas", () => {
   [
     "Dano moral coletivo",
     "Fator Fi de 0,85 a 1,25, descontos de conduta de até 0,25 e redução motivada de até 0,15; afastamento motivado se o compromissário provar baixo impacto ou menor lesividade",
-    "Piso de metade da referência; componente provisório não confirmado torna-se exigível; sem redução motivada nem afastamento na faixa 3; sem afastamento com fim econômico ou em bioma do art. 225, § 4º, da Constituição",
+    "Piso de metade da referência e piso de um salário mínimo, convertido em valor fixo na data do termo; componente provisório não confirmado torna-se exigível; sem redução motivada nem afastamento na faixa 3; sem afastamento com fim econômico ou em bioma do art. 225, § 4º, da Constituição",
     "5.8 e 5.9"
   ],
   [

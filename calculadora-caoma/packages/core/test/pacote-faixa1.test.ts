@@ -67,6 +67,8 @@ describe("D1 (b) pacote da faixa 1, isolamento em 3 anos e recuperação em 15",
 describe("D1 (c) adesão e recuperação rápidas: isolamento em 1 ano, recuperação em 10, quatro componentes de r e Fi = 0,85", () => {
   const c = caso91((x) => {
     x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
+      // 1.5.18: a nota diz "aderir e isolar a área no primeiro ano". O acordo é do mesmo ano, e o fator fica o do quadro.
+      x.marcos.t1 = "2024-12-10";
     x.pacote.recuperacaoPactuada = 10;
     x.danoMoral.referencia.fi = 0.85;
     x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };
@@ -87,6 +89,8 @@ describe("D1 (c) adesão e recuperação rápidas: isolamento em 1 ano, recupera
   it("J1: com a redução motivada máxima, dano moral coletivo de R$ 4.465 (0,85 × 0,60 = 0,51) e desembolso mínimo de R$ 13.465", () => {
     const m = caso91((x) => {
       x.pacote.isolamento = { data: "2024-12-10", naoIsolada: false, prova: "hipótese da seção 9.1", inicioRecuperacao: { resposta: "sim", evidencia: "regenerantes na área isolada (hipótese do teste)" } };
+      // 1.5.18: a nota diz "aderir e isolar a área no primeiro ano". O acordo é do mesmo ano, e o fator fica o do quadro.
+      x.marcos.t1 = "2024-12-10";
       x.pacote.recuperacaoPactuada = 10;
       x.danoMoral.referencia.fi = 0.85;
       x.danoMoral.referencia.conduta = { adesaoVoluntaria: true, isolamento60dias: true, carRetificado: true, compensacaoPrimeiroAno: true };

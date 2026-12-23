@@ -58,8 +58,8 @@ describe("M: regras de redação nos textos próprios", () => {
     const temas = REGRAS_DE_APLICACAO.map((r) => r.tema);
     for (const t of ["Técnicas combinadas", "Valor da Terra Nua", "Memória e ficha"]) expect(temas).not.toContain(t);
   });
-  it("regras marcadas como leitura do CAOMA: d = 1 fora da cava e recuperação em espécie (as demais têm seção nas notas de 22/12/2026)", () => {
-    expect(REGRAS_DE_APLICACAO.filter((r) => r.leituraCaoma).map((r) => r.id).sort()).toEqual(["mineracao-d1", "recuperacao-especie"]);
+  it("regras marcadas como leitura do CAOMA: d = 1 fora da cava, recuperação em espécie e isolamento na conta simples (as demais têm seção nas notas de 22/12/2026)", () => {
+    expect(REGRAS_DE_APLICACAO.filter((r) => r.leituraCaoma).map((r) => r.id).sort()).toEqual(["isolamento-conta-simples", "mineracao-d1", "recuperacao-especie"]);
   });
   it("a frase da Selic menos o IPCA do mês cita o AgInt no AREsp 2.059.743, e a regra cita a seção de cada nota", () => {
     const r = REGRAS_DE_APLICACAO.find((x) => x.id === "corte-regimes")!;

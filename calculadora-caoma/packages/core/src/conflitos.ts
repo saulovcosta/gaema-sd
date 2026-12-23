@@ -69,7 +69,7 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "dmc-conduta",
     modulos: ["desmatamento"],
     tema: "Descontos de conduta, redução motivada e integridade",
-    regra: "Os descontos de conduta somam até 0,25: adesão voluntária, 0,10. Isolamento em 60 dias, 0,05. CAR retificado, 0,05, provisório até a análise do cadastro. Compensação no primeiro ano com o marco M1, 0,05, provisório até M1. O componente provisório não confirmado fica exigível no marco, e a ficha mostra a diferença em reais. A redução motivada, de até 0,15, exige critério do REsp 2.200.069/MT e motivação individual, e nunca vem marcada. O total de r chega a 0,40. Fi vai de 0,85, imóvel íntegro, a 1,25, alto risco. O produto Fi × (1 − r) não fica abaixo de 0,50, o piso de metade da referência. Na faixa 3 não há Fi, r nem redução motivada.",
+    regra: "Os descontos de conduta somam até 0,25: adesão voluntária, 0,10. Isolamento em 60 dias, 0,05. CAR retificado, 0,05, provisório até a análise do cadastro. Compensação no primeiro ano com o marco M1, 0,05, provisório até M1. O componente provisório não confirmado fica exigível no marco, e a ficha mostra a diferença em reais. A redução motivada, de até 0,15, exige critério do REsp 2.200.069/MT e motivação individual, e nunca vem marcada. O total de r chega a 0,40. Fi vai de 0,85, imóvel íntegro, a 1,25, alto risco. O produto Fi × (1 − r) não fica abaixo de 0,50, o piso de metade da referência. Na faixa 3 não há r nem redução motivada. O Fi abaixo de 1 fica fora da referência, e o Fi acima de 1 se aplica, para que o caso mais grave não tenha referência menor.",
     fonte: "NT 026/2026, seção 5.9",
   },
   {
@@ -218,8 +218,16 @@ export const REGRAS_DE_APLICACAO: RegraAplicacao[] = [
     id: "isolamento-pacote",
     modulos: ["desmatamento"],
     tema: "Isolamento comprovado e pacote da faixa 1",
-    regra: "Com o isolamento e o início da recuperação comprovados antes do acordo, a recuperação conta-se do isolamento em toda a memória. Sem a prova de regenerantes ou de outro sinal de início da recuperação depois do isolamento, a recuperação conta-se do acordo, e a calculadora pede a diligência. A perda vai com o déficit inicial até o isolamento e segue a trajetória observada daí em diante. Sem medição do déficit na data do acordo, vale a premissa do Quadro A5, conferida no marco de cobertura, e o déficit medido informado no parecer prevalece sobre ela. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. A contabilidade detalhada fica como conferência, com a data-base no isolamento, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.",
+    regra: "Com o isolamento e o início da recuperação comprovados antes do acordo, a recuperação conta-se do isolamento em toda a memória. Sem a prova de regenerantes ou de outro sinal de início da recuperação depois do isolamento, a recuperação conta-se do acordo, e a calculadora pede a diligência. A perda vai com o déficit inicial até o isolamento e segue a trajetória observada daí em diante. Sem medição do déficit na data do acordo, vale a premissa do Quadro A5, conferida no marco de cobertura, e o déficit medido informado no parecer prevalece sobre ela. Na faixa 1, a área e o custo da compensação saem do fator do Quadro A5, na linha do isolamento e na coluna pactuada. Isolada a área antes do acordo, o projeto de compensação só começa no acordo, e o fator do quadro multiplica-se por 1,03 para cada ano entre as duas datas. O mesmo multiplicador vale para as colunas de 10 e de 25 anos do saldo garantido. A contabilidade detalhada fica como conferência, com a data-base no acordo, e a diferença é arredondamento do quadro. Sem fixação informada, o carbono previsto sai do estoque de referência vezes 3,67 vezes a meta de 90% do Quadro A5, e a área recuperada recompõe 1 menos o déficit residual. Nas faixas 2 e 3, a fixação vem do projeto, com parecer.",
     fonte: "NT 026/2026, seções 4, 5.1, 5.3, 5.7 e 8.2, e Quadros A5 (cabeçalho e fonte), A7 e A12",
+  },
+  {
+    id: "isolamento-conta-simples",
+    modulos: ["desmatamento"],
+    tema: "Isolamento anterior ao acordo na conta simples",
+    regra: "A multiplicação por 1,03 para cada ano entre o isolamento e o acordo vale para o fator com ponderação temporal, de projeto permanente. Na conta simples, sem proteção permanente, o tempo fica sem ponderação, e o fator segue como está no quadro.",
+    fonte: "NT 026/2026, seção 4, e nota do Quadro A5",
+    leituraCaoma: true,
   },
   {
     id: "cambio",

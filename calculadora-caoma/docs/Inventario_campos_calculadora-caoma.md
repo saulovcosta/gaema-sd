@@ -4,7 +4,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Desmatamento (NT 026/2026)
 
-223 campos.
+224 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -111,6 +111,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | rito.quebraEmbargo | Faixa e atribuição | sim |  |  | manter |
 | rito.reincidencia | Faixa e atribuição | sim |  |  | manter |
 | rito.ucProtecaoIntegral | Faixa e atribuição | sim |  |  | manter |
+| rito.ucUsoSustentavel | Faixa e atribuição | sim |  |  | manter |
 | rito.veredaAreaUmida | Faixa e atribuição | sim |  |  | manter |
 | id | id |  |  |  | manter (identifica o arquivo) |
 | evento | Identificação | sim |  |  | manter |
@@ -234,7 +235,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Incêndio florestal e queimada ilegal (NT 027/2026)
 
-143 campos.
+144 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -321,6 +322,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | rito.savanicaOuCampestre | Faixa, nexo e atribuição | sim |  |  | manter |
 | rito.sobrepostoDesmatamento | Faixa, nexo e atribuição |  | sim |  | manter |
 | rito.ucProtecaoIntegral | Faixa, nexo e atribuição | sim |  |  | manter |
+| rito.ucUsoSustentavel | Faixa, nexo e atribuição | sim |  |  | manter |
 | rito.vereda | Faixa, nexo e atribuição | sim |  |  | manter |
 | id | Identificação |  |  |  | manter (identifica o arquivo) |
 | identificacao.observacoes | Identificação |  |  | sim | manter (só descreve) |
@@ -384,7 +386,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 
 ## Mineração ilegal (NT 028/2026)
 
-165 campos.
+164 campos.
 
 | Campo | Passo | Entra na conta | Condiciona parcela | Só descreve | Decisão |
 |---|---|---|---|---|---|
@@ -514,7 +516,6 @@ Gerado por teste (packages/params/test/inventario.test.ts), por mutação dos ex
 | orcamentos.recuperacao.quadroA7PorHa | orcamentos |  |  |  | manter |
 | orcamentos.recuperacao.referenciaRegional | orcamentos |  |  |  | manter |
 | orcamentos.recuperacao.responsavelTecnico | orcamentos |  |  |  | manter |
-| proveito.custoPorM3 | Proveito e custos | sim |  |  | manter |
 | proveito.custosEvitados | Proveito e custos |  |  |  | manter |
 | proveito.estado | Proveito e custos | sim |  |  | manter |
 | proveito.medida | Proveito e custos | sim |  |  | manter |

@@ -15,7 +15,7 @@ import { marcoCoberturaVazio, type PacoteCaso } from "./pacote";
 import { NOTA_DESMATAMENTO, VERSAO_ESQUEMA } from "./tipos";
 import { normalizarAfastamento, normalizarReducao } from "./danoMoral";
 import { casoIncendioVazio, estratoVazio, itemCombateVazio, NOTA_INCENDIO, VERSAO_ESQUEMA_INCENDIO, type CasoIncendio } from "./incendio";
-import { casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
+import { AVISO_CUSTO_DA_LAVRA, casoMineracaoVazio, componenteVazio, fichaHidricaVazia, linhaVazia, NOTA_MINERACAO, pagamentoVazio, VERSAO_ESQUEMA_MINERACAO, type CasoMineracao } from "./mineracao";
 
 export const IDENTIFICADOR_ARQUIVO = "calculadora-caoma-dano-ambiental";
 
@@ -72,7 +72,7 @@ function procurarVedados(dados: unknown, caminho: string, avisos: string[]): voi
 /** Campos opcionais (versão 1.5.8): ausentes no caso em branco, preservados e normalizados quando presentes. */
 /** Campos derivados da atualização (séries), recalculados ao abrir o caso (versão 1.5.9). */
 const CAMPOS_DERIVADOS = new Set(["atualizacao.limites", "atualizacao.jurosDesde", "atualizacao.jurosDmcAcao", "atualizacao.jurosAno", "atualizacao.jurosPagos"]);
-const CAMPOS_OPCIONAIS = new Set(["recuperacao.inviavelLaudo", "proveito.dataRealizacao", "rito.area2000", "rito.ucPerguntaNova"]);
+const CAMPOS_OPCIONAIS = new Set(["recuperacao.inviavelLaudo", "proveito.dataRealizacao", "rito.area2000", "rito.ucPerguntaNova", "rito.ucSustentavelNova"]);
 
 function moldar<T>(modelo: T, dados: unknown, caminho: string, avisos: string[]): T {
   if (!ehObjeto(modelo)) return modelo;
@@ -489,7 +489,21 @@ const MIGRACOES: Record<number, (dados: Objeto) => Objeto> = {
   13: (v13: Objeto): Objeto => ({ ...v13 }),
   // 14 → 15 (versão 1.5.14): unidade de conservação de proteção integral ("não apurado") e data do pagamento na dedução; o molde os preenche.
   14: (v14: Objeto): Objeto => ({ ...v14, rito: { ...(ehObjeto(v14.rito) ? v14.rito : {}), ucPerguntaNova: true } }),
+  // 15 → 16 (versão 1.5.18): a pergunta da unidade de conservação passa a ter três respostas.
+  15: (v15: Objeto): Objeto => ({ ...v15, rito: ritoComUsoSustentavel(v15.rito) }),
 };
+
+/**
+ * Caso salvo antes da resposta sobre o uso sustentável (versão 1.5.18). Com proteção integral, a faixa 3 já vale, e a
+ * resposta fica "não". Nos demais, fica "não apurado" e pendente só dessa confirmação, sem mudar a faixa sozinha.
+ */
+function ritoComUsoSustentavel(rito: unknown): Objeto {
+  const r = ehObjeto(rito) ? rito : {};
+  if (ehObjeto(r.ucUsoSustentavel)) return r;
+  const integral = ehObjeto(r.ucProtecaoIntegral) ? r.ucProtecaoIntegral : {};
+  if (integral.resposta === "sim") return { ...r, ucUsoSustentavel: { resposta: "nao", evidencia: typeof integral.evidencia === "string" ? integral.evidencia : "" } };
+  return { ...r, ucUsoSustentavel: { resposta: "nao_apurado", evidencia: "" }, ucSustentavelNova: true };
+}
 
 /** Resposta em três estados: valor desconhecido volta a "não apurado". */
 function normalizarCircunstancias(obj: unknown): void {
@@ -581,7 +595,9 @@ function lista<T>(dados: unknown, modelo: (id: string) => T, caminho: string, av
   return dados.filter(ehObjeto).map((x, i) => moldar(modelo(typeof x.id === "string" && x.id ? x.id : `${caminho}-${i + 1}`), x, `${caminho}[${i}]`, avisos));
 }
 
-export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendio {
+export function normalizarIncendio(bruto: Objeto, avisos: string[]): CasoIncendio {
+  // Esquema 13 (versão 1.5.18): a pergunta da unidade de conservação passa a ter três respostas.
+  const dados: Objeto = { ...bruto, rito: ritoComUsoSustentavel(bruto.rito) };
   const c = moldar(casoIncendioVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado"), dados, "", avisos);
   c.modulo = "incendio";
   c.schemaVersion = VERSAO_ESQUEMA_INCENDIO;
@@ -629,7 +645,17 @@ export function normalizarIncendio(dados: Objeto, avisos: string[]): CasoIncendi
   return c;
 }
 
-export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMineracao {
+export function normalizarMineracao(bruto: Objeto, avisos: string[]): CasoMineracao {
+  // Esquema 14 (versão 1.5.18; NT 028/2026, seção 3.7): o proveito é a receita da venda. O custo operacional dos
+  // arquivos anteriores sai do caso, e o aviso explica por que o valor mudou.
+  let dados = bruto;
+  if (ehObjeto(bruto.proveito)) {
+    const { custoPorM3, ...proveito } = bruto.proveito;
+    const custo = ehObjeto(custoPorM3) ? custoPorM3.valor : null;
+    if (typeof custo === "number" && Number.isFinite(custo) && custo !== 0 && proveito.medida === "lucro_venda") avisos.push(AVISO_CUSTO_DA_LAVRA);
+    if (proveito.medida === "lucro_venda") proveito.medida = "receita_venda";
+    dados = { ...bruto, proveito };
+  }
   const c = moldar(casoMineracaoVazio(typeof dados.id === "string" && dados.id ? dados.id : "importado"), dados, "", avisos);
   c.modulo = "mineracao";
   c.schemaVersion = VERSAO_ESQUEMA_MINERACAO;
@@ -662,7 +688,7 @@ export function normalizarMineracao(dados: Objeto, avisos: string[]): CasoMinera
   normalizarCompensacaoModulo(c.compensacao, avisos);
   c.proveito.estado = escolher(c.proveito.estado, ["inexistente", "nao_apurado", "comprovado"] as const, "nao_apurado");
   if ("dataRealizacao" in c.proveito) c.proveito.dataRealizacao = textoOuNulo(c.proveito.dataRealizacao);
-  c.proveito.medida = escolher(c.proveito.medida, ["lucro_venda", "custos_evitados"] as const, null);
+  c.proveito.medida = escolher(c.proveito.medida, ["receita_venda", "custos_evitados"] as const, null);
   c.proveito.origemPreco = escolher(c.proveito.origemPreco, ["nota_venda", "preco_oficial"] as const, null);
   numerosOuNulo(c.reconformacao, ["DAnos"]);
   c.reconformacao.dataConclusao = textoOuNulo(c.reconformacao.dataConclusao);
@@ -773,6 +799,9 @@ export interface ResultadoImportacaoQualquer {
   versaoOrigem: number;
   avisos: string[];
 }
+
+/** Avisos da conversão que explicam mudança de valor: aparecem também ao abrir caso guardado no aparelho (versão 1.5.18). */
+export const AVISOS_DE_MUDANCA_DE_VALOR: readonly string[] = [AVISO_CUSTO_DA_LAVRA];
 
 /** Converte o incêndio guardado pelas versões anteriores (dentro do desmatamento) para o módulo da NT 027/2026. */
 function incendioDoDesmatamento(antigo: Caso, avisos: string[]): CasoIncendio {

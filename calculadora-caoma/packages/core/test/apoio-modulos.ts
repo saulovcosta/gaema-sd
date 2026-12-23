@@ -68,11 +68,10 @@ export function mineracao158(o: { garimpo?: boolean; semProveito?: boolean } = {
     c.proveito = {
       ...c.proveito,
       estado: "comprovado",
-      medida: "lucro_venda",
+      medida: "receita_venda",
       volumeVendidoProvado: { resposta: "sim", evidencia: "notas fiscais hipotéticas" },
       origemPreco: "nota_venda",
       precoPorM3: { valor: 30, fonte: "notas fiscais hipotéticas", dataBase: "2026-06-30", tabela: null },
-      custoPorM3: { valor: 18, fonte: "planilha de custos hipotética", dataBase: "2026-06-30", tabela: null },
       prova: "notas fiscais e registros de transporte hipotéticos",
     };
   c.municipio = "Araguaína";

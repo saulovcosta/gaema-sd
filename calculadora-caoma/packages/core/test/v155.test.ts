@@ -5,7 +5,7 @@
  * coerência sobre os exemplos e sobre 20 casos aleatórios de faixa 1, com semente fixa.
  */
 import { describe, expect, it } from "vitest";
-import { r0, txt, META, T, casoExpresso, CASO6, divergencias } from "./apoio-coerencia";
+import { r0, txt, META, T, casoExpresso, CASO6, divergencias, ANOS_ISOLAMENTO_ACORDO_CASO6, FATOR_CASO6, HA_CASO6 } from "./apoio-coerencia";
 import { TABELAS } from "../../params/src/index";
 import {
   aplicarPadroesDasNotas,
@@ -85,14 +85,19 @@ describe("A: caso de 6 ha feito do zero (isolamento um ano depois do evento)", (
   const ex = calcularExtrasDesmatamento(c, calc);
   const pk = ex.pacote;
   const memoria = txt(gerarMemoria(c, calc, META));
-  it("faixa 1, sem erro, linha de 1 ano do Quadro A5: 2,52 ha e R$ 4.807 no pacote e na conta", () => {
+  it("faixa 1, sem erro, linha de 1 ano do Quadro A5 levada ao acordo (1.5.18): 2,68 ha e R$ 5.103 no pacote e na conta", () => {
     expect(ex.rito.faixa).toBe(1);
     expect(calc.problemas.filter((p) => p.nivel === "erro")).toEqual([]);
     expect(pk.linha).toBe(1);
-    expect(pk.compensacaoHa?.valor).toBeCloseTo(2.52, 6);
-    expect(r0(pk.compensacaoReais?.valor)).toBe(4807);
-    expect(calc.compensacao?.areaExigida.valor).toBeCloseTo(2.52, 6);
-    expect(r0(calc.compensacao?.custoProjeto?.valor)).toBe(4807);
+    const custo = c.compensacao.custoPorHa.valor as number;
+    expect(hectares(HA_CASO6)).toBe("2,68 ha");
+    expect(r0(HA_CASO6 * custo)).toBe(5103);
+    expect(pk.fatorA5?.valor).toBe(0.42);
+    expect(pk.levado?.anos).toBeCloseTo(ANOS_ISOLAMENTO_ACORDO_CASO6, 9);
+    expect(pk.compensacaoHa?.valor).toBeCloseTo(HA_CASO6, 6);
+    expect(r0(pk.compensacaoReais?.valor)).toBe(5103);
+    expect(calc.compensacao?.areaExigida.valor).toBeCloseTo(HA_CASO6, 6);
+    expect(r0(calc.compensacao?.custoProjeto?.valor)).toBe(5103);
   });
   it("a recuperação conta-se do isolamento na memória inteira: perda passada, marcos com tI e conferência do fator", () => {
     expect(calc.perda?.inicio).toEqual(expect.objectContaining({ data: "2024-12-10", origem: "isolamento" }));
@@ -100,23 +105,30 @@ describe("A: caso de 6 ha feito do zero (isolamento um ano depois do evento)", (
     expect(memoria).toContain("tI, isolamento comprovado");
     expect(memoria).toContain("anos depois de tI");
     expect(memoria).toContain(TEXTO_CONFERENCIA_PACOTE);
-    expect(memoria).toContain("Perda passada, capitalizada até o isolamento comprovado");
+    expect(memoria).toContain("Perda passada, capitalizada até a data do acordo");
+    expect(memoria).toContain("O projeto começa no acordo, 2,02 anos depois do isolamento; a perda foi levada até essa data.");
+    expect(memoria).not.toContain("capitalizada até o isolamento");
     expect(memoria).toContain("E se a área já foi isolada?");
     expect(memoria).not.toContain("3,02 ha");
     expect(memoria).not.toContain(reais(5769));
     expect(memoria).not.toContain(reais(17215));
     expect(memoria).not.toContain(reais(38820));
   });
-  it("a conta mostra de onde vem o fator: 0,417 contra 0,42 do quadro, diferença de arredondamento", () => {
+  it("a conta mostra de onde vem o fator: 0,442 contra 0,446 do quadro levado ao acordo, diferença de arredondamento", () => {
     const fd = calc.compensacao?.desconto.fatorTotal.valor ?? NaN;
-    expect(fd).toBeGreaterThan(0.41);
-    expect(fd).toBeLessThan(0.425);
+    // A conta sem arredondar dá 0,4167 na linha de 1 ano; levada ao acordo, 0,4167 × 1,03^2,02.
+    expect(fd).toBeCloseTo(0.4167 * Math.pow(1.03, ANOS_ISOLAMENTO_ACORDO_CASO6), 3);
+    expect(fd).toBeLessThan(FATOR_CASO6);
+    expect(calc.compensacao?.areaExigida.observacao).toContain("Fator da conta: 0,442; fator do quadro, levado à data do acordo: 0,446");
     expect(calc.compensacao?.areaExigida.observacao).toContain("arredondamento do quadro");
   });
   it("um só valor em todas as telas e documentos", () => {
     expect(divergencias(c)).toEqual([]);
-    expect(r0(calc.cenarios?.fazer.valor)).toBe(16253);
-    expect(r0(pk.antesDmc.esforco?.valor)).toBe(16253);
+    // Recuperação dos 6 ha (R$ 11.446) mais a compensação levada ao acordo (R$ 5.103).
+    const fazer = r0(6 * (c.recuperacao.custoPorHa.valor as number) + HA_CASO6 * (c.compensacao.custoPorHa.valor as number));
+    expect(fazer).toBe(16549);
+    expect(r0(calc.cenarios?.fazer.valor)).toBe(fazer);
+    expect(r0(pk.antesDmc.esforco?.valor)).toBe(fazer);
   });
 });
 
@@ -167,7 +179,8 @@ describe("A.4: as 12 células do Quadro A12 (10 ha, condução a R$ 1.898/ha, cu
     for (const [i, col] of colunas.entries()) {
       it(`isolamento em ${linha} ${linha === 1 ? "ano" : "anos"}, recuperação em ${col} anos: ${NT[linha][i]![0]} e ${reais(NT[linha][i]![1])}`, () => {
         const ano = 2014 + (10 - linha);
-        const c = casoExpresso({ id: `a12-${linha}-${col}`, ha: 10, t0: `${ano}-06-10`, t1: "2026-12-18", isolamento: `${ano + linha}-06-10`, col });
+        // 1.5.18: o Quadro A12 da nota traz o fator do Quadro A5 sem a passagem ao acordo. O acordo fica na data do isolamento.
+        const c = casoExpresso({ id: `a12-${linha}-${col}`, ha: 10, t0: `${ano}-06-10`, t1: `${ano + linha}-06-10`, isolamento: `${ano + linha}-06-10`, col });
         c.correcaoCustos = { mesFinal: "2026-09", indiceFinal: 7695.82 };
         const d = aplicarPadroesDasNotas({ ...c, recuperacao: { ...c.recuperacao, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null } }, compensacao: { ...c.compensacao, custoPorHa: { valor: null, fonte: "", dataBase: null, tabela: null } } }, T);
         expect(d.compensacao.custoPorHa.valor).toBe(1898.15);

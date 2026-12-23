@@ -36,7 +36,7 @@ import {
   TOXICO_NAO_SE_APLICA,
   type Documento,
 } from "../src/index";
-import { CASO6, casoExpresso, META, r0, T, txt } from "./apoio-coerencia";
+import { CASO6, casoExpresso, HA_CASO6, META, r0, T, txt } from "./apoio-coerencia";
 import { incendio158, mineracao158 } from "./apoio-modulos";
 
 const regra = (id: string): string => REGRAS_DE_APLICACAO.find((r) => r.id === id)!.regra;
@@ -60,12 +60,13 @@ describe("F.1: exemplos das notas de 22/12/2026", () => {
     const c = calcularCaso(exemploSupressao91());
     expect(c.cenarios?.lista.map((x) => r0(x.esforcoTotal.valor))).toEqual([37500, 59720, 77870]);
   });
-  it("caso de 6 ha: 2,52 ha com sim; 3,01 ha com não e com não apurado", () => {
+  it("caso de 6 ha: 2,68 ha com sim (0,42 levado do isolamento ao acordo, 1.5.18); 3,01 ha com não e com não apurado", () => {
     const ha = (inicio: "sim" | "nao" | "nao_apurado") => {
       const c = casoExpresso({ ...CASO6, inicio });
       return calcularExtrasDesmatamento(c, calcularCaso(c)).pacote.compensacaoHa?.valor;
     };
-    expect(ha("sim")).toBeCloseTo(2.52, 2);
+    expect(ha("sim")).toBeCloseTo(HA_CASO6, 6);
+    expect(HA_CASO6).toBeCloseTo(2.675, 3);
     expect(ha("nao")).toBeCloseTo(3.01, 2);
     expect(ha("nao_apurado")).toBeCloseTo(3.01, 2);
   });
@@ -144,11 +145,11 @@ describe("A e F.4: mineração nova de faixa 1 com proveito provado", () => {
   const c = mineracao158();
   c.agua.toxico = { resposta: "nao_apurado", evidencia: "" };
   const k = calcularMineracao(c);
-  it("faixa 1, mercúrio não se aplica, proveito de 6.000 m³ × (R$ 30 − R$ 18) e memória sem 'parcial'", () => {
+  it("faixa 1, mercúrio não se aplica, proveito de 6.000 m³ × R$ 30, sem desconto de custos (1.5.18), e memória sem 'parcial'", () => {
     expect(k.rito.faixa).toBe(1);
     expect(k.rito.definitiva).toBe(true);
     expect(k.rito.criterios.find((x) => x.id === "toxico")?.evidencia).toBe(TOXICO_NAO_SE_APLICA);
-    expect(k.parcelas.find((p) => p.id === "proveito")?.valor?.valor).toBe(72000);
+    expect(k.parcelas.find((p) => p.id === "proveito")?.valor?.valor).toBe(6000 * 30);
     expect(txt(gerarMemoriaMineracao(c, k, META))).not.toMatch(/Memória parcial|Cálculo incompleto|\(parcial\)/);
   });
   it("variante: garimpo com mercúrio não apurado fica pendente de perícia e fora da faixa 1", () => {
@@ -163,7 +164,7 @@ describe("A e F.4: mineração nova de faixa 1 com proveito provado", () => {
       { ...pagamentoVazio("p"), tipo: "restituicao", objeto: "cascalho do período", valor: 10000, documento: "guia hipotética", identidadeReconhecida: true, decisao: "decisão hipotética" },
       { ...pagamentoVazio("cf"), tipo: "cfem", valor: 5000, documento: "guia CFEM hipotética" },
     ];
-    expect(calcularMineracao(x).parcelas.find((p) => p.id === "proveito")?.valor?.valor).toBe(62000);
+    expect(calcularMineracao(x).parcelas.find((p) => p.id === "proveito")?.valor?.valor).toBe(6000 * 30 - 10000);
   });
   it("reconformação pela data prevista: D em anos do acordo até ela", () => {
     const x = mineracao158();

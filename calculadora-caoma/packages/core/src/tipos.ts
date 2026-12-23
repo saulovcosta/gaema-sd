@@ -10,7 +10,7 @@
 /** Data no formato AAAA-MM-DD. O núcleo nunca lê o relógio do aparelho. */
 export type DataISO = string;
 
-export const VERSAO_ESQUEMA = 15 as const;
+export const VERSAO_ESQUEMA = 16 as const;
 /** Nome da nota do módulo de desmatamento, sem versão. */
 export const NOTA_DESMATAMENTO = "NT 026/2026" as const;
 
@@ -329,6 +329,10 @@ export interface RitoDesmatamento {
   ucProtecaoIntegral: import("./comum").Circunstancia;
   /** Caso salvo antes da pergunta sobre a unidade de conservação (versão 1.5.14): sem resposta, ela não muda a faixa sozinha. */
   ucPerguntaNova?: boolean;
+  /** A supressão atingiu unidade de conservação de uso sustentável: faixa 2 (NT 026/2026, seção 5.1; versão 1.5.18). */
+  ucUsoSustentavel: import("./comum").Circunstancia;
+  /** Caso salvo antes da resposta sobre o uso sustentável (versão 1.5.18): sem resposta, ela não muda a faixa sozinha. */
+  ucSustentavelNova?: boolean;
   fraudeDocumental: import("./comum").Circunstancia;
   quebraEmbargo: import("./comum").Circunstancia;
   potencialRegeneracao: import("./comum").Circunstancia;

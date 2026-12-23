@@ -4,7 +4,7 @@
  * compensação vêm dos Quadros A5 e A7, sem exigir fonte do usuário (NT 026/2026, seção 5.1).
  */
 import { AJUDA_DESMATAMENTO } from "./ajudas";
-import { aplicarRespostasEmBloco, carbonoPrevisto, dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
+import { aplicarRespostasEmBloco, carbonoPrevisto, casasDoFator, dataBR, num, numCurto, problemasDoPasso, reais, type Caso, type Parametro } from "@caoma/core";
 import { useState, type ReactNode } from "react";
 import { CampoParametro, Escolha, Grupo } from "./campos";
 import { ListaAvisos } from "./comum-ui";
@@ -62,6 +62,7 @@ const ROTULOS_RITO_DESMATAMENTO: Record<string, string> = {
   appEmNascente: "Nascente ou seu entorno",
   veredaAreaUmida: "Vereda ou área úmida",
   ucProtecaoIntegral: "Unidade de conservação de proteção integral",
+  ucUsoSustentavel: "Unidade de conservação de uso sustentável",
   reincidencia: "Reincidência",
   fraudeDocumental: "Fraude documental",
   quebraEmbargo: "Quebra de embargo ou de compromisso",
@@ -122,10 +123,10 @@ export function SeisDados(props: PropsPasso): ReactNode {
         <div className="valor-pronto" data-pronto="pacote.fator">
           <div className="valor-pronto-linha">
             <span className="valor-pronto-rotulo">Fator de compensação do Quadro A5</span>
-            <strong className="valor-pronto-valor">{pk.fator ? num(pk.fator.valor, pk.fatorA5?.interpolado ? 3 : 2) : "falta"}</strong>
+            <strong className="valor-pronto-valor">{pk.fator ? num(pk.fator.valor, casasDoFator(pk)) : "falta"}</strong>
           </div>
           <p className="valor-pronto-fonte">
-            {pk.fator ? `${pk.fatorA5 ? pk.fatorA5.descricao.charAt(0).toUpperCase() + pk.fatorA5.descricao.slice(1) : `Linha de ${pk.linha} anos`} até o início da recuperação, coluna de ${pk.coluna} anos de recuperação. ${pk.compensacaoHa ? `Compensação: ${num(pk.compensacaoHa.valor, 2)} ha.` : ""} ${caso.pacote.quadroA5?.fonte ?? ""}` : "Aparece com a data do evento e a do isolamento."}
+            {pk.fator ? `${pk.fatorA5 ? pk.fatorA5.descricao.charAt(0).toUpperCase() + pk.fatorA5.descricao.slice(1) : `Linha de ${pk.linha} anos`} até o início da recuperação, coluna de ${pk.coluna} anos de recuperação. ${pk.levado ? `${pk.levado.frase} Conta: ${pk.levado.conta}. ` : ""}${pk.compensacaoHa ? `Compensação: ${num(pk.compensacaoHa.valor, 2)} ha.` : ""} ${caso.pacote.quadroA5?.fonte ?? ""}` : "Aparece com a data do evento e a do isolamento."}
           </p>
           <Escolha
             campo="pacote.recuperacaoPactuada"

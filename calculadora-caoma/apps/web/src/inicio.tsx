@@ -13,7 +13,7 @@ const EXEMPLOS: { modulo: ModuloId; rotulo: string; detalhe: string; criar: () =
   { modulo: "incendio", rotulo: "Incêndio em 10 ha de cerrado", detalhe: "NT 027/2026, seção 6: 9 hectares-ano e 235,5 tCO₂.", criar: exemploIncendioNT027 },
   { modulo: "incendio", rotulo: "O mesmo incêndio, com 20% que não voltam", detalhe: "NT 027/2026, seção 6: 12 hectares-ano e 3,26 ha de compensação no total.", criar: exemploIncendioResidual },
   { modulo: "mineracao", rotulo: "Cascalheira de 2 ha em cerrado", detalhe: "NT 028/2026, seção 6: 30 hectares-ano e 293,6 tCO₂.", criar: exemploMineracaoNT028 },
-  { modulo: "mineracao", rotulo: "A mesma cascalheira, com proveito provado", detalhe: "NT 028/2026, seção 6: R$ 120.000 se provados volume vendido, preço e custos.", criar: exemploMineracaoComProveito },
+  { modulo: "mineracao", rotulo: "A mesma cascalheira, com proveito provado", detalhe: "NT 028/2026, seção 6: R$ 120.000 se provados o volume vendido e o preço.", criar: exemploMineracaoComProveito },
 ];
 
 const VAZIOS: Record<ModuloId, (id: string) => CasoQualquer> = { desmatamento: casoVazio, incendio: casoIncendioVazio, mineracao: casoMineracaoVazio };

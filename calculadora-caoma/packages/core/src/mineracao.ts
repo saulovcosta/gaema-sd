@@ -36,7 +36,13 @@ import { circunstanciasDmVazias, type CircunstanciaDanoMoral, type DanoMoral, ty
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_MINERACAO = 13 as const;
+export const VERSAO_ESQUEMA_MINERACAO = 14 as const;
+
+/** Receita da venda do minério, sem desconto dos custos da lavra ilegal (versão 1.5.18). */
+export const FONTE_RECEITA_DA_VENDA = "NT 028/2026, seção 3.7; REsp 1.923.855/SC";
+export const AJUDA_RECEITA_DA_VENDA = "Volume vendido × preço, provados, sem desconto dos custos da lavra ilegal (NT 028/2026, seção 3.7; REsp 1.923.855/SC).";
+/** Aviso único ao abrir caso que trazia custo operacional (versão 1.5.18). */
+export const AVISO_CUSTO_DA_LAVRA = "Este caso descontava custos. A NT 028 não admite mais o desconto; o proveito foi recalculado.";
 export const NOTA_MINERACAO = MODULOS.mineracao.nota;
 
 const SOMA_AREAS = 'soma das áreas dos componentes, no quadro "Componentes"';
@@ -161,11 +167,11 @@ export interface CasoMineracao {
     estado: EstadoProveito;
     /** Data em que o proveito se realizou (versão 1.5.8): início dos juros. Vazia: a data do início da lavra. */
     dataRealizacao?: string | null;
-    medida: "lucro_venda" | "custos_evitados" | null;
+    /** Receita da venda (volume vendido × preço, sem desconto de custos; versão 1.5.18) ou custos evitados. */
+    medida: "receita_venda" | "custos_evitados" | null;
     volumeVendidoProvado: Circunstancia;
     origemPreco: "nota_venda" | "preco_oficial" | null;
     precoPorM3: Parametro;
-    custoPorM3: Parametro;
     custosEvitados: Parametro;
     prova: string;
     pagamentosFederais: PagamentoFederal[];
@@ -261,7 +267,7 @@ export function casoMineracaoVazio(id: string): CasoMineracao {
     agua: { atingida: c(), fichas: [], toxico: c(), rejeitos: c(), contaminacao: c() },
     cavaAlagada: { estabilidadeMargens: c(), seguranca: c(), semContaminacaoLencol: c() },
     clima: { estoqueC: par(), preco: par(), cambio: par(), contaCarbono: { fixacaoPrevistaTCO2: null, protecaoPermanente: c(), declaracaoNaoDuplaImputacao: false, metodo: "" } },
-    proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
+    proveito: { estado: "nao_apurado", medida: null, volumeVendidoProvado: c(), origemPreco: null, precoPorM3: par(), custosEvitados: par(), prova: "", pagamentosFederais: [] },
     danoMoral: { contribuicaoCausal: "", situacaoSocioeconomica: "", extensaoPerenidade: "", gravidadeCulpa: "", proveitoObtido: "", valorArbitrado: null, dataBase: null, circunstancias: circunstanciasDmVazias(CIRCUNSTANCIAS_DM_MINERACAO), afastamento: afastamentoVazio() },
     uniao: { rioFederal: c(), terraIndigena: c(), ucFederal: c() },
     rito: {
@@ -324,7 +330,7 @@ export function exemploMineracaoNT028(): CasoMineracao {
   caso.clima.preco = par(5, "Protocolo do CNJ (Recomendação CNJ nº 145/2023, Anexo II): preço de referência; NT 028/2026, seção 3.6");
   caso.clima.cambio = par(5.5, "NT 028/2026, Quadro 3: câmbio hipotético de R$ 5,50, tomado na data-base do exemplo, sem correção nem juros", "2026-09-30");
   caso.atualizacao.mesBase = "2026-09";
-  caso.proveito = { ...caso.proveito, estado: "nao_apurado", medida: "lucro_venda" };
+  caso.proveito = { ...caso.proveito, estado: "nao_apurado", medida: "receita_venda" };
   caso.uniao = { rioFederal: nao("Exemplo hipotético"), terraIndigena: nao("Exemplo hipotético"), ucFederal: nao("Exemplo hipotético") };
   caso.rito = {
     agregadosCeuAberto: sim("Cascalho em terra firme (exemplo)"),
@@ -349,18 +355,17 @@ export function exemploMineracaoNT028(): CasoMineracao {
   }
 }
 
-/** O mesmo exemplo com volume vendido, preço e custos provados (R$ 4,00/m³ de lucro, hipotéticos). */
+/** O mesmo exemplo com volume vendido e preço provados (preço hipotético de R$ 4,00/m³; NT 028/2026, seção 6). */
 export function exemploMineracaoComProveito(): CasoMineracao {
   const caso = exemploMineracaoNT028();
   caso.identificacao.procedimento = "EXEMPLO NT 028 com proveito provado (hipotético)";
   caso.proveito = {
     ...caso.proveito,
     estado: "comprovado",
-    medida: "lucro_venda",
+    medida: "receita_venda",
     volumeVendidoProvado: circunstancia("sim", "Notas fiscais (hipotéticas)"),
     origemPreco: "nota_venda",
-    precoPorM3: par(4, "NT 028/2026, Quadro 3: lucro de R$ 4,00/m³ hipotético (preço menos custo)", "2026-09-30"),
-    custoPorM3: par(0, "Custos já descontados no lucro unitário do exemplo", "2026-09-30"),
+    precoPorM3: par(4, "NT 028/2026, Quadro 3: preço hipotético de R$ 4,00/m³", "2026-09-30"),
     prova: "Notas fiscais e registros de transporte (hipotéticos)",
   };
   return caso;
@@ -849,8 +854,8 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
   const pv = caso.proveito;
   let bruto: Numero | null = null;
   if (pv.estado === "comprovado") {
-    if (pv.medida === null) L.erro("proveito", "proveito.medida", "Escolha uma medida do proveito: lucro com a venda ou custos evitados. Não se somam medidas da mesma vantagem.", S.proveito);
-    if (pv.medida === "lucro_venda") {
+    if (pv.medida === null) L.erro("proveito", "proveito.medida", "Escolha uma medida do proveito: receita da venda ou custos evitados. Não se somam medidas da mesma vantagem.", S.proveito);
+    if (pv.medida === "receita_venda") {
       const vol = caso.volumes.vendidoM3;
       if (vol === null) L.erro("proveito", "proveito.volume", "Informe o volume vendido.", S.proveito);
       if (pv.volumeVendidoProvado.resposta !== "sim") L.erro("proveito", "proveito.volumeProva", "O volume vendido precisa estar demonstrado.", S.proveito);
@@ -858,12 +863,19 @@ export function calcularMineracao(caso: CasoMineracao): CalculoMineracao {
       if (pv.origemPreco === "preco_oficial" && pv.volumeVendidoProvado.resposta !== "sim") L.erro("proveito", "proveito.oficial", "Preço oficial só supre a nota de venda quando o volume vendido estiver provado.", S.proveito);
       if (pv.precoPorM3.valor === null) L.erro("proveito", "proveito.preco", "Informe o preço por metro cúbico.", S.proveito);
       if (vol !== null && pv.volumeVendidoProvado.resposta === "sim" && pv.precoPorM3.valor !== null && pv.origemPreco !== null) {
-        const custo = pv.custoPorM3.valor ?? 0;
-        if (pv.custoPorM3.valor === null) L.aviso("proveito", "proveito.custo", "Sem custos operacionais comprovados: nada é deduzido. Se houver custos demonstrados, informe-os.", S.proveito);
-        const unit = pv.precoPorM3.valor - custo;
-        const v = Math.max(0, vol * unit);
-        if (unit < 0) L.aviso("proveito", "proveito.negativo", "O custo supera o preço: o lucro fica zero, nunca negativo.", S.proveito);
-        bruto = numero("proveito.bruto", "Proveito: lucro com a venda", v, "R$", "Volume vendido × (preço − custo)", `${num(vol, 0)} m³ × (${reaisCentavos(pv.precoPorM3.valor)} − ${reaisCentavos(custo)}) = ${reais(v)}`, [ent("Volume vendido", `${num(vol, 0)} m³`, caso.volumes.metodo || pv.volumeVendidoProvado.evidencia), entP("Preço", pv.precoPorM3, reaisCentavos(pv.precoPorM3.valor)), ...(pv.custoPorM3.valor === null ? [] : [entP("Custo", pv.custoPorM3, reaisCentavos(custo))]), ent("Origem do preço", pv.origemPreco === "nota_venda" ? "nota de venda" : "preço oficial de referência", pv.precoPorM3.fonte)], S.proveito);
+        // 1.5.18 (NT 028/2026, seção 3.7; REsp 1.923.855/SC): a receita da venda conta sem desconto dos custos da lavra ilegal.
+        const v = Math.max(0, vol * pv.precoPorM3.valor);
+        bruto = numero(
+          "proveito.bruto",
+          "Proveito: receita da venda do minério",
+          v,
+          "R$",
+          "Volume vendido × preço",
+          `${num(vol, 0)} m³ × ${reaisCentavos(pv.precoPorM3.valor)} = ${reais(v)}`,
+          [ent("Volume vendido", `${num(vol, 0)} m³`, caso.volumes.metodo || pv.volumeVendidoProvado.evidencia), entP("Preço", pv.precoPorM3, reaisCentavos(pv.precoPorM3.valor)), ent("Origem do preço", pv.origemPreco === "nota_venda" ? "nota de venda" : "preço oficial de referência", pv.precoPorM3.fonte)],
+          FONTE_RECEITA_DA_VENDA,
+          "Sem desconto dos custos da lavra ilegal.",
+        );
       }
     }
     if (pv.medida === "custos_evitados") {

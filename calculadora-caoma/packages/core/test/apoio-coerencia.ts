@@ -79,6 +79,14 @@ export function casoExpresso(o: { id: string; ha: number; rl?: number; t0: strin
 export const CASO6 = { id: "c6", ha: 6, t0: "2023-12-10", t1: "2026-12-18", isolamento: "2024-12-10" };
 
 /**
+ * 1.5.18 (NT 026/2026, seção 4, e nota do Quadro A5): no caso de 6 ha, o isolamento vem 2 anos e 8 dias antes do acordo,
+ * e o fator de 0,42 do quadro vai à data do acordo. Conta refeita aqui, fora do motor.
+ */
+export const ANOS_ISOLAMENTO_ACORDO_CASO6 = 2 + 8 / 365;
+export const FATOR_CASO6 = 0.42 * Math.pow(1.03, ANOS_ISOLAMENTO_ACORDO_CASO6);
+export const HA_CASO6 = 6 * FATOR_CASO6;
+
+/**
  * Coerência entre telas e documentos: o mesmo rótulo tem o mesmo valor no núcleo (que alimenta as telas), na tela
  * "Para a reunião", na memória (página de rosto, quadros 3, 4 e 5 e anexo), no resumo e na ficha. Devolve as divergências.
  */

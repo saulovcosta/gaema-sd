@@ -46,6 +46,24 @@ export function perdaAcumuladaIntervalos(intervalos: readonly Intervalo[], t: nu
   return acumulada;
 }
 
+/**
+ * Queda uniforme do déficit entre dois momentos, repartida nos anos contados do evento (versão 1.5.18). Cada pedaço
+ * leva o déficit médio do próprio trecho, para a perda de cada ano sair exata quando a conta a leva à data do acordo.
+ */
+export function intervalosDaQueda(inicio: number, fim: number, deficitInicio: number, deficitFim: number): Intervalo[] {
+  const lista: Intervalo[] = [];
+  const duracao = fim - inicio;
+  if (!(duracao > 1e-9)) return lista;
+  const em = (x: number): number => deficitInicio + ((deficitFim - deficitInicio) * (x - inicio)) / duracao;
+  let a = inicio;
+  while (fim - a > 1e-9) {
+    const b = Math.min(fim, Math.floor(a + 1e-9) + 1);
+    lista.push({ anos: b - a, deficitMedio: (em(a) + em(b)) / 2 });
+    a = b;
+  }
+  return lista;
+}
+
 export function perdaPassadaPorIntervalos(areaHa: number, intervalos: readonly Intervalo[]): number {
   return areaHa * intervalos.reduce((soma, i) => soma + i.deficitMedio * i.anos, 0);
 }

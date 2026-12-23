@@ -42,7 +42,7 @@ import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
 import { hojeISO, novoId, lerOrgao } from "./armazenamento";
 import { FonteProva, CampoData, CampoNumero, CampoParametro, CampoTexto, Escolha, Grupo, Selecao } from "./campos";
-import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas, TEXTO_A_APURAR } from "./comum-ui";
+import { CampoRecuperacaoEmDinheiro, CamposProjetoAprovado, CamposAtualizacao, BlocoAtribuicao, BlocoCenarios, BlocoDmcNaAcao, BlocoRito, CampoResposta, CampoUnidadeConservacao, CamposCompensacaoPortaria, CamposOrcamentoFonte, CamposRestauracaoAtiva, CircunstanciasDanoMoral, DeducoesOutraEsfera, QuadroSensibilidadeBloco, Documentos, ListaAvisos, ListaParcelas, TEXTO_A_APURAR } from "./comum-ui";
 import { FiguraTrajetoria } from "./figura";
 import { BlocosDosPassos, CampoMunicipio } from "./etapas-modulos";
 import { EtapaContexto, FaixaTopo, FonteComum, ListaPendenciasEtapa, respostasAlteradas } from "./fonte-comum";
@@ -517,12 +517,12 @@ function DanoMoral({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
 }
 
 function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
-  type Chave = Exclude<keyof CasoIncendio["rito"], "areaCumulativaHa" | "fonteAreaCumulativa" | "area2000">;
+  type Chave = Exclude<keyof CasoIncendio["rito"], "areaCumulativaHa" | "fonteAreaCumulativa" | "area2000" | "ucUsoSustentavel" | "ucSustentavelNova">;
   const perguntas: [Chave, string][] = [
     ["savanicaOuCampestre", "A formação atingida é savânica ou campestre?"],
     ["vereda", "O fogo atingiu vereda?"],
     ["mataGaleria", "O fogo atingiu mata de galeria?"],
-    ["ucProtecaoIntegral", "O fogo atingiu unidade de conservação de proteção integral?"],
+    ["ucProtecaoIntegral", "O fogo atingiu unidade de conservação?"],
     ["appCursoPrincipal", "O fogo atingiu área de preservação permanente de curso d’água principal da bacia?"],
     ["outraApp", "O fogo atingiu outra área de preservação permanente?"],
     ["reservaLegal", "O fogo atingiu reserva legal?"],
@@ -543,9 +543,13 @@ function Rito({ caso, calc, mudar, casoId }: PropsIncendio): ReactNode {
         </details>
       </Grupo>
       <Grupo titulo="Circunstâncias" ajuda="Sim, não ou não apurado. A fonte comum vale para cada resposta, e cada item aceita fonte própria. Não apurado nunca vale não: a faixa fica na mais exigente possível até a diligência.">
-        {perguntas.map(([k, rotulo]) => (
-          <CampoResposta campo="rito[k]" key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
-        ))}
+        {perguntas.map(([k, rotulo]) =>
+          k === "ucProtecaoIntegral" ? (
+            <CampoUnidadeConservacao campo="rito.ucProtecaoIntegral" key={k} rotulo={rotulo} integral={caso.rito.ucProtecaoIntegral} sustentavel={caso.rito.ucUsoSustentavel} onChange={(x) => mudar((c) => void ((c.rito.ucProtecaoIntegral = x.integral), (c.rito.ucUsoSustentavel = x.sustentavel)))} />
+          ) : (
+            <CampoResposta campo="rito[k]" key={k} rotulo={rotulo} valor={caso.rito[k]} onChange={(v) => mudar((c) => void (c.rito[k] = v))} />
+          ),
+        )}
       </Grupo>
       <div className="rito-atribuicao">
         <BlocoRito rito={calc.rito} />
@@ -645,7 +649,7 @@ function Enquadrar(p: PropsIncendio): ReactNode {
         casoId={casoId}
         etapa="enquadrar"
         bloco={{
-          descricao: "O botão marca sim em formação savânica ou campestre, rebrota indicada e imagem que distingue a formação, e não em vereda, mata de galeria, unidade de conservação de proteção integral, área de preservação permanente, reserva legal, fogo nos três anos anteriores, gramíneas exóticas e 2.000 ha. A soma dos estratos confere a resposta dos 2.000 ha.",
+          descricao: "O botão marca sim em formação savânica ou campestre, rebrota indicada e imagem que distingue a formação, e não em vereda, mata de galeria, unidade de conservação, área de preservação permanente, reserva legal, fogo nos três anos anteriores, gramíneas exóticas e 2.000 ha. A soma dos estratos confere a resposta dos 2.000 ha.",
           aplicar: (fonte, evidencia) => mudar((c) => void Object.assign(c, aplicarRespostasEmBlocoIncendio(c, fonte, evidencia))),
           instantaneo: () => JSON.parse(JSON.stringify(caso)) as CasoIncendio,
           restaurar: (antes) => mudar((c) => void Object.assign(c, antes as CasoIncendio)),
@@ -667,6 +671,7 @@ const ROTULOS_RITO_INCENDIO: Record<string, string> = {
   vereda: "Vereda",
   mataGaleria: "Mata de galeria",
   ucProtecaoIntegral: "Unidade de conservação de proteção integral",
+  ucUsoSustentavel: "Unidade de conservação de uso sustentável",
   appCursoPrincipal: "Preservação permanente de curso d’água principal",
   outraApp: "Outra área de preservação permanente",
   reservaLegal: "Reserva legal",

@@ -39,6 +39,18 @@ function modulo(id: string, mexer?: (c: k.CasoIncendio | k.CasoMineracao) => voi
   return { c, calc, r: k.dadosReuniaoModulo(c, calc), bloqueio: k.bloqueioDasPecas(calc.problemas) };
 }
 
+/** Mineração: quanto o proveito cresce sem o desconto do custo operacional (versão 1.5.18), pelos dados do arquivo da bateria. */
+function custoQueSaiaDoProveito(id: string): number {
+  const c = (CASOS[id] as { caso: { modulo?: string; volumes?: { vendidoM3: number | null }; proveito?: { estado: string; precoPorM3: { valor: number | null }; custoPorM3?: { valor: number | null }; pagamentosFederais: { valor: number | null; tipo: string; identidadeReconhecida: boolean; decisao: string; situacao: string }[] } } }).caso;
+  if (c.modulo !== "mineracao" || c.proveito?.estado !== "comprovado") return 0;
+  const vol = c.volumes?.vendidoM3 ?? 0;
+  const preco = c.proveito.precoPorM3.valor ?? 0;
+  const custo = c.proveito.custoPorM3?.valor ?? 0;
+  const restituido = c.proveito.pagamentosFederais.filter((f) => f.identidadeReconhecida && f.tipo === "restituicao" && f.decisao && f.situacao === "recolhido").reduce((s, f) => s + (f.valor ?? 0), 0);
+  const exigivel = (bruto: number): number => bruto - Math.min(bruto, restituido);
+  return exigivel(vol * preco) - exigivel(vol * (preco - custo));
+}
+
 describe("Bateria de casos simulados", () => {
   it("tem os 71 casos, cada um com o esperado", () => {
     expect(Object.keys(CASOS)).toHaveLength(71);
@@ -93,7 +105,10 @@ describe("Bateria de casos simulados", () => {
       // A I11 saiu na bateria com as colunas deslocadas pela linha do dano moral coletivo afastado.
       if (!/^[IM]/.test(l[0]!) || l[0] === "I11" || !l[7]) continue;
       const x = modulo(l[0]!, (c) => void (c.compensacao.permanencia = "trinta_anos"));
-      perto(formas(x.r.alternativas), [[l[7], l[8], l[9]], [l[10], l[11], l[12]]].map((f) => f.map((t) => n(t!))));
+      // 1.5.18 (NT 028/2026, seção 3.7): o proveito da mineração é a receita da venda. A tela da 1.5.13 descontava o custo
+      // operacional, e a diferença, refeita aqui pelos dados do arquivo, entra no dinheiro e na soma das duas formas.
+      const mais = custoQueSaiaDoProveito(l[0]!);
+      perto(formas(x.r.alternativas), [[l[7], l[8], l[9]], [l[10], l[11], l[12]]].map((f) => f.map((t, j) => n(t!) + (j === 1 ? 0 : mais))));
       conferidos += 1;
     }
     expect(conferidos).toBeGreaterThanOrEqual(27);

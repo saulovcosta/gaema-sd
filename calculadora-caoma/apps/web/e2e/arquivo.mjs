@@ -2,7 +2,8 @@
  * 1.5.16, em NAVEGADOR AUTOMATIZADO (Chromium): o arquivo de caso abre direto no caso, com e sem aviso, inclusive o de
  * versão antiga; o arquivo inválido fica na página inicial, com o motivo; o caso D34 da bateria, com cálculo incompleto,
  * não mostra valor calculado na tela nem na ficha; os 14 casos incompletos sem número do motor na Proposta, o incêndio sem
- * nexo com resumo e proposta bloqueados e os exemplos liberados (1.5.17); larguras de 360 a 1.700 px e axe-core em 390 e 1.300 px.
+ * nexo com resumo e proposta bloqueados e os exemplos liberados (1.5.17); a pergunta única da unidade de conservação, o
+ * proveito da mineração pela receita, o fator levado do isolamento ao acordo e a memória sem nexo (1.5.18); larguras de 360 a 1.700 px e axe-core em 390 e 1.300 px.
  */
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -99,7 +100,7 @@ async function abertura() {
   const { ctx, page } = await nova();
   await carregar(page, "antigo", readFileSync(join(nucleo, "fixtures/caso-9-1.schema-v1.json"), "utf8"));
   await page.locator(AVISO).waitFor();
-  conferir("versão antiga (esquema 1): abre dentro do caso, com o aviso", (await primeiroPasso(page)) && /convertido para o esquema 15/.test(await page.locator(AVISO).innerText()));
+  conferir("versão antiga (esquema 1): abre dentro do caso, com o aviso", (await primeiroPasso(page)) && /convertido para o esquema 16/.test(await page.locator(AVISO).innerText()));
   await ctx.close();
   const c = await nova();
   for (const [n, t] of [["texto solto", "{ isto não é um caso"], ["vazio", ""], ["outro JSON", '{"a":1}'], ["esquema futuro", JSON.stringify({ ...CASOS.D01, schemaVersion: 99, caso: { ...CASOS.D01.caso, schemaVersion: 99 } })]]) {
@@ -362,6 +363,112 @@ async function exemplos() {
   await ctx.close();
 }
 
+/** 1.5.18: as regras das notas revistas em 22/12/2026, na tela. */
+async function v1518() {
+  const irPara = async (page, passo) => {
+    await page.evaluate((x) => void (location.hash = location.hash.replace(/\/[^/]*$/, `/${x}`)), passo);
+    await page.waitForTimeout(400);
+  };
+  const uc = (page) => page.locator('[data-campo="unidade-conservacao"]');
+  const marcar = async (page, rotulo) => {
+    await uc(page).getByText(rotulo, { exact: true }).click();
+    await page.waitForTimeout(250);
+  };
+  const faixa = (page) => page.locator(".faixa-topo").first().innerText();
+
+  // Unidade de conservação: uma pergunta, três respostas, no desmatamento e no incêndio.
+  for (const [indice, modulo] of [[0, "desmatamento"], [2, "incêndio"]]) {
+    const { ctx, page } = await nova();
+    await page.locator(".lista-exemplos .caso-abrir").nth(indice).click();
+    await page.locator(".caso h1").waitFor();
+    await irPara(page, "enquadrar");
+    await uc(page).waitFor();
+    const opcoes = await uc(page).locator("label.opcao-curta").allInnerTexts();
+    conferir(`${modulo}: unidade de conservação em uma pergunta só, com três respostas e "não apurado"`, JSON.stringify(opcoes.map((x) => x.trim())) === JSON.stringify(["Não", "Sim, de uso sustentável (faixa 2)", "Sim, de proteção integral (faixa 3)", "Não apurado"]) && (await page.locator('[data-campo="unidade-conservacao"]').count()) === 1, opcoes.join(" | "));
+    conferir(`${modulo}: o exemplo abre com "Não", na faixa 1`, (await uc(page).locator("input:checked").getAttribute("value")) === "nao" && /^Faixa 1(?! \(provisória\))/.test(await faixa(page)), await faixa(page));
+    await marcar(page, "Sim, de uso sustentável (faixa 2)");
+    conferir(`${modulo}: uso sustentável leva à faixa 2`, /^Faixa 2/.test(await faixa(page)) && /uso sustentável/.test(await faixa(page)), await faixa(page));
+    await marcar(page, "Sim, de proteção integral (faixa 3)");
+    conferir(`${modulo}: proteção integral leva à faixa 3`, /^Faixa 3/.test(await faixa(page)) && /proteção integral/.test(await faixa(page)), await faixa(page));
+    if (modulo === "desmatamento") await larguras(page, "enquadrar com a pergunta da unidade de conservação");
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await marcar(page, "Não apurado");
+    conferir(`${modulo}: não apurado nunca vale não`, /^Faixa 3 \(provisória\)/.test(await faixa(page)), await faixa(page));
+    await marcar(page, "Não");
+    conferir(`${modulo}: de volta ao "Não", faixa 1`, /^Faixa 1(?! \(provisória\))/.test(await faixa(page)), await faixa(page));
+    await ctx.close();
+  }
+
+  // Caso salvo antes, com "não" para a proteção integral: pendente só da confirmação, com os mesmos valores.
+  {
+    const antigo = JSON.parse(NUCLEO.exportarQualquer(NUCLEO.aplicarPadroesDasNotas(NUCLEO.exemploSupressao91(), TABELAS)));
+    delete antigo.caso.rito.ucUsoSustentavel;
+    antigo.schemaVersion = 15;
+    antigo.caso.schemaVersion = 15;
+    const { ctx, page } = await nova();
+    await carregar(page, "uc-antigo", JSON.stringify(antigo));
+    await page.locator(AVISO).waitFor();
+    conferir("caso antigo: aviso da pergunta com três respostas", /Unidade de conservação: a pergunta agora tem três respostas\. Confirme em “Enquadrar”/.test(await page.locator(AVISO).innerText()), (await page.locator(AVISO).innerText()).slice(0, 200));
+    await irPara(page, "enquadrar");
+    conferir("caso antigo: a tela pede só a confirmação do uso sustentável", (await page.locator('[data-aviso="confirmar-uso-sustentavel"]').count()) === 1 && /^Faixa 1 \(provisória\)/.test(await faixa(page)), await faixa(page));
+    await irPara(page, "proposta");
+    await page.locator("#ficha-interna").waitFor();
+    const antes = await page.locator(".reuniao").first().innerText();
+    conferir("caso antigo: os valores continuam (5,00 ha de compensação)", /5,00 ha/.test(antes) && (await page.locator(".peca-bloqueada").count()) === 0);
+    await irPara(page, "enquadrar");
+    await marcar(page, "Não");
+    conferir("caso antigo: confirmada a resposta, a faixa 1 fica definitiva", /^Faixa 1(?! \(provisória\))/.test(await faixa(page)) && (await page.locator('[data-aviso="confirmar-uso-sustentavel"]').count()) === 0, await faixa(page));
+    await ctx.close();
+  }
+
+  // Mineração: caso salvo com custo operacional abre com o aviso, e o proveito é a receita da venda.
+  {
+    const { ctx, page } = await nova();
+    await carregar(page, "M03", JSON.stringify(CASOS.M03));
+    await page.locator(AVISO).waitFor();
+    conferir("mineração com custo antigo: aviso do recálculo do proveito", (await page.locator(AVISO).innerText()).includes("Este caso descontava custos. A NT 028 não admite mais o desconto; o proveito foi recalculado."));
+    await irPara(page, "proveito");
+    const t = await page.locator("#conteudo").innerText();
+    conferir("mineração: sem campo de custo, com a receita da venda e a ajuda da nota", !/[Cc]usto operacional|Lucro com a venda/.test(t) && t.includes("Receita da venda do minério") && t.includes("Volume vendido × preço, provados, sem desconto dos custos da lavra ilegal (NT 028/2026, seção 3.7; REsp 1.923.855/SC)."), t.match(/.{0,60}(usto operacional|Lucro com a venda).{0,40}/)?.[0] ?? "");
+    conferir("mineração: nenhum campo proveito.custoPorM3 na tela", (await page.locator('[data-campo*="custoPorM3"], [name*="custoPorM3"]').count()) === 0);
+    await larguras(page, "proveito da mineração");
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await irPara(page, "proposta");
+    await page.locator("#ficha-interna").waitFor();
+    await page.evaluate(() => document.querySelectorAll("#conteudo details").forEach((d) => (d.open = true)));
+    const p = await page.locator("#conteudo").innerText();
+    conferir("mineração M03: 6.000 m³ × R$ 30,00 = R$ 180.000, sem os R$ 72.000 de antes", p.includes("R$ 180.000") && !p.includes("R$ 72.000"));
+    await ctx.close();
+  }
+
+  // Desmatamento com o isolamento antes do acordo (D03): linha própria e fator levado.
+  {
+    const { ctx, page } = await nova();
+    const t = await textoDaProposta(page, "D03", JSON.stringify(CASOS.D03));
+    conferir("D03: linha própria da memória e fator levado ao acordo", t.includes("O projeto começa no acordo, 2,02 anos depois do isolamento; a perda foi levada até essa data.") && t.includes("0,42 × 1,03^2,02 = 0,42 × 1,0616 = 0,446"));
+    conferir("D03: 2,68 ha e R$ 5.103 na tela", t.includes("2,68 ha") && t.includes("R$ 5.103"));
+    // Os 2,52 ha de antes ficam só na célula do Quadro A12 do caso, que mostra o quadro sem a passagem, com o número do caso ao lado.
+    const fora = (await page.evaluate(() => {
+      const copia = document.querySelector("#conteudo").cloneNode(true);
+      copia.querySelectorAll('[aria-label="Quadro A12 do caso"]').forEach((x) => x.remove());
+      return copia.textContent;
+    })).replace(/\s+/g, " ");
+    conferir("D03: fora do Quadro A12, nenhum 2,52 ha nem R$ 4.807", !fora.includes("2,52 ha") && !fora.includes("R$ 4.807"), fora.match(/.{0,60}(2,52 ha|R\$ 4\.807).{0,30}/)?.[0] ?? "");
+    conferir("D03: a célula do caso no Quadro A12 traz o número levado ao acordo", /no caso, levado ao acordo: 2,68 ha/.test(await page.locator(".celula-atual").first().innerText()) && (await page.locator('[data-campo="quadro-a12-levado"]').count()) === 1);
+    await ctx.close();
+  }
+
+  // Incêndio sem nexo (I01): a memória fala em medidas estimadas para a área.
+  {
+    const { ctx, page } = await nova();
+    await textoDaProposta(page, "I01", JSON.stringify(CASOS.I01));
+    await page.getByRole("tab", { name: "Memória de cálculo" }).last().click();
+    const m = await page.locator(".papel").last().innerText();
+    conferir('I01 sem nexo: "Medidas estimadas para a área" na página de rosto', /Medidas estimadas para a área/i.test(m) && !/O que o responsável faz/i.test(m));
+    await ctx.close();
+  }
+}
+
 let NUCLEO;
 let TABELAS;
 try {
@@ -374,7 +481,7 @@ try {
   const dia = new Date();
   TABELAS = (await import(saidaT)).TABELAS;
   TABELAS = { ...TABELAS, series: { ...TABELAS.series, hoje: `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, "0")}-${String(dia.getDate()).padStart(2, "0")}` } };
-  const r = await Promise.allSettled([abertura(), incompleto("D34"), incompleto("I11"), incompleto("M16"), correcoes(), vazamentos(), semNexo(), exemplos()]);
+  const r = await Promise.allSettled([abertura(), incompleto("D34"), incompleto("I11"), incompleto("M16"), correcoes(), vazamentos(), semNexo(), exemplos(), v1518()]);
   for (const x of r) if (x.status === "rejected") conferir("execução", false, String(x.reason).slice(0, 500));
 } finally {
   await nav.close();

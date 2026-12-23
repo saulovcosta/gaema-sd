@@ -394,3 +394,38 @@ Conferência feita por programa contra as NT 026, 027 e 028/2026 de 22/12/2026, 
 Os itens 13 e 14 da seção 2 e as linhas de exemplos das seções anteriores retratam as notas de cada data e ficam como histórico.
 
 Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.
+
+## 21. Versão 1.5.18 (22/12/2026)
+
+Conferência feita por programa contra as NT 026, 027 e 028/2026 revistas em 22/12/2026 (arquivos de número 17, 15 e 12, anexados pelo usuário), depois de normalizar espaços, aspas e hífens. Cada frase de 45 caracteres ou mais escrita no código foi procurada nas notas da conferência anterior e nas novas.
+
+| Grupo | Itens | Resultado |
+|---|---|---|
+| Frases do aplicativo que constam das notas revistas | 149 | idênticas |
+| Frases literais que deixaram de constar das notas | 8 | atualizadas pelo texto novo, como segue |
+| Quadro A13 (NT 026, Anexo IV), linha "Forma de cumprir", colunas "O que admite" e "Limite" | 2 | transcrição atualizada |
+| Quadro A13, linha "Dano moral coletivo", coluna "Limite" (entra o piso de um salário mínimo, convertido em valor fixo na data do termo) | 1 | transcrição atualizada |
+| Quadro A13 inteiro, linha a linha | 10 | idênticas depois da atualização |
+| Cláusula do projeto aprovado: "multa deste termo" | 1 | atualizada |
+| Cláusula da conta de carbono: "o que for maior, com o câmbio e os juros indicados na memória de cálculo" | 1 | atualizada |
+| Cláusula da conversão do excedente: entra a frase "A conversão não alcança o proveito econômico provado", que faltava no documento, e muda o fecho ("com a atualização e os juros que incidiriam sobre a parcela convertida, conforme a memória de cálculo") | 2 | atualizada |
+| Frase final das cláusulas: "A memória de cálculo integra o termo como anexo e dá às cláusulas quantidades, prazos e fontes." | 1 | atualizada |
+| Quesito "j" da NT 028, Anexo I ("Qual o volume vendido e o preço, com que prova?") | 1 | atualizado |
+| Quesitos do Anexo I da NT 027 (11) e da NT 028 (10), lista inteira | 21 | idênticos |
+| Frase da simulação do balanço de carbono (NT 026, Anexo III) | 1 | paráfrase ajustada à redação nova ("somado o saldo líquido de cada ano") |
+
+### Precedente novo na memória da mineração
+
+| Como citado | O que foi lido | Fonte | Resultado |
+|---|---|---|---|
+| REsp 1.923.855/SC, ao lado da NT 028/2026, seção 3.7, na fonte do proveito pela receita da venda | Ementa: ação civil pública da União por extração ilegal de areia e argila. O tribunal de origem fixara a indenização em 50% do faturamento, por considerar as despesas da atividade. O STJ deu provimento ao recurso "para estabelecer a indenização devida à União como sendo 100% (cem por cento) do faturamento da empresa proveniente da respectiva extração irregular dos minérios ou do valor de mercado, aplicando-se o maior". Segunda Turma, Rel. Min. Francisco Falcão, julgado em 26/4/2022, publicado em 28/4/2022 | Base JuriBase, consultada em 22/12/2026, com o endereço do inteiro teor no portal do STJ: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202100493905 | número, classe, órgão julgador, relator, datas e conteúdo da ementa conferem com a citação da NT 028 |
+
+### Pendências e limites
+
+- O inteiro teor do REsp 1.923.855/SC não foi aberto nesta conferência. Conferiu-se a ementa em base de terceiros, com o endereço oficial do acórdão.
+- O julgado trata da indenização devida à União pelo minério extraído. A NT 028, seção 3.7, propõe o mesmo critério para o proveito na reparação ambiental. A calculadora cita a nota e o julgado juntos, e a extensão do critério é proposta do CAOMA.
+- O documento de cláusulas traz sete das dez cláusulas do Anexo IV da NT 026. Ficam fora dele, como nas versões anteriores, "Garantia na faixa 1", "Saldo garantido da trajetória" e "Componentes provisórios de conduta".
+- A NT 026 mantém, na seção 9.1 e no Anexo V, o cenário de adesão e recuperação rápidas com 3,4 ha. O número fecha com a regra nova da seção 4 quando o acordo é do mesmo ano do isolamento. Com o acordo três anos depois do evento, a regra da seção 4 leva a 3,61 ha.
+- Thur (2007), Molowny-Horas et al. (2018) e o estudo dos 24 métodos não aparecem em nenhum texto da calculadora.
+
+Limite: conferência feita por agente de IA. Não equivale a revisão humana nem a conferência do CAOMA.

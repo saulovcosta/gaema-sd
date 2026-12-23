@@ -138,22 +138,25 @@ describe("C-03 e C-04: mineração", () => {
     ["em dinheiro", dinheiro, [[77694, 60000, 137694], [76431, 61263, 137694]]],
     ["R$ 2.000 pagos pelo clima", (c: k.CasoMineracao) => void c.deducoes.push(ded("prestacao_pecuniaria", "clima", 2000)), [[74431, 61263, 135694], [75694, 60000, 135694]]],
     ["multa não abate", (c: k.CasoMineracao) => void c.deducoes.push(ded("multa_administrativa", "clima", 2000)), [[76431, 61263, 137694], [77694, 60000, 137694]]],
-  ] as [string, (c: k.CasoMineracao) => void, number[][]][])("%s", (_n, mexer, linhas) => {
+  ] as [string, (c: k.CasoMineracao) => void, number[][]][])("%s", (_n, mexer, antes) => {
     const { c, calc, r } = mineracao(mexer);
+    // 1.5.18 (NT 028/2026, seção 3.7): o proveito é a receita da venda. Os valores acima vêm da 1.5.12, que descontava o
+    // custo de R$ 18 por metro cúbico nos 6.000 m³ vendidos. A diferença entra no dinheiro e na soma.
+    const linhas = antes.map(([dinheiro, campo, soma]) => [dinheiro! + 6000 * 18, campo, soma! + 6000 * 18]);
     expect(arred(r.alternativas)).toEqual(linhas);
     const t = texto(k.gerarMemoriaMineracao(c, calc, META));
     expect(t).not.toContain("NT 026");
     expect(t.includes("Pagamentos ou execuções em outra esfera (NT 028/2026, seção 3.9)")).toBe(c.deducoes.length > 0);
   });
-  it("esquema 13: arquivo do esquema 11 abre com o quadro vazio, e a dedução faz a ida e a volta", () => {
-    expect(k.VERSAO_ESQUEMA_MINERACAO).toBe(13);
+  it("esquema 14: arquivo do esquema 11 abre com o quadro vazio, e a dedução faz a ida e a volta", () => {
+    expect(k.VERSAO_ESQUEMA_MINERACAO).toBe(14);
     const velho = JSON.parse(JSON.stringify(mineracao158()));
     delete velho.deducoes;
     velho.schemaVersion = 11;
     const r = k.importarQualquer(JSON.stringify({ aplicativo: "calculadora-caoma-dano-ambiental", schemaVersion: 11, caso: velho }));
     const c = r.caso as k.CasoMineracao;
     expect(c.deducoes).toEqual([]);
-    expect(c.schemaVersion).toBe(13);
+    expect(c.schemaVersion).toBe(14);
     c.deducoes.push(ded("prestacao_pecuniaria", "clima", 2000));
     expect((k.importarQualquer(k.exportarQualquer(c)).caso as k.CasoMineracao).deducoes).toEqual(c.deducoes);
   });

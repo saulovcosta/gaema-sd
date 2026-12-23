@@ -12,6 +12,7 @@ import { ACRESCIMO_DEMAIS_GASES, FATOR_C_PARA_CO2, HORIZONTE_SIMPLES_ANOS, SECOE
 import { ERRO_RECUPERACAO_DINHEIRO } from "./comum";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { carbonoPrevisto, DILIGENCIA_FIXACAO, FONTE_CARBONO_PACOTE, pacoteA5 } from "./desmatamento";
+import { casasDoFator, FONTE_LEVADO_AO_ACORDO } from "./pacote";
 import { hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUnitario } from "./formato";
 import {
   areaExigida,
@@ -27,6 +28,7 @@ import {
   perdaPassada,
   perdaPassadaPorIntervalos,
   perdaAcumuladaIntervalos,
+  intervalosDaQueda,
   precoDoSaldoNoMarco,
   proveitoEconomico,
   revisaoNoMarco,
@@ -260,6 +262,9 @@ function condicoesDoCredito(
   }
   return { atendidas: motivos.length === 0, motivos };
 }
+
+/** "1 ano" ou "2,02 anos". */
+const anosEscritos = (n: number): string => `${numCurto(n, 2)} ${Math.abs(n - 1) < 0.005 ? "ano" : "anos"}`;
 
 /** Conferência do pacote quando falta a prova do início da recuperação no isolamento (versão 1.5.6). */
 export const TEXTO_CONFERENCIA_PACOTE_ACORDO =
@@ -534,12 +539,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       ? isolamentoDoPacote && r !== null && tR !== null && td - antecipado.s > tR
         ? [
             ...(antecipado.s > 1e-9 ? [{ anos: antecipado.s, deficitMedio: d }] : []),
-            { anos: tR, deficitMedio: (d + r) / 2 },
+            ...intervalosDaQueda(antecipado.s, antecipado.s + tR, d, r),
             { anos: td - antecipado.s - tR, deficitMedio: r },
           ]
         : [
             ...(antecipado.s > 1e-9 ? [{ anos: antecipado.s, deficitMedio: d }] : []),
-            ...(td - antecipado.s > 1e-9 ? [{ anos: td - antecipado.s, deficitMedio: (d + antecipado.dAc) / 2 }] : []),
+            // 1.5.18: a queda do isolamento ao acordo vai ano a ano, para a perda chegar exata à data do acordo.
+            ...intervalosDaQueda(antecipado.s, td, d, antecipado.dAc),
           ]
       : null;
   const dFut = antecipado ? antecipado.dAc : d;
@@ -803,14 +809,13 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
 
   let compensacao: ResultadoCompensacao | null = null;
   if (perda && A !== null && d !== null && r !== null && tR !== null && td !== null && g !== null && tp !== null) {
-    // Isolamento do pacote: a conferência do fator segue as premissas do Quadro A5, com a recuperação contada do
-    // isolamento e a data-base nele (NT 026/2026, seções 5.3 e 8.2). A soma dos hectares-ano é a mesma da perda acima.
-    const tdConta = isolamentoDoPacote && antecipado ? antecipado.s : td;
-    const dataBaseConta = isolamentoDoPacote ? "o isolamento comprovado" : "a data do acordo";
-    const base =
-      isolamentoDoPacote && antecipado
-        ? { d, r, td: antecipado.s, tR, g, tp, espera: 0 }
-        : { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) };
+    // 1.5.18 (NT 026/2026, seção 4, e nota do Quadro A5): com a recuperação iniciada antes do acordo, a conta leva a
+    // perda passada, a perda futura e o resíduo à data do acordo, em que o projeto de compensação começa. A recuperação
+    // conta-se do isolamento, e a soma dos hectares-ano é a mesma da perda acima.
+    const tdConta = td;
+    const dataBaseConta = "a data do acordo";
+    const base = { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) };
+    const nAcordo = antecipado ? td - antecipado.s : 0;
     // Parte coberta por autorização posterior: só a perda passada até a autorização, sem futura nem resíduo.
     const baseCoberta = aut
       ? { d, r: 0, td, tR: 0, g, tp, espera: 0, intervalosPassados: [{ anos: aut.ta, deficitMedio: d }, ...(td - aut.ta > 1e-9 ? [{ anos: td - aut.ta, deficitMedio: 0 }] : [])] }
@@ -850,11 +855,9 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       ? { ...fd0, passada: pR * fd0.passada + pC * fdC.passada, futura: pR * fd0.futura, residuoPerda: pR * fd0.residuoPerda, interina: pR * fd0.interina + pC * fdC.interina, residuo: pR * fd0.residuo, total: pR * fd0.total + pC * fdC.total }
       : fd0;
     // 1.5.11: parcelas ponderadas para trocar, no pagamento em dinheiro, a ponderação da perda passada pelos juros (NT
-    // 026/2026, seção 5.5). Com o isolamento do pacote, a data-base volta a ser o acordo, porque a perda passada e os
-    // juros contam-se até ele.
+    // 026/2026, seção 5.5). A data-base é o acordo, porque a perda passada e os juros contam-se até ele.
     if (basePassada && permanente) {
-      const bAc = isolamentoDoPacote ? { d, r, td, tR: tRFut ?? tR, g, tp, espera, ...(intervalosEf ? { intervalosPassados: intervalosEf } : {}), ...(dFut !== null && dFut !== d ? { dFutura: dFut } : {}) } : base;
-      const f0 = isolamentoDoPacote ? fatorComDesconto({ ...bAc, permanente }) : fd0;
+      const f0 = fd0;
       const passada = pR * f0.passada + pC * (fdC?.passada ?? 0);
       basePassada = { ...(basePassada as BasePerdaPassada), ponderada: { Pc: A * passada, P0: (basePassada as BasePerdaPassada).P, F: A * pR * f0.futura, R: A * pR * f0.residuoPerda } };
     }
@@ -862,9 +865,21 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
     const taxaTexto = porcento(TAXA_DESCONTO);
     const desconto: ResultadoFator = {
       memoria: [
-        numero("desconto.passada", `Perda passada, capitalizada até ${dataBaseConta}`, fd.passada, "ha-ano/ha", isolamentoDoPacote ? "soma de d × 1,03^(k − 0,5), k = 1..(tI − tE)" : "soma de d × 1,03^(k − 0,5), k = 1..(tA − tE)", `déficit dos ${numCurto(tdConta, 2)} anos anteriores ${isolamentoDoPacote ? "ao isolamento" : "ao acordo"}, capitalizado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.futura", "Perda futura, ponderada a 3% ao ano", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos${isolamentoDoPacote ? ", contados do isolamento" : ""}, ponderado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
-        numero("desconto.residuo", "Dano residual, ponderado a 3% ao ano", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto((isolamentoDoPacote ? 0 : espera) + tR, 2)} anos, ponderado`, [], SECOES.fatorDesconto),
+        numero(
+          "desconto.passada",
+          `Perda passada, capitalizada até ${dataBaseConta}`,
+          fd.passada,
+          "ha-ano/ha",
+          antecipado ? "soma da perda de cada ano anterior ao acordo × 1,03^(anos do meio desse ano ao acordo)" : "soma de d × 1,03^(k − 0,5), k = 1..(tA − tE)",
+          antecipado
+            ? `déficit de ${porcento(d)} durante ${anosEscritos(antecipado.s)} até o início da recuperação e, durante ${anosEscritos(nAcordo)} daí até o acordo, déficit em queda de ${porcento(d)} para ${porcento(antecipado.dAc)}, capitalizado a ${taxaTexto} ao ano`
+            : `déficit dos ${numCurto(tdConta, 2)} anos anteriores ao acordo, capitalizado a ${taxaTexto} ao ano`,
+          [],
+          antecipado ? `${SECOES.fatorDesconto}; NT 026/2026, seção 4` : SECOES.fatorDesconto,
+          isolamentoDoPacote && nAcordo > 1e-9 ? `O projeto começa no acordo, ${anosEscritos(nAcordo)} depois do isolamento; a perda foi levada até essa data.` : undefined,
+        ),
+        numero("desconto.futura", "Perda futura, ponderada a 3% ao ano", fd.futura, "ha-ano/ha", "soma de [d − (d − r)(j − 0,5)/tR] × 1,03^−(j − 0,5), j = 1..tR", antecipado ? `déficit que cai de ${porcento(antecipado.dAc)} para ${porcento(r)} em ${anosEscritos(tRFut ?? tR)}, o que resta da recuperação contada do início comprovado, ponderado a ${taxaTexto} ao ano` : `${espera > 0 ? `déficit de ${porcento(d)} durante ${numCurto(espera, 2)} anos de espera e, depois, ` : ""}déficit que cai de ${porcento(d)} para ${porcento(r)} em ${numCurto(tR, 2)} anos, ponderado a ${taxaTexto} ao ano`, [], SECOES.fatorDesconto),
+        numero("desconto.residuo", "Dano residual, ponderado a 3% ao ano", fd.residuoPerda, "ha-ano/ha", "r × soma de 1,03^−(j − 0,5), j > tR", `${porcento(r)} de déficit permanente depois de ${numCurto(espera + (tRFut ?? tR), 2)} anos${antecipado ? " do acordo" : ""}, ponderado`, [], SECOES.fatorDesconto),
         numero("desconto.ganho", permanente ? "Ganho do projeto permanente" : "Ganho do projeto garantido por 30 anos", fd.ganho, "ha-ano/ha", permanente ? "ganho linear de 0 a g em tp anos e g depois, sem termo final, ponderado" : "ganho linear de 0 a g em tp anos e g até o 30º ano, ponderado", `0% a ${porcento(g)} em ${numCurto(tp, 2)} anos e ${porcento(g)} ${permanente ? "nos anos seguintes" : "até o 30º ano"}`, [entG, entTp], SECOES.fatorDesconto),
         ...(permanente
           ? []
@@ -875,7 +890,7 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
       fatorTotal: numero("desconto.fatorTotal", "Fator de compensação (com ponderação temporal)", fd.total, "fator", "fator da perda interina + fator do resíduo", `${num(fd.interina, 3)} + ${num(fd.residuo, 3)}`, [], SECOES.fatorDesconto),
       areaInterina: numero("desconto.areaInterina", "Projeto para a perda interina (com ponderação temporal)", areaExigida(A, fd.interina), "ha", "A × fator da perda interina", `${numCurto(A)} × ${num(fd.interina, 3)}`, [entArea], SECOES.fatorDesconto),
       areaResiduo: numero("desconto.areaResiduo", "Projeto permanente para o resíduo (com ponderação temporal)", areaExigida(A, fd.residuo), "ha", "A × fator do resíduo", `${numCurto(A)} × ${num(fd.residuo, 3)}`, [entArea], SECOES.fatorDesconto),
-      areaTotal: numero("desconto.areaTotal", "Área de projeto exigida (com ponderação temporal)", areaExigida(A, fd.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fd.total, 3)}`, [entArea], SECOES.fatorDesconto, `Taxa de ${taxaTexto} ao ano, data-base n${isolamentoDoPacote ? "o isolamento comprovado" : "a data do acordo"}, cada ano contado pelo ponto médio.`),
+      areaTotal: numero("desconto.areaTotal", "Área de projeto exigida (com ponderação temporal)", areaExigida(A, fd.total), "ha", "A × fator de compensação", `${numCurto(A)} × ${num(fd.total, 3)}`, [entArea], SECOES.fatorDesconto, `Taxa de ${taxaTexto} ao ano, data-base na data do acordo, cada ano contado pelo ponto médio.`),
       residuoSatisfeito: fd.residuoSatisfeito,
     };
 
@@ -932,11 +947,15 @@ export function calcularCaso(caso: Caso, referencias: Referencias = {}): Calculo
         "Área de projeto exigida (pacote da faixa 1, Quadro A5)",
         A * pa5.fator,
         "ha",
-        "A × fator do Quadro A5 (linha do início da recuperação, coluna da recuperação pactuada)",
-        `${numCurto(A)} × ${num(pa5.fator, pa5.fatorA5.interpolado ? 3 : 2)}`,
-        [entArea, ent("Fator do Quadro A5", num(pa5.fator, pa5.fatorA5.interpolado ? 3 : 2), `${pa5.fatorA5.descricao} até o início da recuperação; recuperação em ${pa5.coluna} anos${pa5.fatorA5.interpolado ? `: ${pa5.fatorA5.conta} (NT 026/2026, nota do Quadro A5)` : ""}`)],
-        "NT 026/2026, seções 5.1 e 8.2, e Quadro A5",
-        `${pa5.anosAteIsolamento !== null ? TEXTO_CONFERENCIA_PACOTE : caso.pacote?.isolamento.naoIsolada ? TEXTO_CONFERENCIA_PACOTE_ACORDO.replace("porque o início da recuperação no isolamento não está comprovado", "porque a área não foi isolada") : TEXTO_CONFERENCIA_PACOTE_ACORDO} Fator da conta: ${num(fConta, 3)}; fator do quadro: ${num(pa5.fator, pa5.fatorA5.interpolado ? 3 : 2)}${pa5.fatorA5.interpolado ? `, ${pa5.fatorA5.descricao}` : ""}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${pa5.fatorA5.interpolado ? " e da interpolação linear (NT 026/2026, nota do Quadro A5)" : ""}.`,
+        pa5.levado ? "A × fator do Quadro A5 (linha do início da recuperação, coluna da recuperação pactuada), levado à data do acordo" : "A × fator do Quadro A5 (linha do início da recuperação, coluna da recuperação pactuada)",
+        `${numCurto(A)} × ${num(pa5.fator, casasDoFator(pa5))}`,
+        [
+          entArea,
+          ent("Fator do Quadro A5", num(pa5.fatorA5.valor, pa5.fatorA5.interpolado ? 3 : 2), `${pa5.fatorA5.descricao} até o início da recuperação; recuperação em ${pa5.coluna} anos${pa5.fatorA5.interpolado ? `: ${pa5.fatorA5.conta} (NT 026/2026, nota do Quadro A5)` : ""}`),
+          ...(pa5.levado ? [ent("Fator levado à data do acordo", num(pa5.levado.valor, 3), `${pa5.levado.conta} (${FONTE_LEVADO_AO_ACORDO})`)] : []),
+        ],
+        pa5.levado ? `NT 026/2026, seções 4, 5.1 e 8.2, e Quadro A5` : "NT 026/2026, seções 5.1 e 8.2, e Quadro A5",
+        `${pa5.anosAteIsolamento !== null ? TEXTO_CONFERENCIA_PACOTE : caso.pacote?.isolamento.naoIsolada ? TEXTO_CONFERENCIA_PACOTE_ACORDO.replace("porque o início da recuperação no isolamento não está comprovado", "porque a área não foi isolada") : TEXTO_CONFERENCIA_PACOTE_ACORDO} ${pa5.levado ? `${pa5.levado.frase} ` : ""}Fator da conta: ${num(fConta, 3)}; fator do quadro${pa5.levado ? ", levado à data do acordo" : ""}: ${num(pa5.fator, casasDoFator(pa5))}${pa5.fatorA5.interpolado ? `, ${pa5.fatorA5.descricao}` : ""}${pa5.levado ? ` (${pa5.levado.conta})` : ""}; diferença de ${num(difHa, 2)} ha, arredondamento do quadro${pa5.fatorA5.interpolado ? " e da interpolação linear (NT 026/2026, nota do Quadro A5)" : ""}.`,
       );
     }
 

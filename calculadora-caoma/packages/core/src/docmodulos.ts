@@ -101,7 +101,14 @@ export function blocosEntradas(numeros: Numero[], legenda = "Entradas: fonte, da
 export function blocosRitoResumo(rito: ResultadoRito): Bloco[] {
   return [
     p(
-      `${NOME_FAIXA[rito.faixa]}${rito.definitiva ? "." : `, provisória: pode ser a ${NOME_FAIXA[rito.faixaMinima].toLowerCase()} se as pendências se resolverem a favor da menor.`} A faixa indica a profundidade do diagnóstico e não altera a medida do dano.`,
+      `${NOME_FAIXA[rito.faixa]}${
+        rito.definitiva
+          ? "."
+          : rito.faixaMinima === rito.faixa
+            ? // 1.5.18: pergunta criada depois de salvo o caso. A faixa não muda sozinha, e a pendência diz a que faixa a resposta pode levar.
+              `, provisória: há dado não apurado que pode levá-la à faixa ${Math.max(...rito.pendencias.map((x) => x.podeLevarA))}.`
+            : `, provisória: pode ser a ${NOME_FAIXA[rito.faixaMinima].toLowerCase()} se as pendências se resolverem a favor da menor.`
+      } A faixa indica a profundidade do diagnóstico e não altera a medida do dano.`,
       true,
     ),
     ...(rito.motivos.length ? [p(`Motivo: ${rito.motivos.join("; ")}.`)] : []),

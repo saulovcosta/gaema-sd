@@ -44,7 +44,7 @@ export const META_MINERACAO = [
   { id: "recuperar", curto: NOMES_PASSOS_MINERACAO.recuperar!, pergunta: "Como recuperar? Como compensar?", explicacao: "Exija o plano de recuperação, com orçamento, e dimensione o projeto que compensa a perda." },
   { id: "agua", curto: NOMES_PASSOS_MINERACAO.agua!, pergunta: "A lavra atingiu rio ou área de preservação permanente? Há indício de produto tóxico ou estrutura de rejeitos?", explicacao: "Registre a ficha por trecho e o que pede perícia." },
   { id: "clima", curto: NOMES_PASSOS_MINERACAO.clima!, pergunta: "E o clima?", explicacao: "Área suprimida, vezes o carbono por hectare, vezes 3,67, vezes o preço." },
-  { id: "proveito", curto: NOMES_PASSOS_MINERACAO.proveito!, pergunta: "O responsável lucrou?", explicacao: "Só o que estiver provado; desconta-se só o que a União já recuperou pela mesma vantagem." },
+  { id: "proveito", curto: NOMES_PASSOS_MINERACAO.proveito!, pergunta: "O responsável lucrou?", explicacao: "Só o que estiver provado, sem desconto dos custos da lavra ilegal. Abate-se só o que a União já recuperou pela mesma vantagem." },
   { id: "dano_moral", curto: NOMES_PASSOS_MINERACAO.dano_moral!, pergunta: "Há dano moral coletivo?", explicacao: "Arbitre com os critérios do STJ, explicando cada um." },
   { id: "rito", curto: NOMES_PASSOS_MINERACAO.rito!, pergunta: "Qual o rito e quem atua?", explicacao: "A faixa do rito e a atribuição sugerida aparecem separadas, cada uma com a regra e a fonte." },
   { id: "resultado", curto: "Resultado", pergunta: "Resultado", explicacao: "Formas de cumprir lado a lado, parcelas com estado e documentos." },

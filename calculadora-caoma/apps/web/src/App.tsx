@@ -12,6 +12,7 @@ import {
   clonarCaso,
   dadosReuniaoModulo,
   importarQualquer,
+  AVISOS_DE_MUDANCA_DE_VALOR,
   MODULOS,
   precoMinimoDaTabela,
   VERSAO_ESQUEMA,
@@ -410,7 +411,7 @@ function TelaCaso({ casoId, passo }: { casoId: string; passo: string | null }): 
           const r = importarQualquer(lido);
           lido = r.caso;
           lido.id = casoId;
-          setRecalculo(recalculoDoCaso(lido, r.versaoOrigem));
+          setRecalculo([...r.avisos.filter((x) => AVISOS_DE_MUDANCA_DE_VALOR.includes(x)), ...recalculoDoCaso(lido, r.versaoOrigem)]);
         } catch {
           return setNaoAchado(true);
         }

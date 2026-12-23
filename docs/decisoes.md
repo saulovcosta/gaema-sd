@@ -644,3 +644,14 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - O nexo dos exemplos da NT 027 é dado hipotético do aplicativo, identificado no próprio campo. A nota não o traz.
 - Tela e peças decidem o cálculo incompleto pela mesma função, que no desmatamento soma os erros do cálculo e os do pacote.
 - Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.
+
+## DEC-067 — Calculadora CAOMA, versão 1.5.18: notas revistas em 22/12/2026 (proveito da lavra, Fi na faixa 3, isolamento antes do acordo, unidade de conservação)
+
+- Proveniência: pedido do coordenador de 22/12/2026, com as NT 026, 027 e 028/2026 revistas depois da leitura integral das referências.
+- Proveito da mineração pela receita da venda, sem desconto dos custos da lavra ilegal (NT 028/2026, seção 3.7; REsp 1.923.855/SC). O custo operacional sai do esquema, e o caso antigo abre com aviso.
+- Na faixa 3 do desmatamento, a referência do dano moral coletivo usa o maior entre 1 e o Fi informado (NT 026/2026, seção 5.9).
+- Com o isolamento comprovado antes do acordo, o pacote multiplica o fator do Quadro A5 por 1,03 para cada ano entre as duas datas, inclusive nas colunas do saldo garantido (NT 026/2026, seção 4, e nota do Quadro A5). A conta de conferência passa a valer na data do acordo. O pagamento em dinheiro já troca a ponderação de 3% por juros em toda a perda anterior ao acordo, e os anos entre o isolamento e o acordo entram uma vez só.
+- Leitura a confirmar pelo CAOMA: a multiplicação vale para o fator com ponderação temporal. Na conta simples, sem proteção permanente, o fator segue o do quadro. A regra está em `conflitos.ts` como leitura do CAOMA.
+- Unidade de conservação em uma pergunta com três respostas, guardada em duas circunstâncias do rito. Caso antigo com "não" para a proteção integral fica pendente só da confirmação do uso sustentável, sem mudar a faixa sozinho.
+- Frases literais das notas comparadas por programa: Quadro A13, cláusulas do Anexo IV e quesito "j" da NT 028 atualizados.
+- Nível de pronto: protótipo funcional verificado por testes automáticos; nada foi conferido pelo CAOMA; revisão por agente de IA não vale como revisão humana.

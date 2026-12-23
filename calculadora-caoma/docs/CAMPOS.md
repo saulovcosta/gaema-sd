@@ -107,6 +107,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | rito.quebraEmbargo | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.reincidencia | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.ucProtecaoIntegral | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
+| rito.ucUsoSustentavel | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | rito.veredaAreaUmida | Faixa e atribuição | Desmatamento (NT 026/2026) | entra na conta | manter |
 | id | id | Desmatamento (NT 026/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | evento | Identificação | Desmatamento (NT 026/2026) | entra na conta | manter |
@@ -292,7 +293,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | mortandadeFauna | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos, estado da parcela) | manter |
 | nexo.deverDeAgir | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | nexo.fundamentacao | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
-| nexo.origem | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (avisos) | manter |
+| nexo.origem | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (forma de cumprir) | manter |
 | nexo.propagacao | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | nexo.provasPrevencao | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
 | queimaAutorizada | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
@@ -310,6 +311,7 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | rito.savanicaOuCampestre | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | rito.sobrepostoDesmatamento | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | condiciona parcela (atribuição) | manter |
 | rito.ucProtecaoIntegral | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
+| rito.ucUsoSustentavel | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | rito.vereda | Faixa, nexo e atribuição | Incêndio florestal e queimada ilegal (NT 027/2026) | entra na conta | manter |
 | id | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | sem efeito nos exemplos | manter (identifica o arquivo) |
 | identificacao.observacoes | Identificação | Incêndio florestal e queimada ilegal (NT 027/2026) | só registra | manter (só descreve) |
@@ -496,7 +498,6 @@ Gerado por teste (packages/params/test/inventario.test.ts), pela mesma mutação
 | orcamentos.recuperacao.quadroA7PorHa | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | orcamentos.recuperacao.referenciaRegional | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | orcamentos.recuperacao.responsavelTecnico | orcamentos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
-| proveito.custoPorM3 | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | proveito.custosEvitados | Proveito e custos | Mineração ilegal (NT 028/2026) | sem efeito nos exemplos | manter |
 | proveito.estado | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |
 | proveito.medida | Proveito e custos | Mineração ilegal (NT 028/2026) | entra na conta | manter |

@@ -43,6 +43,7 @@ export const PADRAO_FAIXA1_INCENDIO: { campo: keyof CasoIncendio["rito"]; respos
   { campo: "vereda", resposta: "nao" },
   { campo: "mataGaleria", resposta: "nao" },
   { campo: "ucProtecaoIntegral", resposta: "nao" },
+  { campo: "ucUsoSustentavel", resposta: "nao" },
   { campo: "appCursoPrincipal", resposta: "nao" },
   { campo: "outraApp", resposta: "nao" },
   { campo: "reservaLegal", resposta: "nao" },
@@ -253,18 +254,28 @@ function linhaEsforco(cen: CenarioModulo): string {
   return cen.comDmc.esforcoComDmc ? `${valorFormatado(cen.comDmc.esforcoComDmc)}, ${cen.comDmc.dmc.com}` : maisDmcAArbitrar(cen.esforco.valor);
 }
 
+/** Rótulo da linha das medidas na página de rosto do incêndio sem nexo causal fundamentado (versão 1.5.18). */
+export const ROTULO_MEDIDAS_SEM_NEXO = "Medidas estimadas para a área";
+
 /** Página de rosto da memória do incêndio e da mineração: sem margens, como no desmatamento. */
 export function blocosPaginaDeRostoModulo(caso: CasoModulo, c: CalcModulo): Bloco[] {
   const r = dadosReuniaoModulo(caso, c);
   const rito: ResultadoRito = c.rito;
   const cen = cenarioDaProposta(caso, c);
+  // 1.5.18: sem nexo fundamentado, a memória estima a extensão do dano e não atribui a medida a ninguém.
+  const semNexo = caso.modulo === "incendio" && !(c as CalculoIncendio).imputacao.permitida;
   const linhas: string[][] = [
     ["Município", caso.municipio ?? "não informado"],
     ["Faixa", `${rito.faixa}${rito.definitiva ? "" : " (provisória)"}. ${rito.motivos.length ? rito.motivos.join(" ") : "Nenhuma circunstância leva a faixa acima de 1."} (${rito.fonte})`],
-    [
-      "O que o responsável faz",
-      `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de compensação` : ""}. ${r.fazer.restauracaoEmDinheiro ? "A recuperação é obrigação de fazer" : "Obrigação de fazer"} (${nota(caso)}, seção 3.2).`,
-    ],
+    semNexo
+      ? [
+          ROTULO_MEDIDAS_SEM_NEXO,
+          `${r.fazer.recuperarHa === null ? "Recuperação da área atingida" : `Recuperação de ${hectares(r.fazer.recuperarHa)}`} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? ` e ${r.fazer.restauracaoEmDinheiro ? "custo de" : "implantação de"} ${hectares(r.fazer.restauracaoHa)} de compensação` : ""}. Estimativa da extensão do dano, sem imputação (${nota(caso)}, seções 2.2 e 3.2).`,
+        ]
+      : [
+          "O que o responsável faz",
+          `Recupera ${r.fazer.recuperarHa === null ? "a área atingida" : hectares(r.fazer.recuperarHa)} (${r.fazer.tecnica})${r.fazer.restauracaoHa !== null ? `${r.fazer.restauracaoEmDinheiro ? " e paga o custo de" : " e implanta"} ${hectares(r.fazer.restauracaoHa)} de compensação` : ""}. ${r.fazer.restauracaoEmDinheiro ? "A recuperação é obrigação de fazer" : "Obrigação de fazer"} (${nota(caso)}, seção 3.2).`,
+        ],
     ...(cen ? [[`Desembolso em dinheiro, ${cen.titulo.toLocaleLowerCase("pt-BR")}`, linhaDesembolso(cen)], [`${rotuloDaSoma(r.faltaApurar ?? [])} (executar + pagar)`, `${linhaEsforco(cen)}${r.faltaApurar?.length ? `. ${textoFaltaApurar(r.faltaApurar)}` : ""}`]] : [["Desembolso em dinheiro", "não calculado"]]),
     ...(r.abatido ? [["Já pago ou executado em outra esfera", `${semRotuloAbatido(r.abatido)} (${caso.modulo === "incendio" ? "NT 027/2026, seção 2.2" : "NT 028/2026, seção 3.9"})`]] : []),
   ];

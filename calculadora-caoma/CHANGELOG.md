@@ -2,6 +2,16 @@
 
 O formato segue a ideia do "Keep a Changelog". As versões do aplicativo, do esquema do arquivo e das tabelas são independentes.
 
+## 1.5.18 (2026-12-22)
+
+- Mineração: o proveito é a receita da venda, volume vendido × preço, sem desconto dos custos da lavra ilegal (NT 028/2026, seção 3.7; REsp 1.923.855/SC). O campo de custo saiu. Esquema 14.
+- Desmatamento, faixa 3: o Fi acima de 1 se aplica à referência do dano moral coletivo, e o Fi abaixo de 1 fica fora (NT 026/2026, seção 5.9).
+- Desmatamento: com o isolamento comprovado antes do acordo, o fator do Quadro A5 multiplica-se por 1,03 para cada ano entre as duas datas, e a conta de conferência passa a valer na data do acordo (NT 026/2026, seção 4, e nota do Quadro A5).
+- Unidade de conservação em uma pergunta, com três respostas, no desmatamento e no incêndio. Uso sustentável leva à faixa 2. Esquemas 16 e 13.
+- Incêndio sem nexo: a página de rosto da memória traz "Medidas estimadas para a área".
+- Quadro A13, cláusulas do Anexo IV e quesito "j" da NT 028 atualizados pelo texto das notas revistas.
+- Caso salvo antes abre com o aviso do que mudou. Detalhes em [`docs/Nota_de_versao_1.5.18.md`](docs/Nota_de_versao_1.5.18.md).
+
 ## 1.5.17 (2026-12-22)
 
 - Incêndio sem nexo causal fundamentado: o resumo para a reunião fica bloqueado junto com a proposta, com a mesma mensagem e o link para "Enquadrar". Memória, ficha e quesitos continuam.

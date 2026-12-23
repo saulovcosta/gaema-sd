@@ -23,16 +23,15 @@ export function fraseCompensacaoDesmatamento(caso: Caso, c: Calculo, ex: ExtrasD
   const pond = comp.adotada === "desconto";
   const f = pond ? comp.desconto : comp.simples;
   const de = (id: string): number => A * (comp.desconto.memoria.find((x) => x.id === id)?.valor ?? 0);
-  const naConta = c.perda.inicio?.origem === "isolamento" && ex.pacote.fator !== null;
   const frase = fraseDaCompensacao({
     PI: c.perda.total.valor,
     residuo: A * (caso.perda.deficitResidual ?? 0),
     ponderada: pond ? { Pc: de("desconto.passada"), F: de("desconto.futura"), R: de("desconto.residuo") } : null,
     area: f.areaTotal.valor,
-    marco: naConta ? "data do isolamento" : "data do acordo",
+    marco: "data do acordo",
   });
   const pk = ex.pacote;
-  return pk.compensacaoHa && Math.abs(pk.compensacaoHa.valor - f.areaTotal.valor) > 0.005 ? `${frase} Vale a área de ${hectares(pk.compensacaoHa.valor)}, que sai do fator do Quadro A5, arredondado em duas casas (NT 026/2026, seção 5.1).` : frase;
+  return pk.compensacaoHa && Math.abs(pk.compensacaoHa.valor - f.areaTotal.valor) > 0.005 ? `${frase} Vale a área de ${hectares(pk.compensacaoHa.valor)}, que sai do fator do Quadro A5, arredondado em duas casas${pk.levado ? " e levado à data do acordo" : ""} (NT 026/2026, seção 5.1).` : frase;
 }
 
 /** Desmatamento: o caso em perguntas e respostas curtas. */

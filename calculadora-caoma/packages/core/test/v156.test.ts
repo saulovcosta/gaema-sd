@@ -28,7 +28,7 @@ import {
   type Caso,
   VERSAO_ESQUEMA,
 } from "../src/index";
-import { CASO6, casoExpresso, divergencias, META, r0, T, txt } from "./apoio-coerencia";
+import { CASO6, casoExpresso, divergencias, HA_CASO6, META, r0, T, txt } from "./apoio-coerencia";
 
 function caso91(arbitrar: boolean): Caso {
   const c = exemploSupressao91();
@@ -82,11 +82,12 @@ describe("A: linha do isolamento só com o início da recuperação comprovado (
     const ex = calcularExtrasDesmatamento(c, calc);
     return { c, calc, ex, pk: ex.pacote };
   };
-  it("sim, com evidência: linha de 1 ano, 2,52 ha e R$ 4.807, sem aviso", () => {
+  it("sim, com evidência: linha de 1 ano levada ao acordo (1.5.18), 2,68 ha e R$ 5.103, sem aviso", () => {
     const { c, calc, pk, ex } = rodar("sim");
     expect(pk.linha).toBe(1);
-    expect(pk.compensacaoHa?.valor).toBeCloseTo(2.52, 6);
-    expect(r0(pk.compensacaoReais?.valor)).toBe(4807);
+    expect(pk.compensacaoHa?.valor).toBeCloseTo(HA_CASO6, 6);
+    expect(r0(pk.compensacaoReais?.valor)).toBe(r0(HA_CASO6 * (c.compensacao.custoPorHa.valor as number)));
+    expect(r0(pk.compensacaoReais?.valor)).toBe(5103);
     expect(calc.perda?.inicio?.origem).toBe("isolamento");
     expect(ex.problemas.some((p) => p.codigo === "pacote.semInicio")).toBe(false);
     expect(divergencias(c)).toEqual([]);
@@ -187,7 +188,7 @@ describe("C: resumo para a reunião", () => {
   it("6 ha: custo de executar com o detalhe e 'Pagamento em dinheiro, antes do dano moral coletivo: R$ 0.'", () => {
     const c = casoExpresso(CASO6);
     const r = txt(gerarResumoReuniao(c, calcularCaso(c), META));
-    expect(r).toContain(`Custo estimado da execução, pela referência da nota: ${reais(16253)} (recuperação dos 6,00 ha, ${reais(11446)}; restauração adicional, ${reais(4807)}). O custo real depende do projeto e do orçamento do caso.`);
+    expect(r).toContain(`Custo estimado da execução, pela referência da nota: ${reais(16549)} (recuperação dos 6,00 ha, ${reais(11446)}; restauração adicional, ${reais(5103)}). O custo real depende do projeto e do orçamento do caso.`);
     expect(r).toContain("Pagamento em dinheiro, antes do dano moral coletivo: R$ 0.");
     expect(r).not.toContain("pendente de arbitramento:");
   });

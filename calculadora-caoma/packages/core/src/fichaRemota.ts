@@ -20,6 +20,7 @@ import type { UsoAtual } from "./pacote";
 export const COLUNAS_CIRCUNSTANCIAS = [
   { coluna: "vereda_area_umida", campo: "veredaAreaUmida" },
   { coluna: "uc_protecao_integral", campo: "ucProtecaoIntegral" },
+  { coluna: "uc_uso_sustentavel", campo: "ucUsoSustentavel" },
   { coluna: "reincidencia", campo: "reincidencia" },
   { coluna: "fraude_documental", campo: "fraudeDocumental" },
   { coluna: "quebra_embargo", campo: "quebraEmbargo" },

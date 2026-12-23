@@ -2,7 +2,7 @@
  * Passos e resultado do módulo de mineração ilegal (NT 028/2026).
  * Só coleta entradas e mostra o que o núcleo devolve.
  */
-import { ORCAMENTO_MINERACAO, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
+import { AJUDA_RECEITA_DA_VENDA, ORCAMENTO_MINERACAO, bloqueioDasPecas, parcelasAApurar, rotuloDaSoma, textoFaltaApurar } from "@caoma/core";
 import {
   aplicarReferenciasMineracao,
   calcularMineracao,
@@ -392,7 +392,7 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
   const mudarP = (i: number, f: (x: PagamentoFederal) => void): void => mudar((c) => f(c.proveito.pagamentosFederais[i]!));
   return (
     <>
-      <Grupo titulo="O responsável lucrou?" ajuda="Uma medida só: lucro com a venda (volume vendido × (preço − custo), provados) ou custos evitados de licenciamento e controle. O custo do plano de recuperação não volta como custo evitado.">
+      <Grupo titulo="O responsável lucrou?" ajuda="Uma medida só: receita da venda do minério ou custos evitados de licenciamento e controle. O custo do plano de recuperação não volta como custo evitado.">
         <Escolha campo="proveito.estado"
           rotulo="Situação do proveito"
           valor={pv.estado}
@@ -410,11 +410,11 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
               valor={pv.medida}
               onChange={(v) => mudar((c) => void (c.proveito.medida = v))}
               opcoes={[
-                { valor: "lucro_venda", rotulo: "Lucro com a venda do minério" },
+                { valor: "receita_venda", rotulo: "Receita da venda do minério", detalhe: AJUDA_RECEITA_DA_VENDA },
                 { valor: "custos_evitados", rotulo: "Custos evitados de licenciamento e de controle ambiental" },
               ]}
             />
-            {pv.medida === "lucro_venda" ? (
+            {pv.medida === "receita_venda" ? (
               <>
                 <CampoResposta campo="proveito.volumeVendidoProvado" rotulo="O volume vendido está demonstrado?" valor={pv.volumeVendidoProvado} onChange={(v) => mudar((c) => void (c.proveito.volumeVendidoProvado = v))} ajuda="Notas fiscais, contratos, registros de transporte, declarações à ANM." />
                 <Escolha campo="proveito.origemPreco"
@@ -427,7 +427,6 @@ function Proveito({ caso, calc, mudar, casoId }: PropsMineracao): ReactNode {
                   ]}
                 />
                 <CampoParametro campo="proveito.precoPorM3" rotulo="Preço por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={pv.precoPorM3} onChange={(n) => mudar((c) => void (c.proveito.precoPorM3 = n))} />
-                <CampoParametro campo="proveito.custoPorM3" rotulo="Custo operacional comprovado por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={pv.custoPorM3} onChange={(n) => mudar((c) => void (c.proveito.custoPorM3 = n))} />
               </>
             ) : null}
             {pv.medida === "custos_evitados" ? <CampoParametro campo="proveito.custosEvitados" rotulo="Custos evitados" unidade="R$" comDataBase modo="completo" parametro={pv.custosEvitados} onChange={(n) => mudar((c) => void (c.proveito.custosEvitados = n))} /> : null}
@@ -797,16 +796,15 @@ function Dados(p: PropsMineracao): ReactNode {
           onChange={(v) => mudar((c) => {
             c.proveito.estado = v.resposta === "sim" ? "comprovado" : v.resposta === "nao" ? "inexistente" : "nao_apurado";
             c.proveito.prova = v.evidencia;
-            if (v.resposta === "sim" && !c.proveito.medida) c.proveito.medida = "lucro_venda";
+            if (v.resposta === "sim" && !c.proveito.medida) c.proveito.medida = "receita_venda";
             if (v.resposta === "sim" && !c.proveito.origemPreco) c.proveito.origemPreco = "nota_venda";
           })} />
-        {caso.proveito.estado === "comprovado" && caso.proveito.medida === "lucro_venda" ? (
+        {caso.proveito.estado === "comprovado" && caso.proveito.medida === "receita_venda" ? (
           <>
             <CampoNumero campo="volumes.vendidoM3" rotulo="Volume vendido" unidade="m³" valor={caso.volumes.vendidoM3} onChange={(x) => mudar((c) => void (c.volumes.vendidoM3 = x))} />
             <CampoResposta campo="proveito.volumeVendidoProvado" rotulo="O volume vendido está demonstrado?" valor={caso.proveito.volumeVendidoProvado} onChange={(v) => mudar((c) => void (c.proveito.volumeVendidoProvado = v))} />
             <CampoParametro campo="proveito.precoPorM3" rotulo="Preço por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={caso.proveito.precoPorM3} onChange={(n) => mudar((c) => void (c.proveito.precoPorM3 = n))} />
-            <CampoParametro campo="proveito.custoPorM3" rotulo="Custo operacional comprovado por metro cúbico" unidade="R$/m³" comDataBase modo="completo" parametro={caso.proveito.custoPorM3} onChange={(n) => mudar((c) => void (c.proveito.custoPorM3 = n))} />
-            <p className="ajuda">Medida: lucro com a venda do minério. Para os custos evitados, use “Ver o cálculo e ajustar”.</p>
+            <p className="ajuda">Medida: receita da venda do minério. {AJUDA_RECEITA_DA_VENDA} Para os custos evitados, use “Ver o cálculo e ajustar”.</p>
           </>
         ) : caso.proveito.estado === "comprovado" ? <details className="recolhivel" open><summary>Proveito</summary><Proveito {...p} /></details> : null}
       </Grupo>

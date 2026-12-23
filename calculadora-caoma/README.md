@@ -18,11 +18,11 @@ A calculadora faz as contas e mostra de onde vem cada número. Ela não substitu
 
 | Verificação | Classe | Resultado |
 |---|---|---|
-| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 1.005 aprovados (versão 1.5.17) |
+| Fórmulas dos três módulos, travas, esquema, tabelas, documentos, exportação e teste de variáveis (`npm test`) | UNITÁRIO | 1.049 aprovados (versão 1.5.18) |
 | Tipos (`npm run typecheck`) | UNITÁRIO | sem erros |
-| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 124 de 124 conferências aprovadas (versão 1.5.17) |
-| Peças com entrada incoerente e sete larguras de tela, nos três módulos (`npm run e2e:pecas`) | NAVEGADOR AUTOMATIZADO | 93 de 93 conferências aprovadas (versão 1.5.17) |
-| Abertura do arquivo de caso, cálculo incompleto na tela, incêndio sem nexo e exemplos, com sete larguras e axe-core (`npm run e2e:arquivo`) | NAVEGADOR AUTOMATIZADO | 196 de 196 conferências aprovadas (versão 1.5.17) |
+| Fluxo completo no Chromium, com números, PDF, DOCX, JSON, uso sem internet, teclado, celular a 390 px e axe-core (`npm run e2e`) | NAVEGADOR AUTOMATIZADO | 124 de 124 conferências aprovadas (versão 1.5.18) |
+| Peças com entrada incoerente e sete larguras de tela, nos três módulos (`npm run e2e:pecas`) | NAVEGADOR AUTOMATIZADO | 93 de 93 conferências aprovadas (versão 1.5.18) |
+| Abertura do arquivo de caso, cálculo incompleto na tela, incêndio sem nexo, exemplos e regras das notas revistas, com sete larguras e axe-core (`npm run e2e:arquivo`) | NAVEGADOR AUTOMATIZADO | 239 de 239 conferências aprovadas (versão 1.5.18) |
 | Versão para página de artefato do Claude (`npm run build:artefato`), aberta FORA do Claude por servidor local (`npm run e2e:artefato`): Word, PDF e caso baixados pelo navegador; canal do Claude simulado (aceito e recusado); botões Tela anterior e Tela seguinte; seis tamanhos de tela, na vertical e na horizontal | NAVEGADOR AUTOMATIZADO | 30 de 30 conferências aprovadas |
 | Uso da página de artefato dentro do Claude: salvar PDF, DOCX e JSON, guardar casos, instalar como aplicativo de computador | NÃO EXECUTADO | só o dono do artefato pode testar |
 | Citações (nota, precedente, normas e parâmetros): [`docs/Matriz_conferencia_citacoes_calculadora-caoma.md`](docs/Matriz_conferencia_citacoes_calculadora-caoma.md) | comparação por programa e leitura em portal oficial | 109 itens, nenhum divergente; pendências listadas na matriz |

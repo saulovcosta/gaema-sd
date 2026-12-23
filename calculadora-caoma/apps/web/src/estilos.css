@@ -3796,3 +3796,8 @@ input:is([type="date"], [type="month"]):focus-within {
 .parametro .ajuda {
   text-align: left;
 }
+
+/* Pergunta da unidade de conservação: quatro opções longas, com a fonte na linha de baixo em qualquer largura. */
+.resposta[data-campo="unidade-conservacao"] .resposta-linha {
+  grid-template-columns: 1fr;
+}

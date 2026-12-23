@@ -121,7 +121,12 @@ export async function pdfEmTexto(doc: Documento): Promise<{ texto: string; pagin
 
 function achados(texto: string): string[] {
   // "sem desconto" da convenção das NT 027 e 028 (seção 3.3) é texto literal da nota e quer dizer sem desconto temporal; não é margem de negociação.
-  const plano = texto.replace(/\s+/g, " ").replace("13,5 no patamar), sem desconto.", "13,5 no patamar), [convenção literal].");
+  // 1.5.18: "sem desconto dos custos da lavra ilegal" é a regra do proveito da mineração (NT 028/2026, seção 3.7, e Anexo,
+  // item h; REsp 1.923.855/SC). A frase fala do custo do infrator e fica fora da varredura das margens.
+  const plano = texto
+    .replace(/\s+/g, " ")
+    .replace("13,5 no patamar), sem desconto.", "13,5 no patamar), [convenção literal].")
+    .replaceAll(/sem desconto dos custos da lavra ilegal/gi, "[regra do proveito da mineração]");
   const r: string[] = [];
   for (const t of TERMOS_DE_MARGEM) {
     const m = new RegExp(t.source, t.flags.includes("g") ? t.flags : t.flags + "g");

@@ -140,6 +140,7 @@ export function ritoDesmatamentoVazio(): RitoDesmatamento {
     appEmNascente: c(),
     reincidencia: c(),
     ucProtecaoIntegral: c(),
+    ucUsoSustentavel: c(),
     fraudeDocumental: c(),
     quebraEmbargo: c(),
     potencialRegeneracao: c(),
@@ -265,7 +266,7 @@ export function exemploSupressao91(): Caso {
   caso.rito.areaReservaLegalHa = 0;
   caso.rito.areaSemAutorizacaoHa = 10;
   caso.rito.fonteAreas = HIP_91;
-  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes", "maisDeUmaComarca"] as const) caso.rito[k] = { resposta: "nao", evidencia: HIP_91 };
+  for (const k of ["veredaAreaUmida", "ucProtecaoIntegral", "ucUsoSustentavel", "reincidencia", "fraudeDocumental", "quebraEmbargo", "imovelAcima1000ha", "lavouraSemRegenerantes", "maisDeUmaComarca"] as const) caso.rito[k] = { resposta: "nao", evidencia: HIP_91 };
   caso.rito.potencialRegeneracao = { resposta: "sim", evidencia: HIP_91 };
   caso.pacote.usoAtual = "pastagem";
   caso.pacote.isolamento = { data: DATA_EXEMPLO, naoIsolada: false, prova: `${HIP_91}: recuperação com início imediato`, inicioRecuperacao: { resposta: "sim", evidencia: `${HIP_91}: recuperação com início imediato` } };

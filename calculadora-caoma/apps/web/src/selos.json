@@ -412,6 +412,10 @@
    "entra na conta",
    ""
   ],
+  "rito.ucUsoSustentavel": [
+   "entra na conta",
+   ""
+  ],
   "rito.veredaAreaUmida": [
    "entra na conta",
    ""
@@ -1156,7 +1160,7 @@
   ],
   "nexo.origem": [
    "condiciona parcela",
-   "avisos"
+   "forma de cumprir"
   ],
   "nexo.propagacao": [
    "só registra",
@@ -1223,6 +1227,10 @@
    "atribuição"
   ],
   "rito.ucProtecaoIntegral": [
+   "entra na conta",
+   ""
+  ],
+  "rito.ucUsoSustentavel": [
    "entra na conta",
    ""
   ],
@@ -1970,10 +1978,6 @@
   ],
   "orcamentos.recuperacao.responsavelTecnico": [
    "sem efeito nos exemplos",
-   ""
-  ],
-  "proveito.custoPorM3": [
-   "entra na conta",
    ""
   ],
   "proveito.custosEvitados": [

@@ -20,8 +20,8 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos, reaisUn
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 import { NOTA_DESMATAMENTO } from "./tipos";
 import { blocosAvisosAnexo, blocosEntradas, blocosRestauracao, blocosRitoCriterios, blocosSintese } from "./docmodulos";
-import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, NOME_USO, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, textoEmBloco, type ExtrasDesmatamento } from "./desmatamento";
-import { COMPONENTES_CONDUTA, FRASE_PACOTE_TRAJETORIA, REGRA_INTERPOLACAO_A5 } from "./pacote";
+import { AJUDA_RESTAURACAO, calcularExtrasDesmatamento, NOME_USO, REGRA_FAIXA3_REFERENCIA, TEXTO_FI_FAIXA3, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO, textoEmBloco, type ExtrasDesmatamento } from "./desmatamento";
+import { casasDoFator, COMPONENTES_CONDUTA, FONTE_LEVADO_AO_ACORDO, FRASE_PACOTE_TRAJETORIA, REGRA_INTERPOLACAO_A5 } from "./pacote";
 import { dmcNaAcao, PENDENCIA_ARBITRAR, TEXTO_JUROS_DMC, type DmcNasContas } from "./dmcContas";
 import { blocosLinguagemSimples } from "./simplesmemoria";
 import { blocosPaginaDeRosto } from "./reuniao";
@@ -383,7 +383,7 @@ function blocosPacoteSintese(caso: Caso, ex: ReturnType<typeof calcularExtrasDes
   const afast = pk.dmc.contas.origem === "afastado" ? pk.dmc.contas.fundamentoAfastamento : undefined;
   const linhas: string[][] = [
     ["Faixa e forma de cálculo", `Faixa ${pk.faixa}${pk.faixaDefinitiva ? "" : " (provisória)"}; ${pk.tabelado ? "pacote tabelado: Quadro A5 e saldo garantido" : "fatores calculados pela memória (faixas 2 e 3)"}`],
-    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, pk.fatorA5?.interpolado ? 3 : 2)}, ${pk.fatorA5?.descricao ?? `linha de ${pk.linha} anos`} até o início da recuperação, recuperação em ${pk.coluna} anos)` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}${caso.compensacao.forma === "dinheiro" ? ", paga em dinheiro pelo custo do projeto" : ""}` : "não calculada"],
+    ["Compensação", pk.compensacaoHa ? `${valorFormatado(pk.compensacaoHa)}${pk.fator ? ` (fator ${num(pk.fator.valor, casasDoFator(pk))}, ${pk.fatorA5?.descricao ?? `linha de ${pk.linha} anos`} até o início da recuperação, recuperação em ${pk.coluna} anos${pk.levado ? `, levado à data do acordo: ${pk.levado.conta}` : ""})` : ""}${pk.compensacaoReais ? `; ${reais(pk.compensacaoReais.valor)}` : ""}${caso.compensacao.forma === "dinheiro" ? ", paga em dinheiro pelo custo do projeto" : ""}` : "não calculada"],
     ...(jaPago ? [["Já pago ou executado em outra esfera", semRotuloAbatido(jaPago)]] : []),
     ["Parcela climática", pk.clima.aApurar ? `a apurar, com ${reais(pk.clima.aApurar.valor)} pela emissão integral. Falta o parecer sobre a fixação de carbono do projeto, e o valor fica fora do desembolso e da soma` : pk.clima.emEspecie ? `em espécie, pela conta de carbono: ${pk.clima.creditaveis ? `${num(pk.clima.creditaveis.valor, 0)} tCO₂ creditáveis previstas (projeção)` : "créditos a medir nos marcos"} contra ${pk.clima.debito ? `${num(pk.clima.debito.valor, 0)} tCO₂` : "débito não calculado"}` : "em dinheiro, pela emissão integral"],
     ...(pk.clima.pendente ? [["Saldo climático pendente", `${reais(pk.clima.pendente.valor)} de satisfação em espécie, exigível em dinheiro se o marco falhar; não vale R$ 0 nem está quitado`]] : []),
@@ -640,7 +640,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
       b.push(p("Ainda não há marco lançado. Remoções projetadas não equivalem a prestações cumpridas: os créditos só se confirmam pela medição nos marcos."));
     }
     if (cc.simulacao) {
-      b.push(p(`SIMULAÇÃO (indicador opcional, não fixa data de quitação): pela convenção de somar o saldo líquido de cada ano, a defasagem entre a emissão e a remoção soma ${num(cc.simulacao.antesDoAcordo, 0)} toneladas-ano antes do acordo e ${num(cc.simulacao.duranteRecuperacao, 0)} durante a recuperação.${cc.simulacao.anosParaIgualar !== null ? ` O excedente de ${num(cc.simulacao.excedente, 0)} tCO₂, mantido de forma permanente, iguala essa soma cerca de ${num(cc.simulacao.anosParaIgualar, 1)} anos depois do fim da recuperação.` : " Não há excedente previsto: a parcela não se quita apenas com a fixação prevista, e a diferença é paga em dinheiro."}`));
+      b.push(p(`SIMULAÇÃO (indicador opcional, não fixa data de quitação): somado o saldo líquido de cada ano, a defasagem entre a emissão e a remoção soma ${num(cc.simulacao.antesDoAcordo, 0)} toneladas-ano antes do acordo e ${num(cc.simulacao.duranteRecuperacao, 0)} durante a recuperação.${cc.simulacao.anosParaIgualar !== null ? ` O excedente de ${num(cc.simulacao.excedente, 0)} tCO₂, mantido de forma permanente, iguala essa soma cerca de ${num(cc.simulacao.anosParaIgualar, 1)} anos depois do fim da recuperação.` : " Não há excedente previsto: a parcela não se quita apenas com a fixação prevista, e a diferença é paga em dinheiro."}`));
     }
   }
 
@@ -706,6 +706,7 @@ export function gerarMemoria(caso: Caso, c: Calculo, meta: MetaDocumento): Docum
         ["Quadro A5 usado", caso.pacote.quadroA5 ? `${caso.pacote.quadroA5.fonte} (${caso.pacote.quadroA5.versao}); ${pk.permanente ? "ponderação temporal de 3% ao ano e projeto permanente" : "contabilidade simples"}` : "não carregado"],
         ["Linha do Quadro A5 (tempo entre o evento e o início da recuperação)", pk.tempoIsolamento ? `${pk.fatorA5 ? pk.fatorA5.descricao : pk.linha !== null ? `linha de ${pk.linha} ${pk.linha === 1 ? "ano" : "anos"}` : "fora do quadro"} (${comConta(pk.tempoIsolamento)})` : "não calculada"],
         ...(pk.fatorA5?.interpolado ? [["Interpolação (NT 026/2026, nota do Quadro A5)", `${REGRA_INTERPOLACAO_A5} Coluna de ${pk.coluna} anos: ${pk.fatorA5.conta}.`]] : []),
+        ...(pk.levado ? [[`Isolamento anterior ao acordo (${FONTE_LEVADO_AO_ACORDO})`, `${pk.levado.frase} Fator da coluna de ${pk.coluna} anos: ${pk.levado.conta}. Os fatores das colunas de 10 e de 25 anos recebem o mesmo multiplicador.`]] : []),
         ["Compensação mínima, implantada desde logo", comConta(sg.minimoHa)],
         ["Saldo garantido", `${comConta(sg.saldoHa)}${sg.saldoReais ? `; ${comConta(sg.saldoReais)}` : ""}`],
         ["Se a trajetória for lenta (coluna de 25 anos)", comConta(sg.lentaHa)],
@@ -797,11 +798,11 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
         ["Fórmula", r.valor.formula],
         ["Conta", r.valor.conta],
         ["Referência", reais(r.semAjusteConduta)],
-        ["Integridade do imóvel (Fi)", caso.danoMoral.referencia.fi !== null ? num(caso.danoMoral.referencia.fi, 2) : "não informada"],
+        ["Integridade do imóvel (Fi)", caso.danoMoral.referencia.fi !== null ? `${num(caso.danoMoral.referencia.fi, 2)}${r.fiAplicado !== r.fiInformado ? `, informada. ${TEXTO_FI_FAIXA3}` : ""}` : "não informada"],
         ["Valor com conduta e integridade", reais(r.comConduta)],
         ["Piso de metade da referência", `${reais(r.pisoMetade)}${r.trava ? "; alcançado: Fi e r, somados, não reduzem a referência em mais da metade" : "; não alcançado"}`],
         ["Piso em reais", r.piso !== null ? `${reais(r.piso)}, valor fixo em reais na data-base, corrigido por índice de preços, sem vínculo com o salário mínimo; vale o maior dos dois pisos` : "não informado"],
-        ["Faixa 3", r.semAjustesDeConduta ? "a referência não recebe a integridade, os descontos de conduta nem a redução motivada" : "não se aplica"],
+        ["Faixa 3", r.semAjustesDeConduta ? REGRA_FAIXA3_REFERENCIA.replace(/^Faixa 3: a/, "A") : "não se aplica"],
         ["Valor da referência de arbitramento", reais(r.valor.valor)],
         ["Valor arbitrado", afastamentoFicha.estado === "afastado" ? `afastado motivadamente: ${afastamentoFicha.fundamento}` : caso.danoMoral.valorArbitrado !== null ? reais(caso.danoMoral.valorArbitrado) : "a arbitrar pelo órgão de execução"],
       ]),
@@ -855,8 +856,9 @@ function blocosMargensDesmatamento(caso: Caso, c: Calculo, ex: ExtrasDesmatament
   );
   if (c.cenarios?.maisOneroso) b.push(p(`Configuração mais onerosa, só para comparação: ${valorFormatado(c.cenarios.maisOneroso)} (${c.cenarios.maisOneroso.formula}: ${c.cenarios.maisOneroso.conta}). A diferença vem da técnica, da via de conversão e da forma de cumprir cada parcela, sem redução do dano.`));
   if (pk.quadroA12.length) {
-    const lin = (l: number): string[] => [`${l} ${l === 1 ? "ano" : "anos"}`, ...pk.quadroA12.filter((x) => x.linha === l).map((x) => `${num(x.hectares, 1)} ha${x.reais !== null ? `; ${reais(x.reais)}` : ""}`)];
+    const lin = (l: number): string[] => [`${l} ${l === 1 ? "ano" : "anos"}`, ...pk.quadroA12.filter((x) => x.linha === l).map((x) => `${num(x.hectares, 1)} ha${x.reais !== null ? `; ${reais(x.reais)}` : ""}${pk.levado && pk.compensacaoHa && pk.linha === l && pk.coluna === x.coluna ? ` (no caso, levado ao acordo: ${hectares(pk.compensacaoHa.valor)})` : ""}`)];
     b.push(tabela("Quadro A12 do caso: compensação por tempo até o isolamento (linhas) e recuperação pactuada (colunas)", ["Tempo até o isolamento", "10 anos", "15 anos", "25 anos"], [1, 3, 5, 10].map(lin)));
+    if (pk.levado) b.push(p(`O Quadro A12 mostra os fatores do Quadro A5 com o acordo na data do isolamento. Neste caso, o acordo vem ${numCurto(pk.levado.anos, 2)} ${Math.abs(pk.levado.anos - 1) < 0.005 ? "ano" : "anos"} depois, e a compensação do caso multiplica o fator por ${num(pk.levado.multiplicador, 4)} (${FONTE_LEVADO_AO_ACORDO}).`));
   }
   if (pk.comparacaoAcp) b.push(p(`Acordo e ação civil pública em horizonte comum (seções 5.2 e 9.1): ${valorFormatado(pk.comparacaoAcp.diferencaHaAno)}${pk.comparacaoAcp.diferencaReais ? `; ${valorFormatado(pk.comparacaoAcp.diferencaReais)}` : ""}. Só informa: não gera cobrança nem abatimento.`));
 
@@ -945,13 +947,13 @@ export const AVISO_FICHA = "CONFIDENCIAL. Documento de trabalho do órgão de ex
 /** Quadro A13 da NT 026/2026 (Anexo IV), transcrito. */
 export const QUADRO_A13: string[][] = [
   ["Técnica e orçamento", "Técnica por trecho; projeto aprovado ou orçamento local com responsável técnico no lugar das referências", "Orçamento com manutenção e monitoramento; referências só na falta de projeto; o pagamento em dinheiro não custa menos que a execução", "5.4"],
-  ["Forma de cumprir", "Recuperar, compensar em espécie ou pagar; parcela climática em espécie, por projeto em área com servidão averbada", "A medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)", "5.1 e 8.1"],
+  ["Forma de cumprir", "Compensação ecológica e parcela climática em espécie ou em dinheiro; a parcela climática em espécie depende de área com proteção permanente", "A recuperação da área continua obrigação de fazer, e a medida do dano não muda (Resolução CNMP nº 179/2017, art. 1º, § 1º)", "5.1 e 8.1"],
   ["Fator de compensação", "Convenção com desconto de 3% ao ano, que reduz a área de projeto", "Só com proteção permanente da área compensatória; sem ela, a regra simples", "5.5"],
   ["Isolamento e velocidade", "Linha do Quadro A12 conforme o isolamento comprovado e a recuperação pactuada", "Saldo garantido até a coluna pactuada, revisto nos marcos", "8.2"],
   ["Atualização e juros", "Incidem só sobre o que for pago em dinheiro; a parcela cumprida em espécie não os recebe", "Saldo pago em dinheiro atualizado desde o evento, e proveito, desde a data em que a vantagem foi obtida ou, sem prova dela, desde o evento; no compromisso, dano moral coletivo corrigido só desde o arbitramento; na ação, também juros desde o evento", "3.5 e 5.9"],
   ["Prazo e pagamento", "Entrada, parcelamento e sazonalidade", "Caixa documentado, quando alegada incapacidade de pagamento", "7.2"],
   ["Excedente", "Conversão do desembolso acima do limite de viabilidade em restauração adicional, por decisão motivada para cada parcela", "Começa pela parcela do dano moral coletivo; o proveito provado não se converte", "7.2"],
-  ["Dano moral coletivo", "Fator Fi de 0,85 a 1,25, descontos de conduta de até 0,25 e redução motivada de até 0,15; afastamento motivado se o compromissário provar baixo impacto ou menor lesividade", "Piso de metade da referência; componente provisório não confirmado torna-se exigível; sem redução motivada nem afastamento na faixa 3; sem afastamento com fim econômico ou em bioma do art. 225, § 4º, da Constituição", "5.8 e 5.9"],
+  ["Dano moral coletivo", "Fator Fi de 0,85 a 1,25, descontos de conduta de até 0,25 e redução motivada de até 0,15; afastamento motivado se o compromissário provar baixo impacto ou menor lesividade", "Piso de metade da referência e piso de um salário mínimo, convertido em valor fixo na data do termo; componente provisório não confirmado torna-se exigível; sem redução motivada nem afastamento na faixa 3; sem afastamento com fim econômico ou em bioma do art. 225, § 4º, da Constituição", "5.8 e 5.9"],
   ["Garantia na faixa 1", "Natureza propter rem, servidão averbada e vencimento antecipado, sem garantia financeira", "Garantia financeira nas faixas 2 e 3", "8.4"],
   ["Fora da margem", "Recuperação da área lesada, medida do dano apurada e proveito demonstrado", "Exigidos por inteiro", "5.8 e 8.1"],
 ];
@@ -1089,7 +1091,7 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
   b.push(p("As redações seguintes reproduzem o Anexo IV da NT 026/2026 e servem de ponto de partida para o termo. Devem ser adaptadas ao caso, à memória de cálculo e às normas locais. Os trechos entre colchetes ficam a preencher."));
 
   b.push(h(2, "Cumprimento do projeto de recuperação aprovado"));
-  b.push(p("O compromissário obriga-se a executar integralmente o projeto de recuperação aprovado pelo órgão ambiental no processo indicado, com as suas metas e o seu cronograma, que passam a integrar este termo como anexo. As alterações do projeto aprovadas pelo órgão ambiental serão comunicadas ao Ministério Público em 30 dias. O descumprimento do projeto sujeita o compromissário à multa prevista neste termo e à execução específica, sem prejuízo das medidas administrativas."));
+  b.push(p("O compromissário obriga-se a executar integralmente o projeto de recuperação aprovado pelo órgão ambiental no processo indicado, com as suas metas e o seu cronograma, que passam a integrar este termo como anexo. As alterações do projeto aprovadas pelo órgão ambiental serão comunicadas ao Ministério Público em 30 dias. O descumprimento do projeto sujeita o compromissário à multa deste termo e à execução específica, sem prejuízo das medidas administrativas."));
 
   {
     const pj = caso.recuperacao.projetoAprovado;
@@ -1114,7 +1116,7 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
     const saldo = num(cc.saldoPrevistoDuasAreas.valor, 0);
     const preco = reaisCentavos(c.clima.precoReaisPorT.valor);
     const abClima = extrasClausulas.deducoes.porParcela["clima"] ?? 0;
-    b.push(p(`A parcela climática corresponde à emissão de ${emissao} tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. Serão creditadas as toneladas fixadas no projeto de compensação permanente e na área recuperada, esta protegida por ${regimeNaClausula(caso.contaCarbono.areaRecuperada.regimeProtecao)}, conforme medição nos marcos de verificação, pelo método do plano e com parecer técnico; remoções projetadas não equivalem a prestações cumpridas. O saldo previsto na memória, de ${saldo} tCO₂, será pago em [•] parcelas. O saldo não fixado até o marco de resultado, em [data], será pago em dinheiro, ao preço de referência do Protocolo do CNJ vigente na data do marco ou a ${preco} por tonelada, atualizados pelo [índice], o que for maior. A diferença apurada em marco intermediário, em caso de atraso ou de insucesso, torna-se exigível na data do marco. A garantia cobre, desde a assinatura, a emissão ainda não creditada, e a perda da vegetação creditada, por fato imputável ao compromissário, restabelece o débito correspondente. As toneladas creditadas não serão imputadas a outro compromisso nem comercializadas como crédito de carbono.`));
+    b.push(p(`A parcela climática corresponde à emissão de ${emissao} tCO₂ e será cumprida em dinheiro, em espécie ou de forma mista, conforme a memória de cálculo anexa. Serão creditadas as toneladas fixadas no projeto de compensação permanente e na área recuperada, esta protegida por ${regimeNaClausula(caso.contaCarbono.areaRecuperada.regimeProtecao)}, conforme medição nos marcos de verificação, pelo método do plano e com parecer técnico; remoções projetadas não equivalem a prestações cumpridas. O saldo previsto na memória, de ${saldo} tCO₂, será pago em [•] parcelas. O saldo não fixado até o marco de resultado, em [data], será pago em dinheiro, ao preço de referência do Protocolo do CNJ vigente na data do marco ou a ${preco} por tonelada, atualizados pelo [índice], o que for maior, com o câmbio e os juros indicados na memória de cálculo. A diferença apurada em marco intermediário, em caso de atraso ou de insucesso, torna-se exigível na data do marco. A garantia cobre, desde a assinatura, a emissão ainda não creditada, e a perda da vegetação creditada, por fato imputável ao compromissário, restabelece o débito correspondente. As toneladas creditadas não serão imputadas a outro compromisso nem comercializadas como crédito de carbono.`));
     const itens = [
       `Preço inicial: ${preco} por tonelada (US$ ${num(caso.clima.preco.valor ?? 0, 2)} × ${reaisCentavos(caso.clima.cambio.valor ?? 0)}; data-base do câmbio: ${dataBR(caso.clima.cambio.dataBase)}).`,
       `Emissão integral em dinheiro: ${valorFormatado(c.clima.valorIntegral)}.`,
@@ -1134,7 +1136,7 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
 
   const exc = extrasClausulas.viabilidade;
   b.push(h(2, "Conversão do excedente"));
-  b.push(p("O desembolso em dinheiro que exceder R$ [•], limite de viabilidade fixado na ficha de negociação, converte-se em obrigação de restaurar [•] hectares adicionais na área indicada no plano, na mesma bacia e fitofisionomia, pelo custo unitário de R$ [•] por hectare usado na memória de cálculo. A área convertida não pode ser a que o imóvel receptor já deve recompor como área de preservação permanente ou reserva legal. Descumprida a obrigação no marco fixado, o valor correspondente torna-se exigível em dinheiro, atualizado pelo [índice] desde a assinatura."));
+  b.push(p("O desembolso em dinheiro que exceder R$ [•], limite de viabilidade fixado na ficha de negociação, converte-se em obrigação de restaurar [•] hectares adicionais na área indicada no plano, na mesma bacia e fitofisionomia, pelo custo unitário de R$ [•] por hectare usado na memória de cálculo. A conversão não alcança o proveito econômico provado. A área convertida não pode ser a que o imóvel receptor já deve recompor como área de preservação permanente ou reserva legal. Descumprida a obrigação no marco fixado, o valor correspondente torna-se exigível em dinheiro, com a atualização e os juros que incidiriam sobre a parcela convertida, conforme a memória de cálculo."));
   if (exc.limite) {
     b.push({ tipo: "lista", itens: [`Números do caso: limite de viabilidade de ${reais(exc.limite.valor)}${exc.alterado ? ` (alterado; referência padrão ${exc.limitePadrao ? reais(exc.limitePadrao.valor) : "não calculada"})` : ""}; custo unitário de ${exc.custoUnitario !== null ? reais(exc.custoUnitario) : "[•]"} por hectare.`, ...exc.porCenario.map((x) => `${x.titulo}: excedente de ${reais(x.excedente)}${x.hectaresAdicionais ? `, ${hectares(x.hectaresAdicionais)} adicionais` : ""}.`)] });
   }
@@ -1151,7 +1153,7 @@ export function gerarClausulas(caso: Caso, c: Calculo, meta: MetaDocumento): Doc
 
   const ja = textoAbatido(extrasClausulas.deducoes, extrasClausulas.parcelas);
   if (ja) b.push({ tipo: "lista", itens: [`Número do caso: ${ja.charAt(0).toLocaleLowerCase("pt-BR")}${ja.slice(1)}`] });
-  b.push(p("Em todos os casos, a memória de cálculo integra o termo como anexo, e as cláusulas remetem a ela para quantidades, prazos e fontes."));
+  b.push(p("A memória de cálculo integra o termo como anexo e dá às cláusulas quantidades, prazos e fontes."));
   b.push({ tipo: "aviso", texto: "Os valores do termo ficam em reais, com data-base e índice de atualização definidos, sem referência ao salário mínimo. Multa administrativa não abate a reparação nem lhe serve de teto." });
   return fechar({ id: "clausulas", titulo: "Cláusulas de referência (Anexo IV), com os números do caso", subtitulo: cabecalho(caso, meta), rodape: rodape(meta), blocos: b }, meta);
 }

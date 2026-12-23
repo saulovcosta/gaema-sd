@@ -66,6 +66,42 @@ export interface Circunstancia {
   evidencia: string;
 }
 
+/**
+ * Pergunta única da unidade de conservação (versão 1.5.18; NT 026/2026, seção 5.1; NT 027/2026, seção 5): não; sim, de
+ * uso sustentável (faixa 2); sim, de proteção integral (faixa 3). A resposta fica guardada nas duas circunstâncias do rito.
+ */
+export type RespostaUc = "nao" | "uso_sustentavel" | "protecao_integral" | "nao_apurado";
+
+export const OPCOES_UNIDADE_CONSERVACAO: { valor: RespostaUc; rotulo: string }[] = [
+  { valor: "nao", rotulo: "Não" },
+  { valor: "uso_sustentavel", rotulo: "Sim, de uso sustentável (faixa 2)" },
+  { valor: "protecao_integral", rotulo: "Sim, de proteção integral (faixa 3)" },
+  { valor: "nao_apurado", rotulo: "Não apurado" },
+];
+
+export function lerUnidadeConservacao(integral: Circunstancia, sustentavel: Circunstancia): RespostaUc {
+  if (integral.resposta === "sim") return "protecao_integral";
+  if (integral.resposta === "nao" && sustentavel.resposta === "sim") return "uso_sustentavel";
+  if (integral.resposta === "nao" && sustentavel.resposta === "nao") return "nao";
+  return "nao_apurado";
+}
+
+export function gravarUnidadeConservacao(resposta: RespostaUc, evidencia: string): { integral: Circunstancia; sustentavel: Circunstancia } {
+  const c = (r: Resposta): Circunstancia => ({ resposta: r, evidencia });
+  if (resposta === "protecao_integral") return { integral: c("sim"), sustentavel: c("nao") };
+  if (resposta === "uso_sustentavel") return { integral: c("nao"), sustentavel: c("sim") };
+  if (resposta === "nao") return { integral: c("nao"), sustentavel: c("nao") };
+  return { integral: c("nao_apurado"), sustentavel: c("nao_apurado") };
+}
+
+/** Resposta do critério do uso sustentável: com proteção integral, a faixa 3 já vale, e o critério fica respondido. */
+export function respostaUsoSustentavel(integral: Circunstancia, sustentavel: Circunstancia): Resposta {
+  return integral.resposta === "sim" ? "nao" : sustentavel.resposta;
+}
+
+/** A resposta antiga afastou só a proteção integral, e falta confirmar o uso sustentável. */
+export const AVISO_CONFIRMAR_USO_SUSTENTAVEL = "A resposta anterior tratava só da proteção integral. Confirme se a área está em unidade de conservação de uso sustentável.";
+
 export function circunstancia(resposta: Resposta = "nao_apurado", evidencia = ""): Circunstancia {
   return { resposta, evidencia };
 }

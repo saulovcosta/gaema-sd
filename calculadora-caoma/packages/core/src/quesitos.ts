@@ -26,5 +26,5 @@ export const QUESITOS_MINERACAO: readonly string[] = [
   "g) Quais medidas de urgência são necessárias e qual plano de recuperação é adequado, com uso final, cronograma, indicadores e orçamento?",
   "h) Em quanto tempo se espera a recuperação depois da reconformação e que fração dos serviços não voltará?",
   "i) Qual a área de vegetação efetivamente suprimida, qual o estoque de carbono dela e qual a emissão estimada, segundo o Protocolo do CNJ?",
-  "j) Qual o volume vendido, o preço e os custos, com que prova? O que já foi pago à União pela mesma extração, a que título, em que processo e por qual valor?"
+  "j) Qual o volume vendido e o preço, com que prova? O que já foi pago à União pela mesma extração, a que título, em que processo e por qual valor?"
 ];

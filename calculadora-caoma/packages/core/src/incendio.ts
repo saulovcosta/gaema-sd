@@ -65,6 +65,7 @@ import {
   CLIMA_JA_CUMPRIDO,
   CLIMA_PENDENTE,
   motivoSemCompensacao,
+  respostaUsoSustentavel,
 } from "./comum";
 import { ponderarPerda, LIMITE_DIGITACAO_ANOS, somarPerdas, textoPrazoDigitado } from "./regua";
 import { faltasDoOrcamento, ORCAMENTO_INCENDIO, orcamentosVazios, type OrcamentosDoCaso } from "./orcamento";
@@ -74,7 +75,7 @@ import { haAno, hectares, num, numCurto, porcento, reais, reaisCentavos } from "
 import { parametroDaTabela, type TabelasTriagem } from "./triagem";
 import type { DataISO, Formacao, Numero, Parametro } from "./tipos";
 
-export const VERSAO_ESQUEMA_INCENDIO = 12 as const;
+export const VERSAO_ESQUEMA_INCENDIO = 13 as const;
 export const NOTA_INCENDIO = MODULOS.incendio.nota;
 
 export type OrigemIgnicao = "confirmada" | "provavel" | "indeterminada";
@@ -171,6 +172,10 @@ export interface RitoIncendio {
   vereda: Circunstancia;
   mataGaleria: Circunstancia;
   ucProtecaoIntegral: Circunstancia;
+  /** O fogo atingiu unidade de conservação de uso sustentável: faixa 2 (NT 027/2026, seção 5; versão 1.5.18). */
+  ucUsoSustentavel: Circunstancia;
+  /** Caso salvo antes da resposta sobre o uso sustentável (versão 1.5.18): sem resposta, ela não muda a faixa sozinha. */
+  ucSustentavelNova?: boolean;
   appCursoPrincipal: Circunstancia;
   outraApp: Circunstancia;
   reservaLegal: Circunstancia;
@@ -335,6 +340,7 @@ export function casoIncendioVazio(id: string): CasoIncendio {
       vereda: c(),
       mataGaleria: c(),
       ucProtecaoIntegral: c(),
+      ucUsoSustentavel: c(),
       appCursoPrincipal: c(),
       outraApp: c(),
       reservaLegal: c(),
@@ -410,6 +416,7 @@ export function exemploIncendioNT027(): CasoIncendio {
     vereda: nao("Exemplo hipotético"),
     mataGaleria: nao("Exemplo hipotético"),
     ucProtecaoIntegral: nao("Exemplo hipotético"),
+    ucUsoSustentavel: nao("Exemplo hipotético"),
     appCursoPrincipal: nao("Exemplo hipotético"),
     outraApp: nao("Exemplo hipotético"),
     reservaLegal: nao("Exemplo hipotético"),
@@ -576,6 +583,7 @@ export function ritoIncendio(caso: CasoIncendio): ResultadoRito {
       crit("vereda", "O fogo atingiu vereda?", r.vereda, 3, 1, "Verificar em imagem que distinga vereda e área úmida, ou em campo."),
       crit("galeria", "O fogo atingiu mata de galeria?", r.mataGaleria, 3, 1, "Verificar em imagem ou em campo."),
       crit("uc", "O fogo atingiu unidade de conservação de proteção integral?", r.ucProtecaoIntegral, 3, 1, "Cruzar a cicatriz com os limites das unidades de conservação."),
+      crit("ucSustentavel", "O fogo atingiu unidade de conservação de uso sustentável?", { resposta: respostaUsoSustentavel(r.ucProtecaoIntegral, r.ucUsoSustentavel), evidencia: r.ucUsoSustentavel.evidencia }, 2, 1, "Cruzar a cicatriz com os limites das unidades de conservação e verificar o grupo de cada uma."),
       crit("app_principal", "O fogo atingiu área de preservação permanente de curso d’água principal da bacia?", r.appCursoPrincipal, 3, 1, "Cruzar a cicatriz com a hidrografia e as faixas de preservação permanente."),
       crit("area2000", "A vegetação nativa queimada soma 2.000 ha ou mais, isolada ou cumulativamente na mesma propriedade ou em área contígua?", area, 3, 1, "Informar a área queimada somada da mesma propriedade e das áreas contíguas."),
       crit("outra_app", "O fogo atingiu outra área de preservação permanente?", r.outraApp, 2, 1, "Cruzar a cicatriz com as áreas de preservação permanente do imóvel."),
@@ -587,6 +595,7 @@ export function ritoIncendio(caso: CasoIncendio): ResultadoRito {
     ],
     "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência.",
     S.rito,
+    r.ucSustentavelNova ? ["ucSustentavel"] : [],
   );
 }
 

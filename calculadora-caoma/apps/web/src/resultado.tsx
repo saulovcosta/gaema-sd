@@ -2,7 +2,7 @@
  * Resultado do desmatamento em três camadas (versão 1.5.4, item E): "Para a reunião" em uma tela; a memória de cálculo
  * para os autos; a ficha interna, recolhida e em documento separado. Nada se esconde: cada parte abre em um clique.
  */
-import { bloqueioDoDesmatamento, faltasDoDesmatamento, textoClimaAApurar, valorOuAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "@caoma/core";
+import { bloqueioDoDesmatamento, num, faltasDoDesmatamento, textoClimaAApurar, valorOuAApurar, rotuloDaSoma, textoFaltaApurar, AJUDA_RESTAURACAO, AVISO_FICHA, avisoDeMargem, dmcNaMemoria, aplicarPadroesDasNotas, calcularCaso, clonarCaso, FRASE_FICHA_AUTOS, INDICADORES_DESMATAMENTO, maisDmcAArbitrar, precoMinimoDaTabela, quadroSensibilidade, VARIAVEIS_DESMATAMENTO, exportarCaso, gerarClausulas, gerarFicha, gerarMemoria, gerarResumoReuniao, hectares, nomeDoArquivo, problemasDoPasso, reais, resumoSimples, ROTULO_RECOMPOSICAO, ROTULO_RESTAURACAO } from "@caoma/core";
 import type { Numero, Problema } from "@caoma/core";
 import { TABELAS } from "@caoma/params";
 import { tabelasDeHoje } from "./tabelas";
@@ -284,6 +284,7 @@ export function Resultado(props: PropsPasso): ReactNode {
                         <td key={x.coluna} className={pk.linha === l && pk.coluna === x.coluna ? "celula-atual" : undefined}>
                           {hectares(x.hectares)}
                           {x.reais !== null ? <span className="menor">{reais(x.reais)}</span> : null}
+                          {pk.levado && pk.compensacaoHa && pk.linha === l && pk.coluna === x.coluna ? <span className="menor">no caso, levado ao acordo: {hectares(pk.compensacaoHa.valor)}</span> : null}
                         </td>
                       ))}
                   </tr>
@@ -291,6 +292,11 @@ export function Resultado(props: PropsPasso): ReactNode {
               </tbody>
             </table>
           </div>
+        ) : null}
+        {pk.quadroA12.length && pk.levado ? (
+          <p className="ajuda" data-campo="quadro-a12-levado">
+            O quadro mostra os fatores com o acordo na data do isolamento. {pk.levado.frase} A compensação do caso multiplica o fator por {num(pk.levado.multiplicador, 4)}.
+          </p>
         ) : null}
         {pk.comparacaoAcp ? (
           <Razao titulo="Acordo e ação civil pública, em horizonte comum">

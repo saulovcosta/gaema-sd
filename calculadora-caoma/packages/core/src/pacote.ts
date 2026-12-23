@@ -10,6 +10,7 @@ import { ent, notaAbatido, numero, Registro, saldoDaParcela, vazio } from "./apo
 import type { Circunstancia, ResultadoRito } from "./comum";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, reais, reaisUnitario } from "./formato";
+import { TAXA_DESCONTO } from "./constantes";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 
 export const SECOES_PACOTE = {
@@ -150,6 +151,8 @@ export interface ResultadoPacote {
   linha: LinhaA5 | null;
   /** Fator do Quadro A5 na coluna pactuada, com a interpolação da nota do quadro (versão 1.5.6). */
   fatorA5: FatorA5 | null;
+  /** Passagem do fator do isolamento ao acordo (versão 1.5.18); nulo sem isolamento anterior ao acordo. */
+  levado: FatorLevado | null;
   coluna: ColunaA5;
   permanente: boolean;
   convencao: string;
@@ -215,6 +218,55 @@ export function inicioDaRecuperacao(caso: Caso): { data: DataISO | null; origem:
   const ir = iso.inicioRecuperacao ?? { resposta: "nao_apurado", evidencia: "" };
   if (ir.resposta === "sim" && !vazio(ir.evidencia)) return { data: iso.data, origem: "isolamento", motivo: "comprovado" };
   return { data: caso.marcos.t1, origem: "acordo", motivo: ir.resposta === "nao" ? "nao" : ir.resposta === "sim" ? "sem_evidencia" : "nao_apurado" };
+}
+
+/** Fonte da passagem do isolamento ao acordo (NT 026/2026, versão de 22/12/2026). */
+export const FONTE_LEVADO_AO_ACORDO = "NT 026/2026, seção 4, e nota do Quadro A5";
+
+/**
+ * Isolamento comprovado antes do acordo (versão 1.5.18): o projeto de compensação só começa no acordo, e o fator do
+ * Quadro A5, lido na linha do tempo até o isolamento, multiplica-se por 1,03 para cada ano entre as duas datas.
+ */
+export interface FatorLevado {
+  /** Anos entre o isolamento comprovado e o acordo. */
+  anos: number;
+  multiplicador: number;
+  /** Fator do Quadro A5 na linha do isolamento, antes da passagem. */
+  noIsolamento: number;
+  valor: number;
+  conta: string;
+  /** Linha própria da memória. */
+  frase: string;
+}
+
+const anosPorExtenso = (n: number): string => `${numCurto(n, 2)} ${Math.abs(n - 1) < 0.005 ? "ano" : "anos"}`;
+
+/** Anos entre o isolamento com início da recuperação comprovado e o acordo; nulo sem isolamento anterior ao acordo. */
+export function anosDoIsolamentoAoAcordo(caso: Caso): number | null {
+  const ini = inicioDaRecuperacao(caso);
+  if (ini.origem !== "isolamento" || !dataValida(ini.data) || !dataValida(caso.marcos.t1)) return null;
+  const n = anosEntre(ini.data as DataISO, caso.marcos.t1 as DataISO);
+  return n !== null && n > 1e-9 ? n : null;
+}
+
+/** Um só lugar leva o fator do quadro à data do acordo, para o pacote, o saldo garantido e a memória. */
+export function levarFatorAoAcordo(noIsolamento: number, anos: number | null, casas = 2): FatorLevado | null {
+  if (anos === null || !(anos > 1e-9) || !Number.isFinite(noIsolamento)) return null;
+  const multiplicador = Math.pow(1 + TAXA_DESCONTO, anos);
+  const valor = noIsolamento * multiplicador;
+  return {
+    anos,
+    multiplicador,
+    noIsolamento,
+    valor,
+    conta: `${num(noIsolamento, casas)} × 1,03^${numCurto(anos, 2)} = ${num(noIsolamento, casas)} × ${num(multiplicador, 4)} = ${num(valor, 3)}`,
+    frase: `O projeto começa no acordo, ${anosPorExtenso(anos)} depois do isolamento; a perda foi levada até essa data.`,
+  };
+}
+
+/** Casas decimais do fator na tela e nos documentos: duas na linha exata do quadro, três se interpolado ou levado ao acordo. */
+export function casasDoFator(x: { fatorA5?: FatorA5 | null; levado?: FatorLevado | null }): number {
+  return x.fatorA5?.interpolado || x.levado ? 3 : 2;
 }
 
 /** Nota do Quadro A5 (NT 026/2026, versão de 18/12/2026, 14h20), citada na memória. */
@@ -372,27 +424,37 @@ export function calcularPacote(
   const fonteA5 = tabela ? `${tabela.fonte} (${tabela.versao})` : "";
   let fator: Numero | null = null;
   let compensacaoHa: Numero | null = null;
+  // 1.5.18 (NT 026/2026, seção 4, e nota do Quadro A5): isolada a área antes do acordo, o fator vai à data do acordo.
+  const anosAteAcordo = tabelado && permanente ? anosDoIsolamentoAoAcordo(caso) : null;
+  const levado = fA5 ? levarFatorAoAcordo(fA5.valor, anosAteAcordo, fA5.interpolado ? 3 : 2) : null;
+  const mult = levado?.multiplicador ?? 1;
   if (tabelado && fA5 && A !== null) {
-    const f = fA5.valor;
+    const f = fA5.valor * mult;
     {
-      const nf = fA5.interpolado ? num(f, 3) : num(f, 2);
+      const nf = fA5.interpolado || levado ? num(f, 3) : num(f, 2);
+      const fonteDoFator = fA5.interpolado ? `${S.a5}; ${FONTE_INTERPOLACAO_A5}` : S.a5;
       fator = numero(
         "pacote.fator",
-        `Fator de compensação do Quadro A5 (${fA5.descricao} até o início da recuperação; recuperação em ${coluna} anos)`,
+        `Fator de compensação do Quadro A5 (${fA5.descricao} até o início da recuperação; recuperação em ${coluna} anos)${levado ? ", levado à data do acordo" : ""}`,
         f,
         "fator",
-        fA5.interpolado ? "Quadro A5, interpolação linear entre duas linhas, na coluna da recuperação pactuada" : "Quadro A5, linha do início da recuperação e coluna da recuperação pactuada",
-        fA5.conta,
-        [ent("Quadro A5", fA5.interpolado ? `${num(fA5.fInferior, 2)} (${fA5.inferior} ${fA5.inferior === 1 ? "ano" : "anos"}) e ${num(fA5.fSuperior, 2)} (${fA5.superior} anos)` : num(f, 2), fonteA5), ...(fA5.interpolado ? [ent("Regra da interpolação", REGRA_INTERPOLACAO_A5, FONTE_INTERPOLACAO_A5)] : [])],
-        fA5.interpolado ? `${S.a5}; ${FONTE_INTERPOLACAO_A5}` : S.a5,
-        permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente).",
+        `${fA5.interpolado ? "Quadro A5, interpolação linear entre duas linhas, na coluna da recuperação pactuada" : "Quadro A5, linha do início da recuperação e coluna da recuperação pactuada"}${levado ? ", multiplicado por 1,03 para cada ano entre o isolamento e o acordo" : ""}`,
+        levado ? `${fA5.interpolado ? `${fA5.conta}; ` : ""}${levado.conta}` : fA5.conta,
+        [
+          ent("Quadro A5", fA5.interpolado ? `${num(fA5.fInferior, 2)} (${fA5.inferior} ${fA5.inferior === 1 ? "ano" : "anos"}) e ${num(fA5.fSuperior, 2)} (${fA5.superior} anos)` : num(fA5.valor, 2), fonteA5),
+          ...(fA5.interpolado ? [ent("Regra da interpolação", REGRA_INTERPOLACAO_A5, FONTE_INTERPOLACAO_A5)] : []),
+          ...(levado ? [ent("Anos entre o isolamento e o acordo", anosPorExtenso(levado.anos), `de ${dataBR(pc.isolamento.data)} a ${dataBR(caso.marcos.t1)}`)] : []),
+        ],
+        levado ? `${fonteDoFator}; ${FONTE_LEVADO_AO_ACORDO}` : fonteDoFator,
+        `${permanente ? "Desconto de 3% ao ano e projeto permanente." : "Contabilidade simples (sem proteção permanente)."}${levado ? ` ${levado.frase}` : ""}`,
       );
-      compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", "A × fator do Quadro A5", `${num(A, 2)} ha × ${nf} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], S.a5);
+      compensacaoHa = numero("pacote.compHa", "Compensação (hectares de projeto)", A * f, "ha", levado ? "A × fator do Quadro A5, levado à data do acordo" : "A × fator do Quadro A5", `${num(A, 2)} ha × ${nf} = ${num(A * f, 2)} ha`, [ent("Área (A)", hectares(A), caso.area.fonte)], levado ? `${S.a5}; ${FONTE_LEVADO_AO_ACORDO}` : S.a5);
     }
   } else if (calculo.compensacao) {
     const informada = caso.compensacao.areaProjetoHa;
     compensacaoHa = informada !== null ? numero("pacote.compHaInformada", "Área do projeto informada", informada, "ha", "informada no caso", hectares(informada), [ent("Área do projeto", hectares(informada), caso.compensacao.fonte)], S.a5) : calculo.compensacao.areaExigida;
   }
+  if (levado && tabelado) L.info("quando", "pacote.levado", `${levado.frase} Fator: ${levado.conta}.`, FONTE_LEVADO_AO_ACORDO);
   const compensacaoReais =
     !fator && calculo.compensacao?.custoProjeto && caso.compensacao.forma === "especie"
       ? calculo.compensacao.custoProjeto
@@ -403,11 +465,14 @@ export function calcularPacote(
   // Saldo garantido da trajetória (seção 8.2): faixa 1 sempre; faixa 2 se pré-precificada; faixa 3 nunca.
   let saldoGarantido: ResultadoPacote["saldoGarantido"] = null;
   if (tabelado && fA5 && A !== null) {
-    const f10 = fatorA5(10)?.valor ?? null;
-    const fCol = fA5.valor;
-    const f25 = fatorA5(25)?.valor ?? null;
+    // Os três fatores vêm da mesma linha do quadro e vão à data do acordo pelo mesmo multiplicador.
+    const cru10 = fatorA5(10)?.valor ?? null;
+    const cru25 = fatorA5(25)?.valor ?? null;
+    const f10 = cru10 === null ? null : cru10 * mult;
+    const fCol = fA5.valor * mult;
+    const f25 = cru25 === null ? null : cru25 * mult;
     if (f10 !== null && fCol !== null && f25 !== null) {
-      const minimoHa = numero("pacote.minimo", "Compensação mínima, implantada desde logo (coluna de 10 anos)", A * f10, "ha", "A × fator do Quadro A5 na coluna de 10 anos", `${num(A, 2)} × ${num(f10, fA5.interpolado ? 3 : 2)} = ${num(A * f10, 2)} ha`, [], S.a12);
+      const minimoHa = numero("pacote.minimo", "Compensação mínima, implantada desde logo (coluna de 10 anos)", A * f10, "ha", levado ? "A × fator do Quadro A5 na coluna de 10 anos, levado à data do acordo" : "A × fator do Quadro A5 na coluna de 10 anos", `${num(A, 2)} × ${num(f10, fA5.interpolado || levado ? 3 : 2)} = ${num(A * f10, 2)} ha`, [], levado ? `${S.a12}; ${FONTE_LEVADO_AO_ACORDO}` : S.a12);
       const saldoHa = numero("pacote.saldoHa", "Saldo garantido (até a coluna pactuada)", Math.max(0, A * fCol - A * f10), "ha", "compensação pactuada − compensação mínima", `${num(A * fCol, 2)} − ${num(A * f10, 2)} = ${num(Math.max(0, A * fCol - A * f10), 2)} ha`, [], S.a12);
       const lentaHa = numero("pacote.lentaHa", "Diferença se a trajetória for lenta (coluna de 25 anos)", Math.max(0, A * f25 - A * f10), "ha", "A × fator na coluna de 25 anos − compensação mínima", `${num(A * f25, 2)} − ${num(A * f10, 2)} = ${num(Math.max(0, A * f25 - A * f10), 2)} ha`, [], S.a12);
       const saldoReais = custoUnitario !== null ? numero("pacote.saldoReais", "Saldo garantido em reais", saldoHa.valor * custoUnitario, "R$", "saldo em hectares × custo por hectare", `${num(saldoHa.valor, 2)} × ${reaisUnitario(custoUnitario)} = ${reais(saldoHa.valor * custoUnitario)}`, [], S.a12) : null;
@@ -612,6 +677,7 @@ export function calcularPacote(
     tempoIsolamento,
     linha,
     fatorA5: tabelado ? fA5 : null,
+    levado: tabelado ? levado : null,
     coluna,
     permanente,
     convencao,

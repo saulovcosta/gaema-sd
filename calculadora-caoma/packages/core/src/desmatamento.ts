@@ -9,11 +9,11 @@
  * de seus fatores ou ajustes toca parcela material.
  */
 import { conciliarDeducoes, ent, entP, numero, Registro, vazio, type Aviso, type Parcela, type ResultadoDeducoes } from "./apoio";
-import { enquadrar, eTres, limiteTres, ouTres, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
+import { enquadrar, eTres, limiteTres, ouTres, respostaUsoSustentavel, sugerirAtribuicao, type CriterioFaixa, type Resposta, type ResultadoAtribuicao, type ResultadoRito } from "./comum";
 import { avaliarAfastamento, avaliarReducao, LIMITE_CONDUTA, PISO_DA_REFERENCIA } from "./danoMoral";
 import { anosEntre, dataBR, dataValida } from "./datas";
 import { hectares, num, numCurto, porcento, reais } from "./formato";
-import { TEXTO_EXCEDENTE, calcularPacote, fatorDoQuadroA5, inicioDaRecuperacao, COMPONENTES_CONDUTA, linhaDoQuadroA5, type FatorA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
+import { TEXTO_EXCEDENTE, calcularPacote, fatorDoQuadroA5, inicioDaRecuperacao, anosDoIsolamentoAoAcordo, levarFatorAoAcordo, type FatorLevado, COMPONENTES_CONDUTA, linhaDoQuadroA5, type FatorA5, somaConduta, type ColunaA5, type LinhaA5, type ResultadoPacote } from "./pacote";
 import type { Calculo, Caso, DataISO, Numero, Parametro } from "./tipos";
 
 export const DATA_MARCO_2008 = "2008-07-22";
@@ -88,6 +88,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
       crit("imovel1000", "Há área protegida suprimida em imóvel acima de 1.000 ha?", eTres(r.imovelAcima1000ha.resposta, protegida), r.imovelAcima1000ha.evidencia, 3, 1, "Confirmar a área do imóvel no CAR ou na matrícula."),
       crit("vereda", "A supressão atingiu vereda ou área úmida?", r.veredaAreaUmida.resposta, r.veredaAreaUmida.evidencia, 3, 1, "Verificar em imagem que distinga vereda e área úmida, ou em campo."),
       crit("ucIntegral", "A supressão atingiu unidade de conservação de proteção integral?", r.ucProtecaoIntegral.resposta, r.ucProtecaoIntegral.evidencia, 3, 1, "Sobrepor o polígono às unidades de conservação federais, estaduais e municipais e verificar o grupo de cada uma."),
+      crit("ucSustentavel", "A supressão atingiu unidade de conservação de uso sustentável?", respostaUsoSustentavel(r.ucProtecaoIntegral, r.ucUsoSustentavel), r.ucUsoSustentavel.evidencia, 2, 1, "Sobrepor o polígono às unidades de conservação federais, estaduais e municipais e verificar o grupo de cada uma."),
       crit("reincidencia", "Há reincidência, com evento anterior no imóvel?", r.reincidencia.resposta, r.reincidencia.evidencia, 3, 1, "Consultar a série de alertas e os procedimentos anteriores do imóvel."),
       crit("fraude", "Há fraude documental?", r.fraudeDocumental.resposta, r.fraudeDocumental.evidencia, 3, 1, "Conferir autorizações, CAR e documentos apresentados."),
       crit("embargo", "Houve quebra de embargo ou de compromisso?", r.quebraEmbargo.resposta, r.quebraEmbargo.evidencia, 3, 1, "Consultar embargos e compromissos anteriores."),
@@ -112,7 +113,7 @@ export function ritoDesmatamento(caso: Caso): ResultadoRito {
     ],
     "Prevalece a faixa mais exigente cujo critério estiver presente; a falta de informação sobre circunstância capaz de mudar o enquadramento não equivale à sua ausência. A faixa define o rito. A atribuição se apura por critérios próprios, e um resultado não determina o outro.",
     S.rito,
-    r.ucPerguntaNova ? ["ucIntegral"] : [],
+    [...(r.ucPerguntaNova ? ["ucIntegral"] : []), ...(r.ucSustentavelNova ? ["ucSustentavel"] : [])],
   );
 }
 
@@ -131,6 +132,8 @@ export interface PacoteA5 {
   /** Anos do evento ao isolamento comprovado (nulo se não informado ou se a área não foi isolada). */
   anosAteIsolamento: number | null;
   dataIsolamento: string | null;
+  /** Passagem do fator do isolamento ao acordo (versão 1.5.18); `fator` já vem levado. */
+  levado: FatorLevado | null;
 }
 
 export function pacoteA5(caso: Caso): PacoteA5 | null {
@@ -147,7 +150,8 @@ export function pacoteA5(caso: Caso): PacoteA5 | null {
   const permanente = caso.compensacao.permanencia === "permanente";
   const fa = anos !== null && anos >= 0 ? fatorDoQuadroA5(pc.quadroA5, anos, coluna, permanente) : null;
   const isolado = ini.origem === "isolamento" && anos !== null && anos >= 0;
-  return { tabelado, linha, coluna, fator: fa?.valor ?? null, fatorA5: fa, anosAteIsolamento: isolado ? anos : null, dataIsolamento: isolado ? (pc.isolamento.data as string) : null };
+  const levado = fa && tabelado && permanente ? levarFatorAoAcordo(fa.valor, anosDoIsolamentoAoAcordo(caso), fa.interpolado ? 3 : 2) : null;
+  return { tabelado, linha, coluna, fator: levado?.valor ?? fa?.valor ?? null, fatorA5: fa, anosAteIsolamento: isolado ? anos : null, dataIsolamento: isolado ? (pc.isolamento.data as string) : null, levado };
 }
 
 /** Fonte do carbono previsto no pacote da faixa 1 (versão 1.5.5). */
@@ -262,6 +266,8 @@ export interface ResultadoReferenciaDmc {
   comConduta: number;
   reducaoMotivada: number;
   fiAplicado: number;
+  /** Fi informado no caso. Na faixa 3, o aplicado é o maior entre ele e 1 (versão 1.5.18). */
+  fiInformado: number;
   rAplicado: number;
 }
 
@@ -282,6 +288,10 @@ export interface ExtrasDesmatamento {
 
 const P_REGIME = { fora: 0.15, reserva_legal: 0.225, app: 0.2625 } as const;
 
+/** Faixa 3 (NT 026/2026, seção 5.9; versão 1.5.18): a referência fica sem r e sem Fi abaixo de 1, e o Fi acima de 1 se aplica. */
+export const REGRA_FAIXA3_REFERENCIA = "Faixa 3: a referência fica sem os descontos de conduta, sem a redução motivada e sem Fi abaixo de 1. O Fi acima de 1 se aplica, para que o caso mais grave não tenha referência menor (NT 026/2026, seção 5.9).";
+export const TEXTO_FI_FAIXA3 = "Na faixa 3, o Fi abaixo de 1 fica fora da referência, e a conta usa 1 (NT 026/2026, seção 5.9).";
+
 /** Referência de arbitramento do dano moral coletivo: Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,50). */
 export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro, semProvisorios = false): ResultadoReferenciaDmc | null {
   const ref = caso.danoMoral.referencia;
@@ -292,7 +302,10 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
     return null;
   }
   const fv = ref.fv;
-  const fi = faixa3 ? 1 : ref.fi ?? 1;
+  // 1.5.18 (NT 026/2026, seção 5.9): na faixa 3 saem o r e o Fi abaixo de 1; o Fi acima de 1 se aplica.
+  const fiInformado = ref.fi ?? 1;
+  const fi = faixa3 ? Math.max(1, fiInformado) : fiInformado;
+  const fiElevado = faixa3 && fiInformado < 1;
   const condutaSoma = faixa3 ? 0 : somaConduta(ref.conduta, semProvisorios);
   const reducao = avaliarReducao(ref.reducao, faixa3);
   for (const f of reducao.estado === "recusada" ? reducao.faltas : []) L?.erro("proveito", "dmc.reducao", `Redução motivada recusada: ${f}`, S.dmc);
@@ -302,7 +315,8 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
     return null;
   }
   if (condutaSoma < 0 || condutaSoma > LIMITE_CONDUTA) L?.erro("proveito", "dmc.r", "Os componentes de conduta somados vão de 0 a 0,25.", S.dmc);
-  if (fi < 0.85 || fi > 1.25) L?.erro("proveito", "dmc.fi", "A integridade do imóvel (Fi) vai de 0,85 a 1,25.", S.dmc);
+  if (fiInformado < 0.85 || fiInformado > 1.25) L?.erro("proveito", "dmc.fi", "A integridade do imóvel (Fi) vai de 0,85 a 1,25.", S.dmc);
+  if (fiElevado) L?.info("proveito", "dmc.fiFaixa3", `${TEXTO_FI_FAIXA3} Fi informado: ${numCurto(fiInformado, 2)}.`, S.dmc);
   const classes: ClasseResultado[] = [];
   let total = 0;
   let semAjuste = 0;
@@ -333,11 +347,11 @@ export function referenciaArbitramento(caso: Caso, faixa3: boolean, L?: Registro
     "R$",
     "Σ A × VTN × p × mín(Fg × Ff; 2) × Fv × máx(Fi × (1 − r); 0,50)" + (piso !== null ? ", com o piso em reais" : ""),
     classes.map((c) => c.conta).join("; ") + (piso !== null ? `; piso de ${reais(piso)} (valor fixo em reais em ${dataBR(ref.pisoReais.dataBase)})` : ""),
-    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2)), ent("Descontos de conduta e redução motivada (r)", `${numCurto(rr, 2)}${faixa3 ? " (faixa 3: sem r)" : `${COMPONENTES_CONDUTA.filter((k) => ref.conduta?.[k.id]).map((k) => `; ${k.rotulo}, ${numCurto(k.peso, 2)}`).join("")}${reducao.valor > 0 ? `; redução motivada, ${numCurto(reducao.valor, 2)}` : ""}`}`), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
+    [entP("Valor da Terra Nua por hectare", caso.conferencia.valorTerra, reais(vtn)), ent("Fv", numCurto(fv, 2)), ent("Fi", numCurto(fi, 2), fiElevado ? `Fi informado de ${numCurto(fiInformado, 2)}. ${TEXTO_FI_FAIXA3}` : undefined), ent("Descontos de conduta e redução motivada (r)", `${numCurto(rr, 2)}${faixa3 ? " (faixa 3: sem r)" : `${COMPONENTES_CONDUTA.filter((k) => ref.conduta?.[k.id]).map((k) => `; ${k.rotulo}, ${numCurto(k.peso, 2)}`).join("")}${reducao.valor > 0 ? `; redução motivada, ${numCurto(reducao.valor, 2)}` : ""}`}`), ...(piso !== null ? [entP("Piso em reais", ref.pisoReais, reais(piso))] : [])],
     S.dmc,
-    "Referência que orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste se aplica a parcela material." + (faixa3 ? " Faixa 3: a referência não recebe Fi nem os ajustes de conduta." : ""),
+    "Referência que orienta o arbitramento e não o substitui: o órgão de execução motiva o valor e pode afastar-se dela. Nenhum fator ou ajuste se aplica a parcela material." + (faixa3 ? ` ${REGRA_FAIXA3_REFERENCIA}` : ""),
   );
-  return { valor, semTravaNemPiso: total, classes, trava: travou, piso, semAjustesDeConduta: faixa3, pisoMetade: semAjuste * PISO_DA_REFERENCIA, semAjusteConduta: semAjuste, comConduta: comAjuste, reducaoMotivada: reducao.valor, fiAplicado: fi, rAplicado: rr };
+  return { valor, semTravaNemPiso: total, classes, trava: travou, piso, semAjustesDeConduta: faixa3, pisoMetade: semAjuste * PISO_DA_REFERENCIA, semAjusteConduta: semAjuste, comConduta: comAjuste, reducaoMotivada: reducao.valor, fiAplicado: fi, fiInformado, rAplicado: rr };
 }
 
 /**
@@ -531,10 +545,11 @@ export function calcularExtrasDesmatamento(caso: Caso, calculo: Calculo): Extras
 export { hectares };
 
 /** Respostas do botão "Responder pelo padrão da faixa 1" (versão 1.5.4): oito "não" e "sim" no potencial de regeneração. */
-export const PADRAO_FAIXA1_EM_BLOCO: { campo: "veredaAreaUmida" | "ucProtecaoIntegral" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado" | "potencialRegeneracao"; resposta: "sim" | "nao" }[] = [
+export const PADRAO_FAIXA1_EM_BLOCO: { campo: "veredaAreaUmida" | "ucProtecaoIntegral" | "ucUsoSustentavel" | "reincidencia" | "fraudeDocumental" | "quebraEmbargo" | "lavouraSemRegenerantes" | "imovelAcima1000ha" | "maisDeUmaComarca" | "fogoAssociado" | "potencialRegeneracao"; resposta: "sim" | "nao" }[] = [
   { campo: "veredaAreaUmida", resposta: "nao" },
   { campo: "reincidencia", resposta: "nao" },
   { campo: "ucProtecaoIntegral", resposta: "nao" },
+  { campo: "ucUsoSustentavel", resposta: "nao" },
   { campo: "fraudeDocumental", resposta: "nao" },
   { campo: "quebraEmbargo", resposta: "nao" },
   { campo: "lavouraSemRegenerantes", resposta: "nao" },

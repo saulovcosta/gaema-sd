@@ -347,7 +347,7 @@ try {
   conferir("PDF da ficha baixado", readFileSync(pdfFicha).subarray(0, 5).toString() === "%PDF-");
   const json = await baixar(page, "Salvar o caso em arquivo");
   const arquivo = JSON.parse(readFileSync(json, "utf8"));
-  conferir("JSON com versão do esquema", arquivo.schemaVersion === 15 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
+  conferir("JSON com versão do esquema", arquivo.schemaVersion === 16 && arquivo.aplicativo === "calculadora-caoma-dano-ambiental");
   conferir("JSON sem dado pessoal exigido", !/cpf|nome|email/i.test(Object.keys(arquivo.caso.identificacao).join(",")));
 
   console.log("6. Caso novo digitado campo a campo (modo completo)");
@@ -420,7 +420,7 @@ try {
 
   console.log("9. Importar arquivo do esquema anterior (v1)");
   await page.getByLabel("Arquivo de caso em JSON").setInputFiles(join(raiz, "packages/core/test/fixtures/caso-9-1.schema-v1.json"));
-  await page.getByText(/convertido para o esquema 15/).waitFor();
+  await page.getByText(/convertido para o esquema 16/).waitFor();
   conferir("aviso de migração do esquema 1 para o atual (15), no topo do caso aberto", (await page.locator('[data-aviso="recalculo"]').count()) === 1 && /#.+\//.test(await page.evaluate(() => location.hash)));
   await page.locator('[data-aviso="recalculo"]').getByRole("button", { name: "Entendi" }).click();
   conferir("o aviso fecha com o botão", (await page.locator('[data-aviso="recalculo"]').count()) === 0);

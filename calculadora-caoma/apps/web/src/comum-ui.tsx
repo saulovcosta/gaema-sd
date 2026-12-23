@@ -3,8 +3,8 @@
  * parcelas, bloco escuro das formas de cumprir, documentos e conflitos. Só desenham o que o núcleo devolve.
  */
 import { AJUDA_PROTECAO } from "./ajudas";
-import { dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ORCAMENTO_DESMATAMENTO, rotuloFonteOrcamento, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, infoDeducao, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, trechosComLigacao, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
-import type { ContextoOrcamento, BloqueioDasPecas, DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
+import { AVISO_CONFIRMAR_USO_SUSTENTAVEL, gravarUnidadeConservacao, lerUnidadeConservacao, OPCOES_UNIDADE_CONSERVACAO, dmcNaAcao, FRASE_CORRECAO_DMC, ENDERECOS_FONTES, FONTES_ORCAMENTO, ORCAMENTO_DESMATAMENTO, rotuloFonteOrcamento, avaliarAfastamento, avaliarReducao, CRITERIOS_REDUCAO, HIPOTESES_AFASTAMENTO, dataBR, mesBaseEfetivo, mesCurtoBR, pendenciaPtax, pendenciaSeries, num, numCurto, NOME_TECNICA_CUSTO, temRestauracaoAtiva, NOME_TECNICA_ATIVA, deducaoVazia, TIPOS_DEDUCAO, infoDeducao, haAno, hectares, reais, reaisCentavos, ROTULO_PORTARIA_118, trechosComLigacao, VARIACAO_TESTE_PADRAO, NOME_ESTADO, NOME_FAIXA, rotuloParcela, valorFormatado } from "@caoma/core";
+import type { RespostaUc, ContextoOrcamento, BloqueioDasPecas, DmcNasContas, OrcamentoFonte, AfastamentoDmc, ReducaoMotivada, ProjetoAprovado, AtualizacaoClima, Modo, NumerosAtualizacao, Parametro, ParteTecnica, TecnicaCusto, TipoDeducao, RestauracaoAtiva, ResultadoRestauracao, TecnicaAtiva, CorrecaoIpca, DeducaoOutraEsfera, EfeitoSensibilidade, QuadroSensibilidade, CircunstanciaDanoMoral, CompensacaoModulo, TecnicaRef, Aviso, Bloco, Circunstancia, Documento, ModuloId, Numero, Parcela, Resposta, ResultadoAtribuicao, ResultadoRito } from "@caoma/core";
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { EtapaContexto, FonteComumContexto } from "./fonte-comum";
 import { TABELAS } from "@caoma/params";
@@ -104,6 +104,70 @@ export function CampoResposta(p: { rotulo: string; valor: Circunstancia; onChang
           <label className="evidencia">
             <span>Evidência</span>
             <input type="text" value={p.valor.evidencia} placeholder="Imagem, vistoria, documento, parecer" onChange={(e) => p.onChange({ ...p.valor, evidencia: e.target.value })} />
+          </label>
+        </details>
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Pergunta única da unidade de conservação, com três respostas (versão 1.5.18; NT 026/2026, seção 5.1; NT 027/2026,
+ * seção 5). Grava as duas circunstâncias do rito, com a mesma evidência.
+ */
+export function CampoUnidadeConservacao(p: { rotulo: string; integral: Circunstancia; sustentavel: Circunstancia; onChange: (x: { integral: Circunstancia; sustentavel: Circunstancia }) => void; campo?: string }): ReactNode {
+  const nome = useId();
+  const comum = useContext(FonteComumContexto);
+  const valor = lerUnidadeConservacao(p.integral, p.sustentavel);
+  const evidencia = p.integral.evidencia || p.sustentavel.evidencia || "";
+  // A fonte comum vale aqui como nas demais circunstâncias: preenche a resposta sem fonte ou com a fonte comum anterior.
+  const anterior = useRef(comum);
+  useEffect(() => {
+    const antes = anterior.current;
+    anterior.current = comum;
+    if (!comum || valor === "nao_apurado") return;
+    const e = evidencia.trim();
+    if ((e === "" || e === antes) && e !== comum) p.onChange(gravarUnidadeConservacao(valor, comum));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comum, valor]);
+  const ref = useOpcoesNativas<RespostaUc>(valor, (r) => p.onChange(gravarUnidadeConservacao(r, r !== "nao_apurado" && !evidencia.trim() && comum ? comum : evidencia)));
+  const propria = evidencia.trim() !== "" && evidencia !== comum;
+  const confirmar = p.integral.resposta === "nao" && p.sustentavel.resposta === "nao_apurado";
+  return (
+    <fieldset className="resposta" data-campo="unidade-conservacao">
+      <legend>
+        {p.rotulo}
+        <Selo campo={p.campo} />
+      </legend>
+      {confirmar ? (
+        <p className="ajuda" data-aviso="confirmar-uso-sustentavel">
+          {AVISO_CONFIRMAR_USO_SUSTENTAVEL}
+        </p>
+      ) : null}
+      <div className="resposta-linha">
+        <div className="opcoes-linha" ref={ref}>
+          {OPCOES_UNIDADE_CONSERVACAO.map((o) => (
+            <label key={o.valor} className={valor === o.valor ? "opcao-curta marcada" : "opcao-curta"}>
+              <input type="radio" name={nome} value={o.valor} checked={valor === o.valor} onChange={() => undefined} />
+              <span>{o.rotulo}</span>
+            </label>
+          ))}
+        </div>
+        <details className="fonte-propria">
+          <summary>
+            {propria ? (
+              <span className="fonte-resumo">
+                Fonte: <span className="fonte-texto">{evidencia}</span>
+              </span>
+            ) : evidencia && evidencia === comum ? (
+              "Fonte comum da etapa (trocar por fonte própria)"
+            ) : (
+              "Informar fonte própria"
+            )}
+          </summary>
+          <label className="evidencia">
+            <span>Evidência</span>
+            <input type="text" value={evidencia} placeholder="Imagem, vistoria, documento, parecer" onChange={(e) => p.onChange({ integral: { ...p.integral, evidencia: e.target.value }, sustentavel: { ...p.sustentavel, evidencia: e.target.value } })} />
           </label>
         </details>
       </div>
