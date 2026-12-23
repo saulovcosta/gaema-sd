@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em: 23/12/2026, revisão geral, leitura filtrada e telas de etapa (DEC-038 a DEC-045), depois da Rodada 6.
+Atualizado em: 23/12/2026, revisão geral, leitura filtrada e telas de etapa (DEC-038 a DEC-046), depois da Rodada 6.
 
 ## Feito
 
@@ -178,6 +178,14 @@ Login no Codespace real: confirmado pelo usuário em 05/10/2026 (Rodada 6).
 |---|---|---|
 | Suíte completa, Python 3.13; `demo.sh`; `demo_sincronizacao.sh`; `gerar_contratos.py` | UNITÁRIO | 707 passed, 1 skipped (9 testes novos em `tests/test_complemento_revisao.py`); OK; OK; sem diferença |
 | `scripts/verificar_interface.js` a 360 e 1280 px, claro e escuro (inclui a tela de revisão com fotos) | NAVEGADOR AUTOMATIZADO | 140 telas medidas; 0 violações automáticas; sem rolagem lateral |
+| Codespace real, celular real, leitor de tela, pessoas usuárias, revisão humana | NÃO EXECUTADO | |
+
+### Acréscimos às telas de etapa (DEC-046, 23/12/2026)
+| Verificação | Classe | Resultado |
+|---|---|---|
+| Suíte completa, Python 3.12 e 3.13; `demo.sh`; `gerar_contratos.py` | UNITÁRIO | 711 passed, 1 skipped (4 testes novos em `tests/test_acrescimos_etapas.py`); OK; sem diferença |
+| `scripts/verificar_interface.js` a 360 e 1280 px, claro e escuro (inclui a demanda esperando revisão) | NAVEGADOR AUTOMATIZADO | 152 telas medidas; 0 violações automáticas; sem rolagem lateral |
+| Aviso de prazo vencido no navegador, a 360 e 1280 px | NAVEGADOR AUTOMATIZADO | funciona (o marco vencido da demonstração aparece no início e na demanda); “Refazer a conta” acionado a 360 px |
 | Codespace real, celular real, leitor de tela, pessoas usuárias, revisão humana | NÃO EXECUTADO | |
 
 ## Nível de pronto real de cada entrega

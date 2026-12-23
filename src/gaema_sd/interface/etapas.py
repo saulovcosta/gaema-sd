@@ -51,6 +51,7 @@ class TelasDeEtapa:
     def rotas_de_etapa(self, uuid: str) -> list[tuple]:
         d = rf"/demanda/({uuid})"
         return [("GET", d + "/analise", self.analise), ("POST", d + "/diagnostico", self.diagnostico_calcular),
+                ("POST", d + "/diagnostico/conferir", self.diagnostico_conferir),
                 ("POST", d + "/revisao", self.revisao_registrar), ("GET", d + "/acompanhamento", self.acompanhamento),
                 ("POST", d + "/providencia", self.providencia_registrar), ("POST", d + "/plano", self.plano_registrar),
                 ("POST", d + "/marco", self.marco_registrar), ("POST", d + "/marco/verificar", self.marco_verificar),
@@ -185,6 +186,34 @@ class TelasDeEtapa:
             self.nucleo.computar_diagnostico(ator, demanda_id, form.get("vistoria", ""))
         return self._gravar(sessao, form, "diagnostico", f"/demanda/{demanda_id}/analise", fazer,
                             "Diagnóstico calculado. Confira o resultado e, na página da demanda, passe para “Aguardando revisão técnica”.")
+
+    def diagnostico_conferir(self, sessao, ator, form, demanda_id):
+        """Refaz a conta com os dados e o protocolo guardados no diagnóstico. Não grava resultado novo; fica na trilha."""
+        def fazer():
+            diag = self.nucleo.ler(ator, E.Diagnostico, form.get("diagnostico", ""))
+            if diag.demanda_id != demanda_id:
+                raise ErroGaema("o diagnóstico não é desta demanda")
+            r = self.nucleo.reproduzir_diagnostico(ator, diag.id)
+            if not r["reproduzido"]:
+                raise ErroGaema("a conta refeita não confere com a gravada: " + ", ".join(r["divergencias"]))
+            return "" if r["entradas_atuais_iguais"] else " Atenção: os dados de campo mudaram depois do cálculo."
+        return self._executar(sessao, f"/demanda/{demanda_id}/analise", fazer,
+                              "Conta refeita com os dados guardados: deu o mesmo resultado.{extra}")
+
+    def _marcos_vencidos(self, ator, demandas: dict[str, Estado]) -> dict[str, int]:
+        """Demanda -> quantos marcos em aberto passaram da data prevista. É só conta de calendário, sem juízo nem efeito."""
+        try:
+            planos = {p.id: p.demanda_id for p in self.nucleo.listar(ator, E.PlanoRecuperacao)}
+            marcos = self.nucleo.listar(ator, E.MarcoMonitoramento) if planos else []
+        except AcessoNegado:
+            return {}
+        contagem: dict[str, int] = {}
+        for m in marcos:
+            did = planos.get(m.plano_id)
+            if did in demandas and demandas[did] not in ESTADOS_SEM_PROVIDENCIA and m.situacao not in MARCO_DECIDIDO \
+                    and m.data_prevista < L.hoje_local():
+                contagem[did] = contagem.get(did, 0) + 1
+        return contagem
 
     def revisao_registrar(self, sessao, ator, form, demanda_id):
         def fazer():

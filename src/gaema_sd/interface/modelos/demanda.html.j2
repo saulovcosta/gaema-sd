@@ -8,6 +8,7 @@
   {% if falta_enviar %}<p>Há dados desta demanda no aparelho que ainda não chegaram à central.</p><div class="acoes"><a class="botao" href="/campo">Abrir o Campo e sincronizar</a></div>{% endif %}
   {% if etapa %}<div class="acoes"><a class="botao" href="/demanda/{{ d.id }}/{{ etapa[0] }}">{{ etapa[1] }}</a></div>{% endif %}</div>
 {% if fora_da_tela %}<div class="aviso info">{{ c.icone("ajuda") }}<div><p><strong>Esta etapa ainda não é feita por aqui.</strong></p><p>O protótipo ainda não tem tela para {{ fora_da_tela }}.</p></div></div>{% endif %}
+{% if marcos_vencidos %}<div class="aviso atencao">{{ c.icone("relogio") }}<div><p><strong>{{ marcos_vencidos }} marco(s) com prazo vencido.</strong> A data prevista passou e não há resultado registrado.</p><p><a class="alvo-toque" href="/demanda/{{ d.id }}/acompanhamento">Abrir os marcos</a></p></div></div>{% endif %}
 
 <h2>Situação</h2>
 <dl class="dados">

@@ -45,6 +45,12 @@
 <ul>{% for x in resultado.limitacoes %}<li>{{ x }}</li>{% endfor %}</ul>
 {% if resultado.hipoteses_alternativas %}<h3>Outras explicações anotadas em campo</h3>
 <ul>{% for x in resultado.hipoteses_alternativas %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+<section class="cartao" aria-labelledby="t-conferir">
+  <h3 id="t-conferir">Conferir a conta</h3>
+  <p class="discreto">Refaz o cálculo com os dados e o protocolo guardados e diz se o resultado é o mesmo. Não muda nada; fica registrado na auditoria.</p>
+  <form method="post" action="/demanda/{{ d.id }}/diagnostico/conferir"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><input type="hidden" name="diagnostico" value="{{ vigente.id }}">
+    <div class="acoes"><button type="submit" class="secundario">Refazer a conta</button></div></form>
+</section>
 {% else %}<p>O diagnóstico ainda não foi calculado.</p>{% endif %}
 
 <section class="cartao" aria-labelledby="t-calcular">

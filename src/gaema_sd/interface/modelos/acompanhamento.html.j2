@@ -45,7 +45,7 @@
     {% set chave = "verificar-" ~ m.id %}
     <li><p><strong>{{ m.descricao }}</strong></p>
       <p><span class="etiqueta tom-{{ L.MARCO[m.situacao.value][1] }}">{{ c.icone(L.MARCO[m.situacao.value][1]) }}<span>{{ L.MARCO[m.situacao.value][0] }}</span></span></p>
-      <p class="discreto">Previsto para {{ m.data_prevista.strftime("%d/%m/%Y") }}{% if aberto and m.data_prevista < hoje %} (a data já passou){% endif %}.{% if m.data_verificada %} Verificado em {{ m.data_verificada.strftime("%d/%m/%Y") }}.{% endif %}{% if m.indicador %} O que observar: {{ m.indicador }}.{% endif %}</p>
+      <p class="discreto">Previsto para {{ m.data_prevista.strftime("%d/%m/%Y") }}{% if aberto and m.data_prevista < hoje %} <strong>(prazo vencido)</strong>{% endif %}.{% if m.data_verificada %} Verificado em {{ m.data_verificada.strftime("%d/%m/%Y") }}.{% endif %}{% if m.indicador %} O que observar: {{ m.indicador }}.{% endif %}</p>
       {% if m.nota_verificacao %}<p class="texto-livre">{{ m.nota_verificacao }}</p>{% endif %}
       {% if aberto and razao_verificar %}<div class="acoes">{{ c.bloqueado("Registrar verificação", razao_verificar, "ver-" ~ m.id) }}</div>
       {% elif aberto %}<details{% if digitado(chave, "_tela") %} open{% endif %}><summary>Registrar verificação<span class="so-leitor">: {{ m.descricao }}</span></summary>
