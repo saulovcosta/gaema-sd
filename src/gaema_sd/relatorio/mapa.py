@@ -11,17 +11,18 @@ LARGURA, ALTURA, MARGEM = 640, 420, 28
 
 
 def projecao(geometria_wkt: str, pontos: list[dict]):
-    """Função lon/lat → x/y (linear, ajustada à extensão). Devolve (projetar, aneis)."""
-    aneis = []
+    """Função lon/lat → x/y (linear, ajustada à extensão). Devolve (projetar, poligonos); cada polígono é a lista dos
+    seus anéis: o externo e, depois, os vazios internos (áreas excluídas do recorte)."""
+    poligonos = []
     xs, ys = [], []
     if geometria_wkt:
         try:
             g = shapely_wkt.loads(geometria_wkt)
             polys = list(g.geoms) if g.geom_type == "MultiPolygon" else [g]
-            aneis = [list(p.exterior.coords) for p in polys]
+            poligonos = [[list(a.coords) for a in (p.exterior, *p.interiors)] for p in polys]
         except (ShapelyError, ValueError, AttributeError):
-            aneis = []
-    for anel in aneis:
+            poligonos = []
+    for anel in (a for p in poligonos for a in p):
         xs += [c[0] for c in anel]
         ys += [c[1] for c in anel]
     xs += [p["longitude"] for p in pontos]
@@ -38,11 +39,11 @@ def projecao(geometria_wkt: str, pontos: list[dict]):
         return (round(MARGEM + folga_x + (lon - minx) * escala, 2),
                 round(ALTURA - MARGEM - folga_y - (lat - miny) * escala, 2))
 
-    return projetar, aneis
+    return projetar, poligonos
 
 
 def svg(geometria_wkt: str, pontos: list[dict], titulo: str) -> str:
-    projetar, aneis = projecao(geometria_wkt, pontos)
+    projetar, poligonos = projecao(geometria_wkt, pontos)
     descricao = (f"Esquema da área de interesse com {len(pontos)} ponto(s) amostral(is): "
                  + ", ".join(f"{p['codigo']} ({p['latitude']:.5f}, {p['longitude']:.5f})" for p in pontos)
                  + ". Sem escala cartográfica; coordenadas em WGS84.")
@@ -52,9 +53,9 @@ def svg(geometria_wkt: str, pontos: list[dict], titulo: str) -> str:
               f'<desc id="mapa-desc">{escape(descricao)}</desc>',
               f'<rect x="0" y="0" width="{LARGURA}" height="{ALTURA}" fill="#ffffff" stroke="#555555"/>']
     if projetar:
-        for anel in aneis:
-            pts = " ".join(f"{x},{y}" for x, y in (projetar(*c[:2]) for c in anel))
-            partes.append(f'<polygon points="{pts}" fill="#e8f0e0" stroke="#2f5d1e" stroke-width="2"/>')
+        for aneis in poligonos:
+            d = " ".join("M" + " L".join(f"{x},{y}" for x, y in (projetar(*c[:2]) for c in anel)) + " Z" for anel in aneis)
+            partes.append(f'<path d="{d}" fill-rule="evenodd" fill="#e8f0e0" stroke="#2f5d1e" stroke-width="2"/>')
         for p in pontos:
             x, y = projetar(p["longitude"], p["latitude"])
             partes.append(f'<circle cx="{x}" cy="{y}" r="6" fill="#8a1c1c"/>')

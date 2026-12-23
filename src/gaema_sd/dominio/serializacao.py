@@ -10,7 +10,7 @@ import typing
 from datetime import date, datetime
 from enum import Enum
 from functools import lru_cache
-from typing import Any
+from typing import Any, Callable
 
 
 def para_dict(obj: Any) -> Any:
@@ -43,38 +43,44 @@ def _dicas(cls: type) -> dict[str, Any]:
     return typing.get_type_hints(cls)
 
 
-def _converter(tipo: Any, valor: Any) -> Any:
-    if valor is None:
-        return None
+def _identidade(valor: Any) -> Any:
+    return valor
+
+
+@lru_cache(maxsize=None)
+def _conversor(tipo: Any) -> Callable[[Any], Any]:
+    """Função que converte um valor JSON não nulo para `tipo`. O tipo é analisado uma vez só, não a cada registro lido."""
     origem = typing.get_origin(tipo)
     args = typing.get_args(tipo)
     if origem in (typing.Union, types.UnionType):
         nao_nulos = [a for a in args if a is not type(None)]
-        return _converter(nao_nulos[0], valor) if len(nao_nulos) == 1 else valor
+        return _conversor(nao_nulos[0]) if len(nao_nulos) == 1 else _identidade
     if origem in (list, tuple):
-        interno = args[0] if args else Any
-        convertidos = [_converter(interno, v) for v in valor]
-        return tuple(convertidos) if origem is tuple else convertidos
+        interno = _conversor(args[0]) if args else _identidade
+        return lambda valor: origem([None if v is None else interno(v) for v in valor])
     if origem is dict or tipo is dict:
-        return dict(valor)
+        return dict
     if isinstance(tipo, type):
         if issubclass(tipo, Enum):
-            return tipo(valor)
-        if issubclass(tipo, datetime):
-            return datetime.fromisoformat(valor)
-        if issubclass(tipo, date):
-            return date.fromisoformat(valor)
+            return tipo
+        if issubclass(tipo, (datetime, date)):
+            return tipo.fromisoformat
         if dataclasses.is_dataclass(tipo):
-            return de_dict(tipo, valor)
-        if tipo is float and isinstance(valor, int):
-            return float(valor)
-    return valor
+            return lambda valor: de_dict(tipo, valor)
+        if tipo is float:
+            return lambda valor: float(valor) if isinstance(valor, int) else valor
+    return _identidade
+
+
+@lru_cache(maxsize=None)
+def _conversores(cls: type) -> dict[str, Callable[[Any], Any]]:
+    dicas = _dicas(cls)
+    return {f.name: _conversor(dicas[f.name]) for f in dataclasses.fields(cls)}
 
 
 def de_dict(cls: type, dados: dict) -> Any:
-    dicas = _dicas(cls)
-    nomes = {f.name for f in dataclasses.fields(cls)}
-    desconhecidos = set(dados) - nomes
+    conversores = _conversores(cls)
+    desconhecidos = dados.keys() - conversores.keys()
     if desconhecidos:
         raise ValueError(f"{cls.__name__}: campos desconhecidos {sorted(desconhecidos)}")
-    return cls(**{k: _converter(dicas[k], v) for k, v in dados.items()})
+    return cls(**{k: None if v is None else conversores[k](v) for k, v in dados.items()})

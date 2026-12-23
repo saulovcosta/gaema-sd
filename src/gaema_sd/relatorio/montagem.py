@@ -39,7 +39,7 @@ def _obter(repo, cls, id_):
 
 
 def diagnostico_vigente(repo, demanda_id: str) -> Optional[E.Diagnostico]:
-    diags = [d for d in repo.listar(E.Diagnostico) if d.demanda_id == demanda_id]
+    diags = repo.listar_por(E.Diagnostico, "demanda_id", [demanda_id])
     substituidos = {d.substitui_diagnostico_id for d in diags if d.substitui_diagnostico_id}
     vigentes = [d for d in diags if d.id not in substituidos]
     return vigentes[-1] if vigentes else None
@@ -53,7 +53,7 @@ def revisao_aprovada(repo, demanda_id: str, diagnostico_id: str, eventos) -> Opt
     """
     transicoes = [e for e in eventos if e.acao == "TRANSICAO" and e.entidade_id == demanda_id
                   and e.estado_destino == "DIAGNOSTICO_EMITIDO"]
-    revs = [r for r in repo.listar(E.RevisaoTecnica) if r.diagnostico_id == diagnostico_id]
+    revs = repo.listar_por(E.RevisaoTecnica, "diagnostico_id", [diagnostico_id])
     if not transicoes or not revs or revs[-1].resultado not in APROVACOES:
         return None
     autor = transicoes[-1].ator_id
@@ -93,7 +93,7 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
                       key=lambda m: (m["ponto"], m["repeticao"], m["id"]))
     ev_ids = {e["id"] for e in entradas["evidencias"]}
     evidencias = []
-    for e in sorted((x for x in repo.listar(E.Evidencia) if x.id in ev_ids), key=lambda x: x.id):
+    for e in sorted(repo.listar_por(E.Evidencia, "id", ev_ids), key=lambda x: x.id):
         evidencias.append({
             "categoria": e.categoria.value, "nome": e.nome_arquivo_original, "tipo": e.tipo_mime,
             "tamanho_bytes": e.tamanho_bytes, "sha256": e.sha256, "ponto": codigos.get(e.ponto_id, "—"),
@@ -103,11 +103,11 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
                                      if e.latitude_declarada is not None else "—"),
             "substitui": e.substitui_evidencia_id or "—"})
 
-    planos = [p for p in repo.listar(E.PlanoRecuperacao) if p.demanda_id == demanda.id]
+    planos = repo.listar_por(E.PlanoRecuperacao, "demanda_id", [demanda.id])
     ids_plano = {p.id for p in planos}
-    marcos = sorted((m for m in repo.listar(E.MarcoMonitoramento) if m.plano_id in ids_plano),
+    marcos = sorted(repo.listar_por(E.MarcoMonitoramento, "plano_id", ids_plano),
                     key=lambda m: (m.data_prevista, m.id))
-    providencias = sorted((p for p in repo.listar(E.Providencia) if p.demanda_id == demanda.id),
+    providencias = sorted(repo.listar_por(E.Providencia, "demanda_id", [demanda.id]),
                           key=lambda p: (p.decidido_em, p.id))
 
     prototipo = vp.modo is ModoProtocolo.PROTOTIPO_TESTE
@@ -140,7 +140,7 @@ def montar(repo, demanda_id: str, *, numero_versao: int, gerado_em: datetime, ge
         "metodologia": {"protocolo": vp.codigo, "versao": vp.versao_semantica, "modo": vp.modo.value,
                         "descricao": definicao.get("descricao", ""), "hash_definicao": vp.hash_definicao,
                         "categorias": definicao.get("categorias", {}),
-                        "regras": [{"id": r["id"], "categoria": r["categoria"], "descricao": r["descricao"]}
+                        "regras": [{"id": r["id"], "categoria": r["categoria"], "descricao": r.get("descricao", "")}
                                    for r in definicao.get("regras", [])],
                         "hash_entradas": diag.hash_entradas,
                         "metodo_penetrometria": (resultado["penetrometria"][0]["metodo"]

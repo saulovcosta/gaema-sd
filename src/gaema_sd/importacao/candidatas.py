@@ -82,6 +82,8 @@ def _geojson(texto: str, hoje: date) -> list[ItemImportado]:
         dados = json.loads(texto)
     except json.JSONDecodeError as e:
         raise ValueError(f"GeoJSON ilegível (linha {e.lineno})") from None
+    except RecursionError:
+        raise ValueError("GeoJSON ilegível (aninhado demais)") from None
     if not isinstance(dados, dict) or dados.get("type") != "FeatureCollection" or not isinstance(dados.get("features"), list):
         raise ValueError("o GeoJSON precisa ser uma FeatureCollection")
     itens = []
@@ -107,8 +109,8 @@ def _csv(texto: str, hoje: date) -> list[ItemImportado]:
         raise ValueError("faltam colunas no CSV: " + ", ".join(faltam))
     itens = []
     for i, linha in enumerate(leitor, 1):
-        item = ItemImportado(numero=i, geometria_wkt=_texto(linha.get("geometria_wkt")) if len(
-            linha.get("geometria_wkt") or "") <= 20000 else "")
+        item = ItemImportado(numero=i, geometria_wkt=(linha.get("geometria_wkt") or "").strip() if len(
+            linha.get("geometria_wkt") or "") <= 20000 else "")   # sem `_texto`: cortar o WKT o tornaria ilegível
         if not item.geometria_wkt:
             item.problemas.append(erro("GEOM_AUSENTE", "geometria_wkt", "geometria ausente ou longa demais"))
         else:
@@ -127,7 +129,10 @@ def ler_candidatas(texto: str, formato: str, *, hoje: date | None = None, maximo
     if formato not in FORMATOS:
         raise ValueError(f"formato desconhecido; use {', '.join(FORMATOS)}")
     hoje = hoje or date.today()
-    itens = (_geojson if formato == "geojson" else _csv)(texto, hoje)
+    try:
+        itens = (_geojson if formato == "geojson" else _csv)(texto, hoje)
+    except csv.Error as e:   # ex.: campo acima do limite do leitor; não é ValueError
+        raise ValueError(f"CSV ilegível ({e})") from None
     if not itens:
         raise ValueError("o arquivo não tem nenhuma área")
     if len(itens) > maximo_itens:

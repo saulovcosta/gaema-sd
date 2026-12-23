@@ -73,6 +73,15 @@ class ArmazenamentoMemoria:
     def todos(self) -> list[EventoAuditoria]:
         return list(self._eventos)
 
+    def das_entidades(self, ids: set[str]) -> list[EventoAuditoria]:
+        return [e for e in self._eventos if e.entidade_id in ids]
+
+    def quantidade(self) -> int:
+        return len(self._eventos)
+
+    def ultimos(self, limite: int) -> list[EventoAuditoria]:
+        return self._eventos[-limite:] if limite > 0 else []
+
 
 class TrilhaAuditoria:
     """Registra e verifica eventos. Só acrescenta; não há operação de alterar ou apagar."""
@@ -83,6 +92,16 @@ class TrilhaAuditoria:
     @property
     def eventos(self) -> tuple[EventoAuditoria, ...]:
         return tuple(self._arm.todos())
+
+    def eventos_de(self, *ids: str) -> tuple[EventoAuditoria, ...]:
+        """Eventos só destes registros, na ordem da trilha. Não serve para conferir a cadeia (use `verificar`)."""
+        return tuple(self._arm.das_entidades(set(ids)))
+
+    def quantidade(self) -> int:
+        return self._arm.quantidade()
+
+    def ultimos_eventos(self, limite: int) -> tuple[EventoAuditoria, ...]:
+        return tuple(self._arm.ultimos(limite))
 
     def ultimo_evento(self) -> Optional[EventoAuditoria]:
         return self._arm.ultimo()

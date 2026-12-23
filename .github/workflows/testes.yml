@@ -25,5 +25,7 @@ jobs:
         run: python -m pytest -o addopts="" -q
       - name: Demonstração ponta a ponta
         run: scripts/demo.sh
+      # Única exceção, autorizada pelo usuário em 23/12/2026 (DEC-041, R-45): falha em ImageMath, que o projeto não usa.
+      # Retirar assim que houver versão corrigida do pillow.
       - name: Auditoria de dependências
-        run: python -m pip install pip-audit==2.10.1 && pip-audit -r requirements-dev.txt
+        run: python -m pip install pip-audit==2.10.1 && pip-audit -r requirements-dev.txt --ignore-vuln CVE-2026-137940

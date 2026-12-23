@@ -387,3 +387,51 @@ Formato: cada decisão traz hipótese, motivo, impacto, risco e teste. Uma decis
 - **GPS:** o limite de 10 m (`gps_precisao_maxima_m`) foi listado em `docs/pendencias.md`, seção 5, como valor provisório sem fonte, a validar.
 - **Menu:** os itens não quebram mais por dentro (`white-space:nowrap`); a lista continua quebrando entre itens. Medido a 360 e 1280 px.
 - **Achado na captura a 360 px:** a situação inicial dizia "Área indicada por satélite", mas não existe triagem por satélite (DEC-035). Passou a "Área indicada (sem conclusão)", com teste.
+
+## DEC-038 — Revisão geral do código (23/12/2026)
+- **Feita por agente de IA**, sobre `src/gaema_sd/` e `scripts/`; não é revisão humana (R-30). Vinte e cinco defeitos corrigidos em duas passadas, com testes em `tests/test_regressao_revisao_geral.py`.
+- **Regras que mudaram (AUTORAL):**
+  - Depois de nova entrada de dados de campo (AGUARDANDO_SINCRONIZACAO → EM_VALIDACAO), só vale diagnóstico computado depois dela; a revisão e o relatório também têm de ser desse diagnóstico.
+  - Técnico de campo só corrige vistoria de demanda da própria equipe e não troca a demanda nem a equipe da vistoria.
+  - A regra da DEC-028 (técnico só lê registros da própria equipe) passa a valer também para diagnóstico, revisão, providência, plano, marco e área de interesse, e para reproduzir diagnóstico e conferir evidência.
+  - O aparelho simulado só é operado pelo técnico dono dele.
+  - A chave de envio da tradução de submissão de campo passa a incluir a campanha.
+  - A demanda da vistoria não muda; o protocolo não muda depois do início da coleta (regra já escrita em `docs/dominio.md`, agora conferida).
+  - Escolher ou trocar a equipe da demanda é só do coordenador e só antes da atribuição, também por `Nucleo.registrar` e `Nucleo.atualizar`.
+  - Papel acumulado pelo técnico não dispensa a regra da equipe ao planejar vistoria ou se atribuir.
+  - A tela da demanda permite registrar depois que a missão de uma vistoria já agendada foi baixada.
+  - Arquivo de relatório sem registro (emissão interrompida) é separado com o sufixo `.orfao-<hora>`, nunca apagado.
+- **Correções sem mudança de regra:** CSV com polígono de mais de 300 caracteres; rollback a partir de backup guardado em `saida/backups`; PDF com texto mais alto que uma página; gravação e fila do aparelho na mesma transação; coleta da tela gravada inteira ou nada; conflito já decidido e reenviado não volta a bloquear a demanda; recusa na consulta de decisões não derruba a rodada; PDF com os mesmos sinais, cruzamentos, nota de acesso e prazo do HTML; vazio interno do polígono sem preenchimento nos mapas; importação reconhece área registrada pela tela; arquivo ilegível recusado com mensagem; protocolo com regra sem descrição não impede o relatório; backup em pasta com `#`, `?` ou `%`; fuso da hora de coleta à vista na tela.
+- **Achado posterior, na conferência da revisão:** coleta em bloco desfeita deixava a foto no aparelho sem registro (e ela entrava no backup). O arquivo agora é apagado junto com o registro (`Repositorio.ao_desfazer`).
+
+## DEC-039 — Leitura filtrada no banco (23/12/2026)
+- **Hipótese:** o tempo das telas cresce com o acervo porque cada operação relê e converte tabelas e trilha inteiras.
+- **Medição** (150 demandas sintéticas, 8.103 registros, 9.001 eventos; uma máquina de nuvem, melhor de duas execuções nas três primeiras linhas e uma nas demais; não é garantia de desempenho):
+
+| Operação | Antes | Depois |
+|---|---|---|
+| Situações possíveis de uma demanda (abrir a demanda) | 378 ms | 22 ms |
+| Resumo da demanda | 189 ms | 12 ms |
+| Lista de demandas (coordenador) | 4,4 ms | 2,0 ms |
+| Lista de observações (técnico) | 891 ms | 79 ms |
+| Lista de pontos (técnico) | 492 ms | 15 ms |
+| Computar diagnóstico | 158 ms | 16 ms |
+| Verificar a trilha inteira | 267 ms | 256 ms |
+
+- **Mudança:** conversores de tipo analisados uma vez (`serializacao._conversor`); `Repositorio.listar_por` e `TrilhaAuditoria.eventos_de` filtram no SQLite; lista do técnico montada por equipe, não registro a registro. Sem índice nem coluna nova: `VERSAO_ESQUEMA` continua 2.
+- **Risco:** a regra "só a própria equipe" passa a existir em duas formas (`_demandas_de`, por registro, e `_listar_da_equipe`, em conjunto). `tests/test_desempenho.py` confere que dão o mesmo resultado nos 13 tipos. Verificar a trilha continua lendo tudo, de propósito.
+
+## DEC-040 — Consertos da crítica de design (23/12/2026)
+- **Origem:** crítica feita por agente de IA sobre capturas da interface; não é teste com pessoas usuárias. Pedido do usuário: perda de dados na coleta, cabeçalho no celular, aviso errado e botão de cancelar.
+- **Perda de dados (reproduzida no navegador):** anexar ou retirar foto apagava o texto da etapa 3; medição digitada e não anotada sumia ao seguir; "Voltar" descartava a etapa. Agora qualquer botão da coleta salva antes o que foi digitado; a medição digitada e a foto escolhida entram ao seguir, e a recusa mantém a pessoa na etapa. Foto acima do tamanho máximo continua recusada sem ler o envio: a tela avisa que o texto da etapa não foi salvo.
+- **Aviso de vez:** "Você pode agir" só para quem pode levar a demanda adiante; `quem_age` passa a listar só esses papéis. Cancelar ou marcar problema não conta.
+- **Cancelar:** fica com as situações de problema num bloco recolhido, com botão de perigo.
+- **Celular (até 44rem):** papel, tema, sair e seções recolhidos em "Menu" (caixa de seleção nativa, sem JavaScript; menu único no HTML). Início do título, a 360 px: coleta de 676 px (topo do conteúdo) para 180 px. A faixa de protótipo continua; "sem integração" passa para dentro do menu.
+- **Fora desta rodada:** telas de diagnóstico, revisão, providência, plano e marcos; unidade "kPa" pré-escolhida; códigos internos no relatório; página da demanda longa.
+- **Teste:** `tests/test_critica_design.py`.
+
+## DEC-041 — pillow 13.0.0 (23/12/2026)
+- **Motivo:** a auditoria de dependências do GitHub reprovou o `pillow` 12.3.0 por 43 alertas publicados depois de outubro; 42 são corrigidos na 13.0.0.
+- **Uso no projeto:** só o logotipo do relatório em PDF (`relatorio/pdf.py`, pelo reportlab). As fotos de campo não são abertas pela biblioteca, só conferidas pela assinatura e pelo hash.
+- **Teste:** suíte completa em Python 3.12 e PDF idêntico byte a byte com as duas versões.
+- **Em aberto:** CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), sem correção publicada: travamento em `ImageMath` com imagem TIFF adulterada. Nem o projeto nem as dependências instaladas usam `ImageMath`. **Exceção autorizada pelo usuário em 23/12/2026**, só para esse alerta (`--ignore-vuln CVE-2026-137940` em `.github/workflows/testes.yml`); qualquer outro continua reprovando. Retirar quando houver versão corrigida (R-45). `tests/test_dependencias.py` confere que a exceção é única e que o código não usa `ImageMath`.
