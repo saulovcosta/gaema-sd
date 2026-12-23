@@ -112,7 +112,7 @@ def renderizar(dados: dict) -> bytes:
                                        ["Situação no fluxo", dm["estado"]],
                                        ["Referência interna", dm["referencia_interna"]],
                                        ["Critério de priorização (escolhido por pessoa)",
-                                        f"{dm['criterio_priorizacao']} {dm['motivo_priorizacao']}".strip()]],
+                                        " — ".join(x for x in (dm["criterio_priorizacao"], dm["motivo_priorizacao"]) if x)]],
                   [5 * cm, 12.6 * cm]),
           _tabela(["Origem", "Data", "Descrição", "Documento de referência"],
                   [[a["origem"], data_br(a["data"]), a["descricao"], a["referencia_documento"]] for a in dados["alertas"]]),

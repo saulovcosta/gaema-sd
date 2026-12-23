@@ -127,7 +127,7 @@
     <label for="resistencia">Resistência</label>
     <div class="com-unidade"><input type="text" id="resistencia" name="resistencia" value="{{ r.digitando.get("resistencia", "") }}" inputmode="decimal" required>
       <label for="unidade_r" class="so-leitor">Unidade da resistência</label>
-      <select id="unidade_r" name="unidade_r">{% for u, rot in unidades_r %}<option value="{{ u }}"{% if u == r.ultima_unidade_r %} selected{% endif %}>{{ rot }}</option>{% endfor %}</select></div>
+      <select id="unidade_r" name="unidade_r" required><option value=""{% if not r.ultima_unidade_r %} selected{% endif %}>Escolha</option>{% for u, rot in unidades_r %}<option value="{{ u }}"{% if u == r.ultima_unidade_r %} selected{% endif %}>{{ rot }}</option>{% endfor %}</select></div>
     <label for="umidade">Umidade do solo no momento (contexto, opcional)</label>
     <input type="text" id="umidade" name="umidade" value="{{ r.ultima_umidade }}">
     <div class="acoes"><button type="submit" class="secundario">Anotar repetição</button>

@@ -1136,6 +1136,8 @@ class Aplicacao:
         r["ambiente"] = {**AMBIENTE_VAZIO, **r.get("ambiente", {})}       # o modelo usa StrictUndefined
         r.setdefault("fotos", [])
         r.setdefault("digitando", {})
+        if not r["medicoes"] and not r["digitando"]:
+            r["ultima_unidade_r"] = ""      # nada foi medido: a unidade é escolha da pessoa, inclusive em rascunho antigo
         return self._pagina("coleta", sessao, ator, etapa=r["etapa"], r=r, missoes=missoes, missao_rotulo=rotulo,
                             total_etapas=TOTAL_ETAPAS, categorias_foto=[(c.value, L.CATEGORIA_FOTO[c]) for c in CategoriaEvidencia],
                             max_fotos=int(parametro("interface_fotos_por_ponto")),
@@ -1202,7 +1204,7 @@ class Aplicacao:
             except (TypeError, ValueError):
                 erros.append(f"a {nome} precisa ser um número (use vírgula ou ponto)")
         if up not in PARA_CM or ur not in dict(UNIDADES_R):
-            erros.append("escolha a unidade da lista")
+            erros.append("escolha a unidade na lista" if ur else "escolha a unidade da resistência (kPa, MPa ou kgf/cm²)")
         if erros:
             self._guardar_digitacao(r, form)
             sessao.avisos.append(("erro", L.Mensagem("A repetição não foi anotada.", "Corrija o valor e anote de novo.",
@@ -1223,8 +1225,7 @@ class Aplicacao:
         r["digitando"] = {k: form.get(k, "").strip()[:80] for k in ("profundidade", "resistencia")}
         if form.get("unidade_p") in PARA_CM:
             r["ultima_unidade_p"] = form["unidade_p"]
-        if form.get("unidade_r") in dict(UNIDADES_R):
-            r["ultima_unidade_r"] = form["unidade_r"]
+        r["ultima_unidade_r"] = form.get("unidade_r", "") if form.get("unidade_r") in dict(UNIDADES_R) else ""
         r["ultima_umidade"] = form.get("umidade", "").strip()[:120]
         self.campo.salvar_rascunho(r)
 
