@@ -232,7 +232,7 @@ def test_outro_tecnico_nao_usa_o_aparelho_nem_o_rascunho_alheio(tmp_path, atores
         assert "em uso por outro técnico" in t and 'disabled aria-describedby="razao-sinc"' in t
         assert campo.rascunho()["codigo"] == "P09" and campo.rascunho()["etapa"] == 2
         for caminho in ("visto", "ambiente", "conferir", "salvar"):
-            dono.post(f"/campo/coleta/{caminho}", {})
+            dono.post(f"/campo/coleta/{caminho}", {"restantes": "nao_observado"} if caminho == "visto" else {})
         assert campo.rascunho() is None and campo.status()["pendentes"] == 1
     finally:
         campo.fechar()
@@ -272,7 +272,7 @@ def test_ponto_salvo_pela_metade_e_desfeito_e_pode_ser_salvo_de_novo(tmp_path, a
     try:
         c = Cliente(app).entrar("tecnico")
         _etapa1(c, amb)
-        c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim", "SULCOS": "nao"})
+        c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim", "SULCOS": "nao", "restantes": "nao_observado"})
         for caminho in ("ambiente", "conferir"):
             c.post(f"/campo/coleta/{caminho}", {})
         original, chamadas = campo.dispositivo.coletar, []

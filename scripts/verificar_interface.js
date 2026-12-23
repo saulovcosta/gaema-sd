@@ -138,7 +138,7 @@ async function entrar(page, usuario) {
               }).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1])]) : null);
               relatorio.push({ nome, largura, esquema, usuario, caminho: `/campo/coleta (etapa ${etapa})`, status: 200, ...m, axe: a });
               if (etapa === 2) {
-                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/visto'] button[type=submit]")]);
+                await Promise.all([page.waitForNavigation(), page.click("form[action='/campo/coleta/visto'] button[name=restantes]")]);
               } else if (etapa === 3) {
                 await page.setInputFiles("input[name=foto]", { name: "ponto-sintetico.png", mimeType: "image/png",
                   buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("foto sintetica " + largura + esquema)]) });

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 from ..acesso.politica import MATRIZ, Acao, Ator
 from ..dominio.enums import Estado, Papel
@@ -58,6 +59,30 @@ SITUACAO: dict[Estado, Situacao] = {
     S.CANCELADA_JUSTIFICADA: Situacao("Cancelada (com justificativa)", "neutro", "Nada a fazer. Reabra só com motivo, se surgir fato novo."),
     S.DEVOLVIDA_COMPLEMENTACAO: Situacao("Devolvida para completar", "atencao", "Complete a coleta ou a análise indicada."),
 }
+
+# O que a próxima ação pede e esta interface ainda não tem tela para fazer (o núcleo tem; a tela, não).
+FORA_DA_TELA: dict[Estado, str] = {
+    S.EM_VALIDACAO: "calcular o diagnóstico", S.AGUARDANDO_REVISAO: "registrar a revisão técnica",
+    S.DIAGNOSTICO_EMITIDO: "registrar a providência e o plano (o relatório pode ser emitido aqui)",
+    S.EM_TRATATIVA: "registrar providências e o plano de recuperação",
+    S.EM_MONITORAMENTO: "registrar a verificação dos marcos", S.GEOMETRIA_INCONSISTENTE: "corrigir o desenho da área",
+}
+MISSAO_FORA_DA_TELA = "marcar a missão como baixada depois de agendar a vistoria"
+
+
+def fora_da_tela(estado) -> str:
+    return FORA_DA_TELA.get(Estado(estado), "")
+
+
+FUSO_TOCANTINS = timezone(timedelta(hours=-3))   # sem horário de verão; no Codespaces o relógio da máquina é UTC
+
+
+def hora_local(quando) -> str:
+    """Data e hora no fuso do Tocantins (aceita datetime ou texto ISO). A trilha e o relatório continuam em UTC."""
+    if isinstance(quando, str):
+        quando = datetime.fromisoformat(quando)
+    return quando.astimezone(FUSO_TOCANTINS).strftime("%d/%m/%Y %H:%M")
+
 
 TOM = {"neutro": "Situação inicial ou final", "andamento": "Em andamento", "ok": "Concluída",
        "atencao": "Precisa de atenção", "critico": "Bloqueada: decisão necessária"}

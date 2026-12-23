@@ -398,3 +398,13 @@ Revisão feita por agente de IA; não vale como revisão humana nem de terceiros
 - **PDF do relatório:** traz os mesmos dados do HTML (nota de acesso, cruzamentos, sinais, resolução, prazo, quem registrou a evidência). Linha de tabela só é partida quando sozinha não cabe em uma página.
 - **Coleta no aparelho:** o ponto e tudo o que foi visto nele são gravados juntos ou não são gravados; a recusa fica na trilha (`COLETA_DESFEITA`).
 - **Desempenho:** o painel lê cada tabela uma vez, e não uma vez por demanda (`Nucleo.listar_com_resumo`); as equipes do técnico e a trilha também. Sem cache: a tela sempre mostra o que está gravado. Medido com 1.122 observações sintéticas e cerca de 50 demandas: painel do coordenador de 2,1 s para 0,05 s; do técnico, de 5,0 s para 0,03 s.
+
+## DEC-039 — Correções da crítica de design da interface (23/12/2026)
+Crítica feita por agente de IA sobre capturas de tela; não substitui teste com pessoas usuárias. Escolhas AUTORAIS, com teste em `tests/test_critica_design.py`:
+- **A tela só promete o que faz:** onde a próxima ação não tem tela (diagnóstico, revisão técnica, providência, plano, marcos, desenho da área, missão baixada depois do agendamento), há aviso. Criar essas telas fica para uma rodada própria.
+- **"Você pode agir"** virou frase exata: pode mudar, falta condição, só pode cancelar ou não muda. Cancelar não conta como agir.
+- **Cancelar** fica recolhido, separado, em vermelho e com confirmação conferida no servidor.
+- **O que foi visto:** nenhuma resposta vem marcada e todas são obrigatórias; "não observado" em lote só por botão próprio. Motivo: esquecimento virava dado.
+- **Menu:** só o que o papel abre; as seções fechadas e o motivo ficam na Ajuda (muda a escolha anterior, que as mostrava com cadeado). No celular, menu e tema ficam recolhidos. Botões sem permissão dentro das páginas seguem visíveis e com motivo.
+- **Hora:** as telas usam a hora do Tocantins (UTC−3), também na coleta; antes, no Codespace, a hora digitada era gravada como UTC. Auditoria e relatório seguem em UTC.
+- **Limite conhecido:** alvo de toque dos pontos do mapa tem cerca de 31 px no celular; a lista de pontos tem alvos de 44 px.

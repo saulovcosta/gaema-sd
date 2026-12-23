@@ -40,6 +40,7 @@
   .pular { position:absolute; left:-999px; top:0; background:var(--superficie); color:var(--texto); padding:var(--e3); z-index:10; }
   .pular:focus { left:var(--e3); }
   :focus-visible { outline:3px solid var(--foco); outline-offset:2px; }
+  .cartao > :is(h2, h3):first-child, ul.lista > li > h3:first-child, .cartao > input[type=hidden] + :is(h2, h3) { margin-top:0; }
   .oculto { display:none; }
   .so-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   /* topo */
@@ -65,6 +66,14 @@
   nav.abas a[aria-current="page"] { border-bottom-color:var(--marca); font-weight:700; }
   nav.abas a:hover { background:var(--superficie-2); }
   nav.abas span.bloqueada { color:var(--texto-2); }
+  /* menu e tema: recolhidos no celular; em tela larga ficam sempre abertos (navegador sem ::details-content mantém o botão) */
+  .menu-corpo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--e2) var(--e4); padding:0 0 var(--e2); }
+  @supports selector(::details-content) { @media (min-width: 44.01rem) {
+    .menu-topo > summary { display:none; }
+    .menu-topo::details-content { content-visibility:visible; } } }
+  details.cartao { padding-top:var(--e1); padding-bottom:var(--e1); }
+  details.cartao > ul.lista > li { padding:var(--e3); }
+  summary { display:list-item; min-height:44px; padding:var(--e2) 0; font-weight:600; color:var(--marca); cursor:pointer; }
   .topo { background:var(--superficie); border-bottom:1px solid var(--borda); }
   /* barra de campo: rede, fila, última sincronização */
   .barra-campo { display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); padding:var(--e2) 0; font-size:var(--t-1); border-top:1px solid var(--borda); }
@@ -73,6 +82,7 @@
   .cartao { background:var(--superficie); border:1px solid var(--borda); border-radius:var(--raio); padding:var(--e4); margin:0 0 var(--e4); }
   .grade { display:grid; gap:var(--e3); grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); margin:0 0 var(--e4); }
   .contador { display:flex; flex-direction:column; gap:var(--e1); }
+  .contador .etiqueta { align-self:flex-start; }
   .contador .numero { font-size:var(--t3); font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
   .proxima { border-left:6px solid var(--marca); background:var(--superficie); padding:var(--e4); border-radius:var(--raio); margin:var(--e3) 0 var(--e4); }
   .proxima .rotulo { font-size:var(--t-1); color:var(--texto-2); text-transform:uppercase; letter-spacing:.04em; margin:0; }
@@ -80,7 +90,7 @@
   .etiqueta { display:inline-flex; align-items:center; gap:var(--e1); border:1.5px solid currentColor; border-radius:999px;
               padding:.1rem var(--e3); font-size:var(--t-1); font-weight:600; background:var(--superficie); }
   .tom-ok { color:var(--ok); } .tom-atencao { color:var(--atencao); } .tom-critico { color:var(--critico); }
-  .tom-andamento { color:var(--info); } .tom-neutro { color:var(--texto-2); }
+  .tom-andamento { color:var(--info); } .tom-neutro { color:var(--texto-2); } .tom-marca { color:var(--marca); }
   .icone { width:1.1em; height:1.1em; flex:none; fill:currentColor; }
   .aviso { display:flex; gap:var(--e3); align-items:flex-start; border-left:6px solid currentColor; border-radius:var(--raio);
            padding:var(--e3) var(--e4); margin:var(--e3) 0 var(--e4); }
@@ -122,7 +132,7 @@
   .alvo-toque { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; }
   .opcoes { display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); }
   .opcoes label { display:inline-flex; align-items:center; gap:var(--e2); font-weight:400; min-height:44px; margin:0; }
-  .opcoes input { width:1.25rem; height:1.25rem; }
+  .opcoes input { width:1.25rem; height:1.25rem; flex:none; }
   /* sim / não / não observado como botões: o rótulo inteiro é o alvo de toque (>= 44 x 44 px); marcado = borda grossa + negrito */
   .opcoes label.opcao { min-width:44px; padding:var(--e2) var(--e3); border:1.5px solid var(--borda-campo); border-radius:var(--raio);
                         background:var(--superficie); cursor:pointer; }
@@ -146,13 +156,13 @@
   .mapa { width:100%; height:auto; background:var(--superficie); border:1px solid var(--borda); border-radius:var(--raio); }
   .mapa .area { fill:var(--mapa-area); stroke:var(--mapa-borda); stroke-width:2; }
   .mapa .ponto { fill:var(--mapa-ponto); stroke:var(--superficie); stroke-width:2; }
-  .mapa .ponto-sel { fill:var(--critico); stroke:var(--texto); stroke-width:2; }
+  .mapa .ponto-sel { fill:var(--marca); stroke:var(--texto); stroke-width:2; }
   .mapa text { fill:var(--texto); font-size:13px; font-family:system-ui, sans-serif; paint-order:stroke; stroke:var(--superficie); stroke-width:3px; }
   .mapa .escala { stroke:var(--texto); stroke-width:3; }
   .mapa a:focus-visible circle, .mapa a:focus-visible rect { stroke:var(--foco); stroke-width:4; }
   .legenda { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:var(--e2) var(--e4); font-size:var(--t-1); margin:var(--e2) 0; }
   .legenda svg { width:1.1rem; height:1.1rem; vertical-align:middle; }
-  tr.selecionado, li.selecionado { outline:3px solid var(--critico); outline-offset:-3px; }
+  tr.selecionado, li.selecionado { outline:3px solid var(--marca); outline-offset:-3px; }
   footer { border-top:1px solid var(--borda); margin-top:var(--e6); padding:var(--e4) 0; }
   @media (max-width: 44rem) {
     .mapa-bloco { grid-template-columns:1fr; }
@@ -167,12 +177,14 @@
     .usuario .chip { flex:1 1 100%; }
     .usuario select { width:8.5rem; }
     .tabela caption { display:block; width:100%; text-align:left; }
+    .ajuda-campo { font-size:var(--t0); }   /* leitura ao sol */
+    .menu-corpo .em-linha { margin:0; }
     .usuario button { padding-left:var(--e3); padding-right:var(--e3); }
     .faixa-prototipo { font-size:var(--t-1); }
     h1 { font-size:var(--t2); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
-  @media print { .pular, nav, .barra-campo, .usuario form, .acoes { display:none; } body { background:#fff; color:#000; } }
+  @media print { .pular, nav, .menu-topo, .barra-campo, .usuario form, .acoes { display:none; } body { background:#fff; color:#000; } }
 </style>
 </head>
 <body>
@@ -185,6 +197,26 @@
       <a class="marca" href="{{ '/painel' if ator else '/entrar' }}">{{ c.icone("marca") }}<span>GAEMA SD <span class="marca-sub">Linha de Atuação em Solos Degradados</span><span class="so-leitor"> — página inicial</span></span></a>
       <div class="usuario">
         {% if ator %}<span class="chip" title="Papel escolhido para teste; não há autenticação real">{{ c.icone("pessoa") }}<span>Papel em teste: {{ L.papeis(ator.papeis) }}<span class="so-leitor"> (sem autenticação real; usuário {{ ator.id }})</span></span></span>{% endif %}
+      </div>
+    </div>
+    {% if barra_campo %}
+    <div class="barra-campo" role="region" aria-label="Situação do aparelho de campo (simulado)">
+      <span>{{ c.icone("rede-on" if barra_campo.conectado else "rede-off") }}<strong>Rede (simulada):</strong> {{ "conectada" if barra_campo.conectado else "sem rede" }}</span>
+      <span>{{ c.icone("fila") }}<strong>Na fila do aparelho:</strong> {{ barra_campo.pendentes }} esperando envio{% if barra_campo.problemas %}, {{ barra_campo.problemas }} com problema{% endif %}</span>
+      <span>{{ c.icone("relogio") }}<strong>Última sincronização:</strong> {{ barra_campo.ultima or "ainda não sincronizado nesta sessão" }}</span>
+    </div>
+    {% endif %}
+    <details class="menu-topo"><summary>{{ "Menu e tema" if ator else "Tema da tela" }}</summary><div class="menu-corpo">
+    {% if ator %}
+    <nav class="abas" aria-label="Seções">
+      <ul>
+      {% for item in menu if item.permitido %}
+        <li><a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a></li>
+      {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+    <div class="usuario">
         <form method="post" action="/tema" class="em-linha">
           <input type="hidden" name="csrf" value="{{ sessao.csrf if sessao else '' }}">
           <label for="tema">Tema</label>
@@ -196,25 +228,8 @@
           <button type="submit" class="secundario">Aplicar</button>
         </form>
         {% if ator %}<form method="post" action="/sair" class="em-linha"><input type="hidden" name="csrf" value="{{ sessao.csrf }}"><button type="submit" class="secundario">Sair</button></form>{% endif %}
-      </div>
     </div>
-    {% if barra_campo %}
-    <div class="barra-campo" role="region" aria-label="Situação do aparelho de campo (simulado)">
-      <span>{{ c.icone("rede-on" if barra_campo.conectado else "rede-off") }}<strong>Rede (simulada):</strong> {{ "conectada" if barra_campo.conectado else "sem rede" }}</span>
-      <span>{{ c.icone("fila") }}<strong>Na fila do aparelho:</strong> {{ barra_campo.pendentes }} esperando envio{% if barra_campo.problemas %}, {{ barra_campo.problemas }} com problema{% endif %}</span>
-      <span>{{ c.icone("relogio") }}<strong>Última sincronização:</strong> {{ barra_campo.ultima or "ainda não sincronizado nesta sessão" }}</span>
-    </div>
-    {% endif %}
-    {% if ator %}
-    <nav class="abas" aria-label="Seções">
-      <ul>
-      {% for item in menu %}
-        <li>{% if item.permitido %}<a href="{{ item.href }}"{% if item.href == pagina_atual %} aria-current="page"{% endif %}>{{ c.icone(item.icone) }}{{ item.texto }}</a>
-            {% else %}<span class="bloqueada" title="{{ item.razao }}">{{ c.icone("cadeado") }}{{ item.texto }}<span class="so-leitor"> (indisponível: {{ item.razao }})</span></span>{% endif %}</li>
-      {% endfor %}
-      </ul>
-    </nav>
-    {% endif %}
+    </div></details>
   </div>
 </header>
 <main id="principal" class="conteiner">

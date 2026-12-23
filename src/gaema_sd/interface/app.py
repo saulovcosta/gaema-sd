@@ -597,7 +597,7 @@ class Aplicacao:
         demandas, sem_acesso = [], False
         try:
             demandas = [resumo | {"titulo": d.titulo, "municipio": d.municipio,
-                                                                  "equipe_id": d.equipe_id or "", "criado": d.criado_em.astimezone().date()}
+                                                                  "equipe_id": d.equipe_id or "", "criado": d.criado_em.astimezone(L.FUSO_TOCANTINS).date()}
                         for d, resumo in self.nucleo.listar_com_resumo(ator)]
         except AcessoNegado:
             sem_acesso = True
@@ -825,6 +825,7 @@ class Aplicacao:
         except RegistroNaoEncontrado:
             return self._erro(404, "Demanda não encontrada.", "Volte ao início e abra a demanda pela lista.")
         for t in transicoes:
+            t["meu_papel"] = bool({p.value for p in ator.papeis} & set(t["papeis"]))
             t["papeis_leigos"] = L.papeis(Papel(p) for p in t["papeis"])
             t["bloqueio_leigo"] = L.explicar(t["bloqueio"]).o_que_houve + " " + L._trocar_codigos(t["bloqueio"]) if t["bloqueio"] else ""
         limite = parametro("gps_precisao_maxima_m")
@@ -857,20 +858,44 @@ class Aplicacao:
             razao_vistoria = "não há protocolo publicado neste banco."
         else:
             razao_vistoria = ""
+        comuns = [t for t in transicoes if t["destino"] != Estado.CANCELADA_JUSTIFICADA.value]
+        fora = L.FORA_DA_TELA.get(d.estado, "")
+        if d.estado is Estado.PLANEJADA and not any(v.pacote_offline for v in vistorias):
+            fora = L.MISSAO_FORA_DA_TELA
         return self._pagina("demanda", sessao, ator, d=d, resumo=resumo, transicoes=transicoes, historico=historico,
                             equipes=sorted(equipes.items(), key=lambda x: x[1]), equipe_nome=equipes.get(d.equipe_id or "", ""),
                             razao_equipe=razao_equipe, razao_vistoria=razao_vistoria, protocolos=protocolos,
                             vistorias=vistorias, hoje=date.today().isoformat(),
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
-                            formatos=[f.value for f in FormatoRelatorio], voce_age=any(t["disponivel"] for t in transicoes),
+                            formatos=[f.value for f in FormatoRelatorio], posso=self._o_que_posso(ator, transicoes), fora_da_tela=fora,
+                            livres=[t for t in comuns if t["disponivel"]],
+                            pendentes=[t for t in comuns if not t["disponivel"] and t["meu_papel"]],
+                            alheias=[t for t in comuns if not t["disponivel"] and not t["meu_papel"]],
+                            cancelar=next((t for t in transicoes if t["destino"] == Estado.CANCELADA_JUSTIFICADA.value), None),
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
+
+    @staticmethod
+    def _o_que_posso(ator: Ator, transicoes: list[dict]) -> str:
+        """O que o usuário pode fazer com a situação da demanda. Cancelar não é "agir" na próxima ação."""
+        cancelar = Estado.CANCELADA_JUSTIFICADA.value
+        if any(t["disponivel"] and t["destino"] != cancelar for t in transicoes):
+            return "Você pode mudar a situação agora."
+        if any(t["meu_papel"] and t["destino"] != cancelar for t in transicoes):
+            return "Seu papel muda esta situação, mas falta cumprir uma condição (veja em “Mudar a situação”)."
+        if any(t["disponivel"] for t in transicoes):
+            return "Seu papel não faz esta etapa; aqui você só pode cancelar a demanda."
+        return "Seu papel não muda esta situação."
 
     def transitar(self, sessao, ator, form, demanda_id):
         try:
             destino = Estado(form.get("destino", ""))
         except ValueError:
             return self._erro(400, "Destino desconhecido.", "Use um dos botões da página da demanda.")
+        if destino is Estado.CANCELADA_JUSTIFICADA and form.get("confirmo") != "sim":
+            sessao.avisos.append(("erro", L.Mensagem("A demanda não foi cancelada.",
+                                                     "Para cancelar, marque a caixa de confirmação e escreva o motivo.", "")))
+            return self._ir(f"/demanda/{demanda_id}")
         return self._executar(sessao, f"/demanda/{demanda_id}",
                               lambda: self.nucleo.transitar(ator, demanda_id, destino, motivo=form.get("motivo", "")) and None,
                               f"Demanda movida para: {L.situacao(destino).nome}.")
@@ -906,7 +931,7 @@ class Aplicacao:
         for k in lista:
             k["tipo_leigo"] = TIPO_LEIGO.get(k["tipo"], k["tipo"])
             k["decisao_leiga"] = DECISAO_LEIGA.get(k["decisao"], k["decisao"])
-            k["quando"] = k["criado_em"][:16].replace("T", " ")
+            k["quando"] = L.hora_local(k["criado_em"])
         return self._pagina("conflitos", sessao, ator, conflitos=lista, abertos=sum(k["situacao"] == "ABERTO" for k in lista))
 
     def conflito(self, sessao, ator, form, conflito_id):
@@ -1060,7 +1085,7 @@ class Aplicacao:
         if env.retidos:
             partes.append(f"{env.retidos} aguardando decisão de conflito")
         texto = ", ".join(partes) + "."
-        agora = datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
+        agora = L.hora_local(datetime.now(L.FUSO_TOCANTINS))
         if env.interrompido or rec.interrompido:
             self.campo.ultimo_resultado = texto
             negado = next((m for m in (env.motivo_interrupcao, rec.motivo_interrupcao) if m.startswith("AcessoNegado")), "")
@@ -1170,9 +1195,19 @@ class Aplicacao:
         if bloqueio:
             return bloqueio
         r = self._rascunho_ou_novo()
-        r["presenca"] = {v.value: form.get(v.value, "nao_observado") if form.get(v.value) in ("sim", "nao", "nao_observado")
-                         else "nao_observado" for v in VARIAVEIS_PRESENCA}
+        r["presenca"] = {v.value: form[v.value] for v in VARIAVEIS_PRESENCA
+                         if form.get(v.value) in ("sim", "nao", "nao_observado")}
         r["hipotese"] = form.get("hipotese", "").strip()[:300]
+        faltam = [v for v in VARIAVEIS_PRESENCA if v.value not in r["presenca"]]
+        if faltam and form.get("restantes") == "nao_observado":        # escolha explícita da pessoa, por botão próprio
+            r["presenca"].update({v.value: "nao_observado" for v in faltam})
+        elif faltam:
+            r["max_etapa"] = 2                                         # sem resposta em tudo, não há conferência
+            self.campo.salvar_rascunho(r)                              # o que já foi marcado fica
+            sessao.avisos.append(("erro", L.Mensagem(
+                "Faltou responder: " + ", ".join(ROTULO_VARIAVEL[v] for v in faltam) + ".",
+                "Marque cada item ou use o botão “Marcar os restantes como não observados”.", "")))
+            return self._ir("/campo/coleta")
         return self._ir_etapa(r, 3)
 
     def coleta_medicao(self, sessao, ator, form):
@@ -1358,7 +1393,7 @@ class Aplicacao:
             self._aviso_erro(sessao, "a coleta ainda não passou por todas as etapas.")
             return self._ir("/campo/coleta")
         try:
-            quando = datetime.fromisoformat(r["capturado_em"]).astimezone()
+            quando = datetime.fromisoformat(r["capturado_em"]).replace(tzinfo=L.FUSO_TOCANTINS)
             base = dict(sintetico=True)
             chave = f"{DISPOSITIVO_ID}:{r['missao'][:8]}:{r['codigo']}"
             ponto = E.PontoAmostral(campanha_id=r["missao"], codigo=r["codigo"], latitude=ler_numero(r["latitude"]),

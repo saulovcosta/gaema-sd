@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from .linguagem import FUSO_TOCANTINS
 from ..acesso.politica import Ator
 from ..nucleo import Nucleo
 from ..persistencia.sqlite import Repositorio
@@ -71,6 +72,6 @@ class Campo:
     @staticmethod
     def rascunho_novo() -> dict:
         return {"etapa": 1, "max_etapa": 1, "missao": "", "codigo": "", "latitude": "", "longitude": "", "precisao": "",
-                "capturado_em": datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M"), "presenca": {}, "hipotese": "",
+                "capturado_em": datetime.now(FUSO_TOCANTINS).strftime("%Y-%m-%dT%H:%M"), "presenca": {}, "hipotese": "",
                 "medicoes": [], "ultima_unidade_p": "cm", "ultima_unidade_r": "kpa", "ultima_umidade": "",
                 "ambiente": {}, "fotos": []}

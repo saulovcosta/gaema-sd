@@ -44,18 +44,18 @@
 <form method="post" action="/campo/coleta/visto" class="cartao">
   <input type="hidden" name="csrf" value="{{ sessao.csrf }}">
   <h2>2. O que foi visto no ponto {{ r.codigo }}</h2>
-  <p class="discreto">Marque “Não observado” quando não deu para ver. Isso é diferente de “Não”.</p>
+  <p class="discreto">Marque “Não observado” quando não deu para ver. Isso é diferente de “Não”. Todo item precisa de uma resposta.</p>
   {% for v, rotulo in variaveis %}
   <fieldset><legend>{{ rotulo }}</legend><div class="opcoes">
     {% for valor, texto in [("sim", "Sim, presente"), ("nao", "Não, ausente"), ("nao_observado", "Não observado")] %}
-    <label for="{{ v }}-{{ valor }}" class="opcao"><input type="radio" id="{{ v }}-{{ valor }}" name="{{ v }}" value="{{ valor }}"{% if r.presenca.get(v, "nao_observado") == valor %} checked{% endif %}><span>{{ texto }}</span></label>
+    <label for="{{ v }}-{{ valor }}" class="opcao"><input type="radio" id="{{ v }}-{{ valor }}" name="{{ v }}" value="{{ valor }}"{% if r.presenca.get(v) == valor %} checked{% endif %} required><span>{{ texto }}</span></label>
     {% endfor %}
   </div></fieldset>
   {% endfor %}
   <label for="hipotese">Hipótese alternativa (opcional)</label>
   <span class="ajuda-campo" id="aj-hip">Outra explicação que a equipe considere plausível. Não escreva dados pessoais.</span>
   <input type="text" id="hipotese" name="hipotese" value="{{ r.hipotese }}" aria-describedby="aj-hip">
-  <div class="acoes"><button type="submit">Salvar e seguir</button><a class="botao secundario" href="/campo/coleta?etapa=1">Voltar à etapa 1</a></div>
+  <div class="acoes"><button type="submit">Salvar e seguir</button><button type="submit" class="secundario" name="restantes" value="nao_observado" formnovalidate>Marcar os restantes como não observados e seguir</button><a class="botao secundario" href="/campo/coleta?etapa=1">Voltar à etapa 1</a></div>
 </form>
 
 {% elif etapa == 3 %}

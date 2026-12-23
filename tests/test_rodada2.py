@@ -36,7 +36,7 @@ def enviar_foto(c, nome="ponto.png", tipo="image/png", dados=PNG, categoria="FOT
 
 def ate_etapa3(c, amb):
     _etapa1(c, amb)
-    c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim"})
+    c.post("/campo/coleta/visto", {"PLANTAS_INVASORAS": "sim", "restantes": "nao_observado"})
     assert "Etapa 3 de 5" in c.get("/campo/coleta").texto
 
 
@@ -273,7 +273,7 @@ def test_contrastes_do_mapa_revisados_a_mao():
     assert re.search(r"\.mapa text \{[^}]*fill:var\(--texto\)[^}]*paint-order:stroke; stroke:var\(--superficie\)", base)
     doc = (Path(__file__).parents[1] / "docs" / "acessibilidade-contraste.md").read_text(encoding="utf-8")
     pares = [("texto", "superficie", 4.5), ("texto", "mapa-area", 4.5), ("mapa-ponto", "superficie", 3),
-             ("mapa-ponto", "mapa-area", 3), ("critico", "superficie", 3), ("critico", "mapa-area", 3),
+             ("mapa-ponto", "mapa-area", 3), ("marca", "superficie", 3), ("marca", "mapa-area", 3),
              ("mapa-borda", "superficie", 3)]
     for cores in (claro, escuro):
         for a, b, minimo in pares:
