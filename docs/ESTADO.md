@@ -147,6 +147,7 @@ Feita por agente de IA; não vale como revisão humana nem de terceiros. 17 defe
 | `scripts/demo.sh` e `scripts/demo_sincronizacao.sh` | UNITÁRIO | "Resultado: OK" nas duas |
 | `scripts/verificar_interface.js` (360 e 1280 px, claro e escuro) | NAVEGADOR AUTOMATIZADO | 120 telas com axe-core: 0 violações automáticas, sem rolagem lateral; contraste do mapa segue "a revisar" |
 | Segundo técnico no aparelho simulado (360 px) | NAVEGADOR AUTOMATIZADO | botões bloqueados com motivo; 0 violações automáticas |
+| GitHub Actions: auditoria de dependências | UNITÁRIO (no GitHub) | **vermelha**: 43 falhas publicadas na `pillow` 12.3.0; com a 13.0.0 resta 1, sem correção disponível e sem uso no projeto (R-45). Testes e demonstração passaram no GitHub |
 | Codespace real, leitor de tela, pessoas usuárias | NÃO EXECUTADO | — |
 
 ## Nível de pronto real de cada entrega

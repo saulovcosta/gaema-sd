@@ -5,7 +5,7 @@ jsonschema==4.26.0
 Jinja2==3.1.6
 MarkupSafe==3.0.3
 reportlab==4.2.5
-pillow==12.3.0
+pillow==13.0.0
 chardet==7.6.0
 # Fase 5 (XLSForm): só desenvolvimento e testes; nada disso roda em campo. Ver DEC-017.
 openpyxl==3.1.5
