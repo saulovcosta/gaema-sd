@@ -472,3 +472,10 @@ Duas sessões fizeram as mesmas telas em paralelo. Por decisão do usuário fico
 - **PDF:** texto longo sem espaço não impede mais a emissão.
 - **Técnico:** é chamado a sincronizar quando o próprio aparelho guarda dado daquela demanda.
 - **Não muda:** matriz de papéis, máquina de estados, banco, cálculo e relatórios já emitidos.
+
+## DEC-046 — Prazo vencido, conta refeita e demanda de exemplo para revisar (23/12/2026)
+Uma terceira sessão também fez as telas de etapa (PR 22, fechado sem mesclar). Por decisão do usuário, a versão das DEC-044 e DEC-045 fica como está e recebe só três acréscimos, com teste em `tests/test_acrescimos_etapas.py`:
+- **Prazo vencido:** marco em aberto depois da data prevista gera aviso no início (para quem registra marcos), na página da demanda e no próprio marco. É só comparação de datas, pela hora do Tocantins: não muda situação, não aponta descumprimento nem responsável. Demanda encerrada, cancelada ou duplicada não avisa.
+- **Refazer a conta:** botão na página do diagnóstico que repete o cálculo com os dados e o protocolo guardados (`Nucleo.reproduzir_diagnostico`) e diz se deu o mesmo resultado. Não grava diagnóstico novo; fica na auditoria. Conferir a conta não valida o protocolo.
+- **Demonstração:** terceira demanda sintética, com dois pontos e diagnóstico calculado, esperando revisão. A revisão não vem pronta.
+- **Não muda:** papéis, máquina de estados, banco, cálculo e relatórios.

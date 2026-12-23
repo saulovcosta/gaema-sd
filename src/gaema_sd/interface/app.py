@@ -643,6 +643,13 @@ class Aplicacao(TelasDeEtapa):
             if st["problemas"]:
                 atencao.append({"tom": "erro", "icone": "atencao", "titulo": f"{st['problemas']} registro(s) com problema no aparelho",
                                 "texto": "Veja a fila do aparelho: há conflito ou recusa.", "href": "/campo", "link": "Ver a fila"})
+        if pode(ator, Acao.GERIR_PLANO_MONITORAMENTO):
+            titulos = {d["demanda_id"]: d["titulo"] for d in demandas}
+            vencidos = self._marcos_vencidos(ator, {d["demanda_id"]: Estado(d["estado"]) for d in demandas})
+            for did, n in vencidos.items():
+                atencao.append({"tom": "atencao", "icone": "relogio", "titulo": f"{titulos[did]}: {n} marco(s) com prazo vencido",
+                                "texto": "A data prevista passou e não há resultado registrado.",
+                                "href": f"/demanda/{did}/acompanhamento", "link": "Abrir os marcos"})
         for d in demandas:
             if L.situacao(d["estado"]).tom in ("critico", "atencao"):
                 atencao.append({"tom": "atencao", "icone": L.situacao(d["estado"]).tom,
@@ -883,7 +890,7 @@ class Aplicacao(TelasDeEtapa):
                             relatorios=relatorios, pode_emitir=pode_emitir, razao_emitir=razao,
                             historico_completo=pode(ator, Acao.VERIFICAR_AUDITORIA),
                             formatos=[f.value for f in FormatoRelatorio], fora_da_tela=L.fora_da_tela(d.estado), etapa=etapa,
-                            falta_enviar=falta_enviar,
+                            falta_enviar=falta_enviar, marcos_vencidos=self._marcos_vencidos(ator, {d.id: d.estado}).get(d.id, 0),
                             vez="Você pode agir." if falta_enviar else L.vez_de(ator, transicoes, any(pode(ator, a) for a in etapa[2]) if etapa else False),
                             pontos=pontos, selecionado=selecionado, mapa=svg, escala=escala, limite_gps=f"{limite:g}")
 

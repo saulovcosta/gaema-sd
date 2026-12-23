@@ -192,3 +192,11 @@ Fonte F13. Regra geral: os critérios e instrumentos da Portaria orientam **deci
 |---|---|---|---|
 | RQ-119 | Quem revisa vê as anotações e abre as fotos íntegras usadas no cálculo, com aviso de foto substituída, cálculo vencido e vistoria de fora | AUTORAL (DEC-045) | TESTADO LOCALMENTE |
 | RQ-120 | Envio repetido não duplica registro, e texto longo não impede o relatório em PDF | AUTORAL (DEC-045) | TESTADO LOCALMENTE |
+
+## Acréscimos às telas de etapa
+
+| ID | Requisito | Proveniência | Nível |
+|---|---|---|---|
+| RQ-121 | Aviso de marco em aberto com prazo vencido, no início e na demanda, sem efeito automático | INSTITUCIONAL (pedido do usuário, 23/12/2026; DEC-046) | TESTADO LOCALMENTE |
+| RQ-122 | Refazer pela tela a conta do diagnóstico guardado e informar se o resultado é o mesmo | INSTITUCIONAL (pedido do usuário, 23/12/2026; DEC-046) | TESTADO LOCALMENTE |
+| RQ-123 | A demonstração traz uma demanda sintética esperando revisão técnica | INSTITUCIONAL (pedido do usuário, 23/12/2026; DEC-046) | TESTADO LOCALMENTE |
